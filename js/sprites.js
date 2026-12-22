@@ -66,14 +66,17 @@ export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [
 export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', lock: '#f6f1df' };
 export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries' };
 
-export const lock = sheet(PX, p => {
-  for (const k of [0, 21]) { p('#f6f1df', 0, k, PX, 2); p('#8b7f6a', 0, k + 2, PX, 1); p('#f6f1df', k, 0, 2, PX); }
-  p('#3b2a22', 13, 11, 11, 13); p('#8d9aa0', 15, 10, 2, 5); p('#8d9aa0', 20, 10, 2, 5); p('#8d9aa0', 15, 9, 7, 2); p('#ffc928', 14, 14, 9, 9); p('#3b2a22', 18, 17, 2, 4);
-});
+// Locked tiles are drawn in grey with a small padlock, a double lock has two. No colour, no frame: they stay in the background.
+export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
+  g.drawImage(tiles[t], 0, 0);
+  const pixels = g.getImageData(0, 0, PX, PX), d = pixels.data;
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 22 + (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.6;
+  g.putImageData(pixels, 0, 0);
+  for (const x of n > 1 ? [5, 14] : [14]) { p('#1d1428', x, 13, 9, 11); p('#c9d0d4', x + 2, 14, 5, 1); p('#c9d0d4', x + 2, 14, 1, 4); p('#c9d0d4', x + 6, 14, 1, 4); p('#f4f7f8', x + 1, 17, 7, 6); p('#1d1428', x + 4, 19, 1, 2); }
+}))]));
 export const sector = [1, 2].map(n => sheet(26, p => {
-  p('#d9542f', 0, 0, 26, 26); p('#5a1d22', 1, 1, 24, 24);
+  p(n === 2 ? '#c07a3a' : '#8a3a2c', 0, 0, 26, 26); p('#5a1d22', 1, 1, 24, 24);
   for (let k = 0; k < 24; k += 6) for (let q = 0; q < 24; q++) p('#83302b', 1 + (k + q) % 24, 1 + q, 2, 1);
-  if (n === 2) { p('#ffb04a', 0, 0, 26, 2); p('#ffb04a', 0, 24, 26, 2); p('#ffb04a', 0, 0, 2, 26); p('#ffb04a', 24, 0, 2, 26); }
 }));
 // Icons of the mini-games: file parts, closed sector, warning label, two linked cards, back of a card.
 export const minis = {

@@ -238,7 +238,7 @@ function help(back) {
     ${level < E.FROM.special ? '' : li(tiles[E.MAGNET], '4 in a row: a read head clears a line. L or T: a short circuit clears 3×3. 5 in a row: a magnet pulls off one kind. Swapping two special tiles is stronger.')}
     ${level < E.FROM.virus ? '' : li(tiles[E.VIRUS], 'After each move a virus infects the marked tile, unless you delete a virus or clear that tile.')}
     ${level < E.FROM.sector ? '' : li(sector[0], 'Repair bad sectors by making matches right on top of them.')}
-    ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Write-protected tiles cannot be moved. A match removes the lock.')}
+    ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Grey tiles are write-protected and cannot be moved. A match removes the lock.')}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'Depending on the level, new tiles come from above, below, left, right or behind. From behind, you can already see the next tile.')}
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
     ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `Coax cable: while a terminator sits on both ends, each tile cleared on the cable cools ${E.LINK_COOL}°. Blasts knock terminators off, and every move heats ${E.LINK_HEAT}° more until you clear the tile on the open end.`)}

@@ -1,7 +1,7 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
 import { W, N, VIRUS, MAGNET, TERM, lanes, landing, canDrop, linkUp, cableCells } from './engine.js';
 import { createTable } from './table.js';
-import { tiles, lock, sector, COLOUR } from './sprites.js';
+import { tiles, locked, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
 const CELL = 26, SIZE = CELL * W;
@@ -205,8 +205,8 @@ export function createView(canvas, audio, opts) {
       g.save();
       g.translate(x, y);
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
-      g.drawImage(tiles[c.t], o, o, d, d);
-      if (sp.z > 0.99) { special(c, 0, 0, now); if (c.lock) g.drawImage(lock, 0, 0); if (c.lock > 1) { g.fillStyle = '#e5432d'; g.fillRect(16, 19, 6, 3); } if (c.hot) flame(now + i * 90); }
+      g.drawImage(c.lock ? locked[c.t][c.lock - 1] : tiles[c.t], o, o, d, d);
+      if (sp.z > 0.99) { special(c, 0, 0, now); if (c.hot) flame(now + i * 90); }
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });

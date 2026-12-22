@@ -50,7 +50,7 @@ const TOUR = {
     { text: 'Viruses! Match something right next to one to delete it.', look: kind(VIRUS) },
     { text: 'After each move they infect the marked tile. Clear that tile or delete a virus, and it stays clean.', look: S => cells(S, c => c.id === S.target) },
   ],
-  [FROM.lock]: [{ text: 'These tiles are write-protected. You cannot move them, but a match removes the lock.', look: S => cells(S, c => c.lock) }],
+  [FROM.lock]: [{ text: 'Grey tiles are write-protected. You cannot move them, but a match removes the lock.', look: S => cells(S, c => c.lock) }],
   [FROM.puzzle]: [
     { text: 'A quiet one: a puzzle! No heat, no new tiles, and your cards take a break. Clear every tile to win an extra card.', point: 'goals' },
     { text: 'You only have a few swaps. Each one must line up three or more in a straight row or column. What is left falls down, so the order matters.', point: 'goals' },
@@ -79,7 +79,7 @@ const TOUR = {
     { text: S => `It has to match the last symbol, or be one number up or down. The last card is ${NAME[S.mini.first.t]} ${S.mini.first.n}, so these fit.`, look: S => fitting(S.mini) },
     { text: 'Nothing fits? Take a spare card from the red pile. There are only a few, so look ahead. Undo is free.' },
   ],
-  [FROM.twin]: [{ text: 'A red mark means a double lock. These tiles need two matches.', look: S => cells(S, c => c.lock > 1) }],
+  [FROM.twin]: [{ text: 'Two padlocks mean a double lock. These tiles need two matches.', look: S => cells(S, c => c.lock > 1) }],
   100: [{ text: 'Level 100. The last big boss. I always knew you would make it here. Give it everything!', point: 'goals' }],
   101: [{ text: "Back to work! There is no last level from here on. Let's find out how far we get." }],
 };
