@@ -221,6 +221,14 @@ export function createAudio(opts) {
     },
     robot: () => { for (const [t, f, to] of [[0, 220, 330], [0.14, 330, 247], [0.28, 294, 588]]) tone(sfx, { t, f, to, len: 0.11, vol: 0.14, wave: 0 }); hiss(sfx, { t: 0.42, f: 1800, type: 'bandpass', len: 0.05, vol: 0.5 }); },
     award: () => [4, 7, 6, 9, 11].forEach((d, k) => { tone(sfx, { t: k * 0.075, f: freq(d, 1), len: k === 4 ? 0.5 : 0.1, vol: 0.15, wave: 0, vib: k === 4 }); tone(sfx, { t: k * 0.075, f: freq(d, 0), len: 0.16, vol: 0.14, wave: 'triangle' }); }),
+    mail: () => { hiss(sfx, { f: 1100, type: 'bandpass', len: 0.05, vol: 0.6 }); [4, 9].forEach((d, k) => tone(sfx, { t: 0.05 + k * 0.08, f: freq(d, 1), len: 0.16, vol: 0.14, wave: 'sine' })); },
+    copy: () => { for (let k = 0; k < 3; k++) hiss(sfx, { t: k * 0.07, f: 2400 - k * 400, type: 'bandpass', len: 0.05, vol: 0.4 }); tone(sfx, { t: 0.2, f: freq(3, 0), len: 0.1, vol: 0.14 }); },
+    popup: () => [7, 11].forEach((d, k) => tone(sfx, { t: k * 0.06, f: freq(d, 0), to: freq(d + 2, 0), len: 0.08, vol: 0.16, wave: 0 })),
+    close: () => { tone(sfx, { f: freq(9, 0), to: freq(2, 0), len: 0.1, vol: 0.14, wave: 0 }); hiss(sfx, { t: 0.08, f: 1600, type: 'bandpass', len: 0.03, vol: 0.5 }); },
+    trial: () => { tone(sfx, { f: 180, to: 1400, len: 0.5, vol: 0.12, wave: 'sine' }); [0, 2, 4, 7].forEach((d, k) => tone(sfx, { t: 0.3 + k * 0.06, f: freq(d, 1), len: 0.18, vol: 0.13, wave: 1 })); },   // a drive spins up
+    expire: () => tone(sfx, { f: 900, to: 90, len: 0.45, vol: 0.13, wave: 'sine' }),
+    flush: () => { hiss(sfx, { f: 500, to: 5000, type: 'bandpass', len: 0.6, vol: 0.5 }); for (let k = 0; k < 6; k++) tone(sfx, { t: k * 0.06, f: freq(k * 2, 0), len: 0.16, vol: 0.13, wave: 'sine' }); },
+    phase: () => { tone(sfx, { f: 70, to: 30, len: 0.9, vol: 0.8, wave: 'triangle' }); [0, 1, 0, 6, 7].forEach((d, k) => { tone(sfx, { t: 0.15 + k * 0.14, f: freq(d, -1), len: k === 4 ? 0.7 : 0.13, vol: 0.22, wave: 'sawtooth' }); tone(sfx, { t: 0.15 + k * 0.14, f: freq(d, 0), len: k === 4 ? 0.7 : 0.13, vol: 0.14, wave: 1, vib: k === 4 }); }); },
     ending: () => {   // the fever goes down: a slow fall, then a warm chord
       [11, 9, 10, 7, 8, 5, 4].forEach((d, k) => { tone(sfx, { t: k * 0.16, f: freq(d, 0), len: 0.3, vol: 0.18, wave: 1, vib: true }); tone(sfx, { t: k * 0.16 + 0.08, f: freq(d - 3, 0), len: 0.2, vol: 0.09, wave: 'sine' }); });
       [0, 4, 7, 9, 14].forEach((d, k) => tone(sfx, { t: 1.2 + k * 0.05, f: freq(d, 0), len: 1.6, vol: 0.13, wave: 'triangle' }));

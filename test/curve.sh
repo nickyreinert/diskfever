@@ -1,5 +1,5 @@
 #!/bin/sh
-# Success rate per level, computed in parallel. Usage: sh test/curve.sh [levels] [slips] [runs per core]
+# Success rate per level, computed in parallel. Usage: sh test/curve.sh [levels] [slips] [runs per core]. ONLY=65,75 in front plays just these levels.
 cd "$(dirname "$0")/.."
 T=$(mktemp -d)
 for s in $(seq 1 $(nproc)); do RAW=1 timeout 90 node test/bot.js ${3:-3} ${1:-50} ${2:-0} $((s*100)) > $T/$s & done; wait

@@ -9,10 +9,14 @@ import { MINIS } from '../js/minis.js';
 import { cells as disk } from '../js/defrag.js';
 import { moves as fitting } from '../js/chain.js';
 import { nextStage, affordable, robotMove, strong, MAX_CHIPS } from '../js/workshop.js';
+const ONLY = process.env.ONLY?.split(',').map(Number);   // play only these levels, count all others as won
 const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
 const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'tape', 'overclock'];
-const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, boss: 0.5 })[g.k], 0);
-const value = S => E.won(S) ? 1e6 : E.crashed(S) ? -1e6 : -need(S) - (S.heat / 100) ** 2 * 45 + S.energy * 0.2 + S.grid.filter(c => c.s || c.t === 'm').length * 2;
+const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, mail: 4, boss: 0.5 })[g.k], 0);
+const value = S => E.won(S) ? 1e6 : E.crashed(S) ? -1e6 : -need(S) - (S.heat / 100) ** 2 * 45 + S.energy * 0.2 + S.grid.filter(c => c.s || c.t === 'm').length * 2 + late(S);
+// Later rules: bring letters down, close ad windows, open the heat pipe, start a trial CD while no other one runs.
+const late = S => (S.mail ? E.lanes(S).reduce((a, lane) => a - lane.reduce((s, i, k) => s + (S.grid[i].t === E.MAIL ? k * 0.8 : 0), 0), 0) : 0) - (S.popups?.length || 0) * 3 + (S.pipe?.open.length || 0) * 1.5 + S.grid.filter(c => c.t === E.CD).length * 3 + E.trialLeft(S);
+
 function check(S) {
   const ids = S.grid.map(c => c?.id);
   if (ids.includes(undefined) || new Set(ids).size !== 64) throw Error('Broken board');
@@ -74,19 +78,23 @@ const stat = {}, reached = {};
 for (let r = FROM; r < FROM + RUNS; r++) {
   const log = [];
   for (let n = 1; n <= TOP; n++) {
-    let S;
+    let S = { score: 100 * n };
+    if (ONLY && !ONLY.includes(n)) { log.push({ win: S.score, ...(isBonus(n) && { prize: 1 }) }); install(n); continue; }
     for (let t = 0; t < (isBonus(n) ? 1 : 6); t++) {
       S = play(build(n, r * 977 + t, derive(log).cards, derive(log).built));
       (stat[n] ||= []).push({ ok: E.won(S), moves: S.moves, heat: S.heat, chips: S.chips });
       if (E.won(S)) break;
     }
     log.push({ win: S.score, chips: Math.min(MAX_CHIPS, S.chips), ...(E.bonus(S) && E.won(S) && { prize: 1 }) });
+    install(n);
+  }
+  function install(n) {
     if (process.env.SHOP !== '0' && n + 1 >= E.FROM.workshop) for (let p; affordable(p = derive(log));) {
       const list = nextStage(p.built), it = list.find(q => q.id === process.env.PATHS) || list[r % list.length];
       log.push({ build: it.id }); (reached[it.id] ||= []).push(n + 1);
     }
     const d = derive(log);
-    if (!d.choosing) continue;
+    if (!d.choosing) return;
     const o = offers(n, d.cards, r * 31 + n), uniq = [...new Set(d.cards)];
     const c = o.map(k => k.id).sort((a, b) => PRIO.indexOf(a) - PRIO.indexOf(b)).find(id => uniq.includes(id) || uniq.length < d.slots);
     if (c) log.push({ card: c });

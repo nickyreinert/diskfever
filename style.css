@@ -72,6 +72,8 @@ aside { display: grid; gap: 8px; }
 #goals .boss p { width: 100%; font-size: 18px; }
 #goals .boss p img { width: 20px; height: 20px; vertical-align: middle; }
 .bar { height: 12px; background: #4a3860; margin-top: 4px; }
+.bar.parts { position: relative; }
+.bar.parts::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 33%, var(--glow) 33% 34%, transparent 34% 66%, var(--glow) 66% 67%, transparent 67%); }
 .bar i { display: block; height: 100%; background: var(--red); transition: width .2s steps(6); }
 #heat { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; }
 #heat ol { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; margin: 0; padding: 4px; list-style: none; background: var(--dark); height: 26px; }

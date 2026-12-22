@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
-import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis } from './sprites.js';
+import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -11,7 +11,7 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, tour, workshopTour, advice, upcoming } from './guide.js';
+import { createGuide, tour, workshopTour, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { STAGES, MAX_CHIPS, part, nextStage, affordable, solderText, typical, strong, robotMove } from './workshop.js';
 
@@ -54,11 +54,12 @@ function hud(s, chain = 0) {
     const n = E.left(s, g), done = n === 0 ? 'done' : '';
     if (g.k === 'boss') {
       const b = s.boss;
-      bossPics = bossPics.seed === b.face ? bossPics : { seed: b.face, img: bossArt(b.face) };
-      const what = { virus: 'Viruses', lock: 'Locks', heat: 'Heat wave', drain: 'Energy drain', turn: 'Gravity turn', fire: 'Fire' }[b.plan.act];
-      return `<div class="boss ${done}">${pic(bossPics.img)}<div>${b.name}: ${num(n)}<div class="bar"><i style="width:${n / b.max * 100}%"></i></div></div><p>Weak to ${pic(tiles[b.weak])} ${NAME[b.weak]}. ${what} in ${b.plan.in} ${b.plan.in === 1 ? 'move' : 'moves'}; ${E.STAGGER} damage in one move stops it.</p></div>`;
+      const face = b.face + E.phase(s) * 104729;   // the last boss looks different in each part
+      bossPics = bossPics.seed === face ? bossPics : { seed: face, img: bossArt(face) };
+      const what = { virus: 'Viruses', lock: 'Locks', heat: 'Heat wave', drain: 'Energy drain', turn: 'Gravity turn', fire: 'Fire', mail: 'Chain letters', popup: 'Ad windows' }[b.plan.act];
+      return `<div class="boss ${done}">${pic(bossPics.img)}<div>${b.name}${b.finale ? `, part ${E.phase(s) + 1} of ${E.FINALE.length}` : ''}: ${num(n)}<div class="bar ${b.finale ? 'parts' : ''}"><i style="width:${n / b.max * 100}%"></i></div></div><p>Weak to ${pic(tiles[b.weak])} ${NAME[b.weak]}. ${what} in ${b.plan.in} ${b.plan.in === 1 ? 'move' : 'moves'}; ${E.STAGGER} damage in one move stops it.</p></div>`;
     }
-    const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
+    const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], mail: () => [tiles[E.MAIL], 'Chain letters'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
   if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
@@ -78,7 +79,13 @@ function slots() {
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
 const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. ${['left', 'right'].includes(s.dir) ? `Tiles slide to the ${s.dir}.` : 'Each swap must line up three.'}` : 'Dead end: it cannot be solved from here. Undo your last swap.';
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
+const inMoves = (every, s) => { const n = every - s.moves % every; return `${n} ${n === 1 ? 'move' : 'moves'}`; };
+// The most urgent of the later rules, if one applies.
+const lateTip = s => E.trialLeft(s) ? `Trial CD: matches leave a read head for ${E.trialLeft(s)} more ${E.trialLeft(s) === 1 ? 'move' : 'moves'}.`
+  : s.popups?.length ? s.popups.length < E.MAX_POPUPS ? `Next ad window in ${inMoves(E.POPUP, s)}. Clear a tile next to a window to close it.` : 'Clear a tile next to an ad window to close it.'
+  : s.mail && s.grid.some(c => c.t === E.MAIL) ? `New tiles come ${source(s)}. A chain letter copies itself in ${inMoves(E.COPY, s)}.`
+  : s.pipe ? `Heat pipe: ${s.pipe.open.length} of ${E.PIPE} pieces open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move to bundle the channels.` : '';
+const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`);
 function toggles() { for (const id of ['turbo', 'music', 'sfx']) $(id).setAttribute('aria-pressed', opts[id]); }
 function screen(html, handlers) {
   const o = $('over');
@@ -308,6 +315,13 @@ function help(back) {
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
     ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `Coax cable: while a terminator sits on both ends, each tile cleared on the cable cools ${E.LINK_COOL}°. Blasts knock terminators off, and every move heats ${E.LINK_HEAT}° more until you clear the tile on the open end.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
+    ${level < E.FROM.mail ? '' : li(tiles[E.MAIL], `Chain letters: clear the tiles below one until it drops into the tray. That cools ${E.MAIL_COOL}°. Blasts do nothing to them. Every ${E.COPY} moves one copies itself.`)}
+    ${level < E.FROM.trial ? '' : li(tiles[E.CD], `Trial CD: swap it with any neighbour. For ${E.TRIAL} moves, every match you make leaves a read head.`)}
+    ${level < E.FROM.popup ? '' : li(popup, `Ad windows: the grey tiles below cannot be swapped or blasted. Clear a tile next to a window to close it. Every ${E.POPUP} moves an open window opens another one.`)}
+    ${level < E.FROM.isdn ? '' : li(rules.isdn, `ISDN: clear ${E.CHANNEL} tiles or more on the left and on the right in one move. That cools ${E.BUNDLE_COOL}° and gives ${E.BUNDLE_ENERGY} energy.`)}
+    ${level < E.FROM.twin ? '' : li(lockedArt[E.CHIP][1], 'Two padlocks: this tile needs two matches.')}
+    ${level < E.FROM.pipe ? '' : li(rules.pipe, `Heat pipe: clear the tile on each of its ${E.PIPE} pieces. Once all are open, it carries ${E.PIPE_COOL}° away and starts over.`)}
+    ${level < E.FROM.finale ? '' : li(bossArt(7), `The last boss has ${E.FINALE.length} parts. Each uses other attacks, and the PC cools down in between.`)}
     ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: turn and drop modules. Three or more touching tiles of a kind clear in any shape. Clear enough, win an extra card. You cannot crash there.')}
     ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with a fixed number of swaps to win an extra card. Each swap must line up three or more in a straight line. Undo and restart are free. The puzzle book in the menu has many more.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: move file parts to empty spots until each file lies in one row, in order. Tidy all files within the move limit to win an extra card.')}
@@ -402,12 +416,13 @@ async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
   save.game.run = after; store(save);   // save at once, reloading does not undo a move
-  const got = earn(after, steps);
+  const got = earn(after, steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
   hud(after); say(defaultTip(after));
   if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
   show(got, S() ? 0 : 900);
   busy = false;
+  if (changed && S()) guide.show(after, partTour(after), () => { rest(); $('board').focus({ preventScroll: true }); });
 }
 function rest() {   // hint at a move after 8 idle seconds, the AI marks a strong one right away
   clearTimeout(idle);

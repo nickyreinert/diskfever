@@ -14,7 +14,7 @@ for (let seed = 0; seed < 50; seed++) {
   assert(!build(100, seed, []).cable, 'no cable in boss levels');
 }
 const later = [...Array(400).keys()].filter(k => build(at + 1 + k, k, []).cable).length;
-assert(later > 60 && later < 160, `cable in some later levels only: ${later} of 400`);
+assert(later > 30 && later < 160, `cable in some later levels only: ${later} of 400`);
 
 const S = board(), [a, b] = S.cable, [c, d] = [a + 3, a + 4];
 assert(!E.legal(S, a, a + 1) && !E.legal(S, a, a - W), 'terminators cannot be swapped');

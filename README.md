@@ -30,7 +30,9 @@ Add `#god` to the address to test: jump to any level or feature, win, crash, set
 
 A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison.
 
-`node test/combos.js` checks every card combo, `node test/cable.js` the coax cable.
+With `ONLY=65,75` in front it plays just these levels and counts all others as won.
+
+`node test/combos.js` checks every card combo, `node test/cable.js` the coax cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
 
 `node test/workshop.js` checks the workshop: sand, costs, every stage, old saves and save codes.
 

@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, LINK_COOL, LINK_HEAT, TOOLS, STAGGER, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { source, isBonus, bonusKind } from './levels.js';
 import { MINIS } from './minis.js';
@@ -83,10 +83,35 @@ const TOUR = {
     { text: 'Nothing fits? Take a spare card from the red pile. There are only a few, so look ahead. Undo is free.' },
   ],
   [FROM.twin]: [{ text: 'Two padlocks mean a double lock. These tiles need two matches.', look: S => cells(S, c => c.lock > 1) }],
-  100: [{ text: 'Level 100. The last big boss. I always knew you would make it here. Give it everything!', point: 'goals' }],
+  [FROM.mail]: [
+    { text: `Chain letters! Clear the tiles below one until it drops into the tray at the edge. Each delivered letter cools ${MAIL_COOL}°. Blasts do nothing to them.`, look: kind(MAIL) },
+    { text: `Do not leave them lying around: every ${COPY} moves one of them copies itself.` },
+  ],
+  [FROM.trial]: [
+    { text: `Trial CDs! Swap one with any neighbour to start it. For ${TRIAL} moves, every match you make leaves a read head.`, look: kind(CD) },
+    { text: 'Then the trial is over, and there is no full version. So wait for a good moment.' },
+  ],
+  [FROM.popup]: [{ text: `An ad window! The grey tiles below it cannot be swapped or blasted. Clear something next to it to close it, because every ${POPUP} moves an open window opens another one.`, look: S => cells(S, (c, i) => blocked(S, i)) }],
+  [FROM.isdn]: [
+    { text: `ISDN has two channels, left and right. Clear ${CHANNEL} tiles or more on both sides in one move and they bundle: ${BUNDLE_COOL}° cooler, and a bit of energy.` },
+    { text: 'The lamps at the top count along. A read head that clears a row reaches both sides at once.' },
+  ],
+  [FROM.pipe]: [{ text: `A heat pipe! Clear the tile on a piece to open that piece. Once all ${PIPE} are open, the pipe carries ${PIPE_COOL}° away, and then you can open it again.`, look: S => S.pipe?.cells || [] }],
+  [FROM.finale]: [
+    { text: 'Level 100. There it is: the fever itself. I always knew you would make it here!', point: 'goals' },
+    { text: `It has ${FINALE.length} parts, and each one fights with things you know. Between them the PC cools down.`, point: 'goals' },
+    { text: 'It starts with spam. Drop its chain letters into the tray: they go back to the sender, and that hurts.' },
+  ],
   101: [{ text: "Back to work! There is no last level from here on. Let's find out how far we get." }],
 };
 const kindOf = S => S.mini?.k || (S.puzzle ? 'puzzle' : 'bonus');
+// The last boss changes in the middle of the level.
+const PARTS = [[], [
+  { text: 'It is changing! Now it opens ad windows. Close them early, and use the trial CDs I found for you.', look: S => cells(S, (c, i) => c.t === CD || blocked(S, i)) },
+], [
+  { text: 'The last part, and it is on fire! But I got you a heat pipe and two ISDN channels. Clear both sides, open the pipe, and finish it!', look: S => S.pipe.cells },
+]];
+export const partTour = S => PARTS[phase(S)];
 export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
 // Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
@@ -133,7 +158,7 @@ function miniAdvice(m) {
   if (m.k === 'defrag') { const c = diskCells(m)[next[0]]; return { text: `Move part ${String.fromCharCode(65 + c.f)}${c.p + 1} over to the empty spot. From there you can still make it.`, look: () => next }; }
   return { text: next < 0 ? 'Take a spare card now. That keeps the way open.' : 'Take this card. From there you can still clear the table.', look: () => [next] };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['The workshop', FROM.workshop], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Double locks', FROM.twin]].find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['The workshop', FROM.workshop], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Chain letters', FROM.mail], ['Trial CDs', FROM.trial], ['Ad windows', FROM.popup], ['ISDN channels', FROM.isdn], ['Double locks', FROM.twin], ['Heat pipes', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;

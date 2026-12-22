@@ -1,5 +1,5 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, STONE, OFF } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
 export const PX = 24;
 
@@ -61,6 +61,16 @@ const ART = {
     p('#4b5a60', 4, 18, 16, 3); for (const k of [6, 10, 14]) p('#b9c6cc', k, 7, 2, 11);
     p('#7d1522', 7, 7, 11, 11); p('#e8394a', 7, 7, 10, 10); p('#ffb3b0', 7, 7, 10, 2); p('#fff8e6', 11, 10, 2, 5);
   },
+  [MAIL](p) {   // envelope with a round seal
+    p('#5f5646', 2, 5, 21, 16); p('#f6f1df', 2, 4, 20, 16); p('#ffffff', 2, 4, 20, 1); p('#c9bfa2', 2, 19, 20, 1);
+    for (let k = 0; k < 9; k++) { p('#8f8367', 3 + k, 5 + k, 1, 2); p('#8f8367', 20 - k, 5 + k, 1, 2); }
+    p('#b8402a', 9, 10, 6, 6); p('#e5432d', 9, 10, 5, 5); p('#ff9b98', 10, 11, 2, 1);
+  },
+  [CD](p, g) {
+    const disc = (c, r, a = 0, b = 6.3) => { g.fillStyle = c; g.beginPath(); g.moveTo(12, 12); g.arc(12, 12, r, a, b); g.fill(); };
+    disc('#4a5560', 11.5); disc('#c9d3d8', 10.5); ['#8df1fb', '#e79bf2', '#fff0a3'].forEach((c, k) => { disc(c, 10.5, k * 0.35 - 0.9, k * 0.35 - 0.5); disc(c, 10.5, k * 0.35 + 2.24, k * 0.35 + 2.64); });
+    disc('#f4f7f8', 4.5); disc('#1d1428', 2);
+  },
   [STONE](p) {   // the same bolted block as in Defrag
     p('#4b4336', 0, 0, 24, 24); p('#8f8367', 0, 0, 23, 23); p('#cbbf9f', 0, 0, 23, 1);
     for (const [a, b] of [[3, 3], [17, 3], [3, 17], [17, 17]]) { p('#4b4336', a, b, 3, 3); p('#efe5c9', a, b); }
@@ -73,15 +83,19 @@ const ART = {
   },
 };
 export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [OFF]: '#efe5c9', lock: '#f6f1df' };
+export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [MAIL]: '#f6f1df', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
 export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [OFF]: 'Off switches' };
 
-// Locked tiles are drawn in grey with a small padlock, a double lock has two. No colour, no frame: they stay in the background.
-export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
+// Tiles the player cannot move are drawn in grey.
+export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (p, g) => {
   g.drawImage(tiles[t], 0, 0);
   const pixels = g.getImageData(0, 0, PX, PX), d = pixels.data;
   for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 22 + (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.6;
   g.putImageData(pixels, 0, 0);
+})]));
+// Locked tiles get a small padlock, a double lock has two. No colour, no frame: they stay in the background.
+export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
+  g.drawImage(grey[t], 0, 0);
   for (const x of n > 1 ? [5, 14] : [14]) { p('#1d1428', x, 13, 9, 11); p('#c9d0d4', x + 2, 14, 5, 1); p('#c9d0d4', x + 2, 14, 1, 4); p('#c9d0d4', x + 6, 14, 1, 4); p('#f4f7f8', x + 1, 17, 7, 6); p('#1d1428', x + 4, 19, 1, 2); }
 }))]));
 export const headArt = sheet(PX, (p, g) => { g.drawImage(tiles[CHIP], 0, 0); p('#fff8e6', 0, 7, 24, 2); p('#fff8e6', 0, 14, 24, 2); });   // tile with a read head, for the rules
@@ -90,6 +104,18 @@ export const sector = [1, 2].map(n => sheet(26, p => {
   p(n === 2 ? '#c07a3a' : '#8a3a2c', 0, 0, 26, 26); p('#5a1d22', 1, 1, 24, 24);
   for (let k = 0; k < 24; k += 6) for (let q = 0; q < 24; q++) p('#83302b', 1 + (k + q) % 24, 1 + q, 2, 1);
 }));
+// Ad window: a frame over four tiles with a title bar. Only the cross has a colour.
+export const popup = sheet(52, p => {
+  p('rgba(29,20,40,.35)', 1, 1, 50, 50); p('#5b6672', 0, 0, 52, 1); p('#5b6672', 0, 0, 1, 52); p('#2a333b', 51, 0, 1, 52); p('#2a333b', 0, 51, 52, 1);
+  p('#5b6672', 1, 1, 50, 9); p('#9fb0b8', 1, 1, 50, 1);
+  for (const [x, w] of [[4, 5], [11, 9], [22, 4]]) p('#c9d3d8', x, 5, w, 2);
+  p('#b8402a', 42, 2, 8, 7); for (let k = 0; k < 4; k++) { p('#fff8e6', 44 + k, 4 + k); p('#fff8e6', 47 - k, 4 + k); }
+});
+// Pictures for the rules: two channels, a bent heat pipe.
+export const rules = {
+  isdn: sheet(PX, p => { for (const [x, n] of [[2, 4], [13, 3]]) { p('#8d9aa0', x, 4, 9, 16); p('#1d2831', x + 1, 5, 7, 14); for (let k = 0; k < 4; k++) p(k < n ? '#6be39a' : '#4a5560', x + 2, 16 - k * 3, 5, 2); } }),
+  pipe: sheet(PX, p => { p('#36b9cd', 0, 4, 17, 9); p('#36b9cd', 8, 4, 9, 20); p('#17363f', 0, 6, 15, 5); p('#17363f', 10, 6, 5, 18); for (const [x, y] of [[2, 8], [7, 8], [12, 12], [12, 18]]) p('#c9f6fb', x, y, 2, 2); }),
+};
 // Icons of the mini-games: file parts, closed sector, warning label, two linked cards, back of a card.
 export const minis = {
   defrag: sheet(PX, p => { [['#3f6df0', '#8fb0ff', 1, 3], ['#3f6df0', '#8fb0ff', 9, 3], ['#f08a2c', '#ffc98a', 1, 13], ['#1fa35a', '#7deba8', 16, 13]].forEach(([c, l, x, y]) => { p('#1d1428', x, y, 8, 9); p(c, x, y, 7, 8); p(l, x, y, 7, 1); }); p('#8d9aa0', 17, 6, 6, 2); }),

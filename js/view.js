@@ -1,8 +1,8 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { W, N, VIRUS, MAGNET, TERM, STONE, lanes, landing, canDrop, linkUp, cableCells } from './engine.js';
+import { W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
-import { tiles, locked, sector, COLOUR } from './sprites.js';
+import { tiles, locked, grey, popup, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
 const CELL = 26, SIZE = CELL * W;
@@ -16,7 +16,7 @@ export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibr
 export function createView(canvas, audio, opts) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
-  let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0;
+  let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
   const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
   let lit = 0;   // time of the last flash: at most two a second, more could harm people with epilepsy
@@ -29,7 +29,7 @@ export function createView(canvas, audio, opts) {
   const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
 
   function show(state) {   // adopt without animation
-    S = state; sprites.clear();
+    S = state; lines = [0, 0]; sprites.clear();
     S.grid.forEach((c, i) => c && sprites.set(c.id, { x: px(i), y: py(i), z: 1 }));
   }
   function burst(i, t, n = 7, [x, y] = [px(i) + 13, py(i) + 13]) {
@@ -85,6 +85,10 @@ export function createView(canvas, audio, opts) {
         say(up ? 'Network up!' : 'Network down!', SIZE / 2, SIZE / 2 + 30, up ? '#a5f0c5' : '#ff6b75', 22);
       }
       if (q.cool > 0) audio.play('cool');
+      if (q.gone.some(({ i, t }) => t === MAIL && tray(S).includes(i))) audio.play('mail');
+      if (next.popups?.length < S.popups?.length) audio.play('close');
+      if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Trial started!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
+      if (next.isdn) { if (Math.min(...q.lines) >= CHANNEL && Math.min(...lines) < CHANNEL) audio.play('plug'); lines = q.lines; }
       for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
       if (q.gone.length) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
@@ -125,9 +129,31 @@ export function createView(canvas, audio, opts) {
     async boss(q) {
       audio.play('boss'); buzz(opts, [40, 50, 40]);
       if (!calm.matches) shake = 8;
-      say({ virus: 'Viruses!', lock: 'Locked!', heat: 'Heat wave!', drain: 'Energy drained!', turn: 'Gravity turns!', fire: 'Fire!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
+      say({ virus: 'Viruses!', lock: 'Locked!', heat: 'Heat wave!', drain: 'Energy drained!', turn: 'Gravity turns!', fire: 'Fire!', mail: 'Chain letters!', popup: 'Ad windows!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
       for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
       await wait(520);
+    },
+    async copy(q) { audio.play('copy'); for (const i of q.cells) burst(i, MAIL, 10); await wait(200); },
+    async popup(q, next) { audio.play('popup'); S = next; for (const i of q.cells) burst(i, 'lock', 3); await wait(220); },
+    async flush(q, next) {
+      audio.play('flush'); buzz(opts, 30);
+      booms.add({ k: 'cross', i: next.pipe.cells.at(-1), cells: next.pipe.cells }, 3, 0);
+      for (const i of next.pipe.cells) burst(i, FAN, 8);
+      say(`Heat pipe −${PIPE_COOL}°`, SIZE / 2, SIZE / 2, '#8df1fb', 26);
+      S = next; await wait(420);
+    },
+    async bundle() { audio.play('digital'); say(`Bundled! −${BUNDLE_COOL}°`, SIZE / 2, SIZE / 2 - 20, '#a5f0c5', 24); await wait(350); },
+    async phase(q, next) {
+      audio.play('phase'); buzz(opts, [60, 40, 120]);
+      if (!calm.matches) shake = 12;
+      blink(0.5);
+      const all = [...Array(N).keys()];
+      [[27, 6, 0], [9, 4, 0.18], [54, 5, 0.34]].forEach(([i, power, late]) => { booms.add({ k: 'bomb', i, cells: all }, power, late); audio.play('bomb', { power, late }); });
+      show(next);
+      all.forEach(i => booms.kick(sprites.get(next.grid[i].id), i, 27, 6));
+      say(`Part ${q.n + 1}: ${FINALE[q.n].name}`, SIZE / 2, SIZE / 2, '#ffd447', 30);
+      for (let i = 0; i < N; i += 5) burst(i, MAGNET, 3);
+      await wait(1100);
     },
     async stagger() { audio.play('stagger'); say('Attack stopped!', SIZE / 2, SIZE / 2, '#8df1fb', 22); await wait(400); },
     async ups() { audio.play('spray'); say('Backup power!', SIZE / 2, SIZE / 2, '#ffd447', 26); await wait(600); },
@@ -139,11 +165,13 @@ export function createView(canvas, audio, opts) {
     async end() {},
   };
   async function play(steps, onStep) {
+    lines = [0, 0];
     for (const q of steps) {
       onStep(q);
       await act[q.k](q, q.S);
       S = q.S;
     }
+    if (S.trial && S.moves === S.trial && steps.some(q => q.k === 'swap')) { audio.play('expire'); say('Trial over', SIZE / 2, SIZE / 2, '#c9d3d8', 22); }
     const alive = new Set(S.grid.map(c => c?.id));
     for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
   }
@@ -183,6 +211,26 @@ export function createView(canvas, audio, opts) {
       if (up) { g.fillStyle = '#c9f6fb'; for (let n = 0; n < 4; n++) bar(Math.floor(((calm.matches ? 0 : now / 14) + n * SIZE / 4) % SIZE), side, 6, 3); }
     }
     for (const i of S.cable) if (S.grid[i]?.t !== TERM) bracket(i, Math.floor(now / 250) % 2 ? '#ff6b75' : '#ffd447', 0);
+  }
+  function heatPipe({ cells, open }) {   // walls along the tube: grey while clogged, bright where a piece is open
+    cells.forEach((i, n) => {
+      const joined = [cells[n - 1], cells[n + 1]], x = px(i), y = py(i);
+      g.fillStyle = open.includes(i) ? '#36b9cd' : '#857b8c';
+      for (const [j, a, b, w, h] of [[i - W, 0, 0, CELL, 2], [i + W, 0, CELL - 2, CELL, 2], [i - 1, 0, 0, 2, CELL], [i + 1, CELL - 2, 0, 2, CELL]]) if (!joined.includes(j)) g.fillRect(x + a, y + b, w, h);
+    });
+  }
+  function letterTray() {   // one slot per lane, lit where a letter is on its way
+    const flat = !['left', 'right'].includes(S.dir);
+    lanes(S).forEach(lane => {
+      const i = lane[0], far = ['up', 'left'].includes(S.dir) ? 0 : CELL - 2;
+      g.fillStyle = lane.some(j => S.grid[j]?.t === MAIL) ? '#5bd8e8' : '#4b5a70';
+      if (flat) g.fillRect(px(i) + 3, py(i) + far, CELL - 6, 2); else g.fillRect(px(i) + far, py(i) + 3, 2, CELL - 6);
+    });
+  }
+  function channels() {   // a seam between the halves and four lamps for each
+    g.fillStyle = '#5b6672';
+    for (let y = 0; y < SIZE; y += 8) g.fillRect(SIZE / 2 - 1, y, 2, 4);
+    for (const n of [0, 1]) for (let k = 0; k < CHANNEL; k++) { g.fillStyle = '#1d1428'; g.fillRect(n * SIZE / 2 + 32 + k * 10, 0, 9, 5); g.fillStyle = k < lines[n] ? '#6be39a' : '#4a5560'; g.fillRect(n * SIZE / 2 + 33 + k * 10, 1, 7, 3); }
   }
   function flame(now) {   // burning tile
     const f = Math.floor(now / 120) % 3;
@@ -224,12 +272,18 @@ export function createView(canvas, audio, opts) {
       g.save();
       g.translate(x, y);
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
-      g.drawImage(c.lock ? locked[c.t][c.lock - 1] : tiles[c.t], o, o, d, d);
-      if (sp.z > 0.99) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }
+      const shut = blocked(S, i);
+      if (c.t === CD && !shut && !calm.matches) { g.translate(12, 12); g.rotate(Math.floor(now / 160) % 4 * Math.PI / 2); g.translate(-12, -12); }
+      g.drawImage(c.lock ? locked[c.t][c.lock - 1] : (shut ? grey : tiles)[c.t], o, o, d, d);
+      if (sp.z > 0.99 && !shut) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
     if (S.cable) cable(now);
+    if (S.pipe) heatPipe(S.pipe);
+    if (S.mail) letterTray();
+    if (S.isdn) channels();
+    for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
     if (S.stack && canDrop(S, ui.ghost)) landing(S, ui.ghost).forEach((i, n) => {
       g.fillStyle = 'rgba(255,248,230,.12)'; g.fillRect(px(i), 0, CELL, SIZE);
       g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece.t[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;

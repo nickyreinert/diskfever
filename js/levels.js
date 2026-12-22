@@ -1,13 +1,13 @@
 // Level generator: same number + same seed = same level.
-import { N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active } from './engine.js';
+import { N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active, lettersFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
-// Bonus games, named after their key in FROM: each new one gets its own first level, after the last one they take turns.
+// Bonus games, named after their key in FROM: each new one gets its own first level, module drops fill the gap, after the last one they take turns.
 const BONUS = ['bonus', 'puzzle', 'defrag', 'scan', 'chain'];
-export const bonusKind = n => !isBonus(n) ? null : n < FROM.puzzle ? 'bonus' : BONUS.find(k => FROM[k] === n) || BONUS[((n - FROM.chain) / 10 - 1) % BONUS.length];
+export const bonusKind = n => !isBonus(n) ? null : n < FROM.puzzle ? 'bonus' : BONUS.find(k => FROM[k] === n) || (n < FROM.chain ? 'bonus' : BONUS[((n - FROM.chain) / 10 - 1) % BONUS.length]);
 export const isPuzzle = n => bonusKind(n) === 'puzzle';
 export const picksCard = n => n >= FROM.cards && n % 2 === 0;
 // Difficulty comes in waves: each block of ten starts easier than the last one ended, then climbs to the boss.
@@ -23,8 +23,18 @@ export const sectorName = s => sectorKind(s) + (s > SECTORS.length ? ` ${Math.ce
 const FRONT = ['Glitch', 'Buzz', 'Crackle', 'Flicker', 'Stutter', 'Static', 'Jam', 'Fuzz'];
 const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
 
-// Coax cable: always in its first level, later in every third one. Not in boss levels or where something else is new.
-const hasCable = (n, seed) => n === FROM.cable || (n > FROM.cable && !isBoss(n) && !isBonus(n) && !Object.values(FROM).includes(n) && hash(seed, n, FROM.cable) % 3 === 0);
+const FINALE_HP = 1185;   // three parts of the same size
+const isFirst = n => Object.values(FROM).includes(n);   // something is new here
+
+// Later features of a level. A new one comes alone. From the mailbox on there are at most two hazards and one helper, those of the same sector more often.
+const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup'], HELPERS = ['cable', 'trial', 'isdn', 'pipe'];
+const some = (S, n, list, amount) => list.filter(k => FROM[k] <= n).map(k => ({ k, r: rnd(S) + (block(FROM[k]) === block(n) ? 0.5 : 0) })).sort((a, b) => b.r - a.r).slice(0, amount).map(q => q.k);
+function mix(S, n) {
+  const odds = { flip: 0.35, hot: 0.5, cable: isBoss(n) || isFirst(n) ? 0 : 0.33 };
+  if (n < FROM.mail) return Object.keys(odds).filter(k => n === FROM[k] || (n > FROM[k] && rnd(S) < odds[k]));
+  if (isFirst(n)) return n === FROM.twin ? ['lock'] : Object.keys(FROM).filter(k => FROM[k] === n);
+  return [...some(S, n, isBoss(n) ? ['flip', 'hot'] : HAZARDS, isBoss(n) || wave(n) < 1 ? 1 : 2), ...some(S, n, isBoss(n) ? HELPERS.slice(1) : HELPERS, rnd(S) < 0.6 ? 1 : 0)];
+}
 
 export function build(n, seed, cards, built = []) {
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: [DISK, CHIP, JOY, TAPE, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [BAT] : [])],
@@ -41,7 +51,7 @@ export function build(n, seed, cards, built = []) {
   if (MINIS[bonusKind(n)]) {
     const k = bonusKind(n);
     S.heatStep = 0; S.cards = [];
-    S.mini = MINIS[k].make(() => rnd(S), (n - FROM[k]) / 50);   // one step harder each time it comes back
+    S.mini = MINIS[k].make(() => rnd(S), Math.round((n - FROM[k]) / 50));   // one step harder each time it comes back
     S.goals.push({ k: 'mini' });
     return S;
   }
@@ -55,13 +65,14 @@ export function build(n, seed, cards, built = []) {
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
+  const parts = mix(S, n), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe'].some(has);   // too much to read on two layers
   // Where new tiles come from: sideways and from behind each have a first level, mixed after that
-  const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.mixed ? 'down' : pick(S, ['down', 'up', 'left', 'right', 'back']));
-  if (n >= FROM.flip && (n === FROM.flip || (dir !== 'back' && rnd(S) < 0.35))) S.flip = true;
-  if (n >= FROM.hot && (n === FROM.hot || rnd(S) < 0.5)) S.spark = Math.min(0.08, 0.03 + (n - FROM.hot) / 1000);
-  if (dir === 'back' && !S.flip) S.back = S.grid.map(() => newTile(S)); else S.dir = dir === 'back' ? 'down' : dir;
+  const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.mixed || (n >= FROM.mail && isFirst(n)) ? 'down' : pick(S, ['down', 'up', 'left', 'right', ...(flat ? [] : ['back'])]));
+  if (has('flip') && !has('mail')) S.flip = true;   // letters need a tray that stays where it is
+  if (has('hot')) S.spark = Math.min(0.08, 0.03 + (n - FROM.hot) / 1000);
+  if (dir === 'back') S.back = S.grid.map(() => newTile(S)); else S.dir = dir;
 
-  if (hasCable(n, seed)) {
+  if (has('cable')) {
     const at = 2 + Math.floor(rnd(S) * 4);
     S.cable = n === FROM.cable || rnd(S) < 0.5 ? [at * W, at * W + W - 1] : [at, N - W + at];
     for (const i of S.cable) S.grid[i] = { id: S.grid[i].id, t: TERM };
@@ -70,33 +81,48 @@ export function build(n, seed, cards, built = []) {
   const place = (amount, fn) => {
     for (; amount > 0; amount--) fn(pick(S, S.grid.flatMap((c, i) => typeof c.t === 'number' && !c.s && !c.lock ? [i] : [])));
   };
+  if (has('mail')) {
+    S.mail = 1;
+    S.goals.push({ k: 'mail' });
+    for (let k = isFirst(n) ? 3 : 4 + (wave(n) >> 1); k > 0; k--) { const i = pick(S, lettersFit(S)); S.grid[i] = { id: S.grid[i].id, t: MAIL }; }
+  }
+  if (has('popup')) { S.popups = []; for (let k = isFirst(n) ? 1 : 2; k > 0; k--) openPopup(S); }
+  if (has('trial')) place(2, i => { S.grid[i] = { id: S.grid[i].id, t: CD }; });
+  if (has('isdn')) S.isdn = 1;
+  if (has('pipe')) S.pipe = layPipe(S);
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(110 + 58 * (rank - 1) + late(n) * 45);
+    const hp = Math.round(110 + 58 * (rank - 1) + late(n) * 45 + (rank > 8 ? 160 : 0));
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
+    if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
     while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(S) * known.length), 1));
     S.boss = { acts, hp, max: hp, rank, weak: pick(S, S.types), name: pick(S, FRONT) + pick(S, BACK), face: hash(seed, n, 7), plan: nextIntent(S, acts) };
+    if (n === FROM.finale) {
+      Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'The Fever', acts: FINALE[0].acts, plan: nextIntent(S, FINALE[0].acts) });
+      S.mail = 1;
+    }
     S.goals.push({ k: 'boss' });
   } else {
-    const kinds = ['collect', 'collect', ...(n >= FROM.sector ? ['sector', 'sector'] : []), ...(n >= FROM.virus ? ['virus', 'virus'] : [])];
-    const fresh = { [FROM.sector]: 'sector', [FROM.virus]: 'virus' }[n];   // a new mechanic is guaranteed the first time
-    const want = Math.min(3, n < 12 ? 1 : n < 45 ? 2 : 2 + Math.round(rnd(S)));
+    const calm = n >= FROM.mail && isFirst(n);   // plain goals next to a new rule
+    const kinds = ['collect', 'collect', ...(n >= FROM.sector && !calm && !S.pipe ? ['sector', 'sector'] : []), ...(n >= FROM.virus && n < FROM.mail ? ['virus', 'virus'] : [])];
+    const fresh = has('virus') ? 'virus' : { [FROM.sector]: 'sector', [FROM.virus]: 'virus' }[n];   // a new mechanic is guaranteed the first time
+    const want = Math.min(3, n < 12 ? 1 : n < 45 || calm ? 2 : n >= FROM.mail ? 2 + (wave(n) > 0) : 2 + Math.round(rnd(S)));
     const colours = S.types.filter(t => t !== FAN && t !== BAT);
-    for (let k = 0; k < want; k++) {
-      const kind = k === 0 && fresh ? fresh : pick(S, kinds.filter(q => q === 'collect' || !S.goals.some(g => g.k === q)));
+    for (let k = S.goals.length; k < want; k++) {
+      const kind = !S.goals.some(g => g.k === fresh) && fresh ? fresh : pick(S, kinds.filter(q => q === 'collect' || !S.goals.some(g => g.k === q)));
       if (kind === 'collect') {
         const t = pick(S, colours);
         colours.splice(colours.indexOf(t), 1);
-        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(Math.min(75, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * 2) / (want > 1 ? 1.25 : 1)) });
+        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1)) });
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
         const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i));
-        for (let a = Math.min(40, 6 + block(n) * 3 + wave(n) * 2); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < 0.35 ? 2 : 1;
+        for (let a = Math.min(40, 6 + block(n) * 3 + wave(n) * 2); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < (n < FROM.mail ? 0.35 : 0.5) ? 2 : 1;
       }
       if (kind === 'virus') place(Math.min(9, 1 + block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: VIRUS }; });
     }
-    if (n >= FROM.lock && (n === FROM.lock || n === FROM.twin || rnd(S) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
+    if (has('lock') || n === FROM.lock || (n > FROM.lock && n < FROM.mail && rnd(S) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
   }
   if (active(cards, 'plant')) S.energy = Math.min(MAX_ENERGY, S.energy + 8);
   if (active(cards, 'clean')) {
