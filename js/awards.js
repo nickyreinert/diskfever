@@ -27,6 +27,6 @@ export const AWARDS = [
   { id: 'dizzy', metal: 1, name: 'Sea legs', text: 'Clear a level in which gravity turns.', test: ({ s, won }) => won && !!s.flip },
   { id: 'chill', metal: 2, name: 'Frosty finish', text: 'Clear a level after level 30 with less than 20° on the meter.', test: ({ s, won }) => won && s.level > 30 && !!s.heatStep && s.heat < 20 },
   { id: 'match', metal: 2, name: 'Perfect fit', text: 'Own both cards of a combo at full rank.', test: ({ p, log }) => Object.values(PAIRS).some(ids => log.some(e => ids.includes(e.card)) && ids.every(id => levelOf(p.cards, id) >= card(id).max)) },
-  { id: 'robot', metal: 2, name: 'Raised from sand', text: 'Build the robot in the workshop.', test: ({ p }) => p.built.includes('robot') },
+  { id: 'robot', metal: 2, name: 'Soldered by hand', text: 'Build the robot in the workshop.', test: ({ p }) => p.built.includes('robot') },
   { id: 'hundred', metal: 2, name: 'Three digits', text: 'Reach level 100.', test: ({ p }) => p.level >= 100 },
 ];

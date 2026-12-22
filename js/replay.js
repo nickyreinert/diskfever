@@ -1,6 +1,6 @@
 // Replays: any level that was won can be played again for fun, on the same board, with the cards, tools and node of that time.
 // Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run },
-// and never writes to the log: no points, cards, sand, backups or achievements. It only records the best result per level.
+// and never writes to the log: no points, cards, chips, backups or achievements. It only records the best result per level.
 import { MAX_ENERGY, bonus, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';

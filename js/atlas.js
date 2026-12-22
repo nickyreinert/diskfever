@@ -59,8 +59,8 @@ export function createAtlas(over, game) {
     if (node.kind === 'boss') return ['Pick 1 of 3 cards', 'all backups', ...(n < 100 ? ['a slot'] : [])];
     if (node.kind === 'bonus') return ['Pick 1 of 3 cards'];
     const r = reward({ ...node, gift: undefined }, n, p);
-    const out = [r.cards && `Pick 1 of ${r.cards} cards`, r.sand && `${r.sand} extra sand`, r.charge && 'Charged tools for the next level', r.fix && `1 backup back${p.backups > 2 ? ' (you have all)' : ''}`,
-      node.kind === 'trader' && 'A deal for points', node.kind === 'mystery' && 'A surprise', n % 5 === 0 && 'all backups back', !r.points && 'no cooling bonus', n >= FROM.workshop && r.chips < 1 && (r.chips ? 'half the sand' : 'no sand')].filter(Boolean);
+    const out = [r.cards && `Pick 1 of ${r.cards} cards`, r.extra && `${r.extra} extra chips`, r.charge && 'Charged tools for the next level', r.fix && `1 backup back${p.backups > 2 ? ' (you have all)' : ''}`,
+      node.kind === 'trader' && 'A deal for points', node.kind === 'mystery' && 'A surprise', n % 5 === 0 && 'all backups back', !r.points && 'no cooling bonus', n >= FROM.workshop && r.chips < 1 && (r.chips ? 'half the chips' : 'no chips')].filter(Boolean);
     return out.length ? out : ['Points'];
   }
   function facts(node, n, p) {
@@ -83,7 +83,7 @@ export function createAtlas(over, game) {
   function details() {
     const { p, seed, log, settled } = state(), box = $('.info'), { n, k } = marked || {}, open = choices(seed, log, p.level), next = n === p.level && open.includes(k);
     const last = p.level > 1 && stepAt(seed, p.level - 1).nodes[here(p.level - 1)], gain = log.findLast(e => 'win' in e);
-    const got = look || last?.kind !== 'mystery' ? '' : `The mystery node held ${gain.fix ? 'a backup' : gain.trainer ? 'a trainer module: it turns on one cheat for one level' : gain.charge ? 'a tool charge' : last.gift === 'cards' ? 'more cards to pick from' : 'extra sand'}. `;
+    const got = look || last?.kind !== 'mystery' ? '' : `The mystery node held ${gain.fix ? 'a backup' : gain.trainer ? 'a trainer module: it turns on one cheat for one level' : gain.charge ? 'a tool charge' : last.gift === 'cards' ? 'more cards to pick from' : 'extra chips'}. `;
     if (!marked) {
       box.innerHTML = look || page !== sectorOf(p.level) ? `<p>${PLACES[placeOf(page)]}</p>` : log.some(e => 'node' in e) ? `<p>${got}Pick your way to level ${p.level}.</p>` : game.note('Here the traces split! Tap a node to see what is inside, then confirm.<br>Look ahead: each way leads to other nodes.');
       box.innerHTML += `<ul class="legend">${['hot', 'cool', 'repair', 'trader', 'mystery'].map(q => `<li>${pic(nodeArt[q])}${KINDS[q].name.replace(' node', '')}</li>`).join('')}</ul>`;

@@ -128,7 +128,7 @@ const clear = turn => turn.steps.find(q => q.k === 'clear'), did = (turn, t) => 
   assert.equal(clear(line(STAMP, {}, { 5: { t: 1, hot: 1 } })).S.grid[5].hot, 0);
   assert.deepEqual(did(line(STAMP), STAMP).cells, []);
 }
-// Families: sand and cards count the later tiles too
+// Families: workshop and cards count the later tiles too
 assert.equal(line(RAM, { chips: 0 }).S.chips >= 3, true);
 assert.equal(clear(line(MODEM, { cards: ['tape'] })).S.energy >= 6, true);
 // Cards

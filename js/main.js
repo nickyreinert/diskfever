@@ -11,13 +11,13 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, TILE, HELPER, strangers, meet, tour, workshopTour, partTour, advice, upcoming } from './guide.js';
+import { createGuide, TILE, HELPER, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
-import { STAGES, part, nextStage, affordable, solderText, typical, strong, robotMove } from './workshop.js';
+import { STAGES, part, nextStage, filled, assemble, solderText, typical, strong, robotMove } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
@@ -144,13 +144,12 @@ function screen(html, handlers, look = '') {
 }
 const close = () => { $('over').hidden = true; $('board').focus({ preventScroll: true }); };
 
-// The next stage and how far the sand gets, as a button that opens the workshop. Empty before Atto has explained it and once all is built.
+// The part in the works and how many chips it has, as a button that opens the workshop. Empty before Atto has explained it, once everything is finished, and in a replay.
 function shopButton(small) {
-  const p = progress(), stage = nextStage(p.built), ready = affordable(p);
-  if (DAILY || BOOK || !p.built.length || !stage) return '';
-  const [{ id, name, cost }] = stage, has = ready ? cost : p.sand;
-  const text = small ? `${name}<br>${ready ? 'Build now!' : `${num(has)} of ${cost}`}` : `Workshop. ${name}: ${ready ? 'ready to build!' : `${num(has)} of ${cost} sand`}`;
-  return `<button class="shop ${ready ? 'ready' : ''}" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${ready ? 'ready to build' : `${num(has)} of ${cost} sand`}"` : ''}>${pic(stages[id])}<span>${text}</span><i class="life"><i style="width:${has / cost * 100}%"></i></i></button>`;
+  const p = progress(), stage = nextStage(p.built);
+  if (DAILY || BOOK || save.game.replay || !p.built.length || !stage) return '';
+  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), has = `${num(Math.min(cost, p.chips))} of ${cost}`;
+  return `<button class="shop" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${has} chips"` : ''}>${pic(stages[stage[0].id])}<span>${small ? `${stage[0].name}<br>${has}` : `Workshop. ${name}: ${has} chips`}</span><i class="life"><i style="width:${Math.min(1, p.chips / cost) * 100}%"></i></i></button>`;
 }
 
 // ---------- Flow ----------
@@ -183,11 +182,11 @@ function plugIn(id, k) {   // a trainer module goes in, and the level starts
 }
 function trader() {
   const { seed, log } = save.game, p = progress(), list = deals(seed, p);
-  select(`<h2>Trader</h2><p>${quip(nodeAt(seed, log, p.level - 1))}</p><p>One deal per visit. You have ${num(p.score)} points.</p>`, list.map(d => `<button data-do="take" data-id="${d.id}" ${d.pay > p.score ? 'disabled' : ''}>${pic(d.card ? cardArt[d.card] : d.chips ? stages.sand : tiles[E.BAT])}<b>${d.name}</b><span>${d.text}</span><em>${num(d.pay)} points</em></button>`).join(''), '<button data-do="back">No deal</button>', id => {
+  select(`<h2>Trader</h2><p>${quip(nodeAt(seed, log, p.level - 1))}</p><p>One deal per visit. You have ${num(p.score)} points.</p>`, list.map(d => `<button data-do="take" data-id="${d.id}" ${d.pay > p.score ? 'disabled' : ''}>${pic(d.card ? cardArt[d.card] : d.chips ? tiles[E.CHIP] : tiles[E.BAT])}<b>${d.name}</b><span>${d.text}</span><em>${num(d.pay)} points</em></button>`).join(''), '<button data-do="back">No deal</button>', id => {
     const { pay, card, chips, charge } = list.find(d => d.id === id);
     log.push({ pay, ...(card && { card }), ...(chips && { chips }), ...(charge && { charge }) });
     store(save); slots(); show(earn(), 900); audio.play('card');
-    progress().offer ? workshop(onward, 'Later') : onward();
+    next();
   }, onward);
 }
 function enter(mapped) {   // show the current level, new or loaded
@@ -254,11 +253,9 @@ function replayOver(s) {
   soon(done, 1100);
 }
 
-// Atto explains the workshop once. Sand is the first stage and free: its entry in the log says that the workshop is open.
+// Atto opens the workshop once, with the circuit board as the first part. Its entry in the log says that the workshop is open.
 function openWorkshop(s) {
-  const ready = affordable({ built: ['sand'], sand: progress().sand }), start = () => { close(); rest(); scrollTo(0, 0); };
-  const open = fn => () => { save.game.log.push({ build: 'sand' }); store(save); fn(); };
-  guide.show(s, workshopTour(ready), open(start), ready && ['Open workshop', open(() => workshop(start))]);
+  guide.show(s, WORKSHOP, () => { save.game.log.push({ build: STAGES[0][0].id }); finishParts(() => { close(); rest(); }); });
 }
 // Did the card installed last complete a combo? Read from the log, so nothing extra is stored.
 function newCombo() {
@@ -268,7 +265,7 @@ function newCombo() {
   if (!c?.on || derive(log.slice(0, at)).cards.includes(last.card)) return [];
   return [{ text: `Combo! ${card(last.card).name} and ${card(c.partner).name} work together now. ${c.name}: ${c.text}`, point: 'slots' }];
 }
-function next() { BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : progress().choosing ? choose() : S() ? enter() : progress().offer ? workshop(visit, 'Later') : visit(); }
+function next() { BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : S() ? enter() : visit(); }
 
 // All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
 function outOfBackups() {
@@ -429,7 +426,7 @@ function title() {
     <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button></div>${shopButton()}
     <div class="grid">${entry(going, 'map', 'Map')}${entry(p.level >= DAILY_FROM, 'daily', 'Daily level')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Puzzle book')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}${entry(1, 'help', 'How to play')}${entry(1, 'awards', 'Achievements')}${entry(1, 'settings', 'Settings')}</div>
     <div class="rare">${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div>`,
-  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and sand for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>
@@ -459,7 +456,7 @@ function help(back) {
     ${level < E.FROM.virus ? '' : li(tiles[E.VIRUS], `Match next to a virus to delete it. Every ${E.SLOW} moves the viruses infect the marked tile, unless you delete one or clear that tile. After level ${E.CALM_VIRUS} they do it after every move.`)}
     ${level < E.FROM.sector ? '' : li(sector[0], 'Repair bad sectors by making matches right on top of them.')}
     ${Object.keys(E.NEW).filter(k => level >= E.FROM[k]).map(k => li(tiles[E.NEW[k]], TILE[E.NEW[k]])).join('')}
-    ${level < E.FROM.workshop ? '' : li(stages.sand, 'Workshop (in the menu): chips you clear become sand when you win. Sand builds stages from silicon to AI, and each one makes your tools stronger. A crash never destroys a stage.')}
+    ${level < E.FROM.workshop ? '' : li(stages.pc, 'Workshop: when you win, the chips you cleared flow into a computer part, memory sticks too. A finished part makes your tools stronger for good, and the next one begins. A crash never destroys a part.')}
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
     ${progress().found ? li(cartridge, 'Trainer module: found in the attic at the top of the whole PC, or in a mystery node. Plug it in on the map before a level for one cheat. The win is marked with a module and is never a clean win. In replays it is free.') : ''}
     ${progress().built.includes(AI.id) ? li(toolArt.mind, `AI: clear ${FULL} chips to charge it, then pick one of its programs. The whole program counts as one move. The chain reaction ends with all special tiles going off. The clean-up also removes bad sectors. After the builder, two moves add no heat and nobody attacks. Bosses take half the damage from both.`) : ''}
@@ -496,23 +493,49 @@ function select(head, cards, more, done, back = choose) {
   };
   screen(`${head}<div class="cards">${cards}</div><div class="bar"><button id="confirm" class="go" data-do="ok" disabled>Confirm</button>${more}</div>`, { take: mark, swap: mark, back, shop: () => workshop(back), ok: () => done(marked) });
 }
-// The workshop. back: what happens on leaving, done: the stage that was just built.
-function workshop(back, label = 'Back', done) {
-  if (!progress().built.length) { save.game.log.push({ build: 'sand' }); store(save); done = 'sand'; }   // opened from the menu before Atto explained it
-  const effect = q => (q.solder ? 'Solder iron: ' : '') + q.text(p.built);
-  const p = progress(), list = nextStage(p.built) || [], ready = affordable(p), missing = list.length && list[0].cost - p.sand;
-  const ladder = STAGES.map((q, i) => { const it = q.find(v => p.built.includes(v.id)); return `<li class="${it ? 'done' : i === p.built.length ? 'next' : ''}">${pic(stages[(it || q[0]).id])}${(it || q[0]).name}</li>`; }).join('');
-  const head = `<h2>Workshop</h2><ol class="stages">${ladder}</ol>
-    ${done ? note(done === 'sand' ? 'I grind the chips you clear in won levels to sand. Sand is where every chip begins. Each stage makes your tools stronger!' : `${part(done).name} is ready! ${effect(part(done))}`) : ''}
-    <p>${list.length ? `You have <b>${num(p.sand)}</b> sand. ${ready ? list.length > 1 ? 'Pick one of the two. You cannot change it later.' : 'Enough for the next stage.' : `<b>${num(missing)}</b> more for the next stage.${done ? '' : ' Chips you clear in won levels become sand.'}`}` : 'Everything is built. From sand to AI, not bad!'}</p>`;
-  if (!list.length) return screen(`${head}<div class="bar"><button class="go" data-do="back">${label === 'Later' ? 'Next level' : label}</button></div>`, { back });
-  select(head, list.map(q => `<button data-do="take" data-id="${q.id}" ${ready ? '' : 'disabled'}>${pic(stages[q.id])}<b>${q.name}, ${q.cost} sand</b><span>${effect(q)}</span></button>`).join(''), `<button data-do="back">${done && label === 'Later' ? 'Next level' : label}</button>`, id => {
-    save.game.log.push({ build: id });
-    if (S()) S().built = progress().built;   // works at once in the running level
-    store(save); show(earn(), 900); if (S()) hud(S());
-    workshop(back, label, id); audio.play('build', { n: p.built.length });
-  }, back);
-  scrollTo(0, 0);   // Atto may have scrolled down to the menu button
+// ---------- Workshop ----------
+// Parts are finished as soon as they have all their chips, nobody has to buy them. Only a choice asks. then: what comes after, done: parts finished just now.
+function finishParts(then, done = []) {
+  const { log } = save.game, all = [...done, ...assemble(log)], p = progress(), go = filled(p) ? () => pickPart(then) : then;
+  if (S()) S().built = p.built;   // works at once in the running level
+  store(save); show(earn(), 900); if (S()) hud(S());
+  all.length ? finished(all, go) : go();
+}
+const effect = (q, own) => (q.solder ? 'Solder iron: ' : '') + q.text(own);
+const ladder = own => `<ol class="stages">${STAGES.map((q, i) => { const it = q.find(v => own.includes(v.id)) || q[0]; return `<li class="${i < own.length ? 'done' : i === own.length ? 'next' : ''}">${pic(stages[it.id])}${it.name}</li>`; }).join('')}</ol>`;
+// What was finished and what it does from now on. Several at once only when many chips were waiting, as in older saves.
+function finished(ids, then) {
+  const own = progress().built, last = part(ids.at(-1)), others = ids.slice(0, -1).map(id => part(id).name);
+  screen(`<h2>${last.name} finished!</h2><div class="ready">${pic(stages[last.id])}</div><p>${others.length ? `Your chips were enough for more than one part: ${others.join(', ')} and ${last.name}.` : last.from}</p>
+    <div class="now"><b>From now on</b>${(others.length ? ids.map(part).filter(q => !q.solder || q.id === ids.findLast(id => part(id).solder)) : [last]).map(q => `<span>${effect(q, own)}</span>`).join('')}</div>${ladder(own)}
+    <div class="bar"><button class="go" data-do="go">Continue</button></div>`, { go: then });
+  audio.play('build', { n: own.length - 1 }); buzz(opts, [40, 60, 80]);
+}
+function pickPart(then) {
+  const own = progress().built, list = nextStage(own);
+  select(`<h2>Your next part</h2>${ladder(own)}<p>All ${list[0].cost} chips are in. Which one shall it be? You cannot change it later.</p>`, list.map(q => `<button data-do="take" data-id="${q.id}">${pic(stages[q.id])}<b>${q.name}</b><span>${q.from}</span><em>${effect(q, own)}</em></button>`).join(''), '', id => { save.game.log.push({ build: id }); finishParts(then, [id]); });
+}
+// The workshop itself: only to look at. back: what happens on leaving.
+function workshop(back) {
+  const { log } = save.game;
+  if (!derive(log).built.length) log.push({ build: STAGES[0][0].id });   // opened from the menu before Atto explained it
+  if (filled(derive(log))) return finishParts(() => workshop(back));
+  const p = progress(), stage = nextStage(p.built), solder = p.built.findLast(id => part(id).solder);
+  store(save);
+  screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${p.chips / stage[0].cost * 100}%"></i></i>${pic(tiles[E.CHIP])}${num(p.chips)} of ${stage[0].cost} chips</div></div>
+    <p>${p.level <= E.FROM.workshop + 2 ? 'The chips you clear flow in here whenever you win.' : stage.length > 1 ? 'You will pick one of the two.' : stage[0].from}</p>` : '<p>Everything is finished, from a circuit board to an AI!</p>'}${ladder(p.built)}
+    <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back });
+}
+// After a win: the chips fly from the board into the part in the works, and its bar fills.
+function flow(chips) {
+  const p = progress(), stage = nextStage(p.built);
+  if (!chips || !p.built.length || !stage) return;
+  const { id, cost } = stage[0], box = document.createElement('div'), to = Math.min(1, p.chips / cost);
+  box.className = `flow${to === 1 ? ' full' : ''}`;
+  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${chips}</b></span><i class="life"><i style="width:${Math.max(0, p.chips - chips) / cost * 100}%"></i></i>${Array.from({ length: Math.min(12, Math.ceil(chips / 3)) }, (_, k) => `<img class="chip" src="${url(tiles[E.CHIP])}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
+  $('screen').append(box);
+  setTimeout(() => { box.querySelector('.life i').style.width = `${to * 100}%`; audio.play('tick', { size: 8 }); }, 450);
+  setTimeout(() => box.remove(), 2200);
 }
 function choose() {
   const p = progress(), have = [...new Set(p.cards)], full = have.length >= p.slots;
@@ -560,8 +583,10 @@ function finish() {
     save.best = { level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
     say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No extra card this time.` : s.puzzle ? 'Puzzle skipped. No extra card this time.' : 'Out of modules. No extra card this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && node({ level: s.level }).kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
+    const chips = p.built.length ? save.game.log.at(-1).chips : 0;
+    flow(chips);
     if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : `Level ${s.level} cleared`);
-    soon(next, p.choosing ? 1100 : 1700);
+    soon(next, chips ? 1900 : p.choosing ? 1100 : 1700);
     return;
   }
   save.game.log.push({ crash: 1 });

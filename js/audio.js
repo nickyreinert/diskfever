@@ -224,7 +224,7 @@ export function createAudio(opts) {
     win: () => [0, 2, 4, 7, 4, 7, 9, 14].forEach((d, k) => { tone(sfx, { t: k * 0.09, f: freq(d, 0), len: 0.22, vol: 0.2, wave: 1 }); tone(sfx, { t: k * 0.09, f: freq(d, -1), len: 0.2, vol: 0.25, wave: 'triangle' }); }),
     crash: () => { for (let k = 0; k < 9; k++) tone(sfx, { t: k * 0.08, f: 520 - k * 50, to: 60, len: 0.12, vol: 0.18, wave: 'sawtooth' }); hiss(sfx, { t: 0.7, f: 1500, to: 60, type: 'lowpass', len: 0.9, vol: 0.7 }); },
     card: () => { hiss(sfx, { f: 700, type: 'bandpass', len: 0.09, vol: 0.9 }); tone(sfx, { t: 0.09, f: 120, to: 60, len: 0.09, vol: 0.6, wave: 'triangle' }); [0, 4, 7].forEach((d, k) => tone(sfx, { t: 0.18 + k * 0.06, f: freq(d, 1), len: 0.18, vol: 0.14, wave: 1 })); },
-    build: ({ n }) => {   // workshop: sand trickles, a hammer, then a run that climbs higher with every stage
+    build: ({ n }) => {   // workshop: chips rattle, a hammer, then a run that climbs higher with every stage
       for (let k = 0; k < 6; k++) hiss(sfx, { t: k * 0.045, f: 5200 - k * 500, type: 'bandpass', len: 0.06, vol: 0.3 });
       for (const t of [0.32, 0.46, 0.6]) { tone(sfx, { t, f: 1450, to: 900, len: 0.07, vol: 0.13 }); hiss(sfx, { t, f: 2600, type: 'bandpass', len: 0.05, vol: 0.5 }); }
       for (let k = 0; k <= n + 1; k++) tone(sfx, { t: 0.76 + k * 0.07, f: freq(k * 2, 0), len: k > n ? 0.6 : 0.12, vol: 0.16, wave: 1, vib: k > n });

@@ -311,33 +311,50 @@ const CARD = {
 };
 export const cardArt = Object.fromEntries(Object.entries(CARD).map(([id, draw]) => [id, sheet(PX, draw)]));
 
-// Workshop stages, from sand to robot. The robot and the AI are also the pictures of their tools.
+// Workshop parts, from circuit board to AI. Each has a shape of its own on an empty ground, so none looks like a tile or a card. The robot and the AI are also the pictures of their tools.
+const disc = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 const STAGE = {
-  sand(p) { for (let k = 0; k < 9; k++) { p('#7a4a05', 10 - k, 5 + k * 2, 4 + k * 2, 2); p('#e0b860', 11 - k, 5 + k * 2, 2 + k * 2, 2); } p('#7a4a05', 1, 22, 22, 1); for (const [x, y] of [[10, 9], [12, 12], [7, 13], [15, 15], [9, 16], [5, 18], [13, 19], [18, 20], [8, 20]]) p('#fff2b0', x, y); for (const [x, y] of [[13, 9], [9, 11], [14, 13], [6, 16], [12, 16], [16, 18], [10, 18], [4, 20], [15, 21]]) p('#a87828', x, y); p('#e0b860', 11, 1, 2, 1); p('#e0b860', 12, 3, 1, 1); },
-  silicon(p, g) {   // a wafer with its grid of chips
-    for (const [r, c] of [[11, '#2a333b'], [10, '#6f7fb0']]) { g.fillStyle = c; g.beginPath(); g.arc(12, 12, r, 0, 7); g.fill(); }
-    for (let y = 4; y < 20; y += 4) for (let x = 4; x < 20; x += 4) if (Math.hypot(x - 10.5, y - 10.5) < 9) { p((x + y) % 3 ? '#a9b8ff' : '#e79bf2', x, y, 3, 3); p('#f4f7f8', x, y); }
-    p('#2a333b', 10, 21, 4, 3);
+  sand(p) {   // green board with a gold edge at the bottom, a notch and small parts
+    p(O, 1, 5, 30, 20); p(O, 5, 24, 18, 6); p('#1f8f5a', 2, 6, 28, 18); p('#6be39a', 2, 6, 28, 1); p('#0a4a2c', 2, 23, 28, 1); p('#1f8f5a', 6, 24, 16, 2); for (let x = 6; x < 22; x += 2) p('#ffd447', x, 25, 1, 4);
+    for (const [x, y, w, h] of [[5, 9, 1, 10], [5, 18, 6, 1], [14, 21, 12, 1], [25, 12, 1, 9], [13, 8, 8, 1]]) p('#7deba8', x, y, w, h);
+    for (const [x, y, w, h] of [[8, 9, 6, 6], [17, 12, 6, 7]]) { p(O, x, y, w, h); p('#5d5169', x + 1, y + 1, w - 2, h - 2); p('#9a8fb8', x + 1, y + 1, w - 2, 1); }
+    p('#e5432d', 24, 8, 4, 2); p('#ffd447', 26, 8, 1, 2); p('#5bd8e8', 9, 18, 3, 3); p('#fff8e6', 28, 21); p('#fff8e6', 3, 21);
   },
-  chip(p) { for (const y of [5, 9, 13, 17]) { p('#d9dfe2', 1, y, 22, 2); p('#8d9aa0', 1, y + 1, 22, 1); } p(O, 5, 1, 14, 22); p('#4a4358', 6, 2, 12, 20); p('#7a6f90', 6, 2, 12, 1); p('#7a6f90', 6, 2, 1, 20); p(O, 10, 2, 4, 2); p('#ffd447', 9, 9, 6, 1); p('#ffd447', 9, 12, 6, 1); p('#ffd447', 9, 15, 4, 1); },
-  board(p) { box(p, 1, 3, 22, 18, '#1f7f73', '#6be39a', '#0a3d23'); p(O, 4, 6, 8, 8); p('#8d9aa0', 5, 7, 6, 6); p('#f4f7f8', 5, 7, 6, 1); for (const x of [14, 17, 20]) { p('#fff8e6', x, 5, 2, 10); p('#8f8367', x, 14, 2, 1); } p('#ffd447', 4, 17, 13, 2); for (let x = 5; x < 17; x += 2) p('#7a4a05', x, 18); p('#e5432d', 19, 17, 2, 2); p('#6be39a', 12, 9, 2, 1); p('#6be39a', 7, 14, 1, 3); },
-  pocket(p) { box(p, 5, 5, 14, 14, '#7a2c8a', '#e79bf2', '#3a1242'); p(O, 8, 8, 8, 6); p('#8d9aa0', 9, 9, 6, 4); p('#f4f7f8', 9, 9, 6, 1); p('#ffd447', 7, 16, 10, 2); for (let x = 8; x < 17; x += 2) p('#7a4a05', x, 17); p('#a5f0c5', 6, 6, 2, 1); p('#ffd447', 11, 1, 3, 1); p('#ffd447', 10, 2, 3, 1); p('#ffd447', 11, 3, 2, 1); },
-  pc(p) { box(p, 3, 1, 18, 13, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 5, 3, 14, 9); p('#1f7f73', 6, 4, 12, 7); p('#6be39a', 7, 5, 5, 1); p('#6be39a', 7, 7, 8, 1); p('#6be39a', 7, 9, 2, 1); box(p, 1, 16, 22, 6, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 12, 18, 9, 2); p('#e5432d', 3, 19, 2, 2); p('#7fbf1f', 6, 19, 2, 2); },
-  ai(p) {   // glowing net of nodes
-    p('#1c3566', 1, 1, 22, 22); p('#3f6df0', 1, 1, 22, 1); p('#3f6df0', 1, 1, 1, 22);
-    const from = [[4, 5], [4, 11], [4, 17]], to = [[11, 3], [11, 8], [11, 14], [11, 19]];
-    for (const [a, b] of from) for (const [c, d] of to) for (let k = 0; k <= 7; k++) p('#4a6cc0', a + k, Math.round(b + (d - b) * k / 7));
-    for (const [c, d] of to) for (let k = 0; k <= 8; k++) p('#5bd8e8', c + k, Math.round(d + (11 - d) * k / 8));
-    for (const [a, b] of from) p('#e79bf2', a - 1, b - 1, 3, 3); for (const [a, b] of to) p('#8df1fb', a - 1, b - 1, 3, 3); p('#ffd447', 17, 9, 5, 5); p('#fff8e6', 18, 10, 2, 2);
+  silicon(p) {   // processor lying flat, seen from above at an angle, with gold pins
+    for (let k = 0; k < 13; k += 2) { p('#a87828', 3 + k, 19 + (k >> 1), 1, 6); p('#ffd447', 4 + k, 19 + (k >> 1), 1, 6); p('#a87828', 28 - k, 19 + (k >> 1), 1, 6); p('#ffd447', 27 - k, 19 + (k >> 1), 1, 6); }
+    const flat = (c, w, h, y) => { for (let k = 0; k < h; k++) { const r = Math.round(w * (1 - Math.abs(k - (h - 1) / 2) / (h / 2))); p(c, 16 - r, y + k, r * 2, 1); } };
+    flat(O, 17, 19, 7); flat('#5d5a78', 15, 17, 8); flat(O, 17, 19, 4); flat('#b9b4d0', 15, 17, 5); flat('#e6e3f4', 13, 14, 5); flat('#b9b4d0', 12, 13, 6); flat('#8a6a20', 8, 10, 8); flat('#ffd447', 7, 8, 8); flat('#fff2b0', 3, 3, 9);
   },
-  mind(p) {   // a chip with a glowing core
-    for (const k of [4, 9, 14, 19]) { p('#c9a45a', k - 1, 0, 2, 24); p('#c9a45a', 0, k - 1, 24, 2); }
-    p(O, 2, 2, 20, 20); p('#4b2f8a', 3, 3, 18, 18); p('#a98be8', 3, 3, 18, 1); p('#a98be8', 3, 3, 1, 18);
-    for (const [x, y, w, h, c] of [[9, 5, 6, 14, '#d43a7c'], [5, 9, 14, 6, '#d43a7c'], [7, 7, 10, 10, '#d43a7c'], [9, 7, 6, 10, '#ff9cc4'], [7, 9, 10, 6, '#ff9cc4'], [9, 9, 6, 6, '#fff8e6']]) p(c, x, y, w, h);
+  chip(p, g) {   // long video card with a metal bracket and a fan
+    p(O, 1, 3, 5, 27); p('#c9d3d8', 2, 4, 3, 25); p('#f4f7f8', 2, 4, 1, 25); p(O, 5, 6, 26, 17); p('#7a2c8a', 5, 7, 25, 15); p('#d98cf0', 5, 7, 25, 1); p('#3a1242', 5, 21, 25, 1); p(O, 9, 22, 15, 5); p('#7a2c8a', 10, 22, 13, 2); for (let x = 10; x < 23; x += 2) p('#ffd447', x, 23, 1, 3);
+    disc(g, O, 21.5, 14, 7); disc(g, '#23688a', 21.5, 14, 6); for (const [x, y, w, h] of [[20, 8, 3, 5], [23, 13, 5, 3], [20, 15, 3, 5], [15, 12, 5, 3]]) p('#8df1fb', x, y, w, h); disc(g, O, 21.5, 14, 2);
+    for (const y of [10, 13, 16]) p('#ffb04a', 7, y, 5, 2); p('#0c2228', 3, 9, 1, 5); p('#0c2228', 3, 17, 1, 5);
+  },
+  board(p) {   // tall server rack
+    p(O, 6, 0, 20, 30); p('#4a5560', 7, 1, 18, 28); p('#8d9aa0', 7, 1, 18, 1); p('#8d9aa0', 7, 1, 1, 28); p(O, 7, 30, 4, 2); p(O, 21, 30, 4, 2);
+    for (let k = 0; k < 6; k++) { const y = 3 + k * 4; p(O, 9, y, 14, 3); p('#2d3a55', 9, y, 14, 1); for (let x = 10; x < 17; x += 2) p('#8d9aa0', x, y + 1); p(k % 3 ? '#6be39a' : '#ffd447', 19, y + 1); p(k % 2 ? '#5bd8e8' : '#6be39a', 21, y + 1); }
+  },
+  pocket(p) {   // small server with an aerial
+    p(O, 22, 3, 3, 12); p('#8d9aa0', 23, 4, 1, 11); p('#e5432d', 22, 2, 3, 3); p(O, 4, 13, 24, 15); p('#dfe8ec', 5, 14, 22, 13); p('#ffffff', 5, 14, 22, 1); p('#8b98b8', 5, 25, 22, 2); p(O, 6, 28, 4, 2); p(O, 22, 28, 4, 2);
+    p(O, 8, 17, 9, 6); for (const y of [18, 20]) p('#5d6a80', 9, y, 7, 1); p('#6be39a', 20, 17, 4, 2); p('#5bd8e8', 20, 21, 4, 2);
+  },
+  pc(p) {   // data centre: a hall with rows of racks behind glass, cooling on the roof
+    for (const x of [4, 13, 22]) { p(O, x, 3, 7, 6); p('#c9d3d8', x + 1, 4, 5, 5); p('#5bd8e8', x + 2, 5, 3, 2); } p(O, 0, 8, 32, 22); p('#e0d5ba', 1, 9, 30, 20); p('#fff8e6', 1, 9, 30, 2); p('#8f8367', 1, 27, 30, 2);
+    for (const y of [13, 20]) { p(O, 3, y, 26, 6); p('#1c3566', 4, y + 1, 24, 4); for (let x = 5; x < 27; x += 4) { p('#4a5560', x, y + 1, 3, 4); p((x + y) % 3 ? '#6be39a' : '#ffd447', x + 1, y + 2); p('#5bd8e8', x + 1, y + 4); } } p(O, 14, 25, 4, 5); p('#ffd447', 15, 26, 2, 3);
+  },
+  ai(p, g) {   // assistant: a screen that watches the board through a magnifying glass
+    p(O, 1, 3, 25, 19); p('#e0d5ba', 2, 4, 23, 17); p('#fff8e6', 2, 4, 23, 1); p(O, 4, 6, 19, 13); p('#1c3566', 5, 7, 17, 11); p('#e0d5ba', 9, 22, 9, 3); p(O, 5, 25, 17, 3); p('#8f8367', 6, 25, 15, 2);
+    for (const [x, y, c] of [[7, 9, '#e79bf2'], [12, 9, '#6be39a'], [7, 14, '#6be39a'], [12, 14, '#ffd447'], [17, 9, '#ffd447']]) p(c, x, y, 3, 3);
+    for (const [c, d, w] of [[O, 0, 4], ['#d8361f', 1, 2]]) for (let k = 0; k < 6; k++) p(c, 23 + k + d, 22 + k + d, w, w); disc(g, O, 21, 19, 7); disc(g, '#ffd447', 21, 19, 6); disc(g, '#c8f3fb', 21, 19, 4.4); p('#6be39a', 19, 18, 2, 3); p('#6be39a', 22, 18, 2, 3); p('#fff8e6', 18, 16, 2, 1);
+  },
+  mind(p, g) {   // AI: a glowing core with sparks on their way around it
+    for (const [c, r] of [['#2d1a52', 15], ['#4b2f8a', 13], ['#8a3fb8', 10.5], ['#d43a7c', 8], ['#ff9cc4', 5.5], ['#fff8e6', 3]]) disc(g, c, 16, 16, r);
+    for (let k = 0; k < 44; k++) { const a = k / 44 * 6.3; p(k % 11 < 8 ? '#5bd8e8' : '#fff8e6', Math.round(16 + 14.5 * Math.cos(a)), Math.round(16 + 6 * Math.sin(a) + 4 * Math.cos(a))); }
+    for (const [x, y] of [[2, 12], [28, 18], [15, 25], [18, 6]]) { p('#5bd8e8', x, y, 3, 3); p('#fff8e6', x + 1, y + 1); }
   },
   robot(p) { p(O, 11, 0, 2, 4); p('#e5432d', 10, 0, 4, 3); box(p, 5, 4, 14, 9, '#a9b8c0', '#f4f7f8', '#4a5560'); p(O, 7, 6, 10, 4); p('#8df1fb', 8, 7, 3, 2); p('#8df1fb', 13, 7, 3, 2); p(O, 9, 11, 6, 1); box(p, 7, 15, 10, 6, '#f08a2c', '#ffc98a', '#a8552a'); p('#ffd447', 9, 17, 2, 2); p('#fff8e6', 13, 17, 2, 1); for (const x of [2, 19]) { p(O, x, 14, 4, 8); p('#a9b8c0', x + 1, 15, 2, 4); p('#f4f7f8', x + (x < 9 ? 0 : 1), 19, 1, 3); p('#f4f7f8', x + (x < 9 ? 2 : 3), 19, 1, 3); } p(O, 8, 22, 3, 2); p(O, 13, 22, 3, 2); },
 };
-export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, sheet(PX, draw)]));
+export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, sheet(id === 'robot' ? PX : 32, draw)]));
 tools.robot = stages.robot; tools.mind = stages.mind;
 
 // Pictures of the boss attacks, and a white outline for tiles that hit its weak spot.

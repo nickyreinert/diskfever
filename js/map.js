@@ -8,7 +8,7 @@ import { SWEEP, MAX_CHIPS, nextStage } from './workshop.js';
 
 export const MAP_FROM = 6, FORK_FROM = 11;   // first level with a map, first level with a choice
 export const MAX_NODES = 3;
-export const SAND = 40, TRADE_SAND = 60, CHARGE = 8;   // sand of an overclocked node, of a deal; extra energy at the start of a charged level
+export const EXTRA = 40, TRADE = 60, CHARGE = 8;   // chips of an overclocked node, of a deal; extra energy at the start of a charged level
 
 // tilt: how much harder (1) or easier (-1) a level is, see build() in levels.js. The kinds below only exist where traces split.
 export const KINDS = {
@@ -19,7 +19,7 @@ export const KINDS = {
   trader: { name: 'Trader', text: 'After the level you can spend points here.' },
   mystery: { name: 'Mystery node', text: 'Easy or hard? You find out inside.' },
 };
-const GIFTS = ['cards', 'sand', 'charge', 'fix'];   // what a mystery node can hold
+const GIFTS = ['cards', 'chips', 'charge', 'fix'];   // what a mystery node can hold
 
 // Steps without a choice: everything new, bonus games and bosses. All traces meet there.
 export const isNew = n => Object.values(FROM).includes(n);
@@ -92,19 +92,19 @@ export function ahead(seed, n, open) {
 // ---------- Rewards ----------
 // What a node gives on top of points and chips. p is the derived progress. cards: how many to pick from, 0 for none.
 export function reward(node, n, p) {
-  const due = picksCard(n), sandy = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.kind === 'hot' ? due ? 'cards' : sandy ? 'sand' : 'charge' : node.gift === 'sand' && !sandy ? 'charge' : node.gift;
+  const due = picksCard(n), open = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.kind === 'hot' ? due ? 'cards' : open ? 'chips' : 'charge' : node.gift === 'chips' && !open ? 'charge' : node.gift;
   return {
     cards: gift === 'cards' ? due ? 5 : 3 : node.kind === 'bonus' ? 3 : due ? node.kind === 'cool' ? 2 : 3 : 0,
-    chips: node.kind === 'cool' ? 0.5 : node.kind === 'repair' ? 0 : 1,   // share of the cleared chips that become sand
+    chips: node.kind === 'cool' ? 0.5 : node.kind === 'repair' ? 0 : 1,   // share of the cleared chips that reach the workshop
     points: node.kind === 'repair' ? 0 : 1,                               // share of the cooling bonus
-    sand: gift === 'sand' ? SAND : 0,
+    extra: gift === 'chips' ? EXTRA : 0,
     charge: gift === 'charge', fix: node.kind === 'repair' || gift === 'fix', trainer: gift === 'trainer',
   };
 }
 // The entry in the log for a level that was won. points: bonus for a cool PC.
 export function spoils(node, S, points, p) {
   const r = reward(node, S.level, p);
-  return { win: S.score + Math.round(points * r.points), ...(S.chips >= 0 && { chips: Math.min(MAX_CHIPS, Math.floor(S.chips * r.chips) + r.sand) }),
+  return { win: S.score + Math.round(points * r.points), ...(S.chips >= 0 && { chips: Math.min(MAX_CHIPS, Math.floor(S.chips * r.chips) + r.extra) }),
     ...(r.cards && !picksCard(S.level) && { prize: 1 }), ...(r.fix && { fix: 1 }), ...(r.charge && { charge: 1 }), ...(r.trainer && { trainer: 1 }) };
 }
 
@@ -115,7 +115,7 @@ export function deals(seed, p) {
   return [
     ...(up ? [{ id: 'card', pay: 2500 * n, card: up.id, name: `${card(up.id).name}, rank ${levelOf(p.cards, up.id) + 1}`, text: card(up.id).text(levelOf(p.cards, up.id) + 1) }] : []),
     { id: 'charge', pay: 500 * n, charge: 1, name: 'Tool charge', text: `The next level starts with ${CHARGE} more energy, crash or not.` },
-    ...(p.built.length && nextStage(p.built) ? [{ id: 'sand', pay: 1200 * n, chips: TRADE_SAND, name: `${TRADE_SAND} sand`, text: 'For the workshop.' }] : []),
+    ...(p.built.length && nextStage(p.built) ? [{ id: 'chips', pay: 1200 * n, chips: TRADE, name: `${TRADE} chips`, text: `For your workshop: ${nextStage(p.built).map(q => q.name).join(' or ')}.` }] : []),
   ];
 }
 // Is the player still standing at a trader without a deal?

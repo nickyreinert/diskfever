@@ -30,7 +30,7 @@ let held = 0, all = 0;
 for (let seed = 1; seed <= 200; seed++) for (let n = 12; n <= 100; n++) for (const node of stepAt(seed, n).nodes) {
   const has = holdsTrainer(node, n), r = reward(node, n, derive(wins(n - 1)));
   assert.equal(r.trainer, has);
-  if (has) assert(n >= TRAINER_FROM && !r.sand && !r.charge && !r.fix);
+  if (has) assert(n >= TRAINER_FROM && !r.extra && !r.charge && !r.fix);
   if (node.kind === 'mystery' && n >= TRAINER_FROM) { all++; held += has; }
 }
 assert(held / all > 0.18 && held / all < 0.32);

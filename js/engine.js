@@ -3,7 +3,7 @@
 import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't', MAIL = 'l', CD = 'c', STONE = 'x', OFF = 6;   // bolted block and off switch: only in the puzzle book
-// Tiles that join later. Each stands in for an older one (KIN): same family, so cards, sand and tools count both. The T-piece has no family.
+// Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The T-piece has no family.
 export const MOUSE = 7, MONITOR = 8, MODEM = 9, RAM = 10, PRINTER = 11, LASER = 12, PAGER = 13, TEE = 14, STAMP = 15;
 export const NEW = { mouse: MOUSE, modem: MODEM, printer: PRINTER, monitor: MONITOR, tee: TEE, pager: PAGER, stamp: STAMP, laser: LASER, ram: RAM };   // by key in FROM
 export const KIN = { [MOUSE]: JOY, [PRINTER]: JOY, [PAGER]: JOY, [MONITOR]: DISK, [MODEM]: TAPE, [STAMP]: TAPE, [RAM]: CHIP, [LASER]: BAT };

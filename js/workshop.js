@@ -1,44 +1,55 @@
-// The workshop: chips cleared in won levels are ground to sand, and sand builds one stage after the other, up to an AI.
-// Each stage makes the solder iron stronger. What the stages do on the board is in engine.js, stock and built stages are derived in progress.js.
+// The workshop: chips cleared in won levels flow into a computer part. When it has all its chips it is finished, and the next, bigger one begins: from a circuit board up to an AI.
+// Most parts make the solder iron stronger. What they do on the board is in engine.js, chips and finished parts are derived in progress.js.
 import { FROM, POCKET_COST, lasts, left, moves, move, won, crashed } from './engine.js';
 
-export const SWEEP = 18;       // chips count from this level on, so the first stage is within reach when the workshop opens
+export const SWEEP = 18;       // chips count from this level on, just before the workshop opens
 export const TYPICAL = 35;     // chips of an average level, for levels won before chips were counted
 export const MAX_CHIPS = 100;   // the most a single level can give
 
-// In building order. A stage with two entries is a choice: the player gets one of them. solder: changes the solder iron.
+// In building order. A stage with two entries is a choice: the player gets one of them. cost: chips it takes. from: how it grows out of the part before. solder: changes the solder iron.
+// The ids are older than the names. They are in the logs of all players, so they stay.
 export const STAGES = [
-  [{ id: 'sand', name: 'Sand', cost: 0, solder: true, text: () => 'Turns a tile into a short circuit (3×3).' }],
-  [{ id: 'silicon', name: 'Silicon', cost: 110, solder: true, text: () => 'The first use in each level hits two tiles side by side.' }],
-  [{ id: 'chip', name: 'Chip', cost: 230, solder: true, text: () => 'The first use in each level hits a block of four tiles.' }],
-  [{ id: 'board', name: 'Main board', cost: 285, solder: true, text: () => 'The first use in each level hits a whole row.' },
-    { id: 'pocket', name: 'Pocket board', cost: 285, solder: true, text: () => `Every use costs ${POCKET_COST} energy instead of 9. The first one still hits a block of four.` }],
-  [{ id: 'pc', name: 'PC', cost: 300, solder: true, text: built => built.includes('pocket') ? `The first use in each level hits a whole row. Every use still costs ${POCKET_COST} energy.` : 'The first use in each level hits a whole row and a whole column.' }],
-  [{ id: 'ai', name: 'Assistant', cost: 390, text: () => 'Marks a strong move for you, before every move.' }],
-  [{ id: 'robot', name: 'Robot', cost: 470, text: () => 'Makes one good move per level for you, without any heat.' }],
-  [{ id: 'mind', name: 'AI', cost: 750, text: () => 'Chips you clear charge it. Once full, it runs one of three programs: a chain reaction, a clean-up or a builder. Once per level.' }],
+  [{ id: 'sand', name: 'Circuit board', cost: 0, solder: true, from: 'Your first chips, all on one board.', text: () => 'Turns a tile into a short circuit (3×3).' }],
+  [{ id: 'silicon', name: 'Processor', cost: 110, solder: true, from: 'The circuit board has learned to count: one, two.', text: () => 'The first use in each level hits two tiles side by side.' }],
+  [{ id: 'chip', name: 'Video card', cost: 230, solder: true, from: 'A processor that does nothing but draw blocks.', text: () => 'The first use in each level hits a block of four tiles.' }],
+  [{ id: 'board', name: 'Server', cost: 285, solder: true, from: 'A rack full of cards. It serves a whole row at once.', text: () => 'The first use in each level hits a whole row.' },
+    { id: 'pocket', name: 'Mini server', cost: 285, solder: true, from: 'Small, quiet, and it hardly needs any power.', text: () => `Every use costs ${POCKET_COST} energy instead of 9. The first one still hits a block of four.` }],
+  [{ id: 'pc', name: 'Data centre', cost: 300, solder: true, from: 'Rows and rows of servers under one roof.', text: built => built.includes('pocket') ? `The first use in each level hits a whole row. Every use still costs ${POCKET_COST} energy.` : 'The first use in each level hits a whole row and a whole column.' }],
+  [{ id: 'ai', name: 'Assistant', cost: 390, from: 'A program that lives in the data centre and watches your board.', text: () => 'Marks a strong move for you, before every move.' }],
+  [{ id: 'robot', name: 'Robot', cost: 470, from: 'The assistant got arms.', text: () => 'Makes one good move per level for you, without any heat.' }],
+  [{ id: 'mind', name: 'AI', cost: 750, from: 'The robot has read the whole data centre. Twice.', text: () => 'Chips you clear charge it. Once full, it runs one of three programs: a chain reaction, a clean-up or a builder. Once per level.' }],
 ];
 export const part = id => STAGES.flat().find(p => p.id === id);
 export const inOrder = built => built.every((id, i) => STAGES[i]?.some(p => p.id === id));
 export const nextStage = built => STAGES[built.length];
-export const affordable = ({ built, sand }) => sand >= (nextStage(built)?.[0].cost ?? Infinity);
+export const filled = ({ built, chips }) => chips >= (nextStage(built)?.[0].cost ?? Infinity);
 export const solderText = ({ built = [], soldered }) => part(!soldered && built.findLast(id => part(id).solder) || 'sand').text(built);
 
-// Sand earned so far and the stages built, from the log. An event without a count (older saves, given levels) is worth a typical level.
+// Chips in the current part and the finished parts, from the log. An event without a count (older saves, given levels) is worth a typical level.
 export function shop(log) {
   let level = 0, mined = 0;
   for (const e of log) {
-    if (!('win' in e)) mined += e.chips || 0;   // sand kept after a fall back to the save point
+    if (!('win' in e)) mined += e.chips || 0;   // chips kept after a fall back to the save point
     else if (++level >= SWEEP) mined += e.chips ?? TYPICAL;
   }
   const built = log.flatMap(e => e.build || []);
-  return { built, mined, sand: Math.max(0, mined - built.reduce((s, id) => s + part(id).cost, 0)) };
+  return { built, mined, chips: Math.max(0, mined - built.reduce((s, id) => s + part(id).cost, 0)) };
+}
+// Finishes every part that has all its chips and returns them. Stops at a choice, which only the player can make.
+// The log keeps when a part was finished, so replays know the tools of their time. Before Atto has opened the workshop nothing happens.
+export function assemble(log) {
+  const done = [];
+  for (let p = shop(log); p.built.length && filled(p) && nextStage(p.built).length === 1; p = shop(log)) {
+    done.push(nextStage(p.built)[0].id);
+    log.push({ build: done.at(-1) });
+  }
+  return done;
 }
 // What an average player owns at a level.
 export function typical(level) {
   const built = level < FROM.workshop ? [] : ['sand'];
-  for (let sand = (level - SWEEP) * TYPICAL; built.length && affordable({ built, sand });) {
-    sand -= nextStage(built)[0].cost;
+  for (let chips = (level - SWEEP) * TYPICAL; built.length && filled({ built, chips });) {
+    chips -= nextStage(built)[0].cost;
     built.push(nextStage(built)[0].id);
   }
   return built;

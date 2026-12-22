@@ -120,7 +120,7 @@ export const TILE = {
 // Tools that join late, explained once.
 export const HELPER = {
   rewind: { text: 'I found an old tape drive in a drawer! Once per level, Rewind takes back your last three moves.', point: 'tools' },
-  mind: { text: 'The AI is awake, but hungry: every chip you clear charges it. Once it is full, pick one of its three programs.', point: 'tools' },
+  mind: { text: 'Here it is, the AI! It counts the chips you clear. Tap it when it is full.', point: 'tools' },
 };
 export const strangers = (S, met) => tour(S).length ? [] : Object.values(NEW).reverse().filter(t => !met.includes(t) && S.grid.some(c => c?.t === t)).slice(0, 2);
 export const meet = t => ({ text: TILE[t], look: kind(t) });
@@ -135,10 +135,10 @@ export const partTour = S => PARTS[phase(S)];
 export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
 // Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
-export const workshopTour = ready => [
-  { text: "Surprise! I've been sweeping up the chips you cleared. Ground up, they make fine sand. And sand is where every chip begins!" },
-  { text: 'So I opened a workshop. Sand becomes silicon, silicon becomes a chip, and so on. Each stage makes your solder iron stronger.', point: 'tools' },
-  { text: `${ready ? 'You have enough sand for the first build.' : 'Clear more chips and win, then you can build the first stage.'} You always find the workshop in the menu.`, point: 'menu' },
+export const WORKSHOP = [
+  { text: 'Surprise! I kept the chips you cleared and soldered them onto a circuit board. Welcome to my workshop!' },
+  { text: 'From now on, whenever you win, your chips flow into the next part all by themselves. First a processor, then a video card, then a server, and who knows what after that.' },
+  { text: 'Each finished part helps you for good. Have a look at the workshop whenever you like, on the map or in the menu.', point: 'menu' },
 ];
 
 // A hint for the current board.

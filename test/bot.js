@@ -1,6 +1,6 @@
 // Plays runs with a greedy bot and prints the success rate per level. Usage: node test/bot.js [runs] [levels] [slips 0-1] [start seed]
 // It builds workshop stages as soon as it can pay for them. Environment: PATHS=board or pocket fixes the choice, SHOP=0 closes the workshop, REWIND=0 and AI=0 leave these helpers alone, PROGRAM=chain, clean or build fixes the program, STAGES=1 prints when each stage was built.
-// ROUTE decides where the traces split: normal (default, today's levels), safe, hard, smart (looks at backups, cards and sand) or random. TILT=1 or -1 makes all of these levels harder or easier. SUM=1 adds crashes, lost sets of backups and deals.
+// ROUTE decides where the traces split: normal (default, today's levels), safe, hard, smart (looks at backups, cards and chips) or random. TILT=1 or -1 makes all of these levels harder or easier. SUM=1 adds crashes, lost sets of backups and deals.
 import * as E from '../js/engine.js';
 import { build, isBoss, isBonus } from '../js/levels.js';
 import { offers } from '../js/cards.js';
@@ -10,7 +10,7 @@ import { MINIS } from '../js/minis.js';
 import { cells as disk } from '../js/defrag.js';
 import { moves as fitting } from '../js/chain.js';
 import { nodeAt, choices, ahead, stepAt, reward, spoils, deals, trading, single, CHARGE, FORK_FROM } from '../js/map.js';
-import { nextStage, affordable, robotMove, strong, TYPICAL } from '../js/workshop.js';
+import { nextStage, filled, robotMove, strong, TYPICAL } from '../js/workshop.js';
 import { ready, mess, program } from '../js/ai.js';
 import { taped, onTape, rewind } from '../js/rewind.js';
 const ONLY = process.env.ONLY?.split(',').map(Number);   // play only these levels, count all others as won
@@ -117,7 +117,7 @@ function choose(seed, log, n) {
   const worth = (node, m) => {
     const r = reward(node, m, p), t = TILT[node.kind] || 0;
     if (ROUTE !== 'smart') return (ROUTE === 'hard' ? t : -t) * 10;
-    return r.cards * (m < 60 ? 1 : 0.3) + (r.sand + r.chips * 28) / 12 - t * (p.backups < 3 ? 3 : 1.5) + (r.fix ? (3 - p.backups) * 3 : 0) + (r.charge ? 1 : 0) + (node.kind === 'trader' ? 2 : 0);
+    return r.cards * (m < 60 ? 1 : 0.3) + (r.extra + r.chips * 28) / 12 - t * (p.backups < 3 ? 3 : 1.5) + (r.fix ? (3 - p.backups) * 3 : 0) + (r.charge ? 1 : 0) + (node.kind === 'trader' ? 2 : 0);
   };
   const best = (k, m) => worth(stepAt(seed, m).nodes[k], m) + (m % 10 && !single(m + 1) ? 0.7 * Math.max(...ahead(seed, m, [k])[1].map(j => best(j, m + 1))) : 0);
   return open.sort((a, b) => best(b, n) - best(a, n))[0];
@@ -146,7 +146,7 @@ for (let r = FROM; r < FROM + RUNS; r++) {
     install(n);
   }
   function install(n) {
-    if (process.env.SHOP !== '0' && n + 1 >= E.FROM.workshop) for (let p; affordable(p = derive(log));) {
+    if (process.env.SHOP !== '0' && n + 1 >= E.FROM.workshop) for (let p; filled(p = derive(log));) {
       const list = nextStage(p.built), it = list.find(q => q.id === process.env.PATHS) || list[r % list.length];
       log.push({ build: it.id }); (reached[it.id] ||= []).push(n + 1);
     }

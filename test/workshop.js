@@ -1,9 +1,9 @@
-// The workshop: sand, costs, stages, falling back, old saves and save codes. Usage: node test/workshop.js
+// The workshop: chips, costs, parts that finish by themselves, falling back, old saves and save codes. Usage: node test/workshop.js
 import assert from 'node:assert/strict';
 import * as E from '../js/engine.js';
 import { build } from '../js/levels.js';
 import { derive, fallBack, history, toCode, fromCode, daily } from '../js/progress.js';
-import { STAGES, SWEEP, TYPICAL, MAX_CHIPS, part, nextStage, affordable, inOrder, solderText, typical, strong, robotMove } from '../js/workshop.js';
+import { STAGES, SWEEP, TYPICAL, MAX_CHIPS, part, nextStage, filled, assemble, inOrder, solderText, typical, strong, robotMove } from '../js/workshop.js';
 
 const SOLDER = E.TOOLS.find(t => t.id === 'solder'), START = E.FROM.workshop;
 const wins = (n, chips) => Array.from({ length: n }, () => ({ win: 10, ...(chips !== undefined && { chips }) }));
@@ -11,42 +11,46 @@ const builds = ids => ids.map(id => ({ build: id }));
 const MAIN = STAGES.map(q => q[0].id), POCKET = STAGES.map(q => (q[1] || q[0]).id);
 const cost = ids => ids.reduce((s, id) => s + part(id).cost, 0);
 
-// Sand comes from the log. Levels before SWEEP give none, levels without a count a typical amount.
-assert.equal(derive([]).sand, 0);
-assert.equal(derive(wins(SWEEP - 1, 50)).sand, 0);
-assert.equal(derive([...wins(SWEEP - 1), ...wins(3, 20)]).sand, 60);
-assert.equal(derive([...wins(SWEEP - 1), ...wins(1, 0)]).sand, 0);
-assert.equal(derive(wins(59)).sand, (59 - SWEEP + 1) * TYPICAL);
-assert.equal(derive([...wins(59), ...builds(['sand', 'silicon'])]).sand, (59 - SWEEP + 1) * TYPICAL - part('silicon').cost);
+// Chips come from the log. Levels before SWEEP give none, levels without a count a typical amount.
+assert.equal(derive([]).chips, 0);
+assert.equal(derive(wins(SWEEP - 1, 50)).chips, 0);
+assert.equal(derive([...wins(SWEEP - 1), ...wins(3, 20)]).chips, 60);
+assert.equal(derive([...wins(SWEEP - 1), ...wins(1, 0)]).chips, 0);
+assert.equal(derive(wins(59)).chips, (59 - SWEEP + 1) * TYPICAL);
+assert.equal(derive([...wins(59), ...builds(['sand', 'silicon'])]).chips, (59 - SWEEP + 1) * TYPICAL - part('silicon').cost);
 
 // Stages: one more each time, the first is free, prices rise, both boards cost the same
 assert.equal(part('sand').cost, 0);
 assert.deepEqual(STAGES.filter(q => q.length > 1).map(q => q.map(p => p.id)), [['board', 'pocket']]);
 STAGES.forEach((q, i) => { assert.equal(new Set(q.map(p => p.cost)).size, 1); assert(!i || q[0].cost >= STAGES[i - 1][0].cost); });
 assert.equal(nextStage(MAIN), undefined);
-assert.equal(affordable({ built: MAIN, sand: 1e9 }), false);
-assert.equal(affordable({ built: ['sand'], sand: part('silicon').cost - 1 }), false);
-assert.equal(affordable({ built: ['sand'], sand: part('silicon').cost }), true);
+assert.equal(filled({ built: MAIN, chips: 1e9 }), false);
+assert.equal(filled({ built: ['sand'], chips: part('silicon').cost - 1 }), false);
+assert.equal(filled({ built: ['sand'], chips: part('silicon').cost }), true);
 
-// Offered once: only right after the win that paid for it, never before Atto has explained the workshop
+// A part finishes by itself with the win that brings its last chip, never before the workshop is open. The rest stays for the next part, a choice waits for the player.
 {
-  const need = part('silicon').cost, before = [...wins(SWEEP - 1), ...builds(['sand']), ...wins(1, need - 10)];
-  assert.equal(derive(before).offer, false);
-  assert.equal(derive([...before, ...wins(1, 10)]).offer, true);
-  assert.equal(derive([...before, ...wins(1, 10), { skip: 1 }]).offer, true);
-  assert.equal(derive([...before, ...wins(1, 10), { build: 'silicon' }]).offer, false);
-  assert.equal(derive([...before, ...wins(1, 10), { crash: 1 }]).offer, false);
-  assert.equal(derive([...before, ...wins(2, 10)]).offer, false);
-  assert.equal(derive([...before.filter(e => !e.build), ...wins(1, 10)]).offer, false);
+  const need = part('silicon').cost, before = [...wins(SWEEP - 1), ...builds(['sand']), ...wins(1, need - 10)], go = log => { const l = [...log], done = assemble(l); return [done, derive(l).chips, l.length - log.length]; };
+  assert.deepEqual(go(before), [[], need - 10, 0]);
+  assert.deepEqual(go([...before, ...wins(1, 10)]), [['silicon'], 0, 1]);
+  assert.deepEqual(go([...before, ...wins(1, 50)]), [['silicon'], 40, 1]);
+  assert.deepEqual(go([...before.filter(e => !e.build), ...wins(9, 100)]), [[], need - 10 + 900, 0], 'closed');
+  assert.deepEqual(go([...before, ...wins(10, 100)]), [['silicon', 'chip'], need - 10 + 1000 - cost(['silicon', 'chip']), 2], 'it stops at the choice');
+  const rich = [...before, ...wins(30, 100)];
+  assemble(rich); rich.push({ build: 'pocket' });
+  assert.deepEqual([assemble(rich), derive(rich).built, assemble(rich)], [['pc', 'ai', 'robot', 'mind'], POCKET, []]);
+  assert.equal(derive([...wins(24), ...builds(['sand', 'silicon']), { skip: 1 }]).choosing, false);
 }
+// Names and texts: nothing of the old theme, every part says where it comes from and what it does
+for (const q of STAGES.flat()) assert(q.from.length > 15 && q.text(MAIN).length > 15 && !/sand|silicon/i.test(q.name + q.from + q.text(MAIN) + q.text(POCKET)), q.id);
 
-// A build between the win and the card choice does not swallow the card; falling back keeps stages and sand
+// A build between the win and the card choice does not swallow the card; falling back keeps parts and chips
 {
   assert.equal(derive([...wins(24), ...builds(['sand'])]).choosing, true);
   const log = [...wins(25), ...builds(['sand', 'silicon']), ...wins(3, 40), { crash: 1 }, { crash: 1 }, { crash: 1 }], p = derive(log);
   const back = derive(fallBack(log)), again = derive(fallBack([...fallBack(log), ...wins(1, 30), { crash: 1 }]));
-  assert.deepEqual([back.level, back.built, back.sand, back.allCrashes], [26, ['sand', 'silicon'], p.sand, 3]);
-  assert.deepEqual([again.level, again.built, again.sand, again.allCrashes], [26, ['sand', 'silicon'], p.sand + 30, 4]);
+  assert.deepEqual([back.level, back.built, back.chips, back.allCrashes], [26, ['sand', 'silicon'], p.chips, 3]);
+  assert.deepEqual([again.level, again.built, again.chips, again.allCrashes], [26, ['sand', 'silicon'], p.chips + 30, 4]);
 }
 
 // What the solder iron does with each stage. The first use is big, the next ones are single tiles.
@@ -92,7 +96,7 @@ for (let seed = 0; seed < 40; seed++) {
 // Average player, late start and daily level
 assert.deepEqual([typical(START - 1), typical(START), typical(200)], [[], ['sand'], MAIN]);
 for (let n = START; n < 150; n++) assert(typical(n).length <= typical(n + 1).length && inOrder(typical(n)));
-assert.equal(derive(history(61, true, 4)).sand, (61 - SWEEP) * TYPICAL);
+assert.equal(derive(history(61, true, 4)).chips, (61 - SWEEP) * TYPICAL);
 assert.deepEqual(derive(daily().log).built, []);
 
 // Save codes: old ones load, new fields are checked
@@ -101,10 +105,10 @@ assert.deepEqual(derive(daily().log).built, []);
   const log = [...wins(3, 12), { win: 5, chips: MAX_CHIPS, prize: 1 }, ...builds(POCKET), { lost: 3, chips: 480 }];
   const save = { game: { seed: 7, log, run: null }, best: { level: 2, score: 5 }, awards: ['robot'] };
   assert.deepEqual(fromCode(toCode(save)), save);
-  assert.equal(derive(ok(wins(40)).game.log).sand, (40 - SWEEP + 1) * TYPICAL);
-  assert.equal(derive(ok(builds(MAIN)).game.log).sand, 0);   // never below zero
+  assert.equal(derive(ok(wins(40)).game.log).chips, (40 - SWEEP + 1) * TYPICAL);
+  assert.equal(derive(ok(builds(MAIN)).game.log).chips, 0);   // never below zero
   assert(cost(MAIN) > 0);
   for (const e of [{ chips: 5 }, { win: 1, chips: -1 }, { win: 1, chips: 1.5 }, { win: 1, chips: '5' }, { win: 1, chips: null }, { win: 1, chips: MAX_CHIPS + 1 }, { crash: 1, chips: 5 }, { card: 'fan', chips: 5 }, { build: 'silicon' }, { build: 'nope' }, { build: '<img>' }, { build: 1 }, { build: ['sand'] }, { build: 'constructor' }, { lost: 1, chips: '<b>' }]) assert.equal(ok([e]), null, JSON.stringify(e));
   for (const ids of [['sand', 'sand'], ['silicon', 'sand'], ['sand', 'chip'], ['sand', 'silicon', 'chip', 'board', 'pocket'], [...MAIN, 'robot']]) assert.equal(ok(builds(ids)), null, ids.join());
 }
-console.log('Workshop: sand, stages, robot, falling back and save codes ok');
+console.log('Workshop: chips, parts, robot, falling back and save codes ok');
