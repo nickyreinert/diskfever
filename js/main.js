@@ -1,6 +1,6 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
-import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
+import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules } from './sprites.js';
@@ -13,7 +13,8 @@ import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, TILE, strangers, meet, tour, workshopTour, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
-import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM, CHARGE } from './map.js';
+import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
+import { begin, before, startReplay, canReplay, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { STAGES, part, nextStage, affordable, solderText, typical, strong, robotMove } from './workshop.js';
@@ -29,12 +30,15 @@ const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
 let god = null, later, install = null, busy = false, tool = null, down = -1, idle, bossPics = {};
 
-const progress = () => derive(save.game.log);
-const S = () => save.game.run;
+// The level on the screen: the running one, or a replay of an earlier one next to it. A replay sees the log of its time.
+const slot = () => save.game.replay || save.game;
+const S = () => slot().run;
+const past = () => save.game.replay ? before(save.game.log, save.game.replay.level) : save.game.log;
+const progress = () => derive(past());
 const built = p => DAILY ? typical(p.level) : p.built;   // daily level: the same workshop for everybody
 const toolsOf = s => E.owns(s, 'robot') && !E.bonus(s) ? [...E.TOOLS, E.ROBOT] : E.TOOLS;
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
-const node = p => DAILY || BOOK ? undefined : nodeAt(save.game.seed, save.game.log, p.level);   // where the player is on the map
+const node = p => DAILY || BOOK ? undefined : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const locked = () => busy || guide.open || !$('over').hidden || !S();
 
 // ---------- Display ----------
@@ -54,9 +58,10 @@ function hud(s, chain = 0) {
   $('face').src = face;
   const look = theme(sectorOf(s.level));
   $('screen').style.backgroundImage = `url(${look.frame})`;
-  $('where').innerHTML = `<img src="${look.badge}" alt="${sectorName(sectorOf(s.level))}">Level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span> · ${num(p.score + s.score)} points`;
+  $('where').innerHTML = `<img src="${look.badge}" alt="${sectorName(sectorOf(s.level))}">Level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span> · ${num(p.score + s.score)}<i> points</i>`;
   const spot = node(p);
   if (KINDS[spot?.kind]?.tilt || ['repair', 'trader', 'mystery'].includes(spot?.kind)) $('where').firstChild.insertAdjacentHTML('afterend', `<img src="${url(nodeArt[spot.kind])}" alt="${KINDS[spot.kind].name}" title="${KINDS[spot.kind].name}">`);
+  if (save.game.replay) $('where').innerHTML = `<img src="${look.badge}" alt="">Replay: level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span>`;
   if (BOOK) $('where').innerHTML = `<img src="${look.badge}" alt="">${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n} · ${book().solved.size} solved`;
   $('mhz').innerHTML = `${CHAIN_MHZ[Math.min(chain, 8)]} <small>MHz</small>`;
   $('heat').hidden = !s.heatStep;
@@ -127,8 +132,7 @@ const close = () => { $('over').hidden = true; $('board').focus({ preventScroll:
 // ---------- Flow ----------
 function startLevel(mapped) {
   const p = progress();
-  save.game.run = build(p.level, hash(save.game.seed, p.crashes, save.game.log.length), p.cards, built(p), node(p));
-  if (p.charged) S().energy = Math.min(E.MAX_ENERGY, S().energy + CHARGE);
+  save.game.run = begin(save.game.seed, save.game.log, DAILY && { built: built(p) });
   store(save);
   enter(mapped === true);
 }
@@ -139,8 +143,8 @@ function onward() {
 }
 const visit = () => !DAILY && trading(save.game.seed, save.game.log) ? trader() : onward();
 const atlas = createAtlas($('over'), {
-  screen, audio, opts, attacks: ATTACK, note, menu: title, leave: title, deal: trader,
-  state: () => { const p = progress(); return { seed: save.game.seed, log: save.game.log, p, settled: !!S() || p.started }; },
+  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay,
+  state: () => { const { seed, log, run, results = {} } = save.game, p = derive(log); return { seed, log, p, results, settled: !!run || p.started }; },   // of the real game, also during a replay
   start: k => { if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
 });
 function trader() {
@@ -157,6 +161,8 @@ function enter(mapped) {   // show the current level, new or loaded
   tool = null; view.ui.sel = -1; view.ui.ghost = -1; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
+  banner();
+  if (save.game.replay) { audio.play('boot'); return view.announce('Replay'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
@@ -172,6 +178,45 @@ function enter(mapped) {   // show the current level, new or loaded
   else if (E.bonus(s)) view.announce(s.mini ? MINI_NAME[s.mini.k] : s.puzzle ? BOOK ? `${isMaster(s.puzzle.n) ? 'Master puzzle' : 'Puzzle'} ${s.puzzle.n}` : 'Puzzle' : 'Bonus game');
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
 }
+// ---------- Replay ----------
+const pause = () => busy || guide.open || !$('over').hidden || !S();   // no other screen may open now
+function openMap() {   // only looking: the level on the screen stays as it is
+  if (DAILY || BOOK || pause()) return;
+  clearTimeout(idle);
+  atlas.open(() => { close(); rest(); });
+}
+function replay(n) {
+  if (!canReplay(save.game, n)) return;
+  clearTimeout(later); guide.close();
+  startReplay(save.game, n); store(save); enter();
+}
+function backToGame() {
+  clearTimeout(later); guide.close();
+  delete save.game.replay; store(save); banner(); slots(); next();
+}
+function banner() {   // tells during the whole replay that it is one
+  const { replay: r, log, results = {} } = save.game, best = r && results[r.level];
+  $('replay').hidden = !r;
+  $('case').classList.toggle('again', !!r);
+  if (r) $('replay').innerHTML = `<span><b>Replay${best ? '.' : ''}</b> ${best ? `Best: ${resultText(best, r.run)}` : 'for fun'}</span><button>Back to level ${derive(log).level}</button>`;
+}
+function replayMenu() {
+  const { replay: { level }, log } = save.game;
+  screen(`<h2>Replay of level ${level}</h2><p>Just for fun: a replay costs nothing and pays nothing, but your best result counts. Your real game waits at level ${derive(log).level}.</p>
+    <div class="row"><button class="go" data-do="go">Continue</button><button data-do="again">Start over</button><button data-do="map">Map</button><button data-do="help">How to play</button><button data-do="leave">Back to level ${derive(log).level}</button></div>`,
+  { go: () => enter(), again: () => replay(level), map: () => atlas.open(title), help: () => help(title), leave: backToGame });
+}
+function replayOver(s) {
+  const { replay: r, results = {}, log } = save.game, old = results[s.level], won = E.won(s);
+  record(save.game, s); r.run = null; store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash');
+  const best = save.game.results?.[s.level], better = won && old && (best[0] < old[0] || best[1] < old[1]);
+  const done = () => screen(`<h2>${won ? `Level ${s.level} cleared again` : E.crashed(s) ? 'Overheated' : 'Not this time'}</h2>
+    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}` : 'It was only a replay. You keep all your backups.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
+    <div class="row"><button class="go" data-do="leave">Back to level ${derive(log).level}</button><button data-do="again">Play again</button><button data-do="map">Map</button></div>`,
+  { leave: backToGame, again: () => replay(s.level), map: () => atlas.open(done) });
+  later = setTimeout(done, 1100);
+}
+
 // Atto explains the workshop once. Sand is the first stage and free: its entry in the log says that the workshop is open.
 function openWorkshop(s) {
   const ready = affordable({ built: ['sand'], sand: progress().sand }), start = () => { close(); rest(); scrollTo(0, 0); };
@@ -251,7 +296,7 @@ function bookResult(n) {
 function puzzleHelp(step) {
   const q = advice(S(), step), { n } = S().puzzle;
   if (BOOK && !book().helped.has(n)) { save.game.log.push({ help: n }); store(save); }
-  const more = { swap: () => puzzleHelp(2), play: playOut, back: () => { while (S().puzzle.prev && !solve(S().grid, S().puzzle.left, S().dir)) save.game.run = E.undo(S()); showPuzzle(); } };
+  const more = { swap: () => puzzleHelp(2), play: playOut, back: () => { while (S().puzzle.prev && !solve(S().grid, S().puzzle.left, S().dir)) slot().run = E.undo(S()); showPuzzle(); } };
   guide.show(S(), [q], spots => { view.ui.hint = spots.length ? spots : null; }, q.more ? [q.more[0], more[q.more[1]]] : ['All rules', () => help(close)]);
 }
 async function playOut() {
@@ -273,7 +318,7 @@ function notice() {   // one at a time, on top of everything, does not take clic
 }
 // Stores new achievements at once and returns them, so that the notice can wait for the animation.
 function earn(s, steps = []) {
-  if (GOD || DAILY || BOOK) return [];
+  if (GOD || DAILY || BOOK || save.game.replay) return [];
   const { log } = save.game, facts = { s, steps, won: !!s && E.won(s), p: progress(), log: played(log) };
   const got = AWARDS.filter(a => !save.awards.includes(a.id) && a.test(facts));
   if (got.length) { save.awards.push(...got.map(a => a.id)); store(save); }
@@ -328,11 +373,12 @@ const starts = () => Array.from({ length: Math.floor((save.best.level - 1) / SAV
 function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   if (BOOK) return bookTitle();
+  if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
   screen(`<img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))}, ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Best: level ${save.best.level}, ${num(save.best.score)} points.` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
-    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}${p.level >= MAP_FROM ? '<button data-do="map">Map</button>' : ''}${p.level >= DAILY_FROM ? '<button data-do="daily">Daily level</button>' : ''}${Math.max(p.level, save.best.level) >= E.FROM.puzzle ? '<button data-do="book">Puzzle book</button>' : ''}${p.level >= E.FROM.workshop ? `<button data-do="shop">Workshop${affordable(p) ? ' (ready)' : ''}</button>` : ''}<button data-do="awards">Achievements</button><button data-do="settings">Settings</button><button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
-  { go: next, help: () => help(title), awards: collection, shop: () => workshop(title), map: () => atlas.open(true), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and sand for the workshop.</p>` : ''}<div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}${going ? '<button data-do="map">Map</button>' : ''}${p.level >= DAILY_FROM ? '<button data-do="daily">Daily level</button>' : ''}${Math.max(p.level, save.best.level) >= E.FROM.puzzle ? '<button data-do="book">Puzzle book</button>' : ''}${p.level >= E.FROM.workshop ? `<button data-do="shop">Workshop${affordable(p) ? ' (ready)' : ''}</button>` : ''}<button data-do="awards">Achievements</button><button data-do="settings">Settings</button><button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
+  { go: next, help: () => help(title), awards: collection, shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and sand for the workshop.</p>` : ''}<div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>
@@ -383,7 +429,7 @@ function help(back) {
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `After every second level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}. Some cards form a combo with a partner. Active combos have a gold frame.`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: where the traces split, you pick the next level. Overclocked nodes are harder and pay more, cool lanes are easier and pay less. A repair shop brings a backup back, a trader takes points. Your choice also decides which nodes come next.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you can buy new ones with points or go back to the last save point. There is one every ${SAVE_POINT} levels, and it refills your backups.`)}
-    </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${progress().built.includes('robot') ? 4 : 3} for tools.</p><button class="go" data-do="back">Back</button>`, { back });
+    </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${progress().built.includes('robot') ? 4 : 3} for tools, M for the map.</p><button class="go" data-do="back">Back</button>`, { back });
 }
 // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
 function select(head, cards, more, done, back = choose) {
@@ -449,7 +495,8 @@ function finish() {
     later = setTimeout(dailyResult, 1100);
     return;
   }
-  save.game.run = null;
+  if (save.game.replay) return replayOver(s);
+  save.game.run = null; record(save.game, s);
   if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
     const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.stack ? s.stack.left * 100 : Math.round((100 - s.heat) * 5 * s.level);
     save.game.log.push(extra ? { win: s.score + bonus, ...(s.chips >= 0 && { chips: s.chips }), ...(E.won(s) && { prize: 1 }) } : spoils(node(progress()), s, bonus, progress()));
@@ -469,7 +516,7 @@ function finish() {
 async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
-  save.game.run = after; store(save);   // save at once, reloading does not undo a move
+  slot().run = after; store(save);   // save at once, reloading does not undo a move
   const got = earn(after, steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
   hud(after); say(steps.some(q => q.k === 'boss') && !E.won(after) ? `The weak spot has moved: ${NAME[after.boss.weak]} hit hardest now.` : defaultTip(after));
@@ -486,7 +533,7 @@ function rest() {   // hint at a move after 8 idle seconds, the AI marks a stron
 
 // ---------- Input ----------
 const mini = createMini(view, audio, say, after => {
-  save.game.run = { ...S(), mini: after, moves: S().moves + 1 }; store(save);
+  slot().run = { ...S(), mini: after, moves: S().moves + 1 }; store(save);
   view.show(S()); hud(S()); say(defaultTip(S()));
   if (E.bonusOver(S())) finish();
 });
@@ -512,7 +559,7 @@ function tap(i) {
   else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
 }
 function turnModule() {
-  save.game.run = E.turnPiece(S()); store(save);
+  slot().run = E.turnPiece(S()); store(save);
   if (view.ui.ghost >= 0) view.ui.ghost = Math.min(view.ui.ghost, E.W - E.width(S().stack.piece));
   view.show(S()); hud(S()); audio.play('select'); }
 const aimAt = i => { const w = E.width(S().stack.piece); return Math.max(0, Math.min(E.W - w, i % E.W - (w >> 1))); };
@@ -530,10 +577,10 @@ function puzzleButton(id) {
     if (n >= book().next) save.game.log.push({ skip: n });
     return openPuzzle(n + 1);
   }
-  if (id === 'quit') return screen('<h2>Give up?</h2><p>You go on to the next level without the extra card. You do not lose a backup.</p><div class="row"><button class="go" data-do="no">Keep trying</button><button data-do="yes">Give up</button></div>', { no: close, yes: () => { close(); finish(); } });
+  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : 'You go on to the next level without the extra card. You do not lose a backup.'}</p><div class="row"><button class="go" data-do="no">Keep trying</button><button data-do="yes">Give up</button></div>`, { no: close, yes: () => { close(); finish(); } });
   if (S().mini) { mini.button(S().mini, id); if (S()) hud(S()); return; }
   if (!S().puzzle.prev) return;
-  save.game.run = E[id](S());
+  slot().run = E[id](S());
   showPuzzle();
 }
 function arm(id) {
@@ -606,6 +653,10 @@ $('help').addEventListener('click', () => {
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
 });
 $('menu').addEventListener('click', () => { if (!busy && !guide.open && $('over').hidden) title(); });
+$('map').hidden = DAILY || BOOK;
+$('map').addEventListener('click', openMap);
+$('replay').addEventListener('click', e => { if (e.target.closest('button') && !pause()) backToGame(); });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select') && !$('over').contains(e.target)) openMap(); });
 
 // ---------- App ----------
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });
@@ -619,7 +670,7 @@ if (GOD) {
   god = createGod($('god'), {
     level: () => progress().level,
     jump: log => { if (busy) return; clearTimeout(later); guide.close(); save.game = { ...fresh(), log: log || save.game.log }; startLevel(); },
-    map: () => { if (busy || progress().level < MAP_FROM) return; clearTimeout(later); guide.close(); save.game.log = save.game.log.filter((e, i, l) => i <= l.findLastIndex(q => 'win' in q) || !('node' in e || e.crash)); save.game.run = null; store(save); atlas.open(); },
+    map: () => { if (busy || derive(save.game.log).level < MAP_FROM) return; delete save.game.replay; banner(); clearTimeout(later); guide.close(); save.game.log = save.game.log.filter((e, i, l) => i <= l.findLastIndex(q => 'win' in q) || !('node' in e || e.crash)); save.game.run = null; store(save); atlas.open(); },
     // The next level from here on that has such a node. The seed is tried until one is within reach.
     kind: kind => {
       if (busy) return;
@@ -640,8 +691,8 @@ if (GOD) {
 
 // ---------- Start ----------
 {
-  const p = progress(), s = S() || (BOOK ? make(book().next) : build(p.level, hash(save.game.seed, p.crashes, save.game.log.length), p.cards, built(p), node(p)));
+  const p = progress(), s = S() || (BOOK ? make(book().next) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
   toggles(); slots(); view.show(s); hud(s); say(defaultTip(s));
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
-  title(); show(earn(), 900);
+  banner(); title(); show(earn(), 900);
 }

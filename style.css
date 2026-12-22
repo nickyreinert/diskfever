@@ -222,7 +222,7 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 .news b { color: #ffd447; font-weight: 400; }
 .news span, .map dd span { display: inline-flex; align-items: center; gap: 5px; }
 .news img, .map dd img { width: 24px; height: 24px; }
-.secret img { filter: brightness(0) drop-shadow(0 0 1px #cbbfe0) drop-shadow(0 0 1px #cbbfe0); }
+.secret img, .veiled img { filter: brightness(0) drop-shadow(0 0 1px #cbbfe0) drop-shadow(0 0 1px #cbbfe0); }
 .map .board { position: relative; overflow: hidden auto; border-radius: 4px; }
 .map canvas { display: block; image-rendering: pixelated; }
 .map .node, .map .place, .map .token { position: absolute; transform: translate(-50%, -50%); }
@@ -277,3 +277,16 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   .map .place .guard { left: calc(50% + 30px); top: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .map .node.open::before, .arrive .wire img { animation: none; } }
+
+/* Replay of an earlier level: a gold bar and a gold frame, so nobody mistakes it for the real game. */
+#replay { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 3px 3px 10px; background: #ffd447; color: var(--ink); border-radius: 4px; line-height: 1.1; }
+#replay[hidden] { display: none; }
+#replay button { padding: 4px 10px; }
+.again #screen { box-shadow: 0 0 0 4px #ffd447; }
+.map .node .tick { position: absolute; right: -4px; top: -2px; z-index: 1; width: 20px; height: 20px; filter: none; opacity: 1; }
+.map .row button[hidden] { display: none; }
+#replay button { flex: none; }
+#map { padding: 4px 12px; }
+@media (max-width: 440px) { header { gap: 6px; } #map { padding: 4px 8px; } #replay { font-size: 18px; padding-left: 6px; } #where i { display: none; } }
+@media (min-width: 880px) { #replay { grid-column: 1 / 3; } .again { --board: min(100dvh - 190px, 100vw - 420px); } }
+#where i { font-style: normal; }

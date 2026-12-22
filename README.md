@@ -25,6 +25,8 @@ From level 6 on, a map of the PC shows between two levels. Each world is a part 
 
 The map follows from the seed of the game, the way from the log. The log stores only the choice.
 
+The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A replay is just for fun. It costs no backup and gives no points, cards, sand or achievements. Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
+
 ## Daily level
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
@@ -55,6 +57,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/workshop.js` checks the workshop: sand, costs, every stage, old saves and save codes.
 
+`node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, best results.
+
 `node test/map.js` checks the map: traces, choices, rewards, trader, old saves and save codes.
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
@@ -72,6 +76,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
+- `js/replay.js`: boards of earlier levels, best results
 - `js/workshop.js`: the workshop, from sand to robot: stages, costs, stock
 - `js/awards.js`: achievements
 - `js/guide.js`: Atto, the helper

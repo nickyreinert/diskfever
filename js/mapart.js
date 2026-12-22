@@ -21,6 +21,7 @@ export const token = sheet(16, p => {
   p(O, 0, 12, 16, 4); p('#efe5c9', 1, 13, 14, 2); p('#d8361f', 11, 13, 2, 1);
 });
 export const plug = sheet(24, p => { p('#5d5169', 11, 0, 3, 8); p(O, 5, 7, 15, 11); p('#5d5169', 6, 8, 13, 9); p('#8f7aa8', 6, 8, 13, 1); p('#d9dfe2', 8, 18, 2, 5); p('#d9dfe2', 15, 18, 2, 5); });
+export const tick = sheet(10, p => { for (const [c, d] of [[O, 1], ['#9ff0c4', 0]]) for (const [x, y] of [[1, 4], [2, 5], [3, 6], [4, 5], [5, 4], [6, 3], [7, 2]]) p(c, x - d, y - d, 1 + d * 2, 2 + d * 2); });   // a clean win
 export const layers = sheet(24, p => { for (const [x, y, c, l] of [[8, 2, '#5d4a78', '#8f7aa8'], [2, 8, '#d9a24a', '#ffe0a0']]) { p(O, x - 1, y - 1, 15, 15); p(c, x, y, 13, 13); p(l, x, y, 13, 1); p(l, x, y, 1, 13); } });   // two layers of tiles
 
 const cream = (p, x, y, w, h) => { p(O, x - 1, y - 1, w + 2, h + 2); p('#e0d5ba', x, y, w, h); p('#fff8e6', x, y, w, 1); p('#b8ab8c', x, y + h - 2, w, 2); };

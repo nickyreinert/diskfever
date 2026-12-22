@@ -72,6 +72,7 @@ export function load() {
   const own = read(KEY), today = DAILY && daily();
   const save = own?.game?.log && (!DAILY || own.game.day === today.day) ? own : { game: today || fresh(), best: { level: 1, score: 0 }, opts: { music: true, sfx: true, turbo: false } };
   save.awards ||= [];
+  if (!save.game.replay?.run) delete save.game.replay;   // a replay that was over when the page closed
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
   save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, ...save.opts };
   if (Array.isArray(save.game.run?.stack?.piece)) save.game.run = null;   // bonus game from before bent modules existed
@@ -81,9 +82,9 @@ export function store(save) {
   try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode: the game runs without saving */ }
 }
 
-// Save code: seed, log, best score and achievements as text. The board of a running level is left out to keep it short.
+// Save code: seed, log, best score, achievements and best results as text. The board of a running level is left out to keep it short.
 const PREFIX = 'DISKFEVER1.';
-export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([game.seed, game.log, best.level, best.score, awards]));
+export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([game.seed, game.log, best.level, best.score, awards, ...(game.results ? [game.results] : [])]));
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v);
@@ -98,10 +99,12 @@ export function fromCode(text) {   // returns null unless every part is valid
     return Object.keys(e).length === 1 && before.filter(q => 'win' in q).length + 1 >= FORK_FROM && !current.some(q => 'node' in q);
   });
   const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v)) && sand(e) && deal(e);
+  // Best results: { level: [moves, heat] }, only for levels below the highest one reached.
+  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}$/.test(n) && +n < top && Array.isArray(q) && q.length === 2 && q.every(whole) && q[0] < 1e5 && q[1] < 100));
   try {
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;
-    const [seed, log, level, score, awards = []] = JSON.parse(atob(clean.slice(PREFIX.length)));
-    return whole(seed) && Array.isArray(log) && log.every(event) && once(log) && inOrder(log.flatMap(e => e.build || [])) && whole(level) && whole(score) && Array.isArray(awards) && awards.every(id => AWARDS.some(a => a.id === id)) ? { game: { seed, log, run: null }, best: { level, score }, awards } : null;
+    const [seed, log, level, score, awards = [], results] = JSON.parse(atob(clean.slice(PREFIX.length)));
+    return whole(seed) && Array.isArray(log) && log.every(event) && once(log) && inOrder(log.flatMap(e => e.build || [])) && whole(level) && whole(score) && Array.isArray(awards) && awards.every(id => AWARDS.some(a => a.id === id)) && scores(results, level) ? { game: { seed, log, run: null, ...(results && { results }) }, best: { level, score }, awards } : null;
   } catch { return null; }
 }

@@ -1,8 +1,10 @@
 // Draws the map and handles its input. What the map looks like and what is allowed on it: map.js. Pictures: mapart.js.
 import { FROM, heatPerMove, left, CHIP, TERM, CD, VIRUS, MAIL } from './engine.js';
-import { build, bonusKind, sectorOf, sectorName, source, hash, SECTOR } from './levels.js';
+import { build, bonusKind, kinds, sectorOf, sectorName, source, hash, SECTOR } from './levels.js';
 import { area, stepAt, route, choices, ahead, reward, traits, trading, KINDS, MAP_FROM } from './map.js';
-import { nodes as nodeArt, places, sockets, layers, plug, token, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
+import { nodes as nodeArt, places, sockets, layers, plug, token, tick, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
+import { derive } from './progress.js';
+import { before, clean, resultText, CLEAN } from './replay.js';
 import { theme, WORLDS } from './themes.js';
 import { MINI_NAME } from './minis.js';
 import { tiles, sector, boss as bossArt, attackArt, rules, popup, tiltArt, headArt, swaps, minis, stages, tools, locked, url, NAME } from './sprites.js';
@@ -35,21 +37,22 @@ const FEATURE = {
 const HELPS = ['cable', 'trial', 'isdn', 'pipe'];
 // Everything the player meets for the first time in an area: [first level, name, picture].
 const news = a => [...(a > SECTOR ? [] : WORLDS[a - 1]?.news || []).map(q => [q.first, NAME[q.t], tiles[q.t]]), ...Object.entries(FEATURE).filter(([k]) => sectorOf(FROM[k]) === a).map(([k, [name, art]]) => [FROM[k], name, art])].sort((p, q) => p[0] - q[0]);
+const NEWS = places.flatMap((_, i) => news(i + 1));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
 const nameOf = (node, n) => node.kind === 'bonus' ? { bonus: 'Module drop', puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
 const bossOf = (seed, a) => build(a * SECTOR, 1, [], [], stepAt(seed, a * SECTOR).nodes[0]).boss;
 
-// game, from main.js: screen(), audio, opts, attacks (names), note(), start(node), menu(), deal(), leave(),
-// state(): seed, log, progress p, and settled: is the current level already chosen or running?
+// game, from main.js: screen(), audio, opts, attacks (names), note(), start(node), menu(), deal(), replay(level),
+// state(): seed, log, progress p, best results, and settled: is the current level already chosen or running?
 export function createAtlas(over, game) {
-  let look, page, marked, layout, moved, going;   // look: only looking. page: area on show, 0 for the whole PC. marked: { n, k }. moved: the token has arrived
+  let look, page, round = 0, marked, layout, moved, going;   // look: what happens on leaving when the player only looks. page: area on show, 0 for the whole PC. round: the PC starts over after ten areas. marked: { n, k }. moved: the token has arrived
   const state = game.state, $ = q => over.querySelector(q), all = q => [...over.querySelectorAll(q)];
   const swift = () => calm.matches || game.opts.turbo;
 
   // ---------- Details ----------
   const seen = first => first < state().p.level || (first === state().p.level && state().settled);
-  const tag = (art, text) => { const hidden = art && news(sectorOf(state().p.level)).some(([first, , c]) => c === art && !seen(first)); return `<span ${hidden ? 'class="secret"' : ''}>${art ? pic(art) : ''}${hidden ? 'Something new' : text}</span>`; };
+  const tag = (art, text) => { const hidden = art && NEWS.some(([first, , c]) => c === art && !seen(first)); return `<span ${hidden ? 'class="secret"' : ''}>${art ? pic(art) : ''}${hidden ? 'Something new' : text}</span>`; };
   const newsList = a => { const list = news(a); return list.length ? `<b>New here</b>${list.map(([first, name, art]) => `<span ${seen(first) ? '' : 'class="secret"'}>${pic(art)}${seen(first) ? name : '?'}</span>`).join('')}` : ''; };
   function rewards(node, n, p) {
     if (node.kind === 'boss') return ['Pick 1 of 3 cards', 'all backups', ...(n < 100 ? ['a slot'] : [])];
@@ -69,24 +72,33 @@ export function createAtlas(over, game) {
     const way = S.back ? tag(layers, 'Two layers') : source(S) === 'from above' ? '' : tag(tiltArt, `Tiles ${source(S)}`);
     return [['Goal', S.goals.map(g => goal[g.k](g)).join('')], ['Hazards', `<span>${heatPerMove({ ...S, moves: 2 })}° per move</span>${list(false)}${way}`], ...(list(true) ? [['Helpers', list(true)]] : []), gift];
   }
+  const won = (n, k) => n < state().p.level && here(n) === k;   // can be replayed
+  // A won level: what it was like at that time, the best result, and the tiles there.
+  function memory(node, n) {
+    const { log, results } = state(), best = results[n], heat = node.kind !== 'bonus' && n >= FROM.heat;
+    return [...facts(node, n, derive(before(log, n))).slice(0, -1), ['Best', best ? `<span>${resultText(best, { heatStep: heat })}</span>${clean(best) ? `<span>${pic(tick)}Clean win</span>` : ''}` : '<span>No result yet</span>'],
+      ...(node.kind === 'bonus' ? [] : [['Tiles', kinds(n).map(t => `<img src="${url(tiles[t])}" alt="${NAME[t]}" title="${NAME[t]}">`).join('')]])];
+  }
   function details() {
     const { p, seed, log, settled } = state(), box = $('.info'), { n, k } = marked || {}, open = choices(seed, log, p.level), next = n === p.level && open.includes(k);
-    const last = p.level > 1 && stepAt(seed, p.level - 1).nodes[here(p.level - 1)], won = log.findLast(e => 'win' in e);
-    const got = look || last?.kind !== 'mystery' ? '' : `The mystery node held ${won.fix ? 'a backup' : won.charge ? 'a tool charge' : last.gift === 'cards' ? 'more cards to pick from' : 'extra sand'}. `;
+    const last = p.level > 1 && stepAt(seed, p.level - 1).nodes[here(p.level - 1)], gain = log.findLast(e => 'win' in e);
+    const got = look || last?.kind !== 'mystery' ? '' : `The mystery node held ${gain.fix ? 'a backup' : gain.charge ? 'a tool charge' : last.gift === 'cards' ? 'more cards to pick from' : 'extra sand'}. `;
     if (!marked) {
-      box.innerHTML = look ? `<p>${PLACES[placeOf(page)]}</p>` : log.some(e => 'node' in e) ? `<p>${got}Pick your way to level ${p.level}.</p>` : game.note('Here the traces split! Tap a node to see what is inside, then confirm.<br>Look ahead: each way leads to other nodes.');
+      box.innerHTML = look || page !== sectorOf(p.level) ? `<p>${PLACES[placeOf(page)]}</p>` : log.some(e => 'node' in e) ? `<p>${got}Pick your way to level ${p.level}.</p>` : game.note('Here the traces split! Tap a node to see what is inside, then confirm.<br>Look ahead: each way leads to other nodes.');
       box.innerHTML += `<ul class="legend">${['hot', 'cool', 'repair', 'trader', 'mystery'].map(q => `<li>${pic(nodeArt[q])}${KINDS[q].name.replace(' node', '')}</li>`).join('')}</ul>`;
     } else {
       const node = stepAt(seed, n).nodes[k], boss = node.kind === 'boss' && build(n, 1, [], [], node).boss, fresh = news(sectorOf(n)).find(([first]) => first === n);
       const text = boss ? `${boss.name}, ${boss.max} energy.` : node.kind === 'new' ? seen(n) && fresh ? `You met them here first: ${fresh[1]}.` : 'All traces meet here.' : node.kind === 'bonus' ? 'A break. All traces meet here.' : quip(node) || (KINDS[node.kind].text);
-      const where = n < p.level ? 'Done.' : n === p.level && settled ? 'You are here.' : next ? '' : !reachable(n).includes(k) ? 'No trace leads there from your way.' : '';
+      const again = won(n, k), hidden = boss && page > sectorOf(p.level), where = again ? 'Done. Replay it for fun, it costs nothing.' : n < p.level ? 'You went another way.' : n === p.level && settled ? 'You are here.' : next ? '' : !reachable(n).includes(k) ? 'No trace leads there from your way.' : '';
       const intro = n === MAP_FROM && next && !look;
-      box.innerHTML = `${intro ? game.note('This is your PC from above. We follow the trace, and a boss waits at the end.') : ''}<h3>${pic(boss ? bossArt(boss.face) : nodeArt[node.kind])}Level ${n}: ${nameOf(node, n)}</h3>
-        ${intro ? '' : `<p>${next ? got : ''}${where} ${text}</p>`}<dl>${facts(node, n, p).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+      if (hidden) box.innerHTML = `<h3>Level ${n}: Boss</h3><p>Something guards the way out. You will see it when you get there.</p>`;
+      else box.innerHTML = `${intro ? game.note('This is your PC from above. We follow the trace, and a boss waits at the end.') : ''}<h3>${pic(boss ? bossArt(boss.face) : nodeArt[node.kind])}Level ${n}: ${nameOf(node, n)}</h3>
+        ${intro ? '' : `<p>${next ? got : ''}${where} ${again && !boss ? '' : text}</p>`}<dl>${(again ? memory(node, n) : facts(node, n, p)).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
     }
     box.scrollTop = 0;
-    const go = $('[data-do=ok]');
-    if (go) { go.disabled = !next; go.textContent = open.length > 1 ? 'Confirm' : `Start level ${p.level}`; }
+    const go = $('[data-do=ok]'), done = !!marked && won(n, k);
+    $('[data-do=again]').hidden = !done;
+    if (go) { go.hidden = done; go.disabled = !next; go.textContent = open.length > 1 ? 'Confirm' : `Start level ${p.level}`; }
   }
   // Nodes of step n that are still possible. A marked next node narrows them down, so the player sees where it leads.
   function reachable(n) {
@@ -120,7 +132,7 @@ export function createAtlas(over, game) {
     for (const b of all('.node')) {
       const n = +b.dataset.n, k = +b.dataset.k, [x, y] = at(n, k), done = n < p.level + settled && here(n) === k, next = n === p.level && !settled && reachable(n).includes(k), shut = !done && !next && !reachable(n).includes(k);
       g.globalAlpha = shut ? 0.35 : 1; g.drawImage(sockets[placeOf(page)], Math.round((x - SOCKET_W) / 2), Math.round((y - SOCKET_H) / 2)); g.globalAlpha = 1;
-      b.className = `node ${done ? 'done' : next && page === sectorOf(p.level) ? 'open' : shut ? 'shut' : ''}`;
+      b.className = `node ${b.classList.contains('veiled') ? 'veiled ' : ''}${done ? 'done' : next && page === sectorOf(p.level) ? 'open' : shut ? 'shut' : ''}`;
       b.setAttribute('aria-pressed', marked?.n === n && marked.k === k);
       b.style.left = `${x}px`; b.style.top = `${y}px`;
     }
@@ -128,7 +140,7 @@ export function createAtlas(over, game) {
   // The cables between the places: colours of a cable that is reached, its width, and how many run side by side.
   const CABLES = [['#c9bfa2', 5, 1], ['#e0d5ba', 7, 1], ['#9fb0b8', 3, 3], ['#d9a24a', 2, 3], ['#8f7aa8', 7, 1], ['#e6ecee', 3, 1], ['#5bd8e8', 3, 2], ['#c9d3d8', 2, 4], ['#ffb04a', 2, 4]];
   function drawPC(w, room) {
-    const now = placeOf(sectorOf(state().p.level)), cols = w > 640 ? 5 : 2, rows = SECTOR / cols, h = Math.max(room, rows * 80 + 36) & ~1, g = ground(w, h, theme(1), 3);
+    const now = sectorOf(state().p.level) - 1 - round * SECTOR, cols = w > 640 ? 5 : 2, rows = SECTOR / cols, h = Math.max(room, rows * 80 + 36) & ~1, g = ground(w, h, theme(1), 3);
     const spot = i => { const r = Math.floor(i / cols), c = r % 2 ? cols - 1 - i % cols : i % cols; return [Math.round((c + 0.5) * w / cols), Math.round(h - 36 - (r + 0.5) * (h - 36) / rows)]; };
     const foot = [spot(0)[0], h - 4];
     line(g, foot, spot(0), '#8f7aa8', 5); g.drawImage(plug, Math.round(foot[0] / 2) - 12, h / 2 - 24);
@@ -137,7 +149,7 @@ export function createAtlas(over, game) {
       for (let k = 0; k < amount; k++) { const off = (k - (amount - 1) / 2) * (wide * 2 + 4), shift = ([x, y]) => flat ? [x, y + off] : [x + off, y]; line(g, shift(a), shift(b), i < now ? colour : '#4a3d5e', wide); }
     });
     all('.place').forEach((b, i) => { const [x, y] = spot(i); b.style.left = `${x}px`; b.style.top = `${y}px`; });
-    $('.board').scrollTop = spot(now)[1] - room / 2;
+    $('.board').scrollTop = spot(now < SECTOR ? now : 0)[1] - room / 2;
   }
   function place() {   // measures the free space and puts everything where it belongs
     const box = $('.board'), w = box.clientWidth, room = box.clientHeight, { p, seed, settled } = state();
@@ -172,36 +184,39 @@ export function createAtlas(over, game) {
   const PC = () => {
     const { p, seed } = state(), now = sectorOf(p.level);
     return places.map((art, i) => {
-      const a = now - placeOf(now) + i, where = a < now ? 'done' : a === now ? 'open' : 'later';
+      const a = round * SECTOR + i + 1, where = a < now ? 'done' : a === now ? 'open' : 'later';
       return `<button class="place ${where}" data-do="place" data-id="${a}" aria-label="${sectorName(a)}, level ${a * SECTOR - 9} to ${a * SECTOR}, ${{ done: 'finished', open: 'you are here', later: 'still ahead' }[where]}">${pic(art, `width="${PLACE_W * 2}" height="${PLACE_H * 2}"`)}${pic(bossArt(bossOf(seed, a).face), 'class="guard"')}<b>${sectorName(a)}</b></button>`;
     }).join('');
   };
+  const cleanIn = a => Array.from({ length: SECTOR }, (_, i) => state().results[(a - 1) * SECTOR + i + 1]).filter(clean).length;
   function tell(a) {   // a place on the overview was tapped
     const { p, seed } = state(), now = sectorOf(p.level), { name } = bossOf(seed, a);
     for (const b of all('.place')) b.setAttribute('aria-pressed', +b.dataset.id === a);
-    $('.info').innerHTML = `<h3>${sectorName(a)}</h3><p>${PLACES[placeOf(a)]}</p><p class="news">${newsList(a)}</p><p class="small">Level ${a * SECTOR - 9} to ${a * SECTOR}. ${a < now ? `You beat ${name} here.` : a === now ? `${name} guards the way out.` : 'Something guards the way out.'}</p>`;
-    $('.inside').innerHTML = a <= now ? `<button data-do="page" data-id="${a}">Look inside</button>` : '';
+    $('.info').innerHTML = `<h3>${sectorName(a)}</h3><p>${PLACES[placeOf(a)]}</p><p class="news">${newsList(a)}</p><p class="small">Level ${a * SECTOR - 9} to ${a * SECTOR}. ${a < now ? `You beat ${name} here. Clean wins: ${cleanIn(a)} of ${SECTOR}.` : a === now ? `${name} guards the way out.` : 'Something guards the way out.'}</p>`;
+    $('.inside').innerHTML = `<button data-do="page" data-id="${a}">Look inside</button>`;
   }
-  function open(to, only) {
-    look = only; page = to; marked = null;
-    const { p, seed, log, settled } = state(), now = sectorOf(p.level), mine = page === now, ways = choices(seed, log, p.level), steps = page ? area(seed, page) : [];
+  function open(to, only, turn) {
+    const { p, seed, log, results, settled } = state(), now = sectorOf(p.level);
+    round = turn ?? Math.floor(((to || page || now) - 1) / SECTOR); look = only; page = to; marked = null;
+    const mine = page === now, ways = choices(seed, log, p.level), steps = page ? area(seed, page) : [];
     if (mine && (settled || ways.length === 1)) marked = { n: p.level, k: settled ? here(p.level) : ways[0] };
-    const node = (s, q, k) => `<button class="node" data-do="mark" data-id="${s.n},${k}" data-n="${s.n}" data-k="${k}" aria-label="Level ${s.n}, ${nameOf(q, s.n)}">${q.kind === 'boss' ? pic(bossArt(build(s.n, 1, [], [], q).boss.face), 'class="face"') : pic(nodeArt[q.kind])}</button>`;
-    game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'Your PC'}</h2>${page ? `<button class="chief" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}<button data-do="page" data-id="${page ? 0 : now}">${page ? 'Whole PC' : 'Area'}</button><button data-do="menu">${look ? 'Back' : 'Menu'}</button></div>
+    const node = (s, q, k) => `<button class="node${page > now && q.kind === 'boss' ? ' veiled' : ''}" data-do="mark" data-id="${s.n},${k}" data-n="${s.n}" data-k="${k}" aria-label="Level ${s.n}, ${nameOf(q, s.n)}${won(s.n, k) ? `, won${results[s.n] ? `, best ${resultText(results[s.n])}` : ''}${clean(results[s.n]) ? ', clean' : ''}` : ''}">${won(s.n, k) && clean(results[s.n]) ? pic(tick, 'class="tick"') : ''}${q.kind === 'boss' ? pic(bossArt(build(s.n, 1, [], [], q).boss.face), 'class="face"') : pic(nodeArt[q.kind])}</button>`;
+    game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'Your PC'}</h2>${page ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}<button data-do="page" data-id="${page ? 0 : now}">${page ? 'Whole PC' : 'Area'}</button><button data-do="menu">${look ? 'Back' : 'Menu'}</button></div>
       ${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : '<p></p>'}
       <div class="board"><canvas aria-hidden="true"></canvas>${page ? steps.map(s => `<i class="num" aria-hidden="true">${s.n}</i>${s.nodes.map((q, k) => node(s, q, k)).join('')}`).join('') : PC()}${mine ? pic(token, 'class="token"') : ''}</div>
-      <div class="side"><div class="info" aria-live="polite"></div><div class="row">${!page ? '<span class="inside"></span>' : ''}${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}${look ? '' : mine ? '<button class="go" data-do="ok" disabled>Confirm</button>' : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}</div></div>`, {
-      menu: () => { moved = false; look ? game.leave() : game.menu(); }, deal: game.deal, ok,
-      page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); tell(+id); },
+      <div class="side"><div class="info" aria-live="polite"></div><div class="row">${page ? '<button class="go" data-do="again" hidden>Replay</button>' : `<span class="inside"></span>${now > SECTOR ? `<button data-do="round">Level ${round ? '1 to 100' : '101 and up'}</button>` : ''}`}${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}${look ? '' : mine ? '<button class="go" data-do="ok" disabled>Confirm</button>' : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}</div></div>`, {
+      menu: leave, deal: game.deal, ok, again: () => game.replay(marked.n), round: () => { game.audio.play('select'); open(0, look, round ? 0 : Math.floor((now - 1) / SECTOR)); },
+      page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside
       chief: () => { marked = { n: page * SECTOR, k: 0 }; game.audio.play('select'); $('.board').scrollTop = 0; drawArea(); details(); },   // on small screens the boss can be out of sight
       mark: id => { const [n, k] = id.split(',').map(Number); marked = { n, k }; game.audio.play('select'); drawArea(); details(); },
     }, page ? 'map' : 'map pc');
     const landing = !look && !moved && mine && p.level % SECTOR === 1;
     place();
-    page ? details() : tell(now);
-    $(!page ? '.place.open' : marked && !look ? '[data-do=ok]' : '.node.open')?.focus({ preventScroll: true });
+    page ? details() : tell(round === Math.floor((now - 1) / SECTOR) ? now : round * SECTOR + 1);
+    $(!page ? '.place[aria-pressed=true]' : marked && !look ? '[data-do=ok]' : '.node.open')?.focus({ preventScroll: true });
     if (landing) arrive();
   }
+  function leave() { moved = false; look ? look() : game.menu(); }
   async function ok() {
     const { p, seed, log } = state(), { n, k } = marked, t = $('.token'), from = [parseInt(t.style.left), parseInt(t.style.top)], to = at(n, k);
     if (going) return;
@@ -213,12 +228,25 @@ export function createAtlas(over, game) {
     game.start(choices(seed, log, p.level).length > 1 ? k : undefined);
   }
   addEventListener('resize', () => { if (!over.hidden && over.classList.contains('map')) place(); });
-  over.addEventListener('keydown', e => {   // arrows go from node to node, up is the way to the boss
-    const b = e.target.closest?.('.node'), dir = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+  addEventListener('keydown', e => {   // M and Escape close the map when it was opened to look around
+    if (over.hidden || !over.classList.contains('map') || !look || !(e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey || e.key === 'Escape')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); leave();
+  });
+  over.addEventListener('keydown', e => {   // arrows go from node to node and on into the next area, up is the way to the boss. On the whole PC they go from place to place.
+    const b = e.target.closest?.('.node, .place'), dir = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
     if (!b || !dir) return;
     e.preventDefault();
-    const row = all(`.node[data-n="${+b.dataset.n + dir[0]}"]`);
+    if (!page) {   // the nearest place in that direction
+      const pos = q => [parseInt(q.style.left), parseInt(q.style.top)], [x, y] = pos(b), far = q => { const [u, v] = pos(q), along = dir[0] ? (y - v) * dir[0] : (u - x) * dir[1], off = dir[0] ? u - x : v - y; return along > 4 ? along + Math.abs(off) * 3 : Infinity; };
+      const to = all('.place').filter(q => far(q) < Infinity).sort((p, q) => far(p) - far(q))[0];
+      to?.focus();
+      return;
+    }
+    const n = +b.dataset.n + dir[0];
+    if (sectorOf(n) !== page) { if (n > 0) { open(sectorOf(n), look); $(`.node[data-n="${n}"]`)?.focus(); } return; }
+    const row = all(`.node[data-n="${n}"]`);
     row[Math.max(0, Math.min(row.length - 1, +b.dataset.k + dir[1]))]?.focus();
   });
-  return { open: only => open(sectorOf(state().p.level), !!only) };
+  // leave: only looking, called when the player goes back. Without it the map is the step between two levels.
+  return { open: leave => { page = 0; open(sectorOf(state().p.level), leave); } };
 }
