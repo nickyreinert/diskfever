@@ -43,7 +43,7 @@ const TOUR = {
   ],
   [FROM.boss]: [
     { text: 'Uh-oh, a boss. Everything you clear hurts it. Bring its energy to zero.', point: 'goals' },
-    { text: 'These tiles are its weak spot right now and deal triple damage.', look: S => kind(S.boss?.weak)(S) },
+    { text: 'The glowing tiles are its weak spot and deal triple damage. After each attack, the weak spot moves.', look: S => kind(S.boss?.weak)(S) },
     { text: `It announces each attack. Deal ${STAGGER} damage in one move to hold it off. Beat it for an extra card slot.`, point: 'goals' },
   ],
   [FROM.sector]: [{ text: 'Bad sectors. Make matches right on top of them to repair them.', look: S => cells(S, (c, i) => S.floor[i]) }],

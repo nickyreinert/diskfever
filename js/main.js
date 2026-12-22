@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
-import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules } from './sprites.js';
+import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -36,6 +36,13 @@ const locked = () => busy || guide.open || !$('over').hidden || !S();
 // ---------- Display ----------
 const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', BOOK ? 'Skip' : 'Give up']];   // buttons of the puzzle
 const piece = p => `<span class="piece">${p.cells.map(([x, y], k) => `<img src="${url(tiles[p.t[k]])}" alt="" style="grid-area:${y + 1}/${x + 1}">`).join('')}</span>`;
+// Boss attacks: name, and what they do with strength n.
+const many = n => `${n} ${n === 1 ? 'tile' : 'tiles'}`;
+const ATTACK = {
+  virus: ['Viruses', n => `Turns ${many(n)} into viruses.`], lock: ['Locks', n => `Locks ${many(n)}.`], heat: ['Heat wave', n => `Heats your PC by ${n}°.`],
+  drain: ['Energy drain', n => `Takes ${n} energy from your tools.`], turn: ['Gravity turn', () => 'Tiles then come from another side.'], fire: ['Fire', n => `Sets ${many(n)} on fire.`],
+  mail: ['Chain letters', n => `Sends up to ${n} chain letters.`], popup: ['Ad windows', n => `Opens up to ${n} ad windows.`],
+};
 function hud(s, chain = 0) {
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
   const face = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
@@ -56,8 +63,11 @@ function hud(s, chain = 0) {
       const b = s.boss;
       const face = b.face + E.phase(s) * 104729;   // the last boss looks different in each part
       bossPics = bossPics.seed === face ? bossPics : { seed: face, img: bossArt(face) };
-      const what = { virus: 'Viruses', lock: 'Locks', heat: 'Heat wave', drain: 'Energy drain', turn: 'Gravity turn', fire: 'Fire', mail: 'Chain letters', popup: 'Ad windows' }[b.plan.act];
-      return `<div class="boss ${done}">${pic(bossPics.img)}<div>${b.name}${b.finale ? `, part ${E.phase(s) + 1} of ${E.FINALE.length}` : ''}: ${num(n)}<div class="bar ${b.finale ? 'parts' : ''}"><i style="width:${n / b.max * 100}%"></i></div></div><p>Weak to ${pic(tiles[b.weak])} ${NAME[b.weak]}. ${what} in ${b.plan.in} ${b.plan.in === 1 ? 'move' : 'moves'}; ${E.STAGGER} damage in one move stops it.</p></div>`;
+      const part = b.finale ? `, part ${E.phase(s) + 1} of ${E.FINALE.length}` : '', { act, in: left } = b.plan, [what, how] = ATTACK[act];
+      return `<div class="boss ${done}">${pic(bossPics.img)}<div>${b.name}${part}: ${num(Math.ceil(n))}<div class="bar ${b.finale ? 'parts' : ''}"><i style="width:${n / b.max * 100}%"></i></div></div>
+        <p class="you">${pic(tiles[b.weak])}<span><b>You: ${NAME[b.weak]}</b><br>hit 3 times as hard</span></p>
+        <p class="foe ${left === 1 ? 'soon' : ''}">${pic(attackArt[act])}<span><b>Boss: ${what}</b><br>${left === 1 ? 'after this move!' : `in ${left} moves`}</span></p>
+        <p>${how(E.force(s, act))} ${E.STAGGER} damage in one move holds it off.</p></div>`;
     }
     const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], mail: () => [tiles[E.MAIL], 'Chain letters'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
@@ -85,7 +95,7 @@ const lateTip = s => E.trialLeft(s) ? `Trial CD: matches leave a read head for $
   : s.popups?.length ? s.popups.length < E.MAX_POPUPS ? `Next ad window in ${inMoves(E.POPUP, s)}. Clear a tile next to a window to close it.` : 'Clear a tile next to an ad window to close it.'
   : s.mail && s.grid.some(c => c.t === E.MAIL) ? `New tiles come ${source(s)}. A chain letter copies itself in ${inMoves(E.COPY, s)}.`
   : s.pipe ? `Heat pipe: ${s.pipe.open.length} of ${E.PIPE} pieces open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move to bundle the channels.` : '';
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`);
+const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || (s.boss ? `Clear glowing ${NAME[s.boss.weak]}: they hit the boss 3 times as hard.` : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`);
 function toggles() { for (const id of ['turbo', 'music', 'sfx']) $(id).setAttribute('aria-pressed', opts[id]); }
 function screen(html, handlers) {
   const o = $('over');
@@ -418,7 +428,7 @@ async function run({ S: after, steps }) {
   save.game.run = after; store(save);   // save at once, reloading does not undo a move
   const got = earn(after, steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
-  hud(after); say(defaultTip(after));
+  hud(after); say(steps.some(q => q.k === 'boss') && !E.won(after) ? `The weak spot has moved: ${NAME[after.boss.weak]} hit hardest now.` : defaultTip(after));
   if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
   show(got, S() ? 0 : 900);
   busy = false;

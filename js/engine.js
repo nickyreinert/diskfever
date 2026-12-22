@@ -205,6 +205,9 @@ export function aimVirus(S) {
 }
 // Attacks a boss may know, with the level from which the player has seen the effect.
 export const ATTACKS = { heat: FROM.boss, drain: FROM.boss, virus: FROM.virus, lock: FROM.lock, turn: FROM.flip, fire: FROM.hot, popup: FROM.popup };
+// How strong an attack is: degrees, energy or number of tiles.
+export const force = (S, act) => act === 'heat' ? 10 + Math.min(12, S.boss.rank * 2) : act === 'drain' ? S.boss.rank > 8 ? 10 : 6
+  : act === 'popup' ? 2 : act === 'mail' ? 3 : (act === 'virus' ? 1 : 3) + Math.min(3, Math.ceil(S.boss.rank / 2));
 export const nextIntent = (S, acts) => ({ act: pick(S, acts), in: 3 });
 
 function blastOf(S, i, c) {
@@ -349,12 +352,12 @@ function bossTurn(S, turn) {
   B.plan.in--;
   if (B.plan.in > 0) return;
   const { act } = B.plan, cells = [], acts = B.acts || ['virus', 'lock', 'heat'];
-  if (act === 'heat') S.heat += 10 + Math.min(12, B.rank * 2);
-  else if (act === 'drain') S.energy = Math.max(0, S.energy - (B.rank > 8 ? 10 : 6));
+  if (act === 'heat') S.heat += force(S, act);
+  else if (act === 'drain') S.energy = Math.max(0, S.energy - force(S, act));
   else if (act === 'turn') S.dir = TURN[S.dir] || 'left';
-  else if (act === 'popup') { S.popups ||= []; for (let n = 2; n > 0 && S.popups.length < MAX_POPUPS; n--) cells.push(openPopup(S)); }
-  else if (act === 'mail') for (let n = Math.min(3, MAX_MAIL - letters(S).length); n > 0; n--) cells.push(post(S, pick(S, lettersFit(S))));
-  else for (let n = (act === 'virus' ? 1 : 3) + Math.min(3, Math.ceil(B.rank / 2)); n > 0; n--) {
+  else if (act === 'popup') { S.popups ||= []; for (let n = force(S, act); n > 0 && S.popups.length < MAX_POPUPS; n--) cells.push(openPopup(S)); }
+  else if (act === 'mail') for (let n = Math.min(force(S, act), MAX_MAIL - letters(S).length); n > 0; n--) cells.push(post(S, pick(S, lettersFit(S))));
+  else for (let n = force(S, act); n > 0; n--) {
     const free = S.grid.flatMap((c, i) => plain(c) ? [i] : []);
     const i = pick(S, free), c = S.grid[i];
     S.grid[i] = act === 'virus' ? { id: c.id, t: VIRUS } : act === 'fire' ? { ...c, hot: 1 } : { ...c, lock: 1 };

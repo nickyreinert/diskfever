@@ -1,0 +1,48 @@
+// Boss fight made visible: cleared tiles fly from the board to the boss, its attacks fly from the boss to the board.
+import { W } from './engine.js';
+import { url } from './sprites.js';
+
+export function createDuel(board, goals, calm, speed) {
+  const middle = r => [r.left + r.width / 2, r.top + r.height / 2];
+  const cell = i => { const r = board.getBoundingClientRect(), c = r.width / W; return [r.left + (i % W + 0.5) * c, r.top + (Math.floor(i / W) + 0.5) * c]; };
+  const portrait = () => goals.querySelector('.boss > img');
+  const move = (el, frames, ms, more) => el.animate(frames, { duration: calm.matches ? 1 : ms * speed(), ...more }).finished.catch(() => {});
+
+  async function fly(art, [x, y], [tx, ty], ms, delay, size) {
+    if (calm.matches) return;
+    const img = document.createElement('img');
+    img.className = 'shot'; img.alt = ''; img.src = url(art);
+    img.style.width = `${size}px`; img.style.left = `${x - size / 2}px`; img.style.top = `${y - size / 2}px`;
+    document.body.append(img);
+    const high = Math.min(0, (ty - y) / 2) - 50;
+    await move(img, [{ transform: 'none' }, { transform: `translate(${(tx - x) / 2}px, ${high}px) scale(1.15)` }, { transform: `translate(${tx - x}px, ${ty - y}px) scale(.6)` }], ms, { delay, easing: 'ease-in', fill: 'both' });
+    img.remove();
+  }
+  function pop(text, big) {
+    const face = portrait();
+    if (!face) return;
+    const [x, y] = middle(face.getBoundingClientRect()), b = document.createElement('b');
+    b.className = `damage${big ? ' big' : ''}`; b.textContent = text; b.style.left = `${x}px`; b.style.top = `${y}px`;
+    document.body.append(b);
+    b.animate([{ transform: 'translate(-50%, -50%) scale(.6)' }, { transform: 'translate(-50%, -110%) scale(1.1)', offset: 0.25 }, { transform: 'translate(-50%, -190%)', opacity: 0 }], { duration: 1000, fill: 'both' }).finished.catch(() => {}).then(() => b.remove());
+  }
+  // shots: pictures and cells of cleared tiles, weak ones first. damage: what they did together.
+  async function hit(shots, damage, weak) {
+    const face = portrait();
+    if (!face) return;
+    const to = middle(face.getBoundingClientRect());
+    await Promise.all(shots.slice(0, 9).map(({ art, i }, n) => fly(art, cell(i), to, 380, n * 28, 30)));
+    pop(`−${damage}`, weak);
+    const now = portrait(), d = weak ? 7 : 3;
+    if (now) move(now, [0, -d, d, -d, d, 0].map(x => ({ transform: `translateX(${x}px)`, filter: x && weak ? 'brightness(2.2)' : 'none' })), 260);
+  }
+  // The boss jumps, then its attack flies to the cells, or to the part of the machine it is aimed at.
+  async function strike(art, cells, aim) {
+    const face = portrait();
+    if (!face) return;
+    await move(face, [{ transform: 'none' }, { transform: 'translateY(6px) scale(.85)' }, { transform: 'translateY(-14px) scale(1.5)' }, { transform: 'none' }], 420);
+    const from = middle(face.getBoundingClientRect()), to = cells.length ? cells.map(cell) : [middle((document.getElementById(aim) || board).getBoundingClientRect())];
+    await Promise.all(to.map((t, n) => fly(art, from, t, 420, n * 60, cells.length ? 32 : 52)));
+  }
+  return { hit, strike };
+}

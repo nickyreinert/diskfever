@@ -265,6 +265,20 @@ const STAGE = {
 export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, sheet(PX, draw)]));
 tools.robot = stages.robot;
 
+// Pictures of the boss attacks, and a white outline for tiles that hit its weak spot.
+export const attackArt = {
+  virus: tiles[VIRUS], mail: tiles[MAIL], popup,
+  heat: sheet(PX, p => { p('#1d1428', 8, 1, 8, 15); p('#1d1428', 6, 13, 12, 10); p('#fff8e6', 9, 2, 6, 14); p('#fff8e6', 7, 14, 10, 8); p('#e5432d', 11, 5, 2, 12); p('#e5432d', 8, 15, 8, 6); p('#ff9b98', 9, 16, 2, 2); }),
+  drain: sheet(PX, p => { p('#1d1428', 2, 5, 13, 17); p('#1d1428', 6, 2, 5, 4); p('#c9d3d8', 7, 3, 3, 2); p('#6a5a78', 3, 6, 11, 15); p('#ffc928', 4, 17, 9, 3); p('#1d1428', 15, 6, 8, 12); p('#ff6b75', 18, 7, 2, 7); p('#ff6b75', 16, 12, 6, 2); p('#ff6b75', 17, 14, 4, 1); p('#ff6b75', 18, 15, 2, 1); }),
+  lock: sheet(PX, p => { p('#1d1428', 5, 1, 14, 11); p('#c9d0d4', 7, 3, 10, 2); p('#c9d0d4', 7, 3, 2, 8); p('#c9d0d4', 15, 3, 2, 8); p('#1d1428', 3, 9, 18, 14); p('#f4f7f8', 4, 10, 16, 12); p('#1d1428', 11, 13, 2, 5); }),
+  turn: sheet(PX, p => { p('#1d1428', 2, 2, 20, 20); p('#ffd447', 5, 5, 12, 3); p('#ffd447', 14, 5, 3, 10); p('#ffd447', 11, 13, 9, 2); p('#ffd447', 13, 15, 5, 2); p('#ffd447', 15, 17, 1, 2); p('#ffd447', 5, 5, 3, 13); }),
+  fire: sheet(PX, p => { p('#1d1428', 4, 8, 16, 15); p('#1d1428', 8, 2, 8, 8); p('#e5432d', 5, 10, 14, 12); p('#e5432d', 9, 4, 5, 8); p('#ffb04a', 8, 13, 8, 9); p('#ffb04a', 11, 9, 3, 6); p('#fff2b0', 10, 17, 4, 5); }),
+};
+export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT].map(t => [t, sheet(PX + 4, (p, g) => {
+  for (const [x, y] of [[0, 2], [4, 2], [2, 0], [2, 4], [1, 1], [3, 1], [1, 3], [3, 3]]) g.drawImage(tiles[t], x, y);
+  g.globalCompositeOperation = 'source-in'; p('#ffffff', 0, 0, PX + 4, PX + 4);
+})]));
+
 // Closing scene: night at the desk, the PC sleeps off its fever, Atto sits next to it.
 export const closing = () => sheet(144, (p, g) => {
   p('#2d2140', 0, 0, 144, 78); for (let x = 0; x < 144; x += 12) p('#352849', x, 0, 6, 62);

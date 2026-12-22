@@ -53,7 +53,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/awards.js`: achievements
 - `js/guide.js`: Atto, the helper
 - `js/themes.js`: colours, border and jingle of each sector
-- `js/view.js`, `js/boom.js`, `js/sprites.js`, `js/audio.js`: board, explosions, pixel art, sound
+- `js/view.js`, `js/boom.js`, `js/duel.js`, `js/sprites.js`, `js/audio.js`: board, explosions, pixel art, sound
 - `sw.js`: offline mode. Add new game files to its list.
 
 Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `fonts/`).

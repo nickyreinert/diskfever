@@ -1,8 +1,9 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
-import { tiles, locked, grey, popup, sector, COLOUR } from './sprites.js';
+import { createDuel } from './duel.js';
+import { tiles, outline, attackArt, locked, grey, popup, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
 const CELL = 26, SIZE = CELL * W;
@@ -19,6 +20,7 @@ export function createView(canvas, audio, opts) {
   let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
   const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
+  const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
   let lit = 0;   // time of the last flash: at most two a second, more could harm people with epilepsy
   const blink = v => { const now = performance.now(); if (!calm.matches && now - lit > 500) { flash = v; lit = now; } };
 
@@ -76,6 +78,12 @@ export function createView(canvas, audio, opts) {
         const hit = new Set(q.gone.map(c => c.i));
         S.grid.forEach((c, i) => { if (c && !hit.has(i) && sprites.has(c.id)) booms.kick(sprites.get(c.id), i, from, power); });
       }
+      const damage = S.boss && S.boss.hp - next.boss.hp;
+      if (damage > 0) {
+        const weak = q.gone.filter(c => c.t === S.boss.weak), rest = q.gone.filter(c => tiles[c.t] && c.t !== S.boss.weak);
+        duel.hit([...weak, ...rest].map(({ i, t }) => ({ i, art: tiles[t] })), Math.round(damage), weak.length > 0);
+        if (weak.length) audio.play('hurt');
+      }
       if (q.blasts.length || q.gone.length >= 8) buzz(opts, q.gone.length >= 20 ? 40 : 20);
       audio.play('match', { chain: q.chain, size: q.gone.length });
       if (q.made.length) audio.play('made');
@@ -126,12 +134,16 @@ export function createView(canvas, audio, opts) {
       audio.play('land');
     },
     async spread(q) { audio.play('spread'); burst(q.i, VIRUS, 12); await wait(260); },
-    async boss(q) {
+    async boss(q, next) {
       audio.play('boss'); buzz(opts, [40, 50, 40]);
+      const n = q.cells.length;
+      say(`${next.boss.name} attacks!`, SIZE / 2, 40, '#ff6b75', 22);
+      await duel.strike(attackArt[q.act], q.cells, { heat: 'heat', drain: 'tools' }[q.act]);
+      S = next;
       if (!calm.matches) shake = 8;
-      say({ virus: 'Viruses!', lock: 'Locked!', heat: 'Heat wave!', drain: 'Energy drained!', turn: 'Gravity turns!', fire: 'Fire!', mail: 'Chain letters!', popup: 'Ad windows!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
+      say({ virus: `${n} ${n === 1 ? 'virus' : 'viruses'}!`, lock: `${n} tiles locked!`, heat: `+${force(next, 'heat')}° heat!`, drain: `−${force(next, 'drain')} energy!`, turn: 'Gravity turns!', fire: `${n} tiles on fire!`, mail: 'Chain letters!', popup: 'Ad windows!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
       for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
-      await wait(520);
+      await wait(650);
     },
     async copy(q) { audio.play('copy'); for (const i of q.cells) burst(i, MAIL, 10); await wait(200); },
     async popup(q, next) { audio.play('popup'); S = next; for (const i of q.cells) burst(i, 'lock', 3); await wait(220); },
@@ -274,6 +286,10 @@ export function createView(canvas, audio, opts) {
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
       const shut = blocked(S, i);
       if (c.t === CD && !shut && !calm.matches) { g.translate(12, 12); g.rotate(Math.floor(now / 160) % 4 * Math.PI / 2); g.translate(-12, -12); }
+      if (S.boss?.weak === c.t && !c.lock && !shut && sp.z === 1) {   // weak spot of the boss
+        g.globalAlpha = calm.matches ? 0.9 : 0.6 + 0.4 * Math.sin(now / 230);
+        g.drawImage(outline[c.t], -2, -2); g.globalAlpha = 1;
+      }
       g.drawImage(c.lock ? locked[c.t][c.lock - 1] : (shut ? grey : tiles)[c.t], o, o, d, d);
       if (sp.z > 0.99 && !shut) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }
       g.restore();

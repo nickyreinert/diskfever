@@ -210,6 +210,7 @@ export function createAudio(opts) {
     spray: () => { hiss(sfx, { f: 7000, to: 1800, len: 0.6, vol: 0.4 }); tone(sfx, { f: 1200, to: 200, len: 0.5, vol: 0.1, wave: 'sine' }); },
     spread: () => { tone(sfx, { f: 110, to: 165, len: 0.25, vol: 0.2, wave: 'sawtooth' }); tone(sfx, { f: 117, to: 174, len: 0.25, vol: 0.2, wave: 'sawtooth' }); },
     boss: () => [0, 1, 2].forEach(k => { tone(sfx, { t: k * 0.12, f: 92, to: 60, len: 0.12, vol: 0.32, wave: 'sawtooth' }); tone(sfx, { t: k * 0.12, f: 98, to: 63, len: 0.12, vol: 0.25 }); }),
+    hurt: () => { tone(sfx, { t: 0.38, f: 420, to: 90, len: 0.16, vol: 0.3 }); hiss(sfx, { t: 0.38, f: 1500, to: 300, type: 'bandpass', len: 0.12, vol: 0.5 }); },
     stagger: () => { tone(sfx, { f: 900, to: 90, len: 0.35, vol: 0.2 }); hiss(sfx, { f: 2000, len: 0.1, vol: 0.4 }); },
     win: () => [0, 2, 4, 7, 4, 7, 9, 14].forEach((d, k) => { tone(sfx, { t: k * 0.09, f: freq(d, 0), len: 0.22, vol: 0.2, wave: 1 }); tone(sfx, { t: k * 0.09, f: freq(d, -1), len: 0.2, vol: 0.25, wave: 'triangle' }); }),
     crash: () => { for (let k = 0; k < 9; k++) tone(sfx, { t: k * 0.08, f: 520 - k * 50, to: 60, len: 0.12, vol: 0.18, wave: 'sawtooth' }); hiss(sfx, { t: 0.7, f: 1500, to: 60, type: 'lowpass', len: 0.9, vol: 0.7 }); },
