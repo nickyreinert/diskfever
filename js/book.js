@@ -47,7 +47,7 @@ export function make(n) {
 export function bookTour(S) {
   if (S.puzzle.n === 1) return [
     { text: 'Welcome to the puzzle book! Clear every tile with the swaps you have.', point: 'goals' },
-    { text: 'Undo, restart and skip are free, take all the time you want. If you are stuck, tap me: I help in three small steps.', point: 'support' },
+    { text: 'Undo, restart and skip are free, take all the time you want. If you are stuck, tap me: I help in three small steps.', point: 'help' },
   ];
   const twist = TWISTS[twistAt(S.puzzle.n)];
   return twist ? [{ text: twist.text, look: q => twist.look ? q.grid.flatMap((c, i) => twist.look(c) ? [i] : []) : [] }] : [];

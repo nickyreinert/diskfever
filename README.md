@@ -27,6 +27,12 @@ The map follows from the seed of the game, the way from the log. The log stores 
 
 The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A replay is just for fun. It costs no backup and gives no points, cards, sand or achievements. Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
+## The screen
+
+During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Turbo, music and effects are in the settings. Turbo doubles the MHz on the clock, which otherwise shows only during chain reactions.
+
+From the workshop on, the next stage is shown in the menu, on the map and after a win when you pick a card.
+
 ## Daily level
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.

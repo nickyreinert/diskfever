@@ -22,38 +22,34 @@
 <body>
 <main id="case">
   <header>
-    <img id="face" alt="" width="64" height="64">
-    <div>
-      <h1>Disk Fever</h1>
-      <p id="where"></p>
-    </div>
-    <button id="map" aria-keyshortcuts="m">Map</button>
-    <p id="mhz" aria-hidden="true"></p>
+    <h1>Disk Fever</h1>
+    <img id="face" alt="" width="44" height="44">
+    <p id="where"></p>
+    <p id="mhz" class="clock idle" aria-hidden="true"></p>
+    <p id="points"></p>
+    <div id="replay" role="status" hidden></div>
   </header>
 
-  <div id="replay" role="status" hidden></div>
+  <section id="goals" aria-label="Goals"></section>
+  <section id="heat" aria-label="Heat"></section>
 
   <section id="screen">
     <canvas id="board" tabindex="0" aria-label="Board, eight by eight tiles. Arrow keys move, space selects."></canvas>
     <div id="guide" role="dialog" aria-label="Atto explains" hidden></div>
-    <div id="over" hidden></div>
   </section>
 
-  <aside>
-    <section id="goals" aria-label="Goals"></section>
-    <section id="heat" aria-label="Heat"></section>
-    <section id="tools" aria-label="Tools"></section>
-    <div id="support"><button id="help" aria-label="Ask Atto for a hint"><i class="atto"></i></button><p id="msg" role="status"></p><div id="held"></div></div>
-    <section id="slots" aria-label="Expansion cards"></section>
-    <section id="god" aria-label="God mode" hidden></section>
-    <nav>
-      <button id="turbo" aria-pressed="false">Turbo</button>
-      <button id="music" aria-pressed="true">Music</button>
-      <button id="sfx" aria-pressed="true">Effects</button>
-      <button id="menu">Menu</button>
-    </nav>
-  </aside>
+  <div id="support"><div id="held"></div><p id="msg" role="status"></p></div>
+  <section id="tools" aria-label="Tools"></section>
+  <nav>
+    <button id="help" aria-label="Hint from Atto"><i class="atto"></i>Hint</button>
+    <button id="slots">Cards</button>
+    <button id="map" aria-keyshortcuts="m">Map</button>
+    <button id="menu">Menu</button>
+  </nav>
+
+  <div id="over" hidden></div>
 </main>
+<section id="god" aria-label="God mode" hidden></section>
 <div id="earned" role="status"></div>
 <script type="module" src="js/main.js"></script>
 </body>

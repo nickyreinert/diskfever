@@ -24,9 +24,9 @@ const TOUR = {
   ],
   2: [{ text: 'You are doing great. Watch for tiles that fall into place on their own: chains give more points.' }],
   [FROM.heat]: [
-    { text: 'Phew, now it gets warm. Every move adds heat. At 100° the PC crashes.', point: 'heat' },
+    { text: 'Phew, now it gets warm. Every move adds heat. At 100° the PC crashes. The small number is what your next move adds.', point: 'heat' },
     { text: 'Fans are new. Match them to cool down, 2° per fan.', look: kind(FAN) },
-    { text: 'Your expansion cards sit here. You pick a new one after every second level. Tap a card to read what it does.', point: 'slots' },
+    { text: 'Your expansion cards are in here. You pick a new one after every second level. Tap to read what they do.', point: 'slots' },
   ],
   [FROM.special]: [
     { text: 'Match four in a row and you get a read head. It clears a whole line. I left one here for you.', look: special },
@@ -40,7 +40,7 @@ const TOUR = {
   ],
   [FROM.tools]: [
     { text: 'Batteries! Match them to charge energy.', look: kind(BAT) },
-    { text: 'Energy powers your tools. They never cost a move, so use them when you are stuck or too hot.', point: 'tools' },
+    { text: 'Energy powers your tools. They never cost a move, so use them when you are stuck or too hot. Each one shows its price.', point: 'tools' },
   ],
   [FROM.boss]: [
     { text: 'Uh-oh, a boss. Everything you clear hurts it. Bring its energy to zero.', point: 'goals' },
@@ -67,7 +67,7 @@ const TOUR = {
     { text: 'Tap a part, then an empty spot, or just drag it. You have a few moves to spare. Tidy every file and you win an extra card.', point: 'goals' },
     { text: 'No heat, no rush. Undo as often as you like, and ask me if you are stuck.', point: 'tools' },
   ],
-  [FROM.flip]: [{ text: `Feeling dizzy? In this level gravity turns every ${FLIP} moves. The line down here tells you when.`, point: 'msg' }],
+  [FROM.flip]: [{ text: `Feeling dizzy? In this level gravity turns every ${FLIP} moves. This line tells you when.`, point: 'msg' }],
   [FROM.cable]: [
     { text: `An old coax network! While a terminator sits on both ends, every tile you clear on the cable cools ${LINK_COOL}°.`, look: cableCells },
     { text: `Blasts knock terminators off. Then each move heats ${LINK_HEAT}° more, until you clear the tile on the open end.`, look: kind(TERM) },

@@ -190,6 +190,13 @@ export const swaps = sheet(PX, p => {   // two arrows, one each way
   for (const [c, d] of [['#8f7aa8', 1], ['#fff8e6', 0]]) { p(c, 3 + d, 7 + d, 13, 3); p(c, 8 + d, 15 + d, 13, 3); for (let k = 0; k < 5; k++) { p(c, 16 + k + d, 4 + k + d, 1, 9 - k * 2); p(c, 7 - k + d, 12 + k + d, 1, 9 - k * 2); } }
 });
 
+// Buttons that are always there: cards, map, menu.
+export const icons = {
+  slots: sheet(PX, p => { for (const [x, y] of [[7, 2], [2, 7]]) { p('#07301f', x, y, 15, 14); p('#1a8a60', x + 1, y + 1, 13, 10); p('#6be39a', x + 1, y + 1, 13, 1); for (let k = 0; k < 5; k++) p('#ffd447', x + 2 + k * 2, y + 11, 1, 3); } p('#07301f', 6, 11, 5, 4); }),
+  map: sheet(PX, p => { p('#2a1f1a', 5, 5, 3, 14); p('#2a1f1a', 5, 10, 14, 3); p('#2a1f1a', 16, 5, 3, 8); for (const [x, y, c] of [[2, 1, '#3f6df0'], [13, 1, '#d8361f'], [2, 15, '#1b7065']]) { p('#2a1f1a', x, y, 9, 8); p(c, x + 1, y + 1, 7, 6); } }),
+  menu: sheet(PX, p => { for (const y of [4, 10, 16]) { p('#2a1f1a', 3, y, 18, 4); p('#6d624c', 3, y + 3, 18, 1); } }),
+};
+
 // Bosses: random mirrored pattern from the seed, plus eyes and mouth.
 export function boss(seed, hurt = false) {
   let h = seed | 1;
