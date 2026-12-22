@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -51,7 +51,7 @@ const TOUR = {
   [FROM.side]: [{ text: 'Whoa, somebody tilted the PC! New tiles now come from the left and slide to the right.' }],
   [FROM.virus]: [
     { text: 'Viruses! Match something right next to one to delete it.', look: kind(VIRUS) },
-    { text: 'After each move they infect the marked tile. Clear that tile or delete a virus, and it stays clean.', look: S => cells(S, c => c.id === S.target) },
+    { text: `They are slow: every ${SLOW} moves they infect the marked tile. Clear that tile or delete a virus in time, and nothing happens. The line down here counts for you.`, look: S => cells(S, c => c.id === S.target) },
   ],
   [FROM.lock]: [{ text: 'Grey tiles are write-protected. You cannot move them, but a match removes the lock.', look: S => cells(S, c => c.lock) }],
   [FROM.puzzle]: [
@@ -60,8 +60,7 @@ const TOUR = {
     { text: 'Take your time. You can undo as often as you like. If you are stuck, ask me for the next step.', point: 'tools' },
   ],
   [FROM.puzzle + 1]: [{ text: 'Did you like that puzzle? I found a whole book of them. It is in the menu.', point: 'menu' }],
-  [FROM.depth]: [{ text: 'Look closely: behind each tile you can see the next one. Clear the front tile and it moves forward. Plan ahead!' }],
-  [FROM.mixed]: [{ text: 'From now on, new tiles can come from any direction. Always check before your first move.' }],
+  [FROM.depth]: [{ text: 'Look closely: behind each tile you can see the next one. Clear the front tile and it moves forward. From here on, new tiles can come from any side.' }],
   [FROM.defrag]: [
     { text: 'What a mess in here! Each letter is a file. Its parts belong side by side in one row, in order: A1, A2 and so on.', look: S => diskCells(S.mini).flatMap((c, i) => c?.f === 0 ? [i] : []) },
     { text: 'Tap a part, then an empty spot, or just drag it. You have a few moves to spare. Tidy every file and you win an extra card.', point: 'goals' },

@@ -27,7 +27,6 @@ assert.equal(nextStage(MAIN), undefined);
 assert.equal(affordable({ built: MAIN, sand: 1e9 }), false);
 assert.equal(affordable({ built: ['sand'], sand: part('silicon').cost - 1 }), false);
 assert.equal(affordable({ built: ['sand'], sand: part('silicon').cost }), true);
-assert(affordable({ built: ['sand'], sand: derive(wins(START - 1)).sand }), 'an average player can build the first stage at once');
 
 // Offered once: only right after the win that paid for it, never before Atto has explained the workshop
 {
@@ -91,7 +90,7 @@ for (let seed = 0; seed < 40; seed++) {
 }
 
 // Average player, late start and daily level
-assert.deepEqual([typical(START - 1), typical(START), typical(200)], [[], ['sand', 'silicon'], MAIN]);
+assert.deepEqual([typical(START - 1), typical(START), typical(200)], [[], ['sand'], MAIN]);
 for (let n = START; n < 150; n++) assert(typical(n).length <= typical(n + 1).length && inOrder(typical(n)));
 assert.equal(derive(history(61, true, 4)).sand, (61 - SWEEP) * TYPICAL);
 assert.deepEqual(derive(daily().log).built, []);

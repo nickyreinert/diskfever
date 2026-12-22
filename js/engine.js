@@ -10,7 +10,9 @@ export const KIN = { [MOUSE]: JOY, [PRINTER]: JOY, [PAGER]: JOY, [MONITOR]: DISK
 export const kin = t => KIN[t] ?? t;
 export const MAX_FREE = 3, PRINTS = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps you can keep, tiles a printer match turns, charge of a laser
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, mouse: 12, sector: 13, modem: 15, side: 16, virus: 21, workshop: 23, printer: 24, lock: 25, puzzle: 27, depth: 31, monitor: 33, mixed: 34, defrag: 37, flip: 41, tee: 43, cable: 45, hot: 51, pager: 53, scan: 57, mail: 61, stamp: 63, chain: 67, trial: 71, laser: 73, popup: 76, isdn: 81, twin: 86, pipe: 91, ram: 93, finale: 100 };
+// From level 11 on something new comes every two to four levels, never two in a row (see test/pace.js). Bonus games keep the levels ending in 7, bosses the tens.
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, mouse: 13, sector: 16, workshop: 19, side: 22, printer: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, monitor: 39, tee: 42, cable: 45, pager: 54, scan: 57, modem: 59, mail: 62, stamp: 64, chain: 67, hot: 69, trial: 72, laser: 74, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, ram: 94, finale: 100 };
+export const CALM_VIRUS = 60, SLOW = 2;   // up to this level viruses need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves
 export const LINK_COOL = 2, LINK_HEAT = 3;   // coax cable: cooling per cleared tile while up, extra heat per move while down
 export const COPY = 5, MAIL_COOL = 6, MAX_MAIL = 8;   // chain letters: one copies itself every so many moves; cooling for each delivered one
@@ -226,6 +228,8 @@ export function settle(S) {   // shuffles until there is no ready match but at l
     if (tries > 40) for (const i of idx) S.grid[i].t = pick(S, S.types);
   }
 }
+const pace = S => S.level <= CALM_VIRUS ? SLOW : 1;
+export const untilSpread = S => pace(S) - S.moves % pace(S);   // moves until the marked tile is infected
 export function aimVirus(S) {
   const spots = S.grid.flatMap((c, i) => c?.t === VIRUS ? neighbours(i).filter(j => plain(S.grid[j])) : []);
   S.target = spots.length ? S.grid[pick(S, spots)].id : 0;
@@ -478,7 +482,7 @@ function spread(S, turn) {
   }
   const i = S.grid.findIndex(c => c.id === S.target);
   if (turn.still) return;
-  if (viruses().length && !turn.killed && i >= 0 && plain(S.grid[i]) && rnd(S) >= 0.25 * count(S, 'wall')) {
+  if (viruses().length && !turn.killed && i >= 0 && untilSpread(S) === pace(S) && plain(S.grid[i]) && rnd(S) >= 0.25 * count(S, 'wall')) {
     S.grid[i] = { id: S.grid[i].id, t: VIRUS };
     snap(S, turn, { k: 'spread', i });
     aimVirus(S);

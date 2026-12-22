@@ -49,9 +49,15 @@ Add `#god` to the address to test: jump to any level, feature or kind of node, o
 
 ## Check the difficulty
 
+    node test/human.js 14,34,50 40
+
+prints how many tries a simple human player needs per level. This is the measure for tuning: about 1.3 to 2 tries for an ordinary level, 2 to 3 for a boss. The player sees only a few matches per move and rarely thinks of the tools. `HELP=0` in front leaves all late helpers alone, a third number of 1 or -1 plays overclocked or cool nodes. `GENTLE` in `js/levels.js` sets how hot each block of ten levels gets.
+
+`node test/pace.js` checks the pace of news: something new every two to four levels, never two in a row.
+
     sh test/curve.sh 30 0.4
 
-A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison, `REWIND=0` and `AI=0` leave these helpers alone, `PROGRAM=chain`, `clean` or `build` fixes the program of the AI.
+A bot plays the generated levels, far better than people do, and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison, `REWIND=0` and `AI=0` leave these helpers alone, `PROGRAM=chain`, `clean` or `build` fixes the program of the AI.
 
 `ROUTE=safe`, `hard`, `smart` or `random` in front lets the bot choose nodes on the map, without it the bot stays on the normal ones. `SUM=1` in front of `node test/bot.js` adds crashes and deals.
 

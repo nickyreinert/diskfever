@@ -63,7 +63,7 @@ export function history(level, withCards, seed) {
 }
 
 // Daily level: same board and cards for everybody on that date. It gets harder from Monday to Sunday.
-export const DAILY_FROM = FROM.side + 1;   // unlocks once every feature it can contain has been explained
+export const DAILY_FROM = FROM.workshop + 1;   // unlocks once every feature it can contain has been explained
 export function daily(date = new Date()) {
   const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()], seed = Math.abs(hash(...day));
   const level = [20, 14, 15, 16, 18, 19, 19][date.getDay()];

@@ -19,7 +19,7 @@ assert.equal(E.heatPerMove({ ...S, ...on('sprint'), moves: 1 }), 0);
 assert(E.heatPerMove({ ...S, ...on('sprint'), moves: 2 }) > 0);
 assert.equal(board(12, E.PAIRS.plant).energy, 12);
 assert.equal(board(19, E.PAIRS.overkill).grid.filter(c => c.t === E.MAGNET).length, 1);
-assert.equal(board(13, E.PAIRS.clean).floor.filter(Boolean).length, board(13, ['boot']).floor.filter(Boolean).length - Math.floor(board(13, ['boot']).floor.filter(Boolean).length / 3));
+assert.equal(board(E.FROM.sector, E.PAIRS.clean).floor.filter(Boolean).length, board(E.FROM.sector, ['boot']).floor.filter(Boolean).length - Math.floor(board(E.FROM.sector, ['boot']).floor.filter(Boolean).length / 3));
 
 // Combos inside a move: compare the same boards with one card and with both.
 const total = (n, cards, value) => { let sum = 0; for (let r = 0; r < 60; r++) { const B = { ...build(n, r, []), cards, energy: 0, heat: 90 }; for (const m of E.moves(B)) sum += value(B, E.move(B, ...m)); } return sum; };
@@ -28,7 +28,7 @@ assert(total(12, E.PAIRS.volley, gone) > total(12, ['joy'], gone), 'volley');
 assert(total(12, E.PAIRS.mixtape, (B, m) => m.S.energy) > total(12, ['tape'], (B, m) => m.S.energy), 'mixtape');
 assert(total(12, E.PAIRS.drive, (B, m) => m.S.heat) < total(12, ['box'], (B, m) => m.S.heat), 'drive');
 const viruses = (B, m) => m.S.grid.filter(c => c.t === E.VIRUS).length;
-assert(total(21, E.PAIRS.quarantine, viruses) < total(21, ['wall'], viruses), 'quarantine');
+assert(total(E.FROM.virus, E.PAIRS.quarantine, viruses) < total(E.FROM.virus, ['wall'], viruses), 'quarantine');
 {   // drag and drop, bypass
   const m = E.moves(board(60)).length && [...Array(63).keys()].map(i => [i, i + 1]), S = { ...board(60), heat: 50, free: 1 }, swap = m.find(q => E.canSlide(S, ...q));
   assert.deepEqual([[], E.PAIRS.drag].map(cards => E.slide({ ...S, cards }, ...swap).S.heat), [50, 50 - E.DRAG_COOL], 'drag');

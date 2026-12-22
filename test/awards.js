@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { AWARDS } from '../js/awards.js';
 import { card } from '../js/cards.js';
 import { build } from '../js/levels.js';
-import { use, move, moves, won, TOOLS, PAIRS } from '../js/engine.js';
+import { FROM, use, move, moves, won, TOOLS, PAIRS } from '../js/engine.js';
 import { derive, fallBack, history, played, toCode, fromCode, FINAL } from '../js/progress.js';
 
 const wins = n => Array.from({ length: n }, () => ({ win: 10 }));
@@ -35,7 +35,7 @@ not(got(build(12, 5, [])), 'breeze');
 has(got(level(12, { heat: 5 })), 'breeze'); not(got(level(2)), 'breeze'); not(got(level(12, { heat: 10 })), 'breeze');
 has(got(level(12, { heat: 95 })), 'close'); not(got(level(12, { heat: 89 })), 'close');
 has(got(level(31, { heat: 19 })), 'chill'); not(got(level(30, { heat: 5 })), 'chill'); not(got(level(37)), 'chill');
-has(got(level(41)), 'dizzy');
+has(got(level(FROM.flip)), 'dizzy');
 has(got(level(7)), 'stack');
 has(got(level(10)), 'boss', 'hands');
 {

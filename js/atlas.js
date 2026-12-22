@@ -13,7 +13,7 @@ import { tiles, sector, boss as bossArt, attackArt, rules, popup, tiltArt, headA
 // One line about each place, in the order of the worlds.
 const PLACES = [
   'The power supply hums, the drive rattles. Please insert disk 1 of 14. Number 9 is always the broken one.',
-  'Nine pins to the outside world. The mouse lives here, and a modem that somebody forgot to unplug.',
+  'Nine pins to the outside world. The mouse lives here, and it is the only one that ever leaves its desk.',
   'Endless paper with holes on both sides. Jammed since last Tuesday.',
   'A deep glass box full of colours. It crackles when you touch it, and it warms the whole room.',
   'A network card, one long cable and a terminator on each end. Pull one off, and the whole office goes quiet.',
