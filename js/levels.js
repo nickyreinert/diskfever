@@ -1,10 +1,14 @@
 // Level generator: same number + same seed = same level.
 import { N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active } from './engine.js';
 import { generate } from './puzzle.js';
+import { MINIS } from './minis.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
-export const isPuzzle = n => n >= FROM.puzzle && n % 20 === FROM.puzzle % 20;   // every second bonus game
+// Bonus games, named after their key in FROM: each new one gets its own first level, after the last one they take turns.
+const BONUS = ['bonus', 'puzzle', 'defrag', 'scan', 'chain'];
+export const bonusKind = n => !isBonus(n) ? null : n < FROM.puzzle ? 'bonus' : BONUS.find(k => FROM[k] === n) || BONUS[((n - FROM.chain) / 10 - 1) % BONUS.length];
+export const isPuzzle = n => bonusKind(n) === 'puzzle';
 export const picksCard = n => n >= FROM.cards && n % 2 === 0;
 // Difficulty comes in waves: each block of ten starts easier than the last one ended, then climbs to the boss.
 const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
@@ -27,11 +31,18 @@ export function build(n, seed, cards) {
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, score: 0, goals: [], boss: null, target: 0,
     heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + wave(n) * (1 + block(n) * 0.12)) };
   if (isPuzzle(n)) {
-    const r = (n - FROM.puzzle) / 20, swaps = Math.min(6, 3 + Math.ceil(r / 2));
+    const r = Math.round((n - FROM.puzzle) / 20), swaps = Math.min(6, 3 + Math.ceil(r / 2));
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
     S.puzzle = { left: swaps, prev: null };
     S.grid = generate(S, swaps, [DISK, CHIP, JOY, TAPE, BAT, FAN].slice(0, Math.min(6, 4 + (r >> 1))), Math.min(6, 4 + r), Math.max(0.02, 0.3 * 0.6 ** r)).map(c => c && { id: S.next++, t: c.t });
     S.goals.push({ k: 'clear', have: 0, need: S.grid.filter(Boolean).length });
+    return S;
+  }
+  if (MINIS[bonusKind(n)]) {
+    const k = bonusKind(n);
+    S.heatStep = 0; S.cards = [];
+    S.mini = MINIS[k].make(() => rnd(S), (n - FROM[k]) / 50);   // one step harder each time it comes back
+    S.goals.push({ k: 'mini' });
     return S;
   }
   if (isBonus(n)) {

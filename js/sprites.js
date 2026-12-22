@@ -75,6 +75,14 @@ export const sector = [1, 2].map(n => sheet(26, p => {
   for (let k = 0; k < 24; k += 6) for (let q = 0; q < 24; q++) p('#83302b', 1 + (k + q) % 24, 1 + q, 2, 1);
   if (n === 2) { p('#ffb04a', 0, 0, 26, 2); p('#ffb04a', 0, 24, 26, 2); p('#ffb04a', 0, 0, 2, 26); p('#ffb04a', 24, 0, 2, 26); }
 }));
+// Icons of the mini-games: file parts, closed sector, warning label, two linked cards, back of a card.
+export const minis = {
+  defrag: sheet(PX, p => { [['#3f6df0', '#8fb0ff', 1, 3], ['#3f6df0', '#8fb0ff', 9, 3], ['#f08a2c', '#ffc98a', 1, 13], ['#1fa35a', '#7deba8', 16, 13]].forEach(([c, l, x, y]) => { p('#1d1428', x, y, 8, 9); p(c, x, y, 7, 8); p(l, x, y, 7, 1); }); p('#8d9aa0', 17, 6, 6, 2); }),
+  plate: sheet(PX, p => { p('#0b3a38', 1, 1, 22, 22); p('#1f7f73', 2, 2, 20, 19); p('#4cb8a6', 2, 2, 20, 1); p('#4cb8a6', 2, 2, 1, 19); p('#196a60', 5, 9, 14, 1); p('#196a60', 5, 14, 14, 1); }),
+  scan: sheet(PX, p => { for (let k = 0; k < 10; k++) p('#7a4a05', 11 - k, 2 + k * 2, k * 2 + 2, 2); for (let k = 1; k < 9; k++) p('#ffd447', 12 - k, 2 + k * 2, k * 2, 2); p('#1d1428', 11, 8, 2, 6); p('#1d1428', 11, 16, 2, 2); }),
+  chain: sheet(PX, p => { p('#8d9aa0', 0, 11, 24, 3); for (const [x, y, c] of [[2, 2, '#6be39a'], [11, 5, '#7fa4ff']]) { p('#1d1428', x, y, 12, 17); p('#fbf3dc', x + 1, y + 1, 10, 15); p(c, x + 1, y + 1, 10, 5); p(c, x + 4, y + 9, 4, 4); } }),
+  spare: sheet(PX, p => { p('#1d1428', 4, 2, 16, 21); p('#d8361f', 5, 3, 14, 19); for (const [a, b, w, h] of [[8, 6, 8, 2], [8, 6, 2, 12], [8, 16, 6, 2], [12, 9, 2, 9]]) p('#ffd9a8', a, b, w, h); }),
+};
 export const tools = {
   pick: sheet(PX, p => { for (let k = 0; k < 9; k++) { p('#e6ecee', 4 + k, 3 + k * 2, 3, 3); p('#8d9aa0', 17 - k, 3 + k * 2, 3, 3); } p('#e5432d', 3, 1, 6, 4); p('#e5432d', 15, 1, 6, 4); }),
   solder: sheet(PX, p => { for (let k = 0; k < 9; k++) p(k < 4 ? '#e8394a' : '#8d9aa0', 18 - k * 1.5 | 0, 2 + k * 1.5 | 0, 5, 4); p('#ffd447', 4, 15, 3, 3); p('#fff2b0', 2, 18, 3, 3); p('#f08a2c', 7, 19, 2, 2); p('#f08a2c', 1, 14, 2, 2); }),

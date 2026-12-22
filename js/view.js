@@ -1,5 +1,6 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
 import { W, N, VIRUS, MAGNET, TERM, lanes, landing, canDrop, linkUp, cableCells } from './engine.js';
+import { createTable } from './table.js';
 import { tiles, lock, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
@@ -15,7 +16,8 @@ export function createView(canvas, audio, opts) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0;
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1 };
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, mark: false, drag: null };   // mark, drag: mini-games
+  const table = createTable(g, ui, calm);
 
   const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
   const ro = new ResizeObserver(fit);
@@ -27,11 +29,11 @@ export function createView(canvas, audio, opts) {
     S = state; sprites.clear();
     S.grid.forEach((c, i) => c && sprites.set(c.id, { x: px(i), y: py(i), z: 1 }));
   }
-  function burst(i, t, n = 7) {
+  function burst(i, t, n = 7, [x, y] = [px(i) + 13, py(i) + 13]) {
     if (calm.matches) n = 2;
     for (; n > 0; n--) {
       const a = Math.random() * 6.3, v = 30 + Math.random() * 95;
-      parts.push({ x: px(i) + 13, y: py(i) + 13, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 45, s: 1 + Math.random() * 3 | 0, c: Math.random() < 0.3 ? '#fff8e6' : COLOUR[t], life: 0.35 + Math.random() * 0.4 });
+      parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 45, s: 1 + Math.random() * 3 | 0, c: Math.random() < 0.3 ? '#fff8e6' : COLOUR[t], life: 0.35 + Math.random() * 0.4 });
     }
   }
   const say = (text, x, y, c = '#fff8e6', size = 16) => floats.push({ text, x, y, c, size, life: 1 });
@@ -221,6 +223,7 @@ export function createView(canvas, audio, opts) {
     }
     if (ui.cursor >= 0) bracket(ui.cursor, ui.aim ? '#ff6b75' : '#8df1fb', 1);
     if (ui.sel >= 0) bracket(ui.sel, '#fff8e6', Math.floor(now / 160) % 2);
+    if (S.mini) table.draw(S.mini, now, dt);
     for (const b of beams) {
       g.globalAlpha = Math.max(0, b.life) * 0.75; g.fillStyle = b.k === 'magnet' ? '#ff9b98' : b.k === 'bomb' ? '#ffd447' : '#fff8e6';
       const inset = Math.round((1 - b.life) * 13);
@@ -244,9 +247,12 @@ export function createView(canvas, audio, opts) {
   }
   const PX_ = 24;
   requestAnimationFrame(draw);
+  const pointAt = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * SIZE, y: (e.clientY - r.top) / r.height * SIZE }; };
   const cellAt = e => {
+    if (S.mini) { const { x, y } = pointAt(e); return table.spotAt(S.mini, x, y); }
     const r = canvas.getBoundingClientRect(), cx = Math.floor((e.clientX - r.left) / r.width * W), cy = Math.floor((e.clientY - r.top) / r.height * W);
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
-  return { ui, show, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
+  return { ui, pop, pointAt, show, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

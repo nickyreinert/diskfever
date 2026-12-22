@@ -1,9 +1,10 @@
 // Pure game logic: no DOM, no sound. State S is JSON, randomness lives in S.rng.
 // Win, crash and open goals are derived from S, not stored.
+import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't';
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, puzzle: 27, depth: 31, mixed: 36, flip: 41, cable: 45, hot: 51, twin: 61 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, puzzle: 27, depth: 31, mixed: 36, defrag: 37, flip: 41, cable: 45, scan: 47, hot: 51, chain: 57, twin: 61 };
 export const FLIP = 4;   // gravity turns every so many moves
 export const LINK_COOL = 2, LINK_HEAT = 3;   // coax cable: cooling per cleared tile while up, extra heat per move while down
 export const TOOLS = [
@@ -55,9 +56,10 @@ export const left = (S, g) => ({
   virus: () => S.grid.filter(c => c?.t === VIRUS).length,
   boss: () => Math.max(0, S.boss.hp),
   clear: () => Math.max(0, g.need - g.have),
+  mini: () => MINIS[S.mini.k].left(S.mini),
 })[g.k]();
 export const won = S => S.goals.every(g => left(S, g) === 0);
-export const bonus = S => !!(S.stack || S.puzzle);   // bonus games: no heat, no refill, no special tiles
+export const bonus = S => !!(S.stack || S.puzzle || S.mini);   // bonus games: no heat, no refill, no special tiles
 export const crashed = S => S.heat >= 100 && !won(S);
 
 // During a level with heat, new tiles are more often fans while the board holds only a few, so cooling never runs dry. The help fades out by level 50.
@@ -370,6 +372,7 @@ export function turnPiece(from) {
   return S;
 }
 export function bonusOver(S) {
+  if (S.mini) return won(S) || lostMini(S.mini);
   if (S.puzzle) return won(S);   // stuck is not over: undo and restart always help
   if (won(S) || S.stack.left === 0) return true;
   for (let n = 0; n < 4; n++, S = turnPiece(S)) if (LINE.some(at => canDrop(S, at))) return false;

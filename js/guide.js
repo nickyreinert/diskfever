@@ -1,6 +1,10 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
 import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, LINK_COOL, LINK_HEAT, TOOLS, STAGGER, FLIP, cableCells, moves, move, left, crashed, canUse, won, undo } from './engine.js';
-import { source } from './levels.js';
+import { source, isBonus, bonusKind } from './levels.js';
+import { MINIS } from './minis.js';
+import { cells as diskCells } from './defrag.js';
+import { solve as provable } from './scan.js';
+import { moves as fitting } from './chain.js';
 import { solve } from './puzzle.js';
 import { NAME } from './sprites.js';
 
@@ -54,20 +58,37 @@ const TOUR = {
   ],
   [FROM.depth]: [{ text: 'Look closely: behind each tile you can see the next one. Clear the front tile and it moves forward. Plan ahead!' }],
   [FROM.mixed]: [{ text: 'From now on, new tiles can come from any direction. Always check before your first move.' }],
+  [FROM.defrag]: [
+    { text: 'What a mess in here! Each letter is a file. Its parts belong side by side in one row, in order: A1, A2 and so on.', look: S => diskCells(S.mini).flatMap((c, i) => c?.f === 0 ? [i] : []) },
+    { text: 'Tap a part, then an empty spot, or just drag it. You have a few moves to spare. Tidy every file and you win an extra card.', point: 'goals' },
+    { text: 'No heat, no rush. Undo as often as you like, and ask me if you are stuck.', point: 'tools' },
+  ],
   [FROM.flip]: [{ text: `Feeling dizzy? In this level gravity turns every ${FLIP} moves. The line down here tells you when.`, point: 'msg' }],
   [FROM.cable]: [
     { text: `An old coax network! While a terminator sits on both ends, every tile you clear on the cable cools ${LINK_COOL}°.`, look: cableCells },
     { text: `Blasts knock terminators off. Then each move heats ${LINK_HEAT}° more, until you clear the tile on the open end.`, look: kind(TERM) },
   ],
+  [FROM.scan]: [
+    { text: 'Shh, detective work! Some sectors on this disk are bad. Open all the good ones and you win an extra card. The first one you tap is always good.', point: 'goals' },
+    { text: 'A number tells you how many of the eight sectors around it are bad. You never have to guess, looking closely is enough.' },
+    { text: 'Sure that one is bad? Switch to Mark and put a label on it. Opening a bad one costs a try, but never a backup.', point: 'tools' },
+  ],
   [FROM.hot]: [{ text: 'Fire! Each burning tile adds 1° to every move. Put them out by clearing them.', look: S => cells(S, c => c.hot) }],
+  [FROM.chain]: [
+    { text: 'Time for a round of cards! I call it Daisy Chain. Plug every card up here onto the chain at the bottom and you win an extra card.', point: 'goals' },
+    { text: S => `It has to match the last symbol, or be one number up or down. The last card is ${NAME[S.mini.first.t]} ${S.mini.first.n}, so these fit.`, look: S => fitting(S.mini) },
+    { text: 'Nothing fits? Take a spare card from the red pile. There are only a few, so look ahead. Undo is free.' },
+  ],
   [FROM.twin]: [{ text: 'A red mark means a double lock. These tiles need two matches.', look: S => cells(S, c => c.lock > 1) }],
   100: [{ text: 'Level 100. The last big boss. I always knew you would make it here. Give it everything!', point: 'goals' }],
   101: [{ text: "Back to work! There is no last level from here on. Let's find out how far we get." }],
 };
-export const tour = S => S.stack && S.level !== FROM.bonus ? [] : TOUR[S.level] || [];   // older saves can hold a module drop where the puzzle is now
+const kindOf = S => S.mini?.k || (S.puzzle ? 'puzzle' : 'bonus');
+export const tour = S => isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
 // A hint for the current board. Looks only at the first clear, so it never gives away tiles you cannot see yet.
 export function advice(S) {
+  if (S.mini) return miniAdvice(S.mini);
   if (S.puzzle) {
     const ways = s => solve(s.grid, s.puzzle.left), m = ways(S);
     if (m) return { text: `Swap these two. ${S.puzzle.left === 1 ? 'That clears the rest.' : 'From there it can still be solved.'}`, look: () => m };
@@ -87,7 +108,21 @@ export function advice(S) {
   const more = S.boss ? ` ${NAME[S.boss.weak]} hurt the boss most.` : '';
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Burning tiles', FROM.hot], ['Double locks', FROM.twin]].find(([, n]) => n > level);
+function miniAdvice(m) {
+  if (m.k === 'scan') {
+    const i = provable(m).safe[0];
+    return { text: !m.bad ? 'Start anywhere you like, for example here. The first one is always good.' : m.marks.includes(i) ? 'This label is wrong. The numbers around it say that this sector is good.' : 'This one must be good. Compare the numbers around it and count the labels.', look: () => [i] };
+  }
+  const { hint } = MINIS[m.k], next = hint(m);
+  if (next === undefined) {
+    let back = 1;
+    while (hint({ ...m, log: m.log.slice(0, -back) }) === undefined) back++;
+    return { text: `There is no way from here. Undo ${back === 1 ? 'one move' : `${back} moves`} and try another way.`, point: 'tools' };
+  }
+  if (m.k === 'defrag') { const c = diskCells(m)[next[0]]; return { text: `Move part ${String.fromCharCode(65 + c.f)}${c.p + 1} over to the empty spot. From there you can still make it.`, look: () => next }; }
+  return { text: next < 0 ? 'Take a spare card now. That keeps the way open.' : 'Take this card. From there you can still clear the table.', look: () => [next] };
+}
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Double locks', FROM.twin]].find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;
@@ -98,7 +133,7 @@ export function createGuide(box, view, audio) {
     const step = n => {
       const q = steps[n], last = n === steps.length - 1, spots = q.look?.(S) || [];
       view.ui.look = spots.length ? spots : null;
-      box.className = (S.puzzle && !spots.length) || spots.filter(i => i >= 32).length > spots.length / 2 ? 'top' : '';
+      box.className = (S.puzzle && !spots.length) || spots.filter(i => S.mini ? S.mini.k === 'chain' ? i < 0 : i >= S.mini.w * (S.mini.h || S.mini.disk.length / S.mini.w) / 2 : i >= 32).length > spots.length / 2 ? 'top' : '';
       box.innerHTML = `<i class="atto"></i><div><p></p><div class="row"><button class="go" data-go="next">${last ? 'Got it' : 'Next'}</button>${last ? extra ? `<button data-go="extra">${extra[0]}</button>` : '' : '<button data-go="skip">Skip</button>'}</div></div>`;
       box.querySelector('p').textContent = q.text;
       box.hidden = false;

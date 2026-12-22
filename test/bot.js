@@ -4,6 +4,9 @@ import { build, isBoss, isBonus } from '../js/levels.js';
 import { offers } from '../js/cards.js';
 import { derive } from '../js/progress.js';
 import { solve } from '../js/puzzle.js';
+import { MINIS } from '../js/minis.js';
+import { cells as disk } from '../js/defrag.js';
+import { moves as fitting } from '../js/chain.js';
 const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
 const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'tape', 'overclock'];
 const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, boss: 0.5 })[g.k], 0);
@@ -16,6 +19,16 @@ function check(S) {
   if (S.floor.some(f => f < 0) || !(S.heat >= 0) || S.energy > 20 || S.energy < 0) throw Error('Broken values');
 }
 function play(S) {
+  if (S.mini) {   // a slip is a random move; the bot gives up once there is no way left
+    const { play, hint } = MINIS[S.mini.k], any = l => l[Math.floor(Math.random() * l.length)], spots = t => disk(S.mini).flatMap((c, i) => t(c) ? [i] : []);
+    const slip = { defrag: () => [any(spots(c => c && !c.fix)), any(spots(c => !c))], scan: () => ({ open: Math.floor(Math.random() * S.mini.w * S.mini.h) }), chain: () => any(fitting(S.mini)) }[S.mini.k];
+    while (!E.bonusOver(S)) {
+      const m = S.mini.k === 'scan' ? { open: hint(S.mini) } : hint(S.mini);
+      if (m === undefined) break;
+      S = { ...S, mini: play(S.mini, Math.random() < SLOPPY / 4 ? slip() : m) || S.mini, moves: S.moves + 1 };
+    }
+    return S;
+  }
   if (S.puzzle) {   // a slip is a random swap; the bot gives up once it is stuck
     for (let opts; (opts = E.moves(S)).length;) S = E.solveMove(S, ...(Math.random() >= SLOPPY && solve(S.grid, S.puzzle.left) || opts[Math.floor(Math.random() * opts.length)])).S;
     return S;

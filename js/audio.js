@@ -191,6 +191,8 @@ export function createAudio(opts) {
     line: () => { tone(sfx, { f: 2400, to: 160, len: 0.3, vol: 0.2, wave: 'sawtooth' }); hiss(sfx, { f: 6000, to: 700, type: 'bandpass', len: 0.3, vol: 0.5 }); },
     bomb: () => { tone(sfx, { f: 120, to: 28, len: 0.5, vol: 0.9, wave: 'triangle' }); hiss(sfx, { f: 3500, to: 90, type: 'lowpass', len: 0.5, vol: 0.8 }); },
     magnet: () => { for (let k = 0; k < 10; k++) tone(sfx, { t: k * 0.035, f: freq(k, 0), to: freq(k + 3, 1), len: 0.09, vol: 0.13 }); tone(sfx, { f: 60, to: 180, len: 0.4, vol: 0.4, wave: 'triangle' }); },
+    seek: ({ far }) => { for (let k = 0; k < 3 + far; k++) { const t = k * 0.045 + (k % 3) * 0.012; hiss(sfx, { t, f: 1400 + (k * 7 % 5) * 300, type: 'bandpass', len: 0.016, vol: 0.6 }); tone(sfx, { t, f: 95 + (k % 2) * 30, to: 60, len: 0.022, vol: 0.2, wave: 'triangle' }); } },
+    tick: ({ size }) => { for (let k = 0; k < Math.min(8, size); k++) hiss(sfx, { t: k * 0.035, f: 2200 + k * 220, type: 'bandpass', len: 0.02, vol: 0.55 }); tone(sfx, { f: freq(7, 0), len: 0.05, vol: 0.08 }); },
     made: () => [0, 4, 7, 9].forEach((d, k) => tone(sfx, { t: 0.1 + k * 0.05, f: freq(d, 1), len: 0.13, vol: 0.13, wave: 0 })),
     cool: () => hiss(sfx, { f: 5000, to: 900, type: 'bandpass', len: 0.35, vol: 0.22 }),
     spray: () => { hiss(sfx, { f: 7000, to: 1800, len: 0.6, vol: 0.4 }); tone(sfx, { f: 1200, to: 200, len: 0.5, vol: 0.1, wave: 'sine' }); },
