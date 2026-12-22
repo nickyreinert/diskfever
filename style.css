@@ -178,7 +178,7 @@ nav .atto { width: 32px; height: 32px; }
 @keyframes fly { 0% { opacity: 1; transform: translate(var(--x), var(--y)); } 90% { opacity: 1; } 100% { opacity: 0; transform: scale(.6); } }
 @keyframes rise { from { transform: translateY(60px); opacity: 0; } }
 @keyframes pop { 40% { transform: scale(1.5) rotate(-6deg); filter: brightness(1.8); } }
-.ready { position: relative; width: clamp(140px, 28dvh, 200px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+.ready { position: relative; width: clamp(120px, 24dvh, 200px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
 .ready::before { content: ""; position: absolute; inset: 0; background: repeating-conic-gradient(#ffd44740 0 15deg, transparent 0 30deg); mask: radial-gradient(#000 30%, transparent 70%); animation: turn 12s linear infinite; }
 .ready img { position: relative; width: 62%; height: auto; animation: pop .6s .1s steps(7); }
 @keyframes turn { to { transform: rotate(1turn); } }
@@ -245,7 +245,7 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 #over .stages .done, #over .stages .next { opacity: 1; }
 #over .stages .done img, #over .stages .next img { filter: none; }
 #over .stages .next { color: #ffd447; }
-@media (max-width: 479px) { #over .stages { gap: 2px; } #over .stages li { font-size: 14px; } }
+@media (max-width: 479px) { #over .stages { flex-wrap: wrap; gap: 8px 4px; } #over .stages li { flex: 1 0 22%; } }   /* two rows of four, or the names run into each other */
 
 /* The map covers the whole PC: header, news, board, details. */
 #over.map { position: fixed; inset: 0; margin: auto; width: 100%; max-width: 520px; z-index: 4; border-radius: 0; height: auto; padding: 8px 12px 0; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); align-items: normal; gap: 6px; overflow: hidden; text-align: left; box-shadow: 0 0 0 100vmax var(--dark); }
