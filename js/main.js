@@ -6,6 +6,7 @@ import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack
 import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
+import { solve } from './puzzle.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
@@ -69,7 +70,7 @@ function slots() {
 }
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
-const puzzleTip = s => s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : E.moves(s).length ? 'Clear every tile. Each swap must line up three.' : 'No match possible any more. Undo or restart.';
+const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. Each swap must line up three.` : 'Dead end: it cannot be solved from here. Undo your last swap.';
 const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
 function toggles() { for (const id of ['turbo', 'music', 'sfx']) $(id).setAttribute('aria-pressed', opts[id]); }
 function screen(html, handlers) {

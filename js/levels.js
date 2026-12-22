@@ -31,7 +31,7 @@ export function build(n, seed, cards) {
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, score: 0, goals: [], boss: null, target: 0,
     heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + wave(n) * (1 + block(n) * 0.12)) };
   if (isPuzzle(n)) {
-    const r = Math.round((n - FROM.puzzle) / 20), swaps = Math.min(6, 3 + Math.ceil(r / 2));
+    const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
     S.puzzle = { left: swaps, prev: null };
     S.grid = generate(S, swaps, [DISK, CHIP, JOY, TAPE, BAT, FAN].slice(0, Math.min(6, 4 + (r >> 1))), Math.min(6, 4 + r), Math.max(0.02, 0.3 * 0.6 ** r)).map(c => c && { id: S.next++, t: c.t });

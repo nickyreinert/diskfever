@@ -170,3 +170,4 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 
 #screen { image-rendering: pixelated; }
 #where img { width: 18px; height: 18px; vertical-align: -3px; margin-right: 5px; }
+@media (max-width: 379px) { #slots i.shut { font-size: 12px; line-height: .9; } }
