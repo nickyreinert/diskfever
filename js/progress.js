@@ -13,12 +13,14 @@ export function derive(log) {
   const point = log.reduce((at, e, i) => 'win' in e && log.slice(0, i + 1).filter(q => 'win' in q).length % SAVE_POINT === 0 ? i + 1 : at, 0);
   const last = log.filter(e => !e.crash).at(-1) || {};
   const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []);
-  const crashes = log.slice(point).filter(e => e.crash).length;
+  const refill = Math.max(point, log.findLastIndex(e => e.buy) + 1);   // bought backups count like a save point
+  const crashes = log.slice(refill).filter(e => e.crash).length;
   return {
     level: wins + 1, cards, checkpoint: point, crashes,
     slots: Math.min(MAX_SLOTS, 3 + Math.floor(wins / SECTOR)),
     backups: BACKUPS - crashes,
-    score: log.reduce((s, e) => s + (e.win || 0), 0),
+    score: log.reduce((s, e) => s + (e.win || 0) - (e.buy || 0), 0),
+    price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
     choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
   };
 }
@@ -63,7 +65,7 @@ const PREFIX = 'DISKFEVER1.';
 export const toCode = ({ game, best }) => PREFIX + btoa(JSON.stringify([game.seed, game.log, best.level, best.score]));
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
-  const event = e => e && (whole(e.win) || e.skip === 1 || e.crash === 1 || (!!card(e.card) && (e.out === undefined || !!card(e.out))));
+  const event = e => e && (whole(e.win) || e.skip === 1 || (whole(e.buy) && e.buy > 0) || e.crash === 1 || (!!card(e.card) && (e.out === undefined || !!card(e.out))));
   try {
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;

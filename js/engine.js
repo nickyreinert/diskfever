@@ -52,7 +52,10 @@ export const left = (S, g) => ({
 export const won = S => S.goals.every(g => left(S, g) === 0);
 export const crashed = S => S.heat >= 100 && !won(S);
 
-export function newTile(S) { return { id: S.next++, t: pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
+// During a level with heat, new tiles are more often fans while the board holds only a few, so cooling never runs dry. The help fades out by level 50.
+const FEW_FANS = 8;
+const fanShort = S => S.moves > 0 && S.heatStep > 0 && S.types.includes(FAN) && S.grid.filter(c => c?.t === FAN).length < FEW_FANS;
+export function newTile(S) { return { id: S.next++, t: fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
 
 // Runs of 3 or more; crossing runs of the same kind become one group.
 export function groups(grid) {

@@ -19,7 +19,7 @@ const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
 export function build(n, seed, cards) {
   const S = { level: n, rng: hash(seed, n), next: 1, cards, types: [DISK, CHIP, JOY, TAPE, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [BAT] : [])],
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + wave(n) * (1 + block(n) * 0.12)) };
+    heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + wave(n) * (1 + block(n) * 0.12)) };
   if (isBonus(n)) {
     S.dir = 'down'; S.heatStep = 0;
     S.stack = { left: 16, piece: newPiece(S), next: newPiece(S) };

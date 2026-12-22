@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
-import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
+import { derive, fresh, history, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
 import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, url, NAME } from './sprites.js';
 import { createAudio } from './audio.js';
 import { createView } from './view.js';
@@ -93,7 +93,18 @@ function newCombo() {
   if (!c?.on || derive(log.slice(0, -1)).cards.includes(last.card)) return [];
   return [{ text: `Combo! ${card(last.card).name} and ${card(c.partner).name} work together now. ${c.name}: ${c.text}`, point: 'slots' }];
 }
-function next() { DAILY && save.game.result ? dailyResult() : progress().choosing ? choose() : S() ? enter() : startLevel(); }
+function next() { DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().choosing ? choose() : S() ? enter() : startLevel(); }
+
+// All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
+function outOfBackups() {
+  const p = progress(), to = derive(save.game.log.slice(0, p.checkpoint)).level, rich = p.score >= p.price;
+  screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Out of backups</h2>
+    <p>${rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}, or go back to level ${to}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}. You go back to level ${to}.`}</p>
+    <div class="row">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="back">Back to level ${to}</button></div>`, {
+    buy: () => { save.game.log.push({ buy: p.price }); audio.play('card'); startLevel(); },
+    back: () => { save.game.log.length = p.checkpoint; store(save); next(); },
+  });
+}
 
 // ---------- Daily level ----------
 const goTo = hash => { location.hash = hash; };
@@ -115,13 +126,15 @@ async function copy() {
   catch { $('result').textContent = 'Copying is blocked here. The text is selected, so copy it by hand.'; }
 }
 
+// Levels a new game may start from: 1 and the level after every save point reached so far.
+const starts = () => Array.from({ length: Math.floor((save.best.level - 1) / SAVE_POINT) + 1 }, (_, i) => i * SAVE_POINT + 1);
 function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   const p = progress(), going = save.game.log.length || S();
   screen(`<img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))}, ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Best: level ${save.best.level}, ${num(save.best.score)} points.` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
     <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}${p.level >= DAILY_FROM ? '<button data-do="daily">Daily level</button>' : ''}<button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
-  { go: next, help: () => help(title), code: saveCode, daily: () => goTo('daily'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen('<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score stays.</p><div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>', { no: title, yes: () => { save.game = fresh(); store(save); startLevel(); } }) });
+  { go: next, help: () => help(title), code: saveCode, daily: () => goTo('daily'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score stays.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards.</p>` : ''}<div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>`, { no: title, yes: () => { const game = fresh(); save.game = { ...game, log: history(+($('start')?.value || 1), true, game.seed) }; store(save); startLevel(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>
@@ -155,7 +168,7 @@ function help(back) {
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
     ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: turn and drop modules. Three or more touching tiles of a kind clear in any shape. Clear enough, win an extra card. You cannot crash there.')}
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `After every second level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}. Some cards form a combo with a partner. Active combos have a gold frame.`)}
-    ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you go back to the last save point. There is one every ${SAVE_POINT} levels, and it refills your backups.`)}
+    ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you can buy new ones with points or go back to the last save point. There is one every ${SAVE_POINT} levels, and it refills your backups.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to 3 for tools.</p><button class="go" data-do="back">Back</button>`, { back });
 }
 function choose() {
@@ -211,11 +224,9 @@ function finish() {
     return;
   }
   save.game.log.push({ crash: 1 });
-  const p = progress(), back = p.backups <= 0;
-  if (back) save.game.log.length = p.checkpoint;
+  const p = progress();
   store(save); audio.play('crash');
-  const to = progress().level;
-  later = setTimeout(() => screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${back ? `No backups left. Back to level ${to}.` : `${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${to} restarts with a new board.`}</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every ${SAVE_POINT} levels they fill up again.`) : ''}<button class="go" data-do="go">Reboot</button>`, { go: next }), 1100);
+  later = setTimeout(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${p.level} restarts with a new board.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every ${SAVE_POINT} levels they fill up again.`) : ''}<button class="go" data-do="go">Reboot</button>`, { go: next }), 1100);
 }
 async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
