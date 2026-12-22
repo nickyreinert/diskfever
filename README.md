@@ -10,6 +10,10 @@ Plain JavaScript modules, no build step, no dependencies. The game is saved in t
 
 Then open http://localhost:8000. Opening `index.html` directly does not work, because browsers block modules on `file://`.
 
+## God mode
+
+Add `#god` to the address to test: jump to any level or feature, win, crash, set heat and energy. It has its own saved game, so real progress is never touched.
+
 ## Check the difficulty
 
     sh test/curve.sh 30 0.4

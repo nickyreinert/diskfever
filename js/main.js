@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf } from './cards.js';
-import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT } from './progress.js';
+import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD } from './progress.js';
 import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, url, NAME } from './sprites.js';
 import { createAudio } from './audio.js';
 import { createView } from './view.js';
@@ -17,7 +17,7 @@ const faces = [0, 20, 40, 55, 70, 90].map(machine);
 const CHAIN_MHZ = [16, 25, 33, 40, 50, 66, 80, 100, 133];
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
-let install = null, busy = false, tool = null, down = -1, idle, bossPics = {};
+let god = null, later, install = null, busy = false, tool = null, down = -1, idle, bossPics = {};
 
 const progress = () => derive(save.game.log);
 const S = () => save.game.run;
@@ -159,7 +159,7 @@ function finish() {
     store(save); audio.play(s.stack && !E.won(s) ? 'nope' : 'win');
     say(s.stack ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : 'Out of modules. No extra card this time.' : s.heatStep ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
     if (!p.choosing) view.announce(s.stack && !E.won(s) ? 'Game over' : `Level ${s.level} cleared`);
-    setTimeout(next, p.choosing ? 1100 : 1700);
+    later = setTimeout(next, p.choosing ? 1100 : 1700);
     return;
   }
   save.game.log.push({ crash: 1 });
@@ -167,10 +167,11 @@ function finish() {
   if (back) save.game.log.length = p.checkpoint;
   store(save); audio.play('crash');
   const to = progress().level;
-  setTimeout(() => screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${back ? `No backups left. Back to level ${to}.` : `${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${to} restarts with a new board.`}</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every ${SAVE_POINT} levels they fill up again.`) : ''}<button class="go" data-do="go">Reboot</button>`, { go: next }), 1100);
+  later = setTimeout(() => screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${back ? `No backups left. Back to level ${to}.` : `${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${to} restarts with a new board.`}</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every ${SAVE_POINT} levels they fill up again.`) : ''}<button class="go" data-do="go">Reboot</button>`, { go: next }), 1100);
 }
 async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
+  if (god?.safe && after.heat >= 100) after.heat = 99;
   save.game.run = after; store(save);   // save at once, reloading does not undo a move
   await view.play(steps, q => hud(q.S, q.chain));
   hud(after); say(defaultTip(after));
@@ -267,6 +268,20 @@ $('menu').addEventListener('click', () => { if (!busy && !guide.open && $('over'
 // ---------- App ----------
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });
 if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
+
+// ---------- God mode ----------
+addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD) location.reload(); });
+if (GOD) {
+  const { createGod } = await import('./god.js');
+  const ready = fn => () => { if (!busy && S()) { guide.close(); close(); fn(S()); } };
+  god = createGod($('god'), {
+    level: () => progress().level,
+    jump: log => { if (busy) return; clearTimeout(later); guide.close(); save.game = { ...fresh(), log: log || save.game.log }; startLevel(); },
+    change: fn => ready(s => { fn(s); store(save); hud(s); })(),
+    win: ready(s => { s.goals = []; finish(); }),
+    crash: ready(s => { s.heat = 100; finish(); }),
+  });
+}
 
 // ---------- Start ----------
 {

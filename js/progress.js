@@ -2,7 +2,8 @@
 // backups and a pending card choice are derived from it.
 import { SECTOR, picksCard } from './levels.js';
 import { card } from './cards.js';
-const KEY = 'diskfieber.v1';
+export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
+const KEY = GOD ? 'diskfieber.god' : 'diskfieber.v1';
 export const BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 
 export function derive(log) {
