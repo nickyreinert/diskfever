@@ -1,6 +1,7 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
 import { W, N, VIRUS, MAGNET, TERM, STONE, lanes, landing, canDrop, linkUp, cableCells } from './engine.js';
 import { createTable } from './table.js';
+import { createBooms } from './boom.js';
 import { tiles, locked, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
@@ -17,7 +18,9 @@ export function createView(canvas, audio, opts) {
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0;
   const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
-  const table = createTable(g, ui, calm);
+  const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
+  let lit = 0;   // time of the last flash: at most two a second, more could harm people with epilepsy
+  const blink = v => { const now = performance.now(); if (!calm.matches && now - lit > 500) { flash = v; lit = now; } };
 
   const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
   const ro = new ResizeObserver(fit);
@@ -59,10 +62,19 @@ export function createView(canvas, audio, opts) {
   const act = {
     async swap({ a, b }) { audio.play('swap'); await swapTween(a, b); },
     async clear(q, next) {
-      for (const b of q.blasts) {
-        audio.play({ row: 'line', col: 'line', cross: 'line', bomb: 'bomb', magnet: 'magnet' }[b.k]);
+      const power = Math.min(6, q.blasts.length + q.gone.length / 12 + (q.chain - 1) / 2), from = q.blasts[0]?.i;
+      q.blasts.forEach((b, n) => {
+        const late = Math.min(0.35, n * 0.07);
+        audio.play({ row: 'line', col: 'line', cross: 'line', bomb: 'bomb', magnet: 'magnet' }[b.k], { power, late });
         beams.push({ ...b, life: 1 });
-        if (!calm.matches) shake = Math.max(shake, b.k === 'bomb' ? 7 : 4);
+        booms.add(b, power, late);
+      });
+      if (q.blasts.length) {
+        if (!calm.matches) shake = Math.min(13, 5 + power * 1.5);
+        if (power > 2) { blink(0.3); say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
+        booms.shatter(q.gone, from);
+        const hit = new Set(q.gone.map(c => c.i));
+        S.grid.forEach((c, i) => { if (c && !hit.has(i) && sprites.has(c.id)) booms.kick(sprites.get(c.id), i, from, power); });
       }
       if (q.blasts.length || q.gone.length >= 8) buzz(opts, q.gone.length >= 20 ? 40 : 20);
       audio.play('match', { chain: q.chain, size: q.gone.length });
@@ -80,9 +92,9 @@ export function createView(canvas, audio, opts) {
         if (q.chain > 1) say(`Chain ×${q.chain}`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
         if (q.cool > 0) say(`−${q.cool}°`, px(m) + 13, py(m) + 26, '#8df1fb');
       }
-      if (q.chain > 2 && !calm.matches) { shake = Math.max(shake, 3); flash = 0.25; }
+      if (q.chain > 2 && !calm.matches) { shake = Math.max(shake, 3); blink(0.25); }
       const dying = q.gone.flatMap(({ i, t }) => t === 'lock' || !S.grid[i] ? [] : [{ sp: sprites.get(S.grid[i].id), to: { z: 0 } }]).filter(d => d.sp);
-      await tween(q.blasts.length ? 210 : 130, t => t < 0.3 ? -t * 0.7 : (t - 0.3) / 0.7 * 1.21 - 0.21, dying);
+      await tween(q.blasts.length ? 230 + power * 20 : 130, t => t < 0.3 ? -t * 0.7 : (t - 0.3) / 0.7 * 1.21 - 0.21, dying);
       next.grid.forEach((c, i) => { if (c && !sprites.has(c.id)) sprites.set(c.id, { x: px(i), y: py(i), z: 1 }); });
       S = next;
       await wait(40);
@@ -204,7 +216,8 @@ export function createView(canvas, audio, opts) {
     S.grid.forEach((c, i) => {
       const sp = c && sprites.get(c.id);
       if (!sp || sp.z <= 0) return;
-      let x = Math.round(sp.x) + 1, y = Math.round(sp.y) + 1;
+      if (sp.kx || sp.ky) { const slow = Math.exp(-dt * 11); sp.kx = Math.abs(sp.kx) < 0.2 ? 0 : sp.kx * slow; sp.ky = Math.abs(sp.ky) < 0.2 ? 0 : sp.ky * slow; }
+      let x = Math.round(sp.x + (sp.kx || 0)) + 1, y = Math.round(sp.y + (sp.ky || 0)) + 1;
       if (c.t === VIRUS && !calm.matches) y += Math.round(Math.sin(now / 220 + i));
       if (ui.hint?.includes(i) && !calm.matches) y -= Math.abs(Math.round(Math.sin(now / 160) * 3));
       const d = Math.round(PX_ * sp.z), o = (PX_ - d) / 2;
@@ -243,6 +256,7 @@ export function createView(canvas, audio, opts) {
     }
     g.globalAlpha = 1;
     beams = beams.filter(b => b.life > 0);
+    booms.draw(dt);
     for (const p of parts) { p.vy += 330 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
     parts = parts.filter(p => p.life > 0);
     g.textAlign = 'center';

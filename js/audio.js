@@ -26,7 +26,10 @@ export function createAudio(opts) {
     if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     const comp = ctx.createDynamicsCompressor(), tone = ctx.createBiquadFilter();
-    comp.threshold.value = -14; comp.connect(ctx.destination);
+    comp.threshold.value = -14;
+    const half = ctx.createGain(), soft = ctx.createWaveShaper();   // rounds off peaks up to twice full scale, so explosions hit hard without clipping
+    half.gain.value = 0.5; soft.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i - 512) / 256));
+    comp.connect(half).connect(soft).connect(ctx.destination);
     tone.type = 'lowpass'; tone.frequency.value = 5200; tone.connect(comp);
     duck = ctx.createGain(); duck.connect(tone);   // steps back while the modem dials
     music = ctx.createGain(); music.connect(duck);
@@ -74,7 +77,7 @@ export function createAudio(opts) {
   }
   function hiss(out, { f = 2000, to, t = 0, len = 0.08, vol = 0.2, type = 'highpass', at = ctx.currentTime, flat }) {
     const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(), s = at + t;
-    n.buffer = noise; b.type = type; b.frequency.setValueAtTime(f, s);
+    n.buffer = noise; n.loop = true; b.type = type; b.frequency.setValueAtTime(f, s);
     if (to) b.frequency.exponentialRampToValueAtTime(to, s + len);
     g.gain.setValueAtTime(vol, s); if (flat) g.gain.setValueAtTime(vol, s + len * 0.92); g.gain.exponentialRampToValueAtTime(0.0008, s + len);
     n.connect(b).connect(g).connect(out); n.start(s, Math.random() * 0.5); n.stop(s + len + 0.02);
@@ -188,8 +191,17 @@ export function createAudio(opts) {
       }
     },
     land: () => { tone(sfx, { f: 115, to: 70, len: 0.05, vol: 0.28, wave: 'triangle' }); hiss(sfx, { f: 600, type: 'lowpass', len: 0.03, vol: 0.3 }); },
-    line: () => { tone(sfx, { f: 2400, to: 160, len: 0.3, vol: 0.2, wave: 'sawtooth' }); hiss(sfx, { f: 6000, to: 700, type: 'bandpass', len: 0.3, vol: 0.5 }); },
-    bomb: () => { tone(sfx, { f: 120, to: 28, len: 0.5, vol: 0.9, wave: 'triangle' }); hiss(sfx, { f: 3500, to: 90, type: 'lowpass', len: 0.5, vol: 0.8 }); },
+    line: ({ power = 1, late = 0 } = {}) => { const v = 0.75 + Math.random() * 0.5; tone(sfx, { t: late, f: 2400 * v, to: 160, len: 0.3, vol: 0.2, wave: 'sawtooth' }); hiss(sfx, { t: late, f: 6000 * v, to: 700, type: 'bandpass', len: 0.3, vol: 0.5 }); tone(sfx, { t: late + 0.03, f: 130 * v, to: 32, len: 0.25 + power * 0.05, vol: 0.55, wave: 'triangle' }); },
+    bomb: ({ power = 1, late = 0 } = {}) => {   // a crack, a falling bass, rumble, and debris: four mixes, never the same pitch twice
+      const v = 0.85 + Math.random() * 0.35, mix = Math.random() * 4 | 0, len = 0.45 + power * 0.09;
+      hiss(sfx, { t: late, f: 1800 * v, len: 0.05, vol: 0.55 });
+      tone(sfx, { t: late, f: 170 * v, to: 26, len, vol: 0.95, wave: mix === 1 ? 'sine' : 'triangle' });
+      hiss(sfx, { t: late, f: [3500, 1800, 5200, 2600][mix] * v, to: 60, type: 'lowpass', len: len + 0.15, vol: 0.8 });
+      if (mix === 2) tone(sfx, { t: late, f: 90 * v, to: 30, len: 0.3, vol: 0.25, wave: 'sawtooth' });
+      if (mix === 3) { tone(sfx, { t: late + 0.09, f: 130 * v, to: 24, len, vol: 0.6, wave: 'triangle' }); hiss(sfx, { t: late + 0.09, f: 2200, to: 80, type: 'lowpass', len: 0.4, vol: 0.4 }); }
+      for (let n = Math.round(power * 1.5); n > 0; n--) hiss(sfx, { t: late + 0.2 + Math.random() * 0.45, f: 1200 + Math.random() * 2600, type: 'bandpass', len: 0.03, vol: 0.16 });
+      if (!line && power > 2) { duck.gain.setTargetAtTime(0.35, ctx.currentTime + late, 0.01); duck.gain.setTargetAtTime(1, ctx.currentTime + late + 0.25, 0.2); }   // music steps back
+    },
     magnet: () => { for (let k = 0; k < 10; k++) tone(sfx, { t: k * 0.035, f: freq(k, 0), to: freq(k + 3, 1), len: 0.09, vol: 0.13 }); tone(sfx, { f: 60, to: 180, len: 0.4, vol: 0.4, wave: 'triangle' }); },
     seek: ({ far }) => { for (let k = 0; k < 3 + far; k++) { const t = k * 0.045 + (k % 3) * 0.012; hiss(sfx, { t, f: 1400 + (k * 7 % 5) * 300, type: 'bandpass', len: 0.016, vol: 0.6 }); tone(sfx, { t, f: 95 + (k % 2) * 30, to: 60, len: 0.022, vol: 0.2, wave: 'triangle' }); } },
     tick: ({ size }) => { for (let k = 0; k < Math.min(8, size); k++) hiss(sfx, { t: k * 0.035, f: 2200 + k * 220, type: 'bandpass', len: 0.02, vol: 0.55 }); tone(sfx, { f: freq(7, 0), len: 0.05, vol: 0.08 }); },
