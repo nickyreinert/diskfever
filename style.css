@@ -89,7 +89,7 @@ aside { display: grid; gap: 8px; }
 #slots button img { width: 70%; }
 #slots button b { position: absolute; right: 1px; bottom: 0; font-size: 18px; line-height: 1; color: #fff; background: #07301f; padding: 1px 3px; }
 #slots i { aspect-ratio: 1; background: #6d624c; border: 3px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); border-radius: 4px; }
-#slots i.shut { background: none; border: 2px dashed var(--shade); }
+#slots i.shut { background: none; border: 2px dashed var(--shade); display: grid; place-items: center; text-align: center; font-style: normal; font-size: 14px; line-height: 1; overflow: hidden; }
 nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 nav button { padding: 4px; }
 
@@ -117,6 +117,7 @@ nav button { padding: 4px; }
   #tools button { justify-content: flex-start; padding: 4px 12px; gap: 12px; font-size: 20px; }
   #slots { grid-template-columns: repeat(4, 1fr); }
   #slots button img { width: 44px; }
+  #slots i.shut { font-size: 17px; }
   nav { grid-template-columns: 1fr 1fr; }
 }
 

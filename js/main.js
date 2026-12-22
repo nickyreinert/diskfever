@@ -65,7 +65,7 @@ function slots() {
   $('slots').hidden = p.level <= E.FROM.cards;
   $('slots').innerHTML = Array.from({ length: Math.max(have.length, Math.min(MAX_SLOTS, p.slots + 1)) }, (_, i) => have[i]
     ? `<button data-card="${have[i]}" class="${comboOf(have[i], p.cards)?.on ? 'combo' : ''}" aria-label="${card(have[i]).name}">${pic(cardArt[have[i]])}<b>${levelOf(p.cards, have[i])}</b></button>`
-    : `<i class="${i < p.slots ? '' : 'shut'}"></i>`).join('');
+    : i < p.slots ? '<i></i>' : `<i class="shut">After boss ${sectorOf(p.level) * SECTOR}</i>`).join('');
 }
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
