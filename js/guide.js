@@ -1,11 +1,12 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, LINK_COOL, LINK_HEAT, TOOLS, STAGGER, FLIP, cableCells, moves, move, left, crashed, canUse, won, undo } from './engine.js';
+import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, LINK_COOL, LINK_HEAT, TOOLS, STAGGER, FLIP, cableCells, moves, move, left, crashed, canUse, won, undo, solveMove } from './engine.js';
 import { source, isBonus, bonusKind } from './levels.js';
 import { MINIS } from './minis.js';
 import { cells as diskCells } from './defrag.js';
 import { solve as provable } from './scan.js';
 import { moves as fitting } from './chain.js';
 import { solve } from './puzzle.js';
+import { bookTour } from './book.js';
 import { NAME } from './sprites.js';
 
 const cells = (S, test) => S.grid.flatMap((c, i) => test(c, i) ? [i] : []);
@@ -56,6 +57,7 @@ const TOUR = {
     { text: 'You only have a few swaps. Each one must line up three or more in a straight row or column. What is left falls down, so the order matters.', point: 'goals' },
     { text: 'Take your time. You can undo as often as you like. If you are stuck, ask me for the next step.', point: 'tools' },
   ],
+  [FROM.puzzle + 1]: [{ text: 'Did you like that puzzle? I found a whole book of them. It is in the menu.', point: 'menu' }],
   [FROM.depth]: [{ text: 'Look closely: behind each tile you can see the next one. Clear the front tile and it moves forward. Plan ahead!' }],
   [FROM.mixed]: [{ text: 'From now on, new tiles can come from any direction. Always check before your first move.' }],
   [FROM.defrag]: [
@@ -84,17 +86,22 @@ const TOUR = {
   101: [{ text: "Back to work! There is no last level from here on. Let's find out how far we get." }],
 };
 const kindOf = S => S.mini?.k || (S.puzzle ? 'puzzle' : 'bonus');
-export const tour = S => isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
+export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
 // A hint for the current board. Looks only at the first clear, so it never gives away tiles you cannot see yet.
-export function advice(S) {
+// step: puzzles have levels of help: 1 where to start, 2 the next swap. more: [label, what the next button does].
+export function advice(S, step = 1) {
   if (S.mini) return miniAdvice(S.mini);
   if (S.puzzle) {
-    const ways = s => solve(s.grid, s.puzzle.left), m = ways(S);
-    if (m) return { text: `Swap these two. ${S.puzzle.left === 1 ? 'That clears the rest.' : 'From there it can still be solved.'}`, look: () => m };
+    const ways = s => solve(s.grid, s.puzzle.left, s.dir), m = ways(S);
+    if (m && step === 1) {
+      const { gone, blasts } = solveMove(S, ...m).steps.find(q => q.k === 'clear');
+      return { text: `${S.puzzle.prev ? 'So far so good, it can still be solved.' : 'It can be solved.'} ${S.puzzle.prev ? 'Go on' : 'Start'} with the ${blasts.length ? 'read head' : NAME[gone.find(q => q.t !== 'lock').t].toLowerCase()}.`, point: 'goals', more: ['Show the swap', 'swap'] };
+    }
+    if (m) return { more: S.puzzle.n ? ['Play it for me', 'play'] : null, text: `Swap these two. ${S.puzzle.left === 1 ? 'That clears the rest.' : 'From there it can still be solved.'}`, look: () => m };
     let back = 1;
     for (let s = undo(S); !ways(s); s = undo(s)) back++;
-    return { text: `It cannot be solved from here. Undo ${back === 1 ? 'one swap' : `${back} swaps`} and try another way.`, point: 'tools' };
+    return { text: `It cannot be solved from here. Undo ${back === 1 ? 'one swap' : `${back} swaps`} and try another way.`, point: 'tools', more: ['Undo for me', 'back'] };
   }
   if (S.stack) return { text: 'Try turning the module first. Aim so that two of a kind already lie next to the landing spot. Keep the columns level, a full column blocks you.' };
   const spray = TOOLS.find(t => t.id === 'spray');

@@ -171,3 +171,15 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 #screen { image-rendering: pixelated; }
 #where img { width: 18px; height: 18px; vertical-align: -3px; margin-right: 5px; }
 @media (max-width: 379px) { #slots i.shut { font-size: 12px; line-height: .9; } }
+
+.chapter { align-items: center; }
+.chapter b { min-width: 110px; font-size: 24px; }
+.book { display: grid; grid-template-columns: repeat(5, minmax(44px, 60px)); gap: 6px; }
+.book button { padding: 0; position: relative; }
+.book .solved { background: #1f7f73; color: #fff; border-color: #4cb8a6 #0b3a38 #0b3a38 #4cb8a6; }
+.book .open { background: none; color: var(--glow); border: 2px dashed var(--shade); }
+.book .help::after, .key .help::after { content: ""; position: absolute; right: 3px; top: 3px; width: 8px; height: 8px; background: #ffd447; }
+.key { font-size: 18px; color: #b9adc8; }
+.key i { display: inline-block; position: relative; width: 18px; height: 18px; margin: 0 2px 0 8px; vertical-align: -4px; }
+.key .solved { background: #1f7f73; }
+.key .open { border: 2px dashed var(--shade); }

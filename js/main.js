@@ -2,11 +2,12 @@
 import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
-import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
-import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis } from './sprites.js';
+import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
+import { tiles, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
+import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
@@ -29,7 +30,7 @@ const S = () => save.game.run;
 const locked = () => busy || guide.open || !$('over').hidden || !S();
 
 // ---------- Display ----------
-const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', 'Give up']];   // buttons of the puzzle
+const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', BOOK ? 'Skip' : 'Give up']];   // buttons of the puzzle
 const piece = p => `<span class="piece">${p.cells.map(([x, y], k) => `<img src="${url(tiles[p.t[k]])}" alt="" style="grid-area:${y + 1}/${x + 1}">`).join('')}</span>`;
 function hud(s, chain = 0) {
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
@@ -39,6 +40,7 @@ function hud(s, chain = 0) {
   const look = theme(sectorOf(s.level));
   $('screen').style.backgroundImage = `url(${look.frame})`;
   $('where').innerHTML = `<img src="${look.badge}" alt="${sectorName(sectorOf(s.level))}">Level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span> · ${num(p.score + s.score)} points`;
+  if (BOOK) $('where').innerHTML = `<img src="${look.badge}" alt="">${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n} · ${book().solved.size} solved`;
   $('mhz').innerHTML = `${CHAIN_MHZ[Math.min(chain, 8)]} <small>MHz</small>`;
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = s.level < E.FROM.tools && !E.bonus(s);
@@ -70,7 +72,7 @@ function slots() {
 }
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
-const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. Each swap must line up three.` : 'Dead end: it cannot be solved from here. Undo your last swap.';
+const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. ${['left', 'right'].includes(s.dir) ? `Tiles slide to the ${s.dir}.` : 'Each swap must line up three.'}` : 'Dead end: it cannot be solved from here. Undo your last swap.';
 const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
 function toggles() { for (const id of ['turbo', 'music', 'sfx']) $(id).setAttribute('aria-pressed', opts[id]); }
 function screen(html, handlers) {
@@ -91,13 +93,13 @@ function startLevel() {
 function enter() {   // show the current level, new or loaded
   const s = S();
   tool = null; view.ui.sel = -1; view.ui.ghost = -1; view.ui.hint = null; view.ui.mark = false; view.ui.drag = null;
-  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level), s.level);
+  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
-  const opening = !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
+  const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening ? 'sector' : 'boot', opening || {});
-  const intro = s.moves ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s)];
+  const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s)];
   if (intro.length) guide.show(s, intro, spots => { if (s.level === 1 && spots.length) view.ui.hint = spots; rest(); $('board').focus({ preventScroll: true }); });
-  else if (E.bonus(s)) view.announce(s.mini ? MINI_NAME[s.mini.k] : s.puzzle ? 'Puzzle' : 'Bonus game');
+  else if (E.bonus(s)) view.announce(s.mini ? MINI_NAME[s.mini.k] : s.puzzle ? BOOK ? `${isMaster(s.puzzle.n) ? 'Master puzzle' : 'Puzzle'} ${s.puzzle.n}` : 'Puzzle' : 'Bonus game');
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
 }
 // Did the card installed last complete a combo? Read from the log, so nothing extra is stored.
@@ -108,7 +110,7 @@ function newCombo() {
   if (!c?.on || derive(log.slice(0, -1)).cards.includes(last.card)) return [];
   return [{ text: `Combo! ${card(last.card).name} and ${card(c.partner).name} work together now. ${c.name}: ${c.text}`, point: 'slots' }];
 }
-function next() { DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : progress().choosing ? choose() : S() ? enter() : startLevel(); }
+function next() { BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : progress().choosing ? choose() : S() ? enter() : startLevel(); }
 
 // All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
 function outOfBackups() {
@@ -141,6 +143,49 @@ async function copy() {
   catch { $('result').textContent = 'Copying is blocked here. The text is selected, so copy it by hand.'; }
 }
 
+// ---------- Puzzle book ----------
+const book = () => notes(save.game.log);
+function openPuzzle(n) { save.game.run = make(n); store(save); enter(); }
+function bookTitle(chapter) {
+  const { solved, clean, next: first } = book(), n = S()?.puzzle.n || first, k = Math.max(0, +(chapter ?? Math.floor((n - 1) / CHAPTER))), all = location.hash === '#god-puzzles';
+  const cell = i => { const what = clean.has(i) ? 'solved without help' : solved.has(i) ? 'solved' : i < first ? 'open' : 'new'; return `<button data-do="pick" data-id="${i}" class="${what}" aria-label="Puzzle ${i}, ${what}" ${i > first && !all ? 'disabled' : ''}>${i}</button>`; };
+  const turn = (to, sign, label, on) => `<button data-do="turn" data-id="${to}" aria-label="${label}" ${on ? '' : 'disabled'}>${sign}</button>`;
+  screen(`<h2>Puzzle book</h2><p>${solved.size ? `${solved.size} solved, ${clean.size} without help.` : 'Clear every tile with a few swaps. No heat, no clock.'}</p>
+    <div class="row"><button class="go" data-do="go">${S() ? 'Continue' : 'Open'} puzzle ${n}</button></div>
+    <div class="row chapter">${turn(k - 1, '&lt;', 'Earlier puzzles', k)}<b>${k * CHAPTER + 1} to ${(k + 1) * CHAPTER}</b>${turn(k + 1, '&gt;', 'Later puzzles', all || first > (k + 1) * CHAPTER)}</div>
+    <div class="book">${Array.from({ length: CHAPTER }, (_, i) => cell(k * CHAPTER + i + 1)).join('')}</div>
+    <p class="key"><i class="solved without help"></i> without help <i class="solved"></i> solved <i class="open"></i> skipped</p>
+    <div class="row"><button data-do="rules">Rules</button><button data-do="leave">Main game</button></div>`, {
+    go: next, turn: bookTitle, rules: bookRules, leave: () => goTo(all ? 'god' : ''),
+    pick: id => +id === S()?.puzzle.n ? enter() : openPuzzle(+id),
+  });
+}
+function bookRules() {
+  const pics = { stones: tiles[E.STONE], side: tiltArt, locks: lockedArt[E.TAPE][0], off: tiles[E.OFF], head: headArt }, reached = Math.max(book().next, S()?.puzzle.n || 0);
+  screen(`<h2>Rules</h2><ul><li>${pic(swaps)}<span>Clear every tile. Each swap must line up three or more in a straight line. What is left falls down.</span></li>
+    ${Object.entries(TWISTS).filter(([, t]) => t.from <= reached).map(([k, t]) => `<li>${pic(pics[k])}<span>${t.text}</span></li>`).join('')}</ul>
+    <p>Tap Atto for help. A gold mark means solved without it.</p><button class="go" data-do="back">Back</button>`, { back: () => bookTitle() });
+}
+function bookResult(n) {
+  const { clean } = book();
+  screen(`<img class="big" src="${url(machine(0))}" alt=""><h2>Solved!</h2><p>${isMaster(n) ? 'Master puzzle' : 'Puzzle'} ${n}${clean.has(n) ? ', without help' : ''}.</p>
+    <div class="row"><button class="go" data-do="on">Puzzle ${n + 1}</button><button data-do="list">All puzzles</button></div>`, { on: () => openPuzzle(n + 1), list: () => bookTitle() });
+}
+// Atto's help for puzzles, one level at a time. The book remembers that he was asked.
+function puzzleHelp(step) {
+  const q = advice(S(), step), { n } = S().puzzle;
+  if (BOOK && !book().helped.has(n)) { save.game.log.push({ help: n }); store(save); }
+  const more = { swap: () => puzzleHelp(2), play: playOut, back: () => { while (S().puzzle.prev && !solve(S().grid, S().puzzle.left, S().dir)) save.game.run = E.undo(S()); showPuzzle(); } };
+  guide.show(S(), [q], spots => { view.ui.hint = spots.length ? spots : null; }, q.more ? [q.more[0], more[q.more[1]]] : ['All rules', () => help(close)]);
+}
+async function playOut() {
+  for (let m; S() && (m = solve(S().grid, S().puzzle.left, S().dir));) {
+    busy = true; view.ui.hint = m;
+    await new Promise(r => setTimeout(r, opts.turbo ? 400 : 800));
+    await run(E.solveMove(S(), ...m));
+  }
+}
+
 // ---------- Achievements ----------
 const notices = [];
 function notice() {   // one at a time, on top of everything, does not take clicks
@@ -152,7 +197,7 @@ function notice() {   // one at a time, on top of everything, does not take clic
 }
 // Stores new achievements at once and returns them, so that the notice can wait for the animation.
 function earn(s, steps = []) {
-  if (GOD || DAILY) return [];
+  if (GOD || DAILY || BOOK) return [];
   const { log } = save.game, facts = { s, steps, won: !!s && E.won(s), p: progress(), log: played(log) };
   const got = AWARDS.filter(a => !save.awards.includes(a.id) && a.test(facts));
   if (got.length) { save.awards.push(...got.map(a => a.id)); store(save); }
@@ -206,11 +251,12 @@ function settings() {
 const starts = () => Array.from({ length: Math.floor((save.best.level - 1) / SAVE_POINT) + 1 }, (_, i) => i * SAVE_POINT + 1);
 function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
+  if (BOOK) return bookTitle();
   const p = progress(), going = save.game.log.length || S();
   screen(`<img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))}, ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Best: level ${save.best.level}, ${num(save.best.score)} points.` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
-    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}${p.level >= DAILY_FROM ? '<button data-do="daily">Daily level</button>' : ''}<button data-do="awards">Achievements</button><button data-do="settings">Settings</button><button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
-  { go: next, help: () => help(title), awards: collection, settings, code: saveCode, daily: () => goTo('daily'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards.</p>` : ''}<div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); startLevel(); } }) });
+    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}${p.level >= DAILY_FROM ? '<button data-do="daily">Daily level</button>' : ''}${Math.max(p.level, save.best.level) >= E.FROM.puzzle ? '<button data-do="book">Puzzle book</button>' : ''}<button data-do="awards">Achievements</button><button data-do="settings">Settings</button><button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
+  { go: next, help: () => help(title), awards: collection, settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards.</p>` : ''}<div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); startLevel(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>
@@ -245,7 +291,7 @@ function help(back) {
     ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `Coax cable: while a terminator sits on both ends, each tile cleared on the cable cools ${E.LINK_COOL}°. Blasts knock terminators off, and every move heats ${E.LINK_HEAT}° more until you clear the tile on the open end.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
     ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: turn and drop modules. Three or more touching tiles of a kind clear in any shape. Clear enough, win an extra card. You cannot crash there.')}
-    ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with a fixed number of swaps to win an extra card. Each swap must line up three or more in a straight line. Undo and restart are free.')}
+    ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with a fixed number of swaps to win an extra card. Each swap must line up three or more in a straight line. Undo and restart are free. The puzzle book in the menu has many more.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: move file parts to empty spots until each file lies in one row, in order. Tidy all files within the move limit to win an extra card.')}
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good sectors. A number counts the bad ones among its eight neighbours. Put labels on the bad ones. No guessing needed.')}
     ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: a card fits if it shows the same symbol as the last one, or a number one higher or lower. Plug in the whole table. Spare cards help when nothing fits.')}
@@ -286,6 +332,12 @@ function choose() {
 }
 function finish() {
   const s = S();
+  if (BOOK) {
+    save.game.log.push({ solve: s.puzzle.n });
+    save.game.run = null; store(save); hud(s); audio.play('win');
+    later = setTimeout(bookResult, 1100, s.puzzle.n);
+    return;
+  }
   if (DAILY) {
     const won = E.won(s), score = s.score + (won ? Math.round((100 - s.heat) * 5 * s.level) : 0);
     save.game.result = { won, moves: s.moves, heat: Math.round(s.heat), score };
@@ -332,12 +384,13 @@ const mini = createMini(view, audio, say, after => {
   view.show(S()); hud(S()); say(defaultTip(S()));
   if (E.bonusOver(S())) finish();
 });
+const whyNot = (...two) => two.some(c => c?.t === E.STONE) ? 'Bolted blocks never move.' : two.some(c => c?.lock) ? 'Grey tiles are locked. A match opens the lock.' : `That swap makes no match.${two.some(c => c?.t === E.OFF) ? ' Off switches go last.' : ''}`;
 async function trySwap(a, b) {
   if (S().puzzle && E.legal(S(), a, b)) return run(E.solveMove(S(), a, b));
   if (E.legal(S(), a, b)) return run(E.move(S(), a, b));
   busy = true; view.ui.sel = -1;
   await view.refuse(a, b);
-  if (S().puzzle) say(S().puzzle.left ? 'That swap makes no match.' : defaultTip(S()));
+  if (S().puzzle) say(S().puzzle.left ? whyNot(S().grid[a], S().grid[b]) : defaultTip(S()));
   busy = false;
 }
 function tap(i) {
@@ -347,6 +400,7 @@ function tap(i) {
   }
   if (!S().grid[i]) { view.ui.sel = -1; return; }   // empty cell in a puzzle
   const { sel } = view.ui;
+  if (sel < 0 && S().grid[i].t === E.STONE) { audio.play('nope'); return say(whyNot(S().grid[i])); }
   if (sel >= 0 && E.adjacent(sel, i)) trySwap(sel, i);
   else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
 }
@@ -358,13 +412,22 @@ const aimAt = i => { const w = E.width(S().stack.piece); return Math.max(0, Math
 function release() {
   if (E.canDrop(S(), view.ui.ghost)) { const at = view.ui.ghost; view.ui.ghost = -1; run(E.drop(S(), at)); } else audio.play('nope');
 }
+function showPuzzle() {   // after undo or restart
+  store(save);
+  view.ui.sel = -1; view.ui.hint = null;
+  view.show(S()); hud(S()); say(defaultTip(S())); audio.play('swap');
+}
 function puzzleButton(id) {
+  if (id === 'quit' && BOOK) {   // a skipped puzzle stays open
+    const { n } = S().puzzle;
+    if (n >= book().next) save.game.log.push({ skip: n });
+    return openPuzzle(n + 1);
+  }
   if (id === 'quit') return screen('<h2>Give up?</h2><p>You go on to the next level without the extra card. You do not lose a backup.</p><div class="row"><button class="go" data-do="no">Keep trying</button><button data-do="yes">Give up</button></div>', { no: close, yes: () => { close(); finish(); } });
   if (S().mini) { mini.button(S().mini, id); if (S()) hud(S()); return; }
   if (!S().puzzle.prev) return;
-  save.game.run = E[id](S()); store(save);
-  view.ui.sel = -1; view.ui.hint = null;
-  view.show(S()); hud(S()); say(defaultTip(S())); audio.play('swap');
+  save.game.run = E[id](S());
+  showPuzzle();
 }
 function arm(id) {
   if (S()?.puzzle || S()?.mini) { if (!locked()) puzzleButton(id); return; }
@@ -431,6 +494,7 @@ $('help').addEventListener('click', () => {
   audio.start();
   if (locked()) return;
   view.ui.sel = -1;
+  if (S().puzzle) return puzzleHelp(1);
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
 });
 $('menu').addEventListener('click', () => { if (!busy && !guide.open && $('over').hidden) title(); });
@@ -440,7 +504,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; 
 if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
 
 // ---------- God mode ----------
-addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY) location.reload(); });
+addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY || BOOK || location.hash.endsWith('puzzles')) location.reload(); });
 if (GOD) {
   const { createGod } = await import('./god.js');
   const ready = fn => () => { if (!busy && S()) { guide.close(); close(); fn(S()); } };
@@ -455,8 +519,8 @@ if (GOD) {
 
 // ---------- Start ----------
 {
-  const p = progress(), s = S() || build(p.level, hash(save.game.seed, p.crashes, save.game.log.length), p.cards);
+  const p = progress(), s = S() || (BOOK ? make(book().next) : build(p.level, hash(save.game.seed, p.crashes, save.game.log.length), p.cards));
   toggles(); slots(); view.show(s); hud(s); say(defaultTip(s));
-  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level), s.level);
+  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
   title(); show(earn(), 900);
 }

@@ -6,7 +6,8 @@ import { pick, FROM } from './engine.js';
 import { AWARDS } from './awards.js';
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
-const MAIN = 'diskfieber.v1', KEY = GOD ? 'diskfieber.god' : DAILY ? 'diskfieber.daily' : MAIN;
+export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
+const MAIN = 'diskfieber.v1', KEY = GOD ? 'diskfieber.god' : DAILY ? 'diskfieber.daily' : BOOK ? `diskfieber.${location.hash.slice(1)}` : MAIN;
 export const FINAL = 100, BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 
 // start: a new game from a later level begins with that many events nobody played.

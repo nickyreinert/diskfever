@@ -1,5 +1,5 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
 export const PX = 24;
 
@@ -61,10 +61,20 @@ const ART = {
     p('#4b5a60', 4, 18, 16, 3); for (const k of [6, 10, 14]) p('#b9c6cc', k, 7, 2, 11);
     p('#7d1522', 7, 7, 11, 11); p('#e8394a', 7, 7, 10, 10); p('#ffb3b0', 7, 7, 10, 2); p('#fff8e6', 11, 10, 2, 5);
   },
+  [STONE](p) {   // the same bolted block as in Defrag
+    p('#4b4336', 0, 0, 24, 24); p('#8f8367', 0, 0, 23, 23); p('#cbbf9f', 0, 0, 23, 1);
+    for (const [a, b] of [[3, 3], [17, 3], [3, 17], [17, 17]]) { p('#4b4336', a, b, 3, 3); p('#efe5c9', a, b); }
+    for (let k = 0; k < 3; k++) p('#6d624c', 7, 8 + k * 4, 10, 2);
+  },
+  [OFF](p) {   // power switch: cream plate, dark sign
+    p('#8f8367', 2, 2, 21, 21); p('#efe5c9', 2, 2, 20, 20); p('#fff8e6', 2, 2, 20, 1); p('#fff8e6', 2, 2, 1, 20);
+    for (const [x, y, w, h] of [[7, 7, 3, 2], [14, 7, 3, 2], [5, 9, 3, 7], [16, 9, 3, 7], [7, 15, 3, 3], [14, 15, 3, 3], [9, 17, 6, 2]]) p('#2b2433', x, y, w, h);
+    p('#2b2433', 11, 4, 2, 9);
+  },
 };
 export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', lock: '#f6f1df' };
-export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries' };
+export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [OFF]: '#efe5c9', lock: '#f6f1df' };
+export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [OFF]: 'Off switches' };
 
 // Locked tiles are drawn in grey with a small padlock, a double lock has two. No colour, no frame: they stay in the background.
 export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
@@ -74,6 +84,8 @@ export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM]
   g.putImageData(pixels, 0, 0);
   for (const x of n > 1 ? [5, 14] : [14]) { p('#1d1428', x, 13, 9, 11); p('#c9d0d4', x + 2, 14, 5, 1); p('#c9d0d4', x + 2, 14, 1, 4); p('#c9d0d4', x + 6, 14, 1, 4); p('#f4f7f8', x + 1, 17, 7, 6); p('#1d1428', x + 4, 19, 1, 2); }
 }))]));
+export const headArt = sheet(PX, (p, g) => { g.drawImage(tiles[CHIP], 0, 0); p('#fff8e6', 0, 7, 24, 2); p('#fff8e6', 0, 14, 24, 2); });   // tile with a read head, for the rules
+export const tiltArt = sheet(PX, p => { for (const x of [3, 9, 15]) for (let k = 0; k < 7; k++) p(x > 9 ? '#fff8e6' : '#8f7aa8', x + k, 5 + k, 1, 14 - k * 2); });   // tiles slide sideways
 export const sector = [1, 2].map(n => sheet(26, p => {
   p(n === 2 ? '#c07a3a' : '#8a3a2c', 0, 0, 26, 26); p('#5a1d22', 1, 1, 24, 24);
   for (let k = 0; k < 24; k += 6) for (let q = 0; q < 24; q++) p('#83302b', 1 + (k + q) % 24, 1 + q, 2, 1);

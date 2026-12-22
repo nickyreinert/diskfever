@@ -14,6 +14,12 @@ Then open http://localhost:8000. Opening `index.html` directly does not work, be
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
 
+## Puzzle book
+
+`#puzzles` opens the puzzle book: numbered puzzles, the same for everybody, without an end. It is in the menu from level 27 on and has its own saved game. `#god-puzzles` opens it for testing with all puzzles unlocked.
+
+Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blocks), 21 (tilted), 31 (locks), 41 (off switches) and 51 (read heads). The number decides the puzzle, so changes to `js/book.js` or `js/puzzle.js` give everybody other puzzles.
+
 ## God mode
 
 Add `#god` to the address to test: jump to any level or feature, win, crash, set heat and energy. It has its own saved game, so real progress is never touched.
@@ -28,14 +34,15 @@ A bot plays the generated levels and prints its success rate per level. The seco
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
 
-`node test/puzzle.js` proves that the generated puzzles can be solved and prints how long they take to build. `node test/minis.js` does the same for the mini-games.
+`node test/puzzle.js` proves that the generated puzzles can be solved, compares solver and engine, and prints a difficulty table of the puzzle book and how long the puzzles take to build. `node test/minis.js` does the same for the mini-games.
 
 ## Files
 
 - `js/engine.js`: rules. No display, no sound. `FROM` sets the level where each feature unlocks.
 - `js/levels.js`: level generator
 - `js/defrag.js`, `js/scan.js`, `js/chain.js`: rules, generators and solvers of the mini-games Defrag, Sector scan and Daisy Chain, collected in `js/minis.js`. `js/table.js` draws them, `js/minigame.js` handles input.
-- `js/puzzle.js`: builds and solves the boards of the puzzle bonus game
+- `js/puzzle.js`: builds and solves the boards of the puzzle bonus game and the puzzle book
+- `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
 - `js/awards.js`: achievements

@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { W, N, VIRUS, MAGNET, TERM, lanes, landing, canDrop, linkUp, cableCells } from './engine.js';
+import { W, N, VIRUS, MAGNET, TERM, STONE, lanes, landing, canDrop, linkUp, cableCells } from './engine.js';
 import { createTable } from './table.js';
 import { tiles, locked, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
@@ -135,7 +135,7 @@ export function createView(canvas, audio, opts) {
     for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
   }
   async function refuse(a, b) {
-    if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock) { audio.play('nope'); return; }
+    if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock || S.grid[a].t === STONE || S.grid[b].t === STONE) { audio.play('nope'); return; }
     audio.play('swap');
     await swapTween(a, b);
     audio.play('nope');
@@ -190,6 +190,10 @@ export function createView(canvas, audio, opts) {
     for (let i = 0; i < N; i++) {
       g.drawImage(cells[1 - (i + Math.floor(i / W)) % 2], px(i), py(i));
       if (S.floor[i]) g.drawImage(sector[S.floor[i] - 1], px(i), py(i));
+      if (S.puzzle && ['left', 'right'].includes(S.dir) && !S.grid[i] && (i + Math.floor(i / W)) % 2) {   // small arrow: tiles slide this way
+        g.fillStyle = 'rgba(255,248,230,.16)';
+        for (let n = 0; n < 4; n++) g.fillRect(px(i) + (S.dir === 'left' ? 11 + n : 14 - n), py(i) + 12 - n, 2, 1 + n * 2);
+      }
     }
     S.back?.forEach((c, i) => {   // back layer: smaller, darker, shifted to the top right
       g.drawImage(tiles[c.t], px(i) + 10, py(i) + 1, 15, 15);

@@ -2,7 +2,7 @@
 // Win, crash and open goals are derived from S, not stored.
 import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
-export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't';
+export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't', STONE = 'x', OFF = 6;   // bolted block and off switch: only in the puzzle book
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
 export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, puzzle: 27, depth: 31, mixed: 36, defrag: 37, flip: 41, cable: 45, scan: 47, hot: 51, chain: 57, twin: 61 };
 export const FLIP = 4;   // gravity turns every so many moves
@@ -67,13 +67,15 @@ const FEW_FANS = 8;
 const fanShort = S => S.moves > 0 && S.heatStep > 0 && S.types.includes(FAN) && S.grid.filter(c => c?.t === FAN).length < FEW_FANS;
 export function newTile(S) { return { id: S.next++, t: fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
 
+// Off switches only clear once nothing else is left (bolted blocks do not count).
+const waiting = grid => grid.some(c => c && c.t !== OFF && c.t !== STONE);
 // Runs of 3 or more; crossing runs of the same kind become one group.
 export function groups(grid) {
-  const runs = [];
+  const runs = [], wait = grid.some(c => c?.t === OFF) && waiting(grid);
   for (const [step, startOk] of [[1, i => x(i)], [W, i => y(i)]]) {
     for (let i = 0; i < N; i++) {
       const t = grid[i]?.t;
-      if (typeof t !== 'number' || (startOk(i) && grid[i - step]?.t === t)) continue;
+      if (typeof t !== 'number' || (wait && t === OFF) || (startOk(i) && grid[i - step]?.t === t)) continue;
       const cells = [i];
       for (let p = startOk(i) + 1, j = i + step; p < W && grid[j]?.t === t; p++, j += step) cells.push(j);
       if (cells.length >= 3) runs.push({ t, cells, dirs: [step], long: cells.length });
@@ -101,6 +103,8 @@ const LANES = {
 };
 const TURN = { down: 'left', left: 'up', up: 'right', right: 'down' };
 export const lanes = S => LANES[S.dir] || LANES.down;
+// Cells of a lane that tiles can fall through. Tiles pass terminators, but pile up on bolted blocks.
+const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE) out.push([]); else if (S.grid[i]?.t !== TERM) out.at(-1).push(i); return out; }, [[]]);
 
 // Bonus game rule: three or more of a kind that touch side by side count in any shape, corners included.
 export function clusters(grid) {
@@ -116,7 +120,7 @@ export function clusters(grid) {
 }
 
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
-const movable = c => c && !c.lock && c.t !== VIRUS && c.t !== TERM;
+const movable = c => c && !c.lock && c.t !== VIRUS && c.t !== TERM && c.t !== STONE;
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B)) return false;
@@ -177,11 +181,12 @@ function snap(S, turn, step) { turn.steps.push({ ...step, S: clone(S) }); }
 // Removes hits (including chained special tiles) and places new special tiles.
 function clear(S, turn, hits, made = [], start = []) {
   const queue = [...hits], done = new Set(), gone = [], blasts = [...start];
-  const heat = S.heat, score = S.score, cable = S.cable && linkUp(S) ? cableCells(S) : [];
+  const wait = waiting(S.grid), heat = S.heat, score = S.score, cable = S.cable && linkUp(S) ? cableCells(S) : [];
   for (let i; (i = queue.shift()) !== undefined;) {
     const c = S.grid[i];
     if (!c || done.has(i)) continue;
     if (c.t === TERM && !blasts.some(b => b.cells.includes(i))) continue;   // only a blast is strong enough
+    if (c.t === STONE || (c.t === OFF && wait)) continue;
     done.add(i);
     if (c.lock) { S.grid[i] = { ...c, lock: c.lock - 1 }; gone.push({ i, t: 'lock' }); continue; }
     gone.push({ i, t: c.t });
@@ -207,8 +212,8 @@ function clear(S, turn, hits, made = [], start = []) {
   snap(S, turn, { k: 'clear', gone, blasts, made: made.map(m => m.i), chain: turn.chain, pts: S.score - score, cool: heat - S.heat });
   if (S.back) {   // depth: the tile behind moves forward
     for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = S.back[i]; S.back[i] = newTile(S); }
-  } else for (const lane of lanes(S)) {
-    const free = lane.filter(i => S.grid[i]?.t !== TERM), stack = free.map(i => S.grid[i]).filter(Boolean);
+  } else for (const free of lanes(S).flatMap(lane => parts(S, lane))) {
+    const stack = free.map(i => S.grid[i]).filter(Boolean);
     for (const i of free) S.grid[i] = stack.shift() || (bonus(S) ? null : newTile(S));
   }
   snap(S, turn, { k: 'fall' });
@@ -304,6 +309,10 @@ function finish(S, turn) {
   snap(S, turn, { k: 'end' });
   return { S, steps: turn.steps };
 }
+function setOff(S, turn, a, b) {   // a special tile that was swapped but is not part of a match
+  const loose = [a, b].filter(i => S.grid[i].s && !groups(S.grid).some(g => g.cells.includes(i)));
+  if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
+}
 const newTurn = () => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false });
 
 export function move(from, a, b) {
@@ -324,8 +333,7 @@ export function move(from, a, b) {
     else for (const i of [a, b]) S.grid[i] = { id: S.grid[i].id, t: S.grid[i].t === MAGNET ? DISK : S.grid[i].t };
     clear(S, turn, isMagnet ? two.hits.map(map) : [a, b, ...two.hits], [], two.blasts);
   } else {
-    const loose = [a, b].filter(i => S.grid[i].s && !groups(S.grid).some(g => g.cells.includes(i)));
-    if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
+    setOff(S, turn, a, b);
   }
   cascade(S, turn, [a, b]);
   if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
@@ -392,9 +400,10 @@ export function drop(from, at) {
 // Puzzle bonus game: a few tiles, a fixed number of swaps. Each state links to the one before, so undo just steps back.
 export function solveMove(from, a, b) {
   const S = clone(from), turn = newTurn();
-  S.moves++; S.puzzle = { left: S.puzzle.left - 1, prev: from };
+  S.moves++; S.puzzle = { ...S.puzzle, left: S.puzzle.left - 1, prev: from };
   S.grid = swapped(S.grid, a, b);
   snap(S, turn, { k: 'swap', a, b });
+  setOff(S, turn, a, b);
   cascade(S, turn);
   snap(S, turn, { k: 'end' });
   return { S, steps: turn.steps };

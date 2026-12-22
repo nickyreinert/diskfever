@@ -34,7 +34,7 @@ export function build(n, seed, cards) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
     S.puzzle = { left: swaps, prev: null };
-    S.grid = generate(S, swaps, [DISK, CHIP, JOY, TAPE, BAT, FAN].slice(0, Math.min(6, 4 + (r >> 1))), Math.min(6, 4 + r), Math.max(0.02, 0.3 * 0.6 ** r)).map(c => c && { id: S.next++, t: c.t });
+    S.grid = generate(S, { swaps, kinds: [DISK, CHIP, JOY, TAPE, BAT, FAN].slice(0, Math.min(6, 4 + (r >> 1))), wide: Math.min(6, 4 + r), target: Math.max(0.02, 0.3 * 0.6 ** r) }).map(c => c && { id: S.next++, ...c });
     S.goals.push({ k: 'clear', have: 0, need: S.grid.filter(Boolean).length });
     return S;
   }
