@@ -17,7 +17,7 @@ export function before(log, n) {
 // The board of the level that comes after this log. Things that can also happen during a level (a stage built, a tile explained)
 // do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level.
 export function begin(seed, log, fixed) {
-  const p = derive(log), S = build(p.level, hash(seed, p.crashes, log.filter(e => !e.build && !e.met).length), p.cards, fixed ? fixed.built : p.built, fixed ? undefined : nodeAt(seed, log, p.level));
+  const p = derive(log), S = build(p.level, hash(seed, p.crashes, log.filter(e => !e.build && !e.met).length), p.cards, fixed ? fixed.built : p.built, fixed ? undefined : nodeAt(seed, log, p.level), log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.crash).length);
   if (p.charged) S.energy = Math.min(MAX_ENERGY, S.energy + CHARGE);
   return S;
 }

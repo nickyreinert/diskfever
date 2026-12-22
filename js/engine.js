@@ -18,8 +18,9 @@ export const TRIAL = 5;   // moves a trial CD lasts
 export const POPUP = 4, MAX_POPUPS = 4;   // an open ad window opens another one every so many moves
 export const CHANNEL = 4, BUNDLE_COOL = 8, BUNDLE_ENERGY = 1;   // ISDN: tiles needed on each half in one move, and the reward
 export const PIPE = 6, PIPE_COOL = 35;   // heat pipe: length, cooling once all of it is open
+export const PICK_MORE = 2;   // the tweezers get dearer with each use in a level, so they help out but do not replace a plan
 export const TOOLS = [
-  { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: 'Removes one tile.' },
+  { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: `Removes one tile. Each use costs ${PICK_MORE} more until the level ends.` },
   { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
   { id: 'spray', name: 'Ice spray', cost: 12, aim: false, text: 'Cools by 25° right away.' },
 ];
@@ -111,7 +112,7 @@ export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floo
 // Heat of the next move. Water cooling: every 5th move is free. Sprint: the first two moves are free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || (active(S.cards, 'sprint') && S.moves < 2) || lasts(S, 'still') > 0;
 export const heatPerMove = S => freeMove(S) ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
-export const toolCost = (S, tool) => !tool.cost ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost) - 2 * count(S, 'psu'));
+export const toolCost = (S, tool) => !tool.cost ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
   sector: () => S.floor.reduce((a, b) => a + b, 0),
@@ -554,7 +555,7 @@ export function use(from, tool, i) {   // tools cost energy but no move
   S.energy -= toolCost(S, tool); S.used++;
   if (tool.id === 'spray') { S.heat = Math.max(0, S.heat - 25); snap(S, turn, { k: 'spray' }); }
   if (tool.id === 'solder') { const cells = reach(S, i); for (const j of cells) S.grid[j].s = 'bomb'; S.soldered = 1; snap(S, turn, { k: 'solder', cells }); }
-  if (tool.id === 'pick') { turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); change(S, turn); }
+  if (tool.id === 'pick') { S.picked = (S.picked || 0) + 1; turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); change(S, turn); }
   return finish(S, turn);
 }
 

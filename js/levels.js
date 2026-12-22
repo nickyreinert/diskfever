@@ -57,11 +57,15 @@ function mix(S, n) {
 
 // node: from the map, see map.js. Its seed decides what the level is about (goals, hazards, direction, boss), so the map can show it in advance.
 // seed fills the board and changes with every try. tilt: 1 for a harder level, -1 for an easier one.
-export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}) {
+// crashes: how often this level crashed already. Each one makes the PC run a little cooler, so nobody is stuck for good.
+export const RELIEF = 0.07, MAX_RELIEF = 5;
+// People do not play like the bot: up to level 60 the PC heats up more slowly than the formula says.
+const gentle = n => n <= 12 || n > 60 ? 1 : n <= 20 ? 0.9 : n <= 30 ? 0.88 : 0.7;
+export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}, crashes = 0) {
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, chips: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round(hotter(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) };
+    heatStep: n < FROM.heat ? 0 : Math.round((1 - RELIEF * Math.min(MAX_RELIEF, crashes)) * (hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt))) };
   if (isPuzzle(n)) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
@@ -127,7 +131,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     S.goals.push({ k: 'boss' });
   } else {
     const calm = newTileAt(n) || (n >= FROM.mail && isFirst(n));   // plain goals next to a new rule
-    const kinds = ['collect', 'collect', ...(n >= FROM.sector && !calm && !S.pipe ? ['sector', 'sector'] : []), ...(n >= FROM.virus && n < FROM.mail ? ['virus', 'virus'] : [])];
+    const kinds = ['collect', 'collect', ...(n >= FROM.sector && !calm && !S.pipe ? ['sector', 'sector'] : []), ...(n >= FROM.virus && n < FROM.mail ? ['virus'] : [])];
     const fresh = has('virus') ? 'virus' : { [FROM.sector]: 'sector', [FROM.virus]: 'virus' }[n];   // a new mechanic is guaranteed the first time
     const want = Math.min(3, n < 12 ? 1 : n < 45 || calm ? 2 : n >= FROM.mail ? 2 + (wave(n) > 0) : 2 + Math.round(rnd(D)));
     const colours = S.types.filter(t => t !== FAN && t !== BAT && t !== LASER);

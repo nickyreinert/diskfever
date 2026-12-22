@@ -24,7 +24,7 @@ export function createAudio(opts) {
 
   function start() {   // only allowed after user input
     if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' });   // a larger buffer: phones drop out with the smallest one
     const comp = ctx.createDynamicsCompressor(), tone = ctx.createBiquadFilter();
     comp.threshold.value = -14;
     const half = ctx.createGain(), soft = ctx.createWaveShaper();   // rounds off peaks up to twice full scale, so explosions hit hard without clipping
@@ -142,7 +142,7 @@ export function createAudio(opts) {
   function schedule() {
     if (!song || ctx.state !== 'running') return;
     if (when < ctx.currentTime - 0.3) when = ctx.currentTime + 0.05;
-    while (when < ctx.currentTime + 0.15) {
+    while (when < ctx.currentTime + 0.4) {   // far enough ahead for a busy phone
       if (opts.music) tick(when, step);
       step++;
       when += 15 / (song.bpm * (1 + Math.max(0, heat - 60) / 200));   // tempo picks up from 60°
