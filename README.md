@@ -10,6 +10,21 @@ Plain JavaScript modules, no build step, no dependencies. The game is saved in t
 
 Then open http://localhost:8000. Opening `index.html` directly does not work, because browsers block modules on `file://`.
 
+## The map
+
+From level 6 on, a map of the PC shows between two levels. Each world is a part of the PC with ten steps, one per level. From level 11 on the traces split wherever a level brings nothing new, and the player picks one of two or three nodes. Bosses, bonus games and new features are places where all traces meet.
+
+| Node | Level | Reward |
+| --- | --- | --- |
+| Normal | as usual | card on even levels, points, sand |
+| Overclocked | harder | even levels: pick from 5 cards, odd levels: extra sand or a tool charge |
+| Cool lane | easier | pick from 2 cards, half the sand |
+| Repair shop | as usual | one backup back, but no sand and no cooling bonus |
+| Trader | as usual | one deal for points: card rank, tool charge or sand |
+| Mystery | unknown | cards, sand, tool charge or a backup |
+
+The map follows from the seed of the game, the way from the log. The log stores only the choice.
+
 ## Daily level
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
@@ -22,13 +37,15 @@ Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blo
 
 ## God mode
 
-Add `#god` to the address to test: jump to any level or feature, win, crash, set heat and energy. It has its own saved game, so real progress is never touched.
+Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat and energy. It has its own saved game, so real progress is never touched.
 
 ## Check the difficulty
 
     sh test/curve.sh 30 0.4
 
 A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison.
+
+`ROUTE=safe`, `hard`, `smart` or `random` in front lets the bot choose nodes on the map, without it the bot stays on the normal ones. `SUM=1` in front of `node test/bot.js` adds crashes and deals.
 
 With `ONLY=65,75` in front it plays just these levels and counts all others as won.
 
@@ -37,6 +54,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
 
 `node test/workshop.js` checks the workshop: sand, costs, every stage, old saves and save codes.
+
+`node test/map.js` checks the map: traces, choices, rewards, trader, old saves and save codes.
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
 
@@ -52,6 +71,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
+- `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/workshop.js`: the workshop, from sand to robot: stages, costs, stock
 - `js/awards.js`: achievements
 - `js/guide.js`: Atto, the helper

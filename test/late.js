@@ -76,7 +76,7 @@ assert.deepEqual([7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127].map(bonu
 // Heat pipe
 {
   const pipe = { cells: [0, 1, 2, 3, 4, 5], open: [0, 1, 2, 3, 4] };
-  const S = bare(FROM.pipe, { pipe });
+  const S = bare(FROM.pipe, { pipe, rng: 1 });   // new tiles that make no match
   assert(step(E.use(S, PICK, 5), 'flush'), 'the last piece opens the pipe');
   assert.equal(step(E.use(S, PICK, 5), 'flush').S.heat, 50 - E.PIPE_COOL);
   assert(!step(E.use(S, PICK, 4), 'flush') && E.use(bare(FROM.pipe, { pipe: { ...pipe, open: [] } }), PICK, 3).S.pipe.open.includes(3), 'pieces stay open');

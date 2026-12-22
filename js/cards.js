@@ -46,9 +46,9 @@ export function comboOf(id, cards) {
 export const card = id => CARDS.find(c => c.id === id);
 export const levelOf = (cards, id) => cards.filter(c => c === id).length;
 
-export function offers(level, cards, seed) {
+export function offers(level, cards, seed, amount = 3) {
   const S = { rng: seed };
   return CARDS.filter(c => c.from <= level && levelOf(cards, c.id) < c.max)
     .map(c => ({ c, r: rnd(S) + (cards.includes(c.id) ? 0.15 : cards.includes(comboOf(c.id, cards)?.partner) ? 0.2 : 0) }))
-    .sort((a, b) => b.r - a.r).slice(0, 3).map(o => o.c);
+    .sort((a, b) => b.r - a.r).slice(0, amount).map(o => o.c);
 }

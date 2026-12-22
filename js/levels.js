@@ -16,6 +16,10 @@ const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
 const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop
 // The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
 const hotter = n => n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
+// Overclocked (tilt 1) and cool (-1) nodes of the map. Levels 81 to 100 are hot enough already, so there an overclocked node only wants more.
+const full = n => n > 80 && n <= 100;
+const heatTilt = (n, tilt) => tilt > 0 ? (full(n) ? 0 : 2.5 + block(n) * 0.4) : tilt * (1.8 + block(n) * 0.3);
+const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : full(n) ? 0.7 : 0.2);
 export const isBoss = n => n % SECTOR === 0;
 export const sectorOf = n => Math.ceil(n / SECTOR);
 export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9), 0x5BD1E995) ^ (h >>> 13), 0x2F0B4C47) | 0;
@@ -51,10 +55,13 @@ function mix(S, n) {
   return [...some(S, n, isBoss(n) ? ['flip', 'hot'] : HAZARDS, isBoss(n) || wave(n) < 1 ? 1 : 2), ...some(S, n, isBoss(n) ? HELPERS.slice(1) : HELPERS, rnd(S) < 0.6 ? 1 : 0)];
 }
 
-export function build(n, seed, cards, built = []) {
+// node: from the map, see map.js. Its seed decides what the level is about (goals, hazards, direction, boss), so the map can show it in advance.
+// seed fills the board and changes with every try. tilt: 1 for a harder level, -1 for an easier one.
+export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}) {
+  const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, chips: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round(hotter(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12))) };
+    heatStep: n < FROM.heat ? 0 : Math.round(hotter(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) };
   if (isPuzzle(n)) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
@@ -80,9 +87,9 @@ export function build(n, seed, cards, built = []) {
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
-  const parts = mix(S, n), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe'].some(has);   // too much to read on two layers
+  const parts = mix(D, n), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe'].some(has);   // too much to read on two layers
   // Where new tiles come from: sideways and from behind each have a first level, mixed after that
-  const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.mixed || newTileAt(n) || (n >= FROM.mail && isFirst(n)) ? 'down' : pick(S, ['down', 'up', 'left', 'right', ...(flat ? [] : ['back'])]));
+  const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.mixed || newTileAt(n) || (n >= FROM.mail && isFirst(n)) ? 'down' : pick(D, ['down', 'up', 'left', 'right', ...(flat ? [] : ['back'])]));
   if (has('flip') && !has('mail')) S.flip = true;   // letters need a tray that stays where it is
   if (has('hot')) S.spark = Math.min(0.08, 0.03 + (n - FROM.hot) / 1000);
   if (dir === 'back') S.back = S.grid.map(() => newTile(S)); else S.dir = dir;
@@ -111,8 +118,8 @@ export function build(n, seed, cards, built = []) {
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
-    while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(S) * known.length), 1));
-    S.boss = { acts, hp, max: hp, rank, weak: pick(S, S.types), name: pick(S, FRONT) + pick(S, BACK), face: hash(seed, n, 7), plan: nextIntent(S, acts) };
+    while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(D) * known.length), 1));
+    S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + pick(D, BACK), face: hash(plan, n, 7), plan: nextIntent(S, acts) };
     if (n === FROM.finale) {
       Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'The Fever', acts: FINALE[0].acts, plan: nextIntent(S, FINALE[0].acts) });
       S.mail = 1;
@@ -122,14 +129,14 @@ export function build(n, seed, cards, built = []) {
     const calm = newTileAt(n) || (n >= FROM.mail && isFirst(n));   // plain goals next to a new rule
     const kinds = ['collect', 'collect', ...(n >= FROM.sector && !calm && !S.pipe ? ['sector', 'sector'] : []), ...(n >= FROM.virus && n < FROM.mail ? ['virus', 'virus'] : [])];
     const fresh = has('virus') ? 'virus' : { [FROM.sector]: 'sector', [FROM.virus]: 'virus' }[n];   // a new mechanic is guaranteed the first time
-    const want = Math.min(3, n < 12 ? 1 : n < 45 || calm ? 2 : n >= FROM.mail ? 2 + (wave(n) > 0) : 2 + Math.round(rnd(S)));
+    const want = Math.min(3, n < 12 ? 1 : n < 45 || calm ? 2 : n >= FROM.mail ? 2 + (wave(n) > 0) : 2 + Math.round(rnd(D)));
     const colours = S.types.filter(t => t !== FAN && t !== BAT && t !== LASER);
     for (let k = S.goals.length; k < want; k++) {
-      const kind = calm && !fresh ? 'collect' : !S.goals.some(g => g.k === fresh) && fresh ? fresh : pick(S, kinds.filter(q => q === 'collect' || !S.goals.some(g => g.k === q)));
+      const kind = calm && !fresh ? 'collect' : !S.goals.some(g => g.k === fresh) && fresh ? fresh : pick(D, kinds.filter(q => q === 'collect' || !S.goals.some(g => g.k === q)));
       if (kind === 'collect') {
-        const t = colours.includes(newTileAt(n)) ? newTileAt(n) : pick(S, colours);   // a new tile is wanted in its first level
+        const t = colours.includes(newTileAt(n)) ? newTileAt(n) : pick(D, colours);   // a new tile is wanted in its first level
         colours.splice(colours.indexOf(t), 1);
-        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(extra(n) * Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1)) });
+        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(extra(n) * Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1) * goalTilt(n, tilt)) });
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
         const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i));
@@ -137,7 +144,7 @@ export function build(n, seed, cards, built = []) {
       }
       if (kind === 'virus') place(Math.min(9, 1 + block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: VIRUS }; });
     }
-    if (has('lock') || n === FROM.lock || (!newTileAt(n) && n > FROM.lock && n < FROM.mail && rnd(S) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
+    if (has('lock') || n === FROM.lock || (!newTileAt(n) && n > FROM.lock && n < FROM.mail && rnd(D) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
   }
   S.free = count(S, 'pad'); S.twice = count(S, 'himem');
   for (const c of S.grid) if (c.t === LASER) c.n = Math.floor(rnd(S) * 3);   // some charge to start with

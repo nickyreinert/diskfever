@@ -1,5 +1,6 @@
 // Plays runs with a greedy bot and prints the success rate per level. Usage: node test/bot.js [runs] [levels] [slips 0-1] [start seed]
 // It builds workshop stages as soon as it can pay for them. Environment: PATHS=board or pocket fixes the choice, SHOP=0 closes the workshop, STAGES=1 prints when each stage was built.
+// ROUTE decides where the traces split: normal (default, today's levels), safe, hard, smart (looks at backups, cards and sand) or random. TILT=1 or -1 makes all of these levels harder or easier. SUM=1 adds crashes, lost sets of backups and deals.
 import * as E from '../js/engine.js';
 import { build, isBoss, isBonus } from '../js/levels.js';
 import { offers } from '../js/cards.js';
@@ -8,7 +9,8 @@ import { solve } from '../js/puzzle.js';
 import { MINIS } from '../js/minis.js';
 import { cells as disk } from '../js/defrag.js';
 import { moves as fitting } from '../js/chain.js';
-import { nextStage, affordable, robotMove, strong, MAX_CHIPS } from '../js/workshop.js';
+import { nodeAt, choices, ahead, stepAt, reward, spoils, deals, trading, single, CHARGE, FORK_FROM } from '../js/map.js';
+import { nextStage, affordable, robotMove, strong, TYPICAL } from '../js/workshop.js';
 const ONLY = process.env.ONLY?.split(',').map(Number);   // play only these levels, count all others as won
 const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
 const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'himem', 'tees', 'pad', 'tape', 'overclock'];
@@ -87,22 +89,45 @@ function play(S) {
     const best = lapse ? { m: opts[Math.floor(Math.random() * opts.length)] } : opts.map(m => ({ m, v: value(E.move({ ...S, rng: S.rng ^ 12345 }, ...m).S) })).sort((a, b) => b.v - a.v)[0];
     S = E.move(S, ...best.m).S;
     check(S);
-    if (S.moves > 400) throw Error('Endless');
+    if (S.moves > 2000) throw Error('Endless');
   }
   return S;
 }
-const stat = {}, reached = {};
+// Takes a node for level n. safe and hard go for the easiest or hardest one, smart also looks at the reward and at what it leads to.
+const ROUTE = process.env.ROUTE || 'normal', TILT = { hot: 1, cool: -1 };
+function choose(seed, log, n) {
+  const { nodes, plain } = stepAt(seed, n), open = choices(seed, log, n), p = derive(log);
+  if (ROUTE === 'normal') return plain;
+  if (ROUTE === 'random') return open[Math.floor(Math.random() * open.length)];
+  const worth = (node, m) => {
+    const r = reward(node, m, p), t = TILT[node.kind] || 0;
+    if (ROUTE !== 'smart') return (ROUTE === 'hard' ? t : -t) * 10;
+    return r.cards * (m < 60 ? 1 : 0.3) + (r.sand + r.chips * 28) / 12 - t * (p.backups < 3 ? 3 : 1.5) + (r.fix ? (3 - p.backups) * 3 : 0) + (r.charge ? 1 : 0) + (node.kind === 'trader' ? 2 : 0);
+  };
+  const best = (k, m) => worth(stepAt(seed, m).nodes[k], m) + (m % 10 && !single(m + 1) ? 0.7 * Math.max(...ahead(seed, m, [k])[1].map(j => best(j, m + 1))) : 0);
+  return open.sort((a, b) => best(b, n) - best(a, n))[0];
+}
+const stat = {}, reached = {}, sums = { crashes: 0, falls: 0, deals: 0 };
 for (let r = FROM; r < FROM + RUNS; r++) {
   const log = [];
   for (let n = 1; n <= TOP; n++) {
     let S = { score: 100 * n };
-    if (ONLY && !ONLY.includes(n)) { log.push({ win: S.score, ...(isBonus(n) && { prize: 1 }) }); install(n); continue; }
+    if (n >= FORK_FROM && !single(n)) log.push({ node: choose(r, log, n) });
+    const node = { ...nodeAt(r, log, n), ...(process.env.TILT && !single(n) && { tilt: +process.env.TILT }) };
+    if (ONLY && !ONLY.includes(n)) { log.push(isBonus(n) ? { win: S.score, prize: 1 } : spoils(node, { score: 200 * n, level: n, chips: TYPICAL }, 200 * n, derive(log))); install(n); continue; }
     for (let t = 0; t < (isBonus(n) ? 1 : 6); t++) {
-      S = play(build(n, r * 977 + t, derive(log).cards, derive(log).built));
+      const p = derive(log);
+      S = build(n, r * 977 + t, p.cards, p.built, node);
+      if (p.charged) S.energy = Math.min(E.MAX_ENERGY, S.energy + CHARGE);
+      S = play(S);
       (stat[n] ||= []).push({ ok: E.won(S), moves: S.moves, heat: S.heat, chips: S.chips });
       if (E.won(S)) break;
+      if (isBonus(n)) continue;
+      log.push({ crash: 1 }); sums.crashes++;
+      const q = derive(log);
+      if (q.backups <= 0) { sums.falls++; log.push({ buy: 1 }); }   // the bot goes on, but it counts
     }
-    log.push({ win: S.score, chips: Math.min(MAX_CHIPS, S.chips), ...(E.bonus(S) && E.won(S) && { prize: 1 }) });
+    log.push(E.bonus(S) ? { win: S.score, chips: S.chips, ...(E.won(S) && { prize: 1 }) } : spoils(node, S, Math.max(0, 100 - S.heat) * 5 * n, derive(log)));
     install(n);
   }
   function install(n) {
@@ -111,12 +136,19 @@ for (let r = FROM; r < FROM + RUNS; r++) {
       log.push({ build: it.id }); (reached[it.id] ||= []).push(n + 1);
     }
     const d = derive(log);
-    if (!d.choosing) return;
-    const o = offers(n, d.cards, r * 31 + n), uniq = [...new Set(d.cards)];
+    if (!d.choosing) return trade(log);
+    const o = offers(n, d.cards, r * 31 + n, isBonus(n) ? 3 : reward(nodeAt(r, log, n), n, d).cards), uniq = [...new Set(d.cards)];
     const c = o.map(k => k.id).sort((a, b) => PRIO.indexOf(a) - PRIO.indexOf(b)).find(id => uniq.includes(id) || uniq.length < d.slots);
     if (c) log.push({ card: c });
+    trade(log);
   }
+  function trade(log) {   // the first deal the bot can pay for
+    const p = derive(log), it = trading(r, log) && deals(r, p).find(d => d.pay <= p.score);
+    if (it) { log.push({ pay: it.pay, ...(it.card ? { card: it.card } : it.chips ? { chips: it.chips } : { charge: 1 }) }); sums.deals++; }
+  }
+  if (process.env.SUM) { const p = derive(log); (sums.runs ||= []).push(`${p.score} points, ${p.cards.length} cards, ${p.built.length} stages`); }
 }
 const avg = l => l.reduce((a, b) => a + b, 0) / l.length;
 for (const n in stat) { const s = stat[n]; console.log(process.env.RAW ? `${n} ${s.filter(q => q.ok).length} ${s.length} ${avg(s.map(q => q.moves)).toFixed(1)} ${avg(s.map(q => q.chips)).toFixed(1)}` : `${isBoss(+n) ? 'Boss ' : isBonus(+n) ? 'Bonus' : 'Level'} ${n.padStart(2)}  ${String(Math.round(100 * avg(s.map(q => +q.ok)))).padStart(3)} %  moves ${avg(s.map(q => q.moves)).toFixed(1)}  final heat ${avg(s.map(q => q.heat)).toFixed(0)}`); }
 if (process.env.STAGES) for (const id in reached) console.log(`${id}: level ${avg(reached[id]).toFixed(1)} (${Math.min(...reached[id])} to ${Math.max(...reached[id])})`);
+if (process.env.SUM) console.log(JSON.stringify({ route: ROUTE, ...sums }));
