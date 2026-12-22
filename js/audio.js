@@ -19,6 +19,8 @@ const BOSSES = [
 // Order of the parts, 4 bars each. Letters are tunes, - means no lead; the break drops the drums.
 const FORM = [{ lead: '-' }, { lead: 'A' }, { lead: 'A', echo: true }, { lead: 'B' }, { lead: '-', quiet: true }, { lead: 'B', echo: true }, { lead: 'A', high: true }];
 
+const TEMPO = 0.85;   // overall music speed
+
 export function createAudio(opts) {
   let ctx, music, sfx, noise, pulse, fan, song, step = 0, when = 0, heat = 0, timer;
 
@@ -106,7 +108,7 @@ export function createAudio(opts) {
         });
       });
     };
-    song = { root: -12 + r(7), style, chords, bpm: style.bpm + r(9) - 4, tunes: { A: tune(), B: tune() }, run: [[0, 2, 4, 7], [0, 4, 2, 4], [7, 4, 2, 4], [0, 2, 4, 2]][r(4)] };
+    song = { root: -12 + r(7), style, chords, bpm: (style.bpm + r(9) - 4) * TEMPO, tunes: { A: tune(), B: tune() }, run: [[0, 2, 4, 7], [0, 4, 2, 4], [7, 4, 2, 4], [0, 2, 4, 2]][r(4)] };
     step = 0;
   }
   function schedule() {
