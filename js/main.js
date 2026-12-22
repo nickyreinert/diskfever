@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
-import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules } from './sprites.js';
+import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules, programs } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -11,13 +11,15 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, TILE, strangers, meet, tour, workshopTour, partTour, advice, upcoming } from './guide.js';
+import { createGuide, TILE, HELPER, strangers, meet, tour, workshopTour, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { STAGES, part, nextStage, affordable, solderText, typical, strong, robotMove } from './workshop.js';
+import { AI, PROGRAMS, FULL, hasAI, charge, ready, mess, program } from './ai.js';
+import { REWIND, REWIND_FROM, hasRewind, taped, onTape, rewind } from './rewind.js';
 
 const $ = id => document.getElementById(id);
 const save = load(), { opts } = save;
@@ -36,12 +38,15 @@ const S = () => slot().run;
 const past = () => save.game.replay ? before(save.game.log, save.game.replay.level) : save.game.log;
 const progress = () => derive(past());
 const built = p => DAILY ? typical(p.level) : p.built;   // daily level: the same workshop for everybody
-const toolsOf = s => E.owns(s, 'robot') && !E.bonus(s) ? [...E.TOOLS, E.ROBOT] : E.TOOLS;
+const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(E.owns(s, 'robot') && !E.bonus(s) ? [E.ROBOT] : []), ...(hasAI(s) ? [AI] : [])];
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
 const node = p => DAILY || BOOK ? undefined : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const locked = () => busy || guide.open || !$('over').hidden || !S();
 
 // ---------- Display ----------
+// Tools for once per level say how far they are, the others what they cost.
+const usable = (s, t) => t === AI ? ready(s) : t === REWIND ? taped(s) > 0 : t === E.ROBOT ? !s.robot : s.energy >= E.toolCost(s, t);
+const stateOf = (s, t) => t === AI ? s.mind ? 'Done' : ready(s) ? 'Ready' : `${charge(s)} / ${FULL}` : t === REWIND ? s.rewound ? 'Done' : `${taped(s)} ${taped(s) === 1 ? 'move' : 'moves'}` : t === E.ROBOT ? s.robot ? 'Done' : 'Ready' : `${num(s.energy)} / ${E.toolCost(s, t)}`;
 const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', BOOK ? 'Skip' : 'Give up']];   // buttons of the puzzle
 const piece = p => `<span class="piece">${p.cells.map(([x, y], k) => `<img src="${url(tiles[p.t[k]])}" alt="" style="grid-area:${y + 1}/${x + 1}">`).join('')}</span>`;
 // Boss attacks: name, and what they do with strength n.
@@ -86,8 +91,9 @@ function hud(s, chain = 0) {
   if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><span><b>Turn</b>${piece(s.stack.piece)}</span></button><div><b>Next</b>${piece(s.stack.next)}</div><div><b>Modules left</b>${s.stack.left}</div>`;
-  else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${(t === E.ROBOT ? s.robot : s.energy < E.toolCost(s, t)) ? 'disabled' : ''}>${pic(toolArt[t.id])}<span><b>${t.name}</b>${t === E.ROBOT ? s.robot ? 'Done' : 'Ready' : `${num(s.energy)} / ${E.toolCost(s, t)}`}</span></button>`).join('');
+  else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'}>${pic(toolArt[t.id])}<span><b>${t.name}</b>${stateOf(s, t)}</span></button>`).join('');
   $('tools').classList.toggle('four', toolsOf(s).length > 3);
+  $('tools').style.setProperty('--n', toolsOf(s).length);
   $('held').innerHTML = held(s).map(([t, n, text]) => `<span title="${text}">${pic(tiles[t])}<b>${n}</b></span>`).join('');
   audio.setHeat(heat);
 }
@@ -110,7 +116,7 @@ const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps le
 const held = s => [
   s.free > 0 && [E.MOUSE, s.free, 'Free swap: swap any two neighbours, even without a match.'],
   E.lasts(s, 'twice') && [E.RAM, '×2', 'Your next move counts double.'],
-  E.lasts(s, 'still') && [E.PAGER, '0°', 'Time stands still: your next move adds no heat and nobody attacks.'],
+  E.lasts(s, 'still') && [E.PAGER, '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
 ].filter(Boolean);
 const inMoves = (every, s) => { const n = every - s.moves % every; return `${n} ${n === 1 ? 'move' : 'moves'}`; };
 // The most urgent of the later rules, if one applies.
@@ -167,6 +173,8 @@ function enter(mapped) {   // show the current level, new or loaded
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
   const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.map(meet)];
+  const helper = DAILY || intro.length ? undefined : toolsOf(s).map(t => t.id).find(id => HELPER[id] && !progress().met.includes(id));   // also in a level that is already running
+  if (helper) { intro.push(HELPER[helper]); strange.push(helper); }
   const opens = !E.bonus(s) && !DAILY && progress().level >= E.FROM.workshop && !progress().built.length && (s.moves || !tour(s).length);   // one new thing at a time
   if (intro.length) guide.show(s, intro, spots => {
     if (strange.length) { save.game.log.push(...strange.map(t => ({ met: t }))); store(save); }
@@ -408,7 +416,9 @@ function help(back) {
     ${level < E.FROM.virus ? '' : li(tiles[E.VIRUS], 'After each move a virus infects the marked tile, unless you delete a virus or clear that tile.')}
     ${level < E.FROM.sector ? '' : li(sector[0], 'Repair bad sectors by making matches right on top of them.')}
     ${Object.keys(E.NEW).filter(k => level >= E.FROM[k]).map(k => li(tiles[E.NEW[k]], TILE[E.NEW[k]])).join('')}
-    ${level < E.FROM.workshop ? '' : li(stages.sand, 'Workshop (in the menu): chips you clear become sand when you win. Sand builds stages from silicon to robot, and each one makes your tools stronger. A crash never destroys a stage.')}
+    ${level < E.FROM.workshop ? '' : li(stages.sand, 'Workshop (in the menu): chips you clear become sand when you win. Sand builds stages from silicon to AI, and each one makes your tools stronger. A crash never destroys a stage.')}
+    ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
+    ${progress().built.includes(AI.id) ? li(toolArt.mind, `AI: clear ${FULL} chips to charge it, then pick one of its programs. The whole program counts as one move. The chain reaction ends with all special tiles going off. The clean-up also removes bad sectors. After the builder, two moves add no heat and nobody attacks. Bosses take half the damage from both.`) : ''}
     ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Grey tiles are write-protected and cannot be moved. A match removes the lock.')}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'Depending on the level, new tiles come from above, below, left, right or behind. From behind, you can already see the next tile.')}
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
@@ -429,7 +439,7 @@ function help(back) {
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `After every second level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}. Some cards form a combo with a partner. Active combos have a gold frame.`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: where the traces split, you pick the next level. Overclocked nodes are harder and pay more, cool lanes are easier and pay less. A repair shop brings a backup back, a trader takes points. Your choice also decides which nodes come next.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you can buy new ones with points or go back to the last save point. There is one every ${SAVE_POINT} levels, and it refills your backups.`)}
-    </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${progress().built.includes('robot') ? 4 : 3} for tools, M for the map.</p><button class="go" data-do="back">Back</button>`, { back });
+    </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built }).length} for tools, M for the map.</p><button class="go" data-do="back">Back</button>`, { back });
 }
 // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
 function select(head, cards, more, done, back = choose) {
@@ -450,7 +460,7 @@ function workshop(back, label = 'Back', done) {
   const ladder = STAGES.map((q, i) => { const it = q.find(v => p.built.includes(v.id)); return `<li class="${it ? 'done' : i === p.built.length ? 'next' : ''}">${pic(stages[(it || q[0]).id])}${(it || q[0]).name}</li>`; }).join('');
   const head = `<h2>Workshop</h2><ol class="stages">${ladder}</ol>
     ${done ? note(done === 'sand' ? 'I grind the chips you clear in won levels to sand. Sand is where every chip begins. Each stage makes your tools stronger!' : `${part(done).name} is ready! ${effect(part(done))}`) : ''}
-    <p>${list.length ? `You have <b>${num(p.sand)}</b> sand. ${ready ? list.length > 1 ? 'Pick one of the two. You cannot change it later.' : 'Enough for the next stage.' : `<b>${num(missing)}</b> more for the next stage.${done ? '' : ' Chips you clear in won levels become sand.'}`}` : 'Everything is built. From sand to robot, not bad!'}</p>`;
+    <p>${list.length ? `You have <b>${num(p.sand)}</b> sand. ${ready ? list.length > 1 ? 'Pick one of the two. You cannot change it later.' : 'Enough for the next stage.' : `<b>${num(missing)}</b> more for the next stage.${done ? '' : ' Chips you clear in won levels become sand.'}`}` : 'Everything is built. From sand to AI, not bad!'}</p>`;
   if (!list.length) return screen(`${head}<button class="go" data-do="back">${label === 'Later' ? 'Next level' : label}</button>`, { back });
   select(head, list.map(q => `<button data-do="take" data-id="${q.id}" ${ready ? '' : 'disabled'}>${pic(stages[q.id])}<b>${q.name}, ${q.cost} sand</b><span>${effect(q)}</span></button>`).join(''), `<button data-do="back">${done && label === 'Later' ? 'Next level' : label}</button>`, id => {
     save.game.log.push({ build: id });
@@ -516,8 +526,8 @@ function finish() {
 async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
-  slot().run = after; store(save);   // save at once, reloading does not undo a move
-  const got = earn(after, steps), changed = steps.some(q => q.k === 'phase');
+  slot().run = after = onTape(S(), after); store(save);   // save at once, reloading does not undo a move
+  const got = earn(after, steps[0].k === 'mind' ? [] : steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
   hud(after); say(steps.some(q => q.k === 'boss') && !E.won(after) ? `The weak spot has moved: ${NAME[after.boss.weak]} hit hardest now.` : defaultTip(after));
   if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
@@ -525,7 +535,7 @@ async function run({ S: after, steps }) {
   busy = false;
   if (changed && S()) guide.show(after, partTour(after), () => { rest(); $('board').focus({ preventScroll: true }); });
 }
-function rest() {   // hint at a move after 8 idle seconds, the AI marks a strong one right away
+function rest() {   // hint at a move after 8 idle seconds, the assistant marks a strong one right away
   clearTimeout(idle);
   if (S() && !E.bonus(S()) && E.owns(S(), 'ai')) view.ui.best = strong(S()).m;
   idle = setTimeout(() => { if (!locked() && !E.bonus(S())) view.ui.hint = E.moves(S())[0]; }, 8000);
@@ -583,11 +593,26 @@ function puzzleButton(id) {
   slot().run = E[id](S());
   showPuzzle();
 }
+// Both helpers work once per level, so they ask first.
+function askRewind() {
+  const s = S(), n = taped(s), then = rewind(s).S, list = [['Heat', `${Math.round(s.heat)}°`, `${Math.round(then.heat)}°`], ...(s.boss ? [['Boss', num(Math.ceil(s.boss.hp)), num(Math.ceil(then.boss.hp))]] : [])];
+  audio.play('select');
+  screen(`<h2>Rewind</h2><p>Take back ${n === 1 ? 'your last move' : `your last ${n} moves`} with everything they did? This works once per level.</p>
+    <dl>${list.map(([k, a, b]) => `<dt>${k}</dt><dd>${a} → ${b}</dd>`).join('')}</dl><div class="row"><button data-do="back">Cancel</button><button class="go" data-do="ok">Rewind</button></div>`, { back: () => { close(); rest(); }, ok: () => { close(); run(rewind(S())); } });
+}
+function askAI() {
+  const s = S(), idle = q => q.id === 'clean' && !mess(s).length;
+  audio.play('select');
+  select(`<h2>Pick a program</h2>`, PROGRAMS.map(q => `<button data-do="take" data-id="${q.id}" ${idle(q) ? 'disabled' : ''}>${pic(programs[q.id])}<b>${q.name}</b><span>${q.text}</span>${idle(q) ? '<em>Nothing to clean here.</em>' : ''}</button>`).join(''), '<button data-do="back">Cancel</button>', id => { close(); run(program(S(), id)); }, () => { close(); rest(); });
+}
 function arm(id) {
   if (S()?.puzzle || S()?.mini) { if (!locked()) puzzleButton(id); return; }
   if (S()?.stack) { if (!locked() && id === 'turn') turnModule(); return; }
   const t = S() && toolsOf(S()).find(q => q.id === id);
   if (!t || locked() || !E.canUse(S(), { ...t, aim: false })) return;
+  if (!usable(S(), t)) return;
+  if (t === REWIND) return askRewind();
+  if (t === AI) return askAI();
   if (t === E.ROBOT) return run(robotMove(S()));
   if (!t.aim) return run(E.use(S(), t));
   tool = tool === t ? null : t;
@@ -635,7 +660,7 @@ $('board').addEventListener('keydown', e => {
     const c = Math.max(0, view.ui.cursor), n = c + step;
     view.ui.cursor = view.ui.cursor < 0 ? 0 : n >= 0 && n < E.N && E.adjacent(c, n) ? n : c;
   } else if ((e.key === ' ' || e.key === 'Enter') && view.ui.cursor >= 0) { e.preventDefault(); view.ui.hint = null; rest(); tap(view.ui.cursor); }
-  else if (toolsOf(S())['1234'.indexOf(e.key)]) arm(S().mini ? buttons(S().mini)['123'.indexOf(e.key)]?.[0] : S().puzzle ? PUZZLE['123'.indexOf(e.key)]?.[0] : toolsOf(S())['1234'.indexOf(e.key)].id);
+  else if (toolsOf(S())['123456'.indexOf(e.key)]) arm(S().mini ? buttons(S().mini)['123'.indexOf(e.key)]?.[0] : S().puzzle ? PUZZLE['123'.indexOf(e.key)]?.[0] : toolsOf(S())['123456'.indexOf(e.key)].id);
 });
 $('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { audio.start(); arm(b.dataset.tool); } });
 $('slots').addEventListener('click', e => {

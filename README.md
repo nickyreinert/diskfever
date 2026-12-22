@@ -39,13 +39,13 @@ Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blo
 
 ## God mode
 
-Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat and energy. It has its own saved game, so real progress is never touched.
+Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). It has its own saved game, so real progress is never touched.
 
 ## Check the difficulty
 
     sh test/curve.sh 30 0.4
 
-A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison.
+A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison, `REWIND=0` and `AI=0` leave these helpers alone, `PROGRAM=chain`, `clean` or `build` fixes the program of the AI.
 
 `ROUTE=safe`, `hard`, `smart` or `random` in front lets the bot choose nodes on the map, without it the bot stays on the normal ones. `SUM=1` in front of `node test/bot.js` adds crashes and deals.
 
@@ -56,6 +56,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
 
 `node test/workshop.js` checks the workshop: sand, costs, every stage, old saves and save codes.
+
+`node test/helpers.js` checks the late helpers: rewind and the three programs of the AI.
 
 `node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, best results.
 
@@ -77,7 +79,9 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/progress.js`: saved game and save codes
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/replay.js`: boards of earlier levels, best results
-- `js/workshop.js`: the workshop, from sand to robot: stages, costs, stock
+- `js/workshop.js`: the workshop, from sand to AI: stages, costs, stock
+- `js/ai.js`: the AI: charge and its three programs
+- `js/rewind.js`: the tape of the last moves
 - `js/awards.js`: achievements
 - `js/guide.js`: Atto, the helper
 - `js/themes.js`: colours, border and jingle of each sector

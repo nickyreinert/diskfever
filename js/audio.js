@@ -229,6 +229,14 @@ export function createAudio(opts) {
       for (const t of [0.32, 0.46, 0.6]) { tone(sfx, { t, f: 1450, to: 900, len: 0.07, vol: 0.13 }); hiss(sfx, { t, f: 2600, type: 'bandpass', len: 0.05, vol: 0.5 }); }
       for (let k = 0; k <= n + 1; k++) tone(sfx, { t: 0.76 + k * 0.07, f: freq(k * 2, 0), len: k > n ? 0.6 : 0.12, vol: 0.16, wave: 1, vib: k > n });
     },
+    mind: () => { for (let k = 0; k < 10; k++) tone(sfx, { t: k * 0.04, f: freq([0, 4, 7, 9, 2][k * 3 % 5], k % 2 ? 1 : 0), len: 0.04, vol: 0.1, wave: 0 }); tone(sfx, { f: 90, to: 360, len: 0.42, vol: 0.18, wave: 'triangle' }); },   // counts through the board
+    surge: ({ n, end }) => {   // a run up, higher and longer with every step. Before the big one everything is pulled in
+      if (end) { hiss(sfx, { f: 300, to: 6000, type: 'bandpass', len: 0.4, vol: 0.4 }); return tone(sfx, { f: 60, to: 480, len: 0.4, vol: 0.2, wave: 'sawtooth' }); }
+      for (let k = 0; k < 3; k++) tone(sfx, { t: k * 0.035, f: freq(n * 2 + k * 2, 0), len: 0.07, vol: 0.12 + n * 0.01, wave: 1 });
+      tone(sfx, { t: 0.1, f: 120 + n * 10, to: 34, len: 0.2 + n * 0.07, vol: 0.4 + n * 0.08, wave: 'triangle' });
+    },
+    sweep: () => { for (const t of [0, 0.17, 0.34]) hiss(sfx, { t, f: 1200, to: 4200, type: 'bandpass', len: 0.13, vol: 0.4 }); tone(sfx, { t: 0.45, f: freq(9, 1), len: 0.2, vol: 0.1, wave: 'sine' }); },
+    rewind: () => { hiss(sfx, { f: 700, type: 'bandpass', len: 0.03, vol: 0.7 }); for (let k = 0; k < 9; k++) tone(sfx, { t: 0.03 + k * 0.035, f: 700 + (k * 5 % 4) * 230 + k * 60, to: 1500 + (k * 3 % 5) * 160, len: 0.034, vol: 0.09, wave: 'sawtooth' }); },   // spools squeal
     robot: () => { for (const [t, f, to] of [[0, 220, 330], [0.14, 330, 247], [0.28, 294, 588]]) tone(sfx, { t, f, to, len: 0.11, vol: 0.14, wave: 0 }); hiss(sfx, { t: 0.42, f: 1800, type: 'bandpass', len: 0.05, vol: 0.5 }); },
     award: () => [4, 7, 6, 9, 11].forEach((d, k) => { tone(sfx, { t: k * 0.075, f: freq(d, 1), len: k === 4 ? 0.5 : 0.1, vol: 0.15, wave: 0, vib: k === 4 }); tone(sfx, { t: k * 0.075, f: freq(d, 0), len: 0.16, vol: 0.14, wave: 'triangle' }); }),
     mail: () => { hiss(sfx, { f: 1100, type: 'bandpass', len: 0.05, vol: 0.6 }); [4, 9].forEach((d, k) => tone(sfx, { t: 0.05 + k * 0.08, f: freq(d, 1), len: 0.16, vol: 0.14, wave: 'sine' })); },

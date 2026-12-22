@@ -6,6 +6,7 @@ import { pick, FROM, NEW } from './engine.js';
 import { AWARDS } from './awards.js';
 import { shop, affordable, inOrder, part, MAX_CHIPS } from './workshop.js';
 import { MAX_NODES, FORK_FROM, TRADE_SAND } from './map.js';
+const HELPERS = ['rewind', 'mind'];   // late tools, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
@@ -31,7 +32,7 @@ export function derive(log) {
     price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
     choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
     built, mined, sand,
-    met: log.flatMap(e => e.met || []),   // tiles Atto has explained
+    met: log.flatMap(e => e.met || []),   // tiles and late tools Atto has explained
     charged: lastWin >= 0 && log.slice(lastWin).some(e => e.charge),   // the current level starts with more energy
     started: log.slice(lastWin + 1).some(e => 'node' in e || e.crash),   // the node of the current level is settled
     offer: built.length > 0 && affordable({ built, sand }) && !affordable(shop(log.slice(0, lastWin))) && !log.slice(lastWin).some(e => e.crash || e.lost || e.build),   // the last win paid for a new stage
@@ -88,7 +89,7 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v);
-  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), met: v => Object.values(NEW).includes(v) }, extras = { prize: one, end: one, fix: one, charge: one, out: known, chips: whole };
+  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { prize: one, end: one, fix: one, charge: one, out: known, chips: whole };
   const valid = { ...kinds, ...extras };
   const sand = e => e.chips === undefined || 'lost' in e || ('win' in e && e.chips <= MAX_CHIPS) || ('pay' in e && e.chips === TRADE_SAND);
   const deal = e => (!('fix' in e) || 'win' in e) && (!('charge' in e) || 'win' in e || 'pay' in e) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'chips', 'charge'].some(k => k in e));

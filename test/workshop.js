@@ -53,7 +53,7 @@ assert(affordable({ built: ['sand'], sand: derive(wins(START - 1)).sand }), 'an 
 // What the solder iron does with each stage. The first use is big, the next ones are single tiles.
 const board = built => { const S = { ...build(12, 5, [], built), energy: 20 }; S.grid = S.grid.map((c, i) => ({ id: 1000 + i, t: (i % 8 + 2 * Math.floor(i / 8)) % 4 })); return S; };
 const bombs = S => S.grid.flatMap((c, i) => c.s === 'bomb' ? [i] : []);
-for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15]], [POCKET, [1, 2, 4, 4, 8, 8, 8]]]) way.forEach((id, n) => {
+for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15, 15]], [POCKET, [1, 2, 4, 4, 8, 8, 8, 8]]]) way.forEach((id, n) => {
   const built = way.slice(0, n + 1), S = board(built), price = built.includes('pocket') ? E.POCKET_COST : SOLDER.cost;
   for (const i of [0, 27, 63]) {
     const once = E.use(S, SOLDER, i).S, twice = E.use(once, SOLDER, once.grid.findIndex(c => !c.s)).S;
@@ -78,7 +78,7 @@ for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15]], [POCKET, [1, 2, 4,
 // Robot: one legal move per level, no heat, never without the stage
 for (let seed = 0; seed < 40; seed++) {
   const S = { ...build(83, seed, [], MAIN), heat: 50 };
-  assert(E.canUse(S, E.ROBOT) && !E.canUse({ ...S, built: MAIN.slice(0, -1) }, E.ROBOT) && E.legal(S, ...strong(S).m));
+  assert(E.canUse(S, E.ROBOT) && !E.canUse({ ...S, built: MAIN.filter(id => id !== 'robot') }, E.ROBOT) && E.legal(S, ...strong(S).m));
   const { S: after, steps } = robotMove(S);
   assert.deepEqual([after.moves, after.robot, after.used, steps[0].k, E.canUse(after, E.ROBOT), steps.find(q => q.k === 'swap').S.heat], [1, 1, 1, 'robot', false, 50]);
 }

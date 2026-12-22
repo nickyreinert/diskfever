@@ -1,9 +1,9 @@
-// The workshop: chips cleared in won levels are ground to sand, and sand builds one stage after the other, up to a robot.
+// The workshop: chips cleared in won levels are ground to sand, and sand builds one stage after the other, up to an AI.
 // Each stage makes the solder iron stronger. What the stages do on the board is in engine.js, stock and built stages are derived in progress.js.
 import { FROM, POCKET_COST, lasts, left, moves, move, won, crashed } from './engine.js';
 
 export const SWEEP = 18;       // chips count from this level on, so the first stage is within reach when the workshop opens
-export const TYPICAL = 28;     // chips of an average level, for levels won before chips were counted
+export const TYPICAL = 35;     // chips of an average level, for levels won before chips were counted
 export const MAX_CHIPS = 100;   // the most a single level can give
 
 // In building order. A stage with two entries is a choice: the player gets one of them. solder: changes the solder iron.
@@ -14,8 +14,9 @@ export const STAGES = [
   [{ id: 'board', name: 'Main board', cost: 285, solder: true, text: () => 'The first use in each level hits a whole row.' },
     { id: 'pocket', name: 'Pocket board', cost: 285, solder: true, text: () => `Every use costs ${POCKET_COST} energy instead of 9. The first one still hits a block of four.` }],
   [{ id: 'pc', name: 'PC', cost: 300, solder: true, text: built => built.includes('pocket') ? `The first use in each level hits a whole row. Every use still costs ${POCKET_COST} energy.` : 'The first use in each level hits a whole row and a whole column.' }],
-  [{ id: 'ai', name: 'AI', cost: 390, text: () => 'Marks a strong move for you, before every move.' }],
+  [{ id: 'ai', name: 'Assistant', cost: 390, text: () => 'Marks a strong move for you, before every move.' }],
   [{ id: 'robot', name: 'Robot', cost: 470, text: () => 'Makes one good move per level for you, without any heat.' }],
+  [{ id: 'mind', name: 'AI', cost: 750, text: () => 'Chips you clear charge it. Once full, it runs one of three programs: a chain reaction, a clean-up or a builder. Once per level.' }],
 ];
 export const part = id => STAGES.flat().find(p => p.id === id);
 export const inOrder = built => built.every((id, i) => STAGES[i]?.some(p => p.id === id));

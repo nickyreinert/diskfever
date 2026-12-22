@@ -2,9 +2,11 @@
 import { FROM, MAX_ENERGY } from './engine.js';
 import { history } from './progress.js';
 import { STAGES, part } from './workshop.js';
+import { FULL } from './ai.js';
+import { REWIND_FROM } from './rewind.js';
 import { KINDS } from './map.js';
 
-const LABEL = { special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', mouse: 'Mouse', modem: 'Modem', printer: 'Printer', monitor: 'Monitor', tee: 'T-piece', pager: 'Pager', stamp: 'Stamp', laser: 'Laser', ram: 'Memory', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', workshop: 'Workshop', lock: 'Locks', puzzle: 'Puzzle', defrag: 'Defrag', scan: 'Sector scan', chain: 'Daisy Chain', depth: 'Depth', mixed: 'Mixed directions', flip: 'Turning gravity', cable: 'Coax cable', hot: 'Burning tiles', mail: 'Chain letters', trial: 'Trial CDs', popup: 'Ad windows', isdn: 'ISDN channels', twin: 'Double locks', pipe: 'Heat pipe', finale: 'Final boss' };
+const LABEL = { rewind: 'Rewind', special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', mouse: 'Mouse', modem: 'Modem', printer: 'Printer', monitor: 'Monitor', tee: 'T-piece', pager: 'Pager', stamp: 'Stamp', laser: 'Laser', ram: 'Memory', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', workshop: 'Workshop', lock: 'Locks', puzzle: 'Puzzle', defrag: 'Defrag', scan: 'Sector scan', chain: 'Daisy Chain', depth: 'Depth', mixed: 'Mixed directions', flip: 'Turning gravity', cable: 'Coax cable', hot: 'Burning tiles', mail: 'Chain letters', trial: 'Trial CDs', popup: 'Ad windows', isdn: 'ISDN channels', twin: 'Double locks', pipe: 'Heat pipe', finale: 'Final boss' };
 
 // Every way through the workshop, one stage longer each time. The two boards lead to two versions of all later stages.
 const WAYS = [0, 1].flatMap(v => STAGES.map((_, i) => STAGES.slice(0, i + 1).map(q => (q[v] || q[0]).id).join())).filter((w, i, all) => all.indexOf(w) === i);
@@ -14,11 +16,11 @@ const wayName = w => { const ids = w.split(','); return part(ids.at(-1)).name + 
 export function createGod(box, game) {
   box.innerHTML = `<h2>God mode</h2>
     <div class="row"><label for="god-level">Level</label><input id="god-level" type="number" min="1" max="999" inputmode="numeric"><button data-god="go">Go</button><button data-god="prev">-1</button><button data-god="next">+1</button></div>
-    <div class="row"><label for="god-from">Jump to</label><select id="god-from"><option value="">Pick a feature</option>${Object.entries(FROM).sort((a, b) => a[1] - b[1]).map(([k, n]) => `<option value="${n}">${n}: ${LABEL[k]}</option>`).join('')}</select></div>
+    <div class="row"><label for="god-from">Jump to</label><select id="god-from"><option value="">Pick a feature</option>${Object.entries({ ...FROM, rewind: REWIND_FROM }).sort((a, b) => a[1] - b[1]).map(([k, n]) => `<option value="${n}">${n}: ${LABEL[k]}</option>`).join('')}</select></div>
     <div class="row"><label for="god-kind">Node</label><select id="god-kind"><option value="">Pick a kind</option>${Object.entries(KINDS).map(([k, { name }]) => `<option value="${k}">${name}</option>`).join('')}</select><button data-god="map">Map</button></div>
     <div class="row"><label for="god-stage">Workshop</label><select id="god-stage"><option value="">Not explained yet</option>${WAYS.map(w => `<option value="${w}">${wayName(w)}</option>`).join('')}</select></div>
     <div class="row"><label><input id="god-cards" type="checkbox" checked> Typical cards for that level</label><label><input id="god-safe" type="checkbox"> Never crash</label></div>
-    <div class="row"><button data-god="win">Win level</button><button data-god="crash">Crash</button><button data-god="again">New board</button><button data-god="energy">Full energy</button><button data-god="cool">Heat 0°</button><button data-god="hot">Heat 90°</button><button data-god="leave">Leave</button></div>
+    <div class="row"><button data-god="win">Win level</button><button data-god="crash">Crash</button><button data-god="again">New board</button><button data-god="energy">Charge all tools</button><button data-god="cool">Heat 0°</button><button data-god="hot">Heat 90°</button><button data-god="leave">Leave</button></div>
     <p>Separate saved game. Your real game is untouched.</p>`;
   const $ = id => document.getElementById(id);
   const jump = n => game.jump([...history(Math.max(1, Math.min(999, Math.floor(n) || 1)), $('god-cards').checked, Math.floor(Math.random() * 2 ** 31)), ...$('god-stage').value.split(',').filter(Boolean).map(id => ({ build: id }))]);
@@ -30,7 +32,7 @@ export function createGod(box, game) {
     crash: game.crash,
     map: game.map,
     again: () => game.jump(null),
-    energy: () => game.change(s => { s.energy = MAX_ENERGY; }),
+    energy: () => game.change(s => { s.energy = MAX_ENERGY; s.chips = Math.max(s.chips || 0, FULL); s.robot = s.mind = s.rewound = 0; }),
     cool: () => game.change(s => { s.heat = 0; }),
     hot: () => game.change(s => { s.heat = 90; }),
     leave: () => { location.hash = ''; },

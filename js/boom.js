@@ -28,6 +28,18 @@ export function createBooms(g, CELL, W, calm) {
     }
     for (let n = 3 + power; n > 0; n--) { const [sx, sy] = mid(pick(b.cells)); bit(sx + spread(8), sy + spread(8), spread(14), -12 - Math.random() * 22, { c: pick(['#6a5a78', '#4b3d5c', '#8d7f9c']), s: 5 + Math.random() * 6 | 0, life: 0.5 + Math.random() * 0.5, wait: late + 0.06, fall: -12, smoke: true }); }
   }
+  // The biggest one: rings in all colours over the whole board, one after the other, and a rain of sparks.
+  function nova(power) {
+    if (calm.matches) return;
+    const c = SIZE / 2;
+    LOOKS.forEach((look, n) => waves.push({ ...look, wave: n % 2 ? 'star' : 'ring', x: c, y: c, r: 90 + n * 34, t: -n * 0.09, len: 0.5 + n * 0.09, turn: n * 0.3 }));
+    for (let n = power * 12; n > 0; n--) { const a = Math.random() * 6.3, v = 80 + Math.random() * 260; bit(c, c, Math.cos(a) * v, Math.sin(a) * v - 60, { c: pick(pick(LOOKS).c), s: 2 + Math.random() * 3 | 0, life: 0.5 + Math.random() * 0.7, wait: Math.random() * 0.15 }); }
+  }
+  // Sparks that rush from one cell to another before a big blast.
+  function pull(i, to) {
+    const [x, y] = mid(i), [tx, ty] = mid(to);
+    for (let n = 0; n < 5; n++) { const life = 0.25 + Math.random() * 0.2; bit(x + spread(10), y + spread(10), (tx + 13 - x) / life, (ty + 13 - y) / life, { c: pick(LOOKS[1].c), s: 2, life, fall: 0 }); }
+  }
   // Breaks destroyed tiles into quarters that fly away from the centre of the blast.
   function shatter(gone, from) {
     if (calm.matches) return;
@@ -67,5 +79,5 @@ export function createBooms(g, CELL, W, calm) {
     bits = bits.filter(p => p.life > 0 && p.y < SIZE + 20);
     g.globalAlpha = 1;
   }
-  return { add, shatter, kick, draw, word: () => pick(WORDS) };
+  return { add, nova, pull, shatter, kick, draw, word: () => pick(WORDS) };
 }

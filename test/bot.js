@@ -1,5 +1,5 @@
 // Plays runs with a greedy bot and prints the success rate per level. Usage: node test/bot.js [runs] [levels] [slips 0-1] [start seed]
-// It builds workshop stages as soon as it can pay for them. Environment: PATHS=board or pocket fixes the choice, SHOP=0 closes the workshop, STAGES=1 prints when each stage was built.
+// It builds workshop stages as soon as it can pay for them. Environment: PATHS=board or pocket fixes the choice, SHOP=0 closes the workshop, REWIND=0 and AI=0 leave these helpers alone, PROGRAM=chain, clean or build fixes the program, STAGES=1 prints when each stage was built.
 // ROUTE decides where the traces split: normal (default, today's levels), safe, hard, smart (looks at backups, cards and sand) or random. TILT=1 or -1 makes all of these levels harder or easier. SUM=1 adds crashes, lost sets of backups and deals.
 import * as E from '../js/engine.js';
 import { build, isBoss, isBonus } from '../js/levels.js';
@@ -11,6 +11,8 @@ import { cells as disk } from '../js/defrag.js';
 import { moves as fitting } from '../js/chain.js';
 import { nodeAt, choices, ahead, stepAt, reward, spoils, deals, trading, single, CHARGE, FORK_FROM } from '../js/map.js';
 import { nextStage, affordable, robotMove, strong, TYPICAL } from '../js/workshop.js';
+import { ready, mess, program } from '../js/ai.js';
+import { taped, onTape, rewind } from '../js/rewind.js';
 const ONLY = process.env.ONLY?.split(',').map(Number);   // play only these levels, count all others as won
 const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
 const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'himem', 'tees', 'pad', 'tape', 'overclock'];
@@ -51,6 +53,11 @@ function solder(S) {
   const at = Math.random() < SLOPPY ? spots[Math.floor(Math.random() * spots.length)] : spots.map(i => ({ i, v: gain(i) })).sort((a, b) => b.v - a.v)[0].i;
   return E.use(S, E.TOOLS[1], at).S;
 }
+// Which program of the AI helps now? None as long as it can wait.
+function think(S) {
+  if (process.env.PROGRAM) return S.heat > 45 ? process.env.PROGRAM : null;
+  return S.heat <= 45 ? null : mess(S).length >= 12 ? 'clean' : S.boss ? 'build' : 'chain';
+}
 function play(S) {
   if (S.mini) {   // a slip is a random move; the bot gives up once there is no way left
     const { play, hint } = MINIS[S.mini.k], any = l => l[Math.floor(Math.random() * l.length)], spots = t => disk(S.mini).flatMap((c, i) => t(c) ? [i] : []);
@@ -75,18 +82,26 @@ function play(S) {
     return S;
   }
   check(S);
-  while (!E.won(S) && !E.crashed(S)) {
+  const fate = m => E.move({ ...S, rng: S.rng ^ 12345 }, ...m).S;
+  for (let now = S, played = [], avoid; !E.won(S) && !E.crashed(S);) {
+    if (process.env.REWIND !== '0') S = onTape(now, S);   // S is the state after the last action, now the one before
+    now = S;
     const spray = E.TOOLS[2];
-    if (S.heat > 50 && E.canUse(S, E.ROBOT)) { S = robotMove(S).S; check(S); continue; }
+    if (process.env.AI !== '0' && ready(S) && think(S)) { S = program(S, think(S)).S; played.push(''); check(S); continue; }
+    if (S.heat > 50 && E.canUse(S, E.ROBOT)) { S = robotMove(S).S; played.push(''); check(S); continue; }
     if (E.owns(S, 'silicon') && !S.grid.some(c => c.s) && Math.random() < USE && E.canUse(S, { ...E.TOOLS[1], aim: false }) && S.grid.some((c, i) => E.canUse(S, E.TOOLS[1], i))) { S = solder(S); continue; }
     if (S.heat > 60 && E.canUse(S, spray)) { S = E.use(S, spray).S; continue; }
     const slid = S.free && Math.random() > SLOPPY && slide(S);
     if (slid) { S = slid; check(S); continue; }
-    const opts = E.moves(S);
+    let opts = E.moves(S);
     if (!opts.length) throw Error('No move possible');
+    // Every way leads to a crash: take the last moves back and start with another one.
+    if (taped(S) && process.env.REWIND !== '0' && opts.every(m => E.crashed(fate(m)))) { avoid = played.at(-taped(S)); S = rewind(S).S; now = S; check(S); continue; }
+    if (avoid !== undefined) { opts = opts.length > 1 ? opts.filter(m => m.join() !== avoid) : opts; avoid = undefined; }
     const lapse = Math.random() < SLOPPY;
-    if (lapse && E.owns(S, 'ai') && Math.random() < 0.5) { S = E.move(S, ...strong(S).m).S; check(S); continue; }   // half of the slips follow the marked move instead
-    const best = lapse ? { m: opts[Math.floor(Math.random() * opts.length)] } : opts.map(m => ({ m, v: value(E.move({ ...S, rng: S.rng ^ 12345 }, ...m).S) })).sort((a, b) => b.v - a.v)[0];
+    if (lapse && E.owns(S, 'ai') && Math.random() < 0.5) { const { m } = strong(S); played.push(m.join()); S = E.move(S, ...m).S; check(S); continue; }   // half of the slips follow the marked move instead
+    const best = lapse ? { m: opts[Math.floor(Math.random() * opts.length)] } : opts.map(m => ({ m, v: value(fate(m)) })).sort((a, b) => b.v - a.v)[0];
+    played.push(best.m.join());
     S = E.move(S, ...best.m).S;
     check(S);
     if (S.moves > 2000) throw Error('Endless');

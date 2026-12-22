@@ -29,7 +29,7 @@ export const sectorName = s => sectorKind(s) + (s > WORLDS.length ? ` ${Math.cei
 const FRONT = ['Glitch', 'Buzz', 'Crackle', 'Flicker', 'Stutter', 'Static', 'Jam', 'Fuzz'];
 const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
 
-const FINALE_HP = 1890;   // three parts of the same size, so it must divide by three
+const FINALE_HP = 1980;   // three parts of the same size, so it must divide by three
 const FAMILIES = [[DISK, MONITOR], [CHIP, RAM], [JOY, MOUSE, PRINTER, PAGER], [TAPE, MODEM, STAMP], [BAT, LASER]];
 const since = t => FROM[Object.keys(NEW).find(k => NEW[k] === t)] || 0;
 export const newTileAt = n => NEW[Object.keys(NEW).find(k => FROM[k] === n)];
@@ -114,7 +114,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (has('pipe')) S.pipe = layPipe(S);
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(110 + 58 * (rank - 1) + late(n) * 45 + (rank > 10 ? 160 : rank > 8 ? 500 : 0));
+    const hp = Math.round(110 + 58 * (rank - 1) + late(n) * 45 + (rank > 10 ? 160 : rank > 8 ? 680 : 0));
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools

@@ -203,8 +203,9 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 #over .stages .done, #over .stages .next { opacity: 1; }
 #over .stages .done img, #over .stages .next img { filter: none; }
 #over .stages .next { color: #ffd447; }
-#tools.four { grid-template-columns: repeat(4, 1fr); }
+#tools.four { grid-template-columns: repeat(var(--n), 1fr); gap: 4px; }
 #tools.four button { flex-direction: column; text-align: center; gap: 2px; font-size: 17px; }
+@media (max-width: 400px) { #tools.four { gap: 2px; } #tools.four button { padding: 4px 0; font-size: 14px; } }
 @media (min-width: 880px) { #tools.four { grid-template-columns: 1fr; } #tools.four button { flex-direction: row; text-align: left; gap: 12px; font-size: 20px; } }
 @media (max-width: 379px) { #over .stages li { font-size: 0; } #over .stages + .note .atto { display: none; } }
 

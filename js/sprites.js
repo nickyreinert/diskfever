@@ -175,6 +175,17 @@ export const tools = {
   solder: sheet(PX, p => { for (let k = 0; k < 9; k++) p(k < 4 ? '#e8394a' : '#8d9aa0', 18 - k * 1.5 | 0, 2 + k * 1.5 | 0, 5, 4); p('#ffd447', 4, 15, 3, 3); p('#fff2b0', 2, 18, 3, 3); p('#f08a2c', 7, 19, 2, 2); p('#f08a2c', 1, 14, 2, 2); }),
   spray: sheet(PX, p => { p('#2a7f96', 9, 8, 11, 15); p('#5bd8e8', 9, 8, 9, 15); p('#c9f6fb', 10, 8, 2, 15); p('#f6f1df', 9, 13, 10, 5); p('#36b9cd', 12, 14, 3, 3); p('#c9d3e6', 11, 4, 6, 4); p('#e5432d', 12, 2, 4, 3); for (const [a, b] of [[6, 3], [3, 1], [3, 5], [0, 3], [1, 7]]) p('#c9f6fb', a, b, 2, 2); }),
 };
+tools.rewind = sheet(PX, p => {   // tape drive seen from above: lid with two reels, and one big key
+  p('#1d1428', 1, 1, 22, 22); p('#d9ceb0', 2, 2, 20, 20); p('#fff8e6', 2, 2, 20, 1); p('#8f8367', 2, 21, 20, 1); p('#1d1428', 4, 4, 16, 7);
+  for (const x of [6, 14]) { p('#8d9aa0', x, 5, 4, 5); p('#1d1428', x + 1, 7, 2, 1); }
+  p('#d8361f', 4, 13, 16, 7); for (const x of [6, 12]) for (let k = 0; k < 4; k++) p('#fff8e6', x + k, 16 - k, 1, 1 + k * 2);
+});
+// Programs of the AI: a blast that grows, a broom, a wrench that leaves a short circuit.
+export const programs = {
+  chain: sheet(PX, p => { for (const [x, y, r] of [[3, 19, 2], [8, 15, 3], [16, 8, 6]]) for (const [c, q] of [['#e5432d', r + 1], ['#ffb04a', r - 1], ['#fff2b0', r - 3]]) if (q > 0) { p(c, x - q, y - q + 1, q * 2, q * 2 - 2); p(c, x - q + 1, y - q, q * 2 - 2, q * 2); } }),
+  clean: sheet(PX, p => { for (let k = 0; k < 11; k++) p('#c8702f', 20 - k, 1 + k, 3, 2); p('#e5432d', 7, 11, 6, 3); for (let k = 0; k < 7; k++) { p('#7a4a05', 5 - k * 0.6 | 0, 14 + k, 11, 1); p('#ffd447', 6 - k * 0.6 | 0, 14 + k, 9, 1); } for (const x of [5, 8, 11]) p('#a87828', x, 16, 1, 5); for (const [x, y] of [[17, 17], [20, 14], [19, 20]]) p('#c9f6fb', x, y, 2, 2); }),
+  build: sheet(PX, p => { p('#1d1428', 9, 9, 14, 14); p('#ffd447', 10, 10, 12, 12); p('#1d1428', 12, 12, 8, 8); p('#ffd447', 16, 13, 2, 2); p('#ffd447', 14, 15, 4, 1); p('#ffd447', 14, 16, 2, 3); for (let k = 0; k < 9; k++) p('#e6ecee', 3 + k, 3 + k, 4, 3); p('#e6ecee', 0, 1, 3, 5); p('#e6ecee', 2, 0, 5, 3); p('#8d9aa0', 6, 8, 5, 1); }),
+};
 export const swaps = sheet(PX, p => {   // two arrows, one each way
   for (const [c, d] of [['#8f7aa8', 1], ['#fff8e6', 0]]) { p(c, 3 + d, 7 + d, 13, 3); p(c, 8 + d, 15 + d, 13, 3); for (let k = 0; k < 5; k++) { p(c, 16 + k + d, 4 + k + d, 1, 9 - k * 2); p(c, 7 - k + d, 12 + k + d, 1, 9 - k * 2); } }
 });
@@ -293,7 +304,7 @@ const CARD = {
 };
 export const cardArt = Object.fromEntries(Object.entries(CARD).map(([id, draw]) => [id, sheet(PX, draw)]));
 
-// Workshop stages, from sand to robot. The robot is also the picture of its tool.
+// Workshop stages, from sand to robot. The robot and the AI are also the pictures of their tools.
 const STAGE = {
   sand(p) { for (let k = 0; k < 9; k++) { p('#7a4a05', 10 - k, 5 + k * 2, 4 + k * 2, 2); p('#e0b860', 11 - k, 5 + k * 2, 2 + k * 2, 2); } p('#7a4a05', 1, 22, 22, 1); for (const [x, y] of [[10, 9], [12, 12], [7, 13], [15, 15], [9, 16], [5, 18], [13, 19], [18, 20], [8, 20]]) p('#fff2b0', x, y); for (const [x, y] of [[13, 9], [9, 11], [14, 13], [6, 16], [12, 16], [16, 18], [10, 18], [4, 20], [15, 21]]) p('#a87828', x, y); p('#e0b860', 11, 1, 2, 1); p('#e0b860', 12, 3, 1, 1); },
   silicon(p, g) {   // a wafer with its grid of chips
@@ -312,10 +323,15 @@ const STAGE = {
     for (const [c, d] of to) for (let k = 0; k <= 8; k++) p('#5bd8e8', c + k, Math.round(d + (11 - d) * k / 8));
     for (const [a, b] of from) p('#e79bf2', a - 1, b - 1, 3, 3); for (const [a, b] of to) p('#8df1fb', a - 1, b - 1, 3, 3); p('#ffd447', 17, 9, 5, 5); p('#fff8e6', 18, 10, 2, 2);
   },
+  mind(p) {   // a chip with a glowing core
+    for (const k of [4, 9, 14, 19]) { p('#c9a45a', k - 1, 0, 2, 24); p('#c9a45a', 0, k - 1, 24, 2); }
+    p(O, 2, 2, 20, 20); p('#4b2f8a', 3, 3, 18, 18); p('#a98be8', 3, 3, 18, 1); p('#a98be8', 3, 3, 1, 18);
+    for (const [x, y, w, h, c] of [[9, 5, 6, 14, '#d43a7c'], [5, 9, 14, 6, '#d43a7c'], [7, 7, 10, 10, '#d43a7c'], [9, 7, 6, 10, '#ff9cc4'], [7, 9, 10, 6, '#ff9cc4'], [9, 9, 6, 6, '#fff8e6']]) p(c, x, y, w, h);
+  },
   robot(p) { p(O, 11, 0, 2, 4); p('#e5432d', 10, 0, 4, 3); box(p, 5, 4, 14, 9, '#a9b8c0', '#f4f7f8', '#4a5560'); p(O, 7, 6, 10, 4); p('#8df1fb', 8, 7, 3, 2); p('#8df1fb', 13, 7, 3, 2); p(O, 9, 11, 6, 1); box(p, 7, 15, 10, 6, '#f08a2c', '#ffc98a', '#a8552a'); p('#ffd447', 9, 17, 2, 2); p('#fff8e6', 13, 17, 2, 1); for (const x of [2, 19]) { p(O, x, 14, 4, 8); p('#a9b8c0', x + 1, 15, 2, 4); p('#f4f7f8', x + (x < 9 ? 0 : 1), 19, 1, 3); p('#f4f7f8', x + (x < 9 ? 2 : 3), 19, 1, 3); } p(O, 8, 22, 3, 2); p(O, 13, 22, 3, 2); },
 };
 export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, sheet(PX, draw)]));
-tools.robot = stages.robot;
+tools.robot = stages.robot; tools.mind = stages.mind;
 
 // Pictures of the boss attacks, and a white outline for tiles that hit its weak spot.
 export const attackArt = {

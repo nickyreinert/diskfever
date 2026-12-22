@@ -49,10 +49,10 @@ const inside = (cx, cy) => cx >= 0 && cy >= 0 && cx < W && cy < W;
 export const adjacent = (a, b) => Math.abs(x(a) - x(b)) + Math.abs(y(a) - y(b)) === 1;
 const neighbours = i => [[1, 0], [-1, 0], [0, 1], [0, -1]]
   .filter(([dx, dy]) => inside(x(i) + dx, y(i) + dy)).map(([dx, dy]) => i + dx + dy * W);
-const area = (i, r) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r && Math.abs(y(i) - y(j)) <= r);
-const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) - y(j)) <= r);
-const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
-const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
+export const area = (i, r) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r && Math.abs(y(i) - y(j)) <= r);
+export const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) - y(j)) <= r);
+export const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
+export const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
 
 // Coax cable: S.cable holds its two end cells. The network is up while a terminator sits on both.
 // Terminators never move. A blast knocks them off; clearing the tile on an open end screws a new one on.
@@ -111,7 +111,7 @@ export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floo
 // Heat of the next move. Water cooling: every 5th move is free. Sprint: the first two moves are free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || (active(S.cards, 'sprint') && S.moves < 2) || lasts(S, 'still') > 0;
 export const heatPerMove = S => freeMove(S) ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
-export const toolCost = (S, tool) => tool.id === 'robot' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost) - 2 * count(S, 'psu'));
+export const toolCost = (S, tool) => !tool.cost ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
   sector: () => S.floor.reduce((a, b) => a + b, 0),
@@ -251,7 +251,7 @@ function hurt(S, turn, dmg) {   // the last boss always goes through all of its 
   B.hp = Math.max(floor, B.hp - dmg); turn.dealt += dmg;
 }
 
-function deliver(S, turn) {   // a letter reaches its reader
+export function deliver(S, turn) {   // a letter reaches its reader
   S.heat = Math.max(0, S.heat - MAIL_COOL);
   if (S.boss) hurt(S, turn, RETURN);
 }
@@ -274,15 +274,15 @@ function removeTile(S, turn, i, c) {
   if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + m * (1 + 0.5 * count(S, 'akku')));
   if (c.t === LASER && c.n) S.energy = Math.min(MAX_ENERGY, S.energy + m * (c.n + 0.5 * count(S, 'akku')));
   if (S.boss) {
-    const dmg = m * (c.t === S.boss.weak ? 3 : 1) * (1 + 0.5 * count(S, 'overclock'));
+    const dmg = m * (c.t === S.boss.weak ? 3 : 1) * (1 + 0.5 * count(S, 'overclock')) * (turn.soft ? 0.5 : 1);   // soft: a program of the AI
     hurt(S, turn, dmg);
   }
 }
 
-function snap(S, turn, step) { turn.steps.push({ ...step, S: clone(S) }); }
+export function snap(S, turn, step) { turn.steps.push({ ...step, S: clone(S) }); }
 
 // Removes hits (including chained special tiles) and places new special tiles.
-function clear(S, turn, hits, made = [], start = [], did = []) {   // did: abilities of the tiles matched, for the display
+export function clear(S, turn, hits, made = [], start = [], did = []) {   // did: abilities of the tiles matched, for the display
   const queue = [...hits], done = new Set(), gone = [], blasts = [...start];
   const wait = waiting(S.grid), heat = S.heat, score = S.score, cable = S.cable && linkUp(S) ? cableCells(S) : [];
   for (let i; (i = queue.shift()) !== undefined;) {
@@ -333,7 +333,7 @@ function clear(S, turn, hits, made = [], start = [], did = []) {   // did: abili
   snap(S, turn, { k: 'fall' });
 }
 
-function cascade(S, turn, hot = []) {
+export function cascade(S, turn, hot = []) {
   const sent = () => S.mail ? tray(S).filter(i => S.grid[i]?.t === MAIL) : [];   // letters that have reached the tray
   for (let found; ((found = (S.stack ? clusters : groups)(S.grid)).length || sent().length) && turn.chain < 40; hot = []) {
     turn.chain++;
@@ -484,7 +484,7 @@ function spread(S, turn) {
   } else if (i < 0 || !viruses().length || !plain(S.grid[i])) aimVirus(S);
 }
 
-function finish(S, turn) {
+export function finish(S, turn) {
   if (S.isdn && Math.min(...turn.lines) >= CHANNEL) {
     S.heat = Math.max(0, S.heat - BUNDLE_COOL); S.energy = Math.min(MAX_ENERGY, S.energy + BUNDLE_ENERGY);
     snap(S, turn, { k: 'bundle' });
@@ -500,15 +500,21 @@ function setOff(S, turn, a, b) {   // a special tile that was swapped but is not
   const loose = [a, b].filter(i => (S.grid[i].s || S.grid[i].t === CD) && !groups(S.grid).some(g => g.cells.includes(i)));
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
 }
-const newTurn = S => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per ISDN channel
+export const newTurn = S => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per ISDN channel
 
 export function move(from, a, b, free = false) {
   const S = clone(from), turn = newTurn(from);
-  const two = combo(S, a, b);
   const cost = free ? 0 : heatPerMove(S);
   turn.twice = lasts(S, 'twice') > 0; turn.still = lasts(S, 'still') > 0;
   S.moves++;
   S.heat += cost;
+  perform(S, turn, a, b);
+  if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
+  answer(S, turn);
+  return finish(S, turn);
+}
+export function perform(S, turn, a, b) {   // the swap and everything it sets off
+  const two = combo(S, a, b);
   S.grid = swapped(S.grid, a, b);
   snap(S, turn, { k: 'swap', a, b });
   if (two) {
@@ -524,12 +530,11 @@ export function move(from, a, b, free = false) {
     setOff(S, turn, a, b);
   }
   cascade(S, turn, [a, b]);
-  if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
-  if (!won(S)) {
-    if (!change(S, turn)) { bossTurn(S, turn); spread(S, turn); pester(S, turn); }
-    if (S.flip && S.moves % FLIP === 0) { S.dir = TURN[S.dir]; snap(S, turn, { k: 'flip' }); }
-  }
-  return finish(S, turn);
+}
+export function answer(S, turn) {   // what the boss, viruses, letters and gravity do after a move
+  if (won(S)) return;
+  if (!change(S, turn)) { bossTurn(S, turn); spread(S, turn); pester(S, turn); }
+  if (S.flip && S.moves % FLIP === 0) { S.dir = TURN[S.dir]; snap(S, turn, { k: 'flip' }); }
 }
 
 // Tiles the solder iron changes when it is used on tile i. The workshop makes the first use in a level bigger.

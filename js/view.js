@@ -6,6 +6,7 @@ import { createDuel } from './duel.js';
 import { tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
+import { PROGRAMS } from './ai.js';
 const CELL = 26, SIZE = CELL * W;
 const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,7 +32,9 @@ export function createView(canvas, audio, opts) {
   const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
   const ro = new ResizeObserver(fit);
   ro.observe(canvas);
-  const speed = () => opts.turbo ? 0.5 : 1;
+  // While the AI runs: prog = { n: step, pace, damage, cool, shots, skipped }. Its steps are squeezed into a fixed time, and one sum is shown at the end instead of a number for each match.
+  let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the scan line, tape: stripes while rewinding
+  const speed = () => (opts.turbo ? 0.5 : 1) * (prog?.pace ?? 1);
   const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
 
   function show(state) {   // adopt without animation
@@ -65,11 +68,13 @@ export function createView(canvas, audio, opts) {
     const A = sprites.get(S.grid[a].id), B = sprites.get(S.grid[b].id);
     await tween(120, smooth, [{ sp: A, to: { x: px(b), y: py(b) } }, { sp: B, to: { x: px(a), y: py(a) } }]);
   }
+  const q3 = i => [i - W, i - 1, i, i + 1, i + W].filter(j => j >= 0 && j < N);
+  const NAMES = Object.fromEntries(PROGRAMS.map(p => [p.id, p.name]));
   const act = {
     async slide({ a, b }) { audio.play('click'); await swapTween(a, b); },
     async swap({ a, b }) { audio.play('swap'); await swapTween(a, b); },
     async clear(q, next) {
-      const power = Math.min(6, q.blasts.length + q.gone.length / 12 + (q.chain - 1) / 2), from = q.blasts[0]?.i;
+      const power = Math.min(6, q.blasts.length + q.gone.length / 12 + (q.chain - 1) / 2) + (prog && q.blasts.length ? prog.n * 0.7 : 0), from = q.blasts[0]?.i;
       q.blasts.forEach((b, n) => {
         const late = Math.min(0.35, n * 0.07);
         audio.play({ row: 'line', col: 'line', cross: 'line', bomb: 'bomb', magnet: 'magnet' }[b.k], { power, late });
@@ -78,16 +83,19 @@ export function createView(canvas, audio, opts) {
       });
       if (q.blasts.length) {
         if (!calm.matches) shake = Math.min(13, 5 + power * 1.5);
-        if (power > 2) { blink(0.3); say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
+        if (power > 2) { blink(0.3); if (!prog) say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
         booms.shatter(q.gone, from);
         const hit = new Set(q.gone.map(c => c.i));
         S.grid.forEach((c, i) => { if (c && !hit.has(i) && sprites.has(c.id)) booms.kick(sprites.get(c.id), i, from, power); });
       }
       const damage = S.boss && S.boss.hp - next.boss.hp;
       if (damage > 0) {
-        const weak = q.gone.filter(c => c.t === S.boss.weak), rest = q.gone.filter(c => tiles[c.t] && c.t !== S.boss.weak);
-        duel.hit([...weak, ...rest].map(({ i, t }) => ({ i, art: tiles[t] })), Math.round(damage), weak.length > 0);
-        if (weak.length) audio.play('hurt');
+        const weak = q.gone.filter(c => c.t === S.boss.weak), rest = q.gone.filter(c => tiles[c.t] && c.t !== S.boss.weak), shots = [...weak, ...rest].map(({ i, t }) => ({ i, art: tiles[t] }));
+        if (prog) { prog.damage += damage; prog.shots = shots; }
+        else {
+          duel.hit(shots, Math.round(damage), weak.length > 0);
+          if (weak.length) audio.play('hurt');
+        }
       }
       if (q.blasts.length || q.gone.length >= 8) buzz(opts, q.gone.length >= 20 ? 40 : 20);
       audio.play('match', { chain: q.chain, size: q.gone.length });
@@ -97,12 +105,12 @@ export function createView(canvas, audio, opts) {
         audio.play(up ? 'plug' : 'unplug');
         say(up ? 'Network up!' : 'Network down!', SIZE / 2, SIZE / 2 + 30, up ? '#a5f0c5' : '#ff6b75', 22);
       }
-      if (q.cool > 0) audio.play('cool');
+      if (prog) prog.cool += q.cool; else if (q.cool > 0) audio.play('cool');
       if (q.gone.some(({ i, t }) => t === MAIL && tray(S).includes(i))) audio.play('mail');
       for (const d of new Map((q.did || []).filter(d => d.t !== LASER || d.n).map(d => [d.t, d])).values()) audio.play(SOUND[d.t]);   // each sound once
       for (const d of q.did || []) {
         const text = GIFT[d.t]?.(d);
-        if (text) say(text, px(d.i) + 13, py(d.i) - 6, COLOUR[d.t], 18);
+        if (text && !prog) say(text, px(d.i) + 13, py(d.i) - 6, COLOUR[d.t], 18);
         if (d.t === MODEM && d.cells.length) beams.push({ k: 'row', cells: d.cells, life: 1 });
         if (d.t === PRINTER || d.t === STAMP) for (const i of d.cells) burst(i, d.t, 9);
       }
@@ -110,7 +118,7 @@ export function createView(canvas, audio, opts) {
       if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Trial started!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
       if (next.isdn) { if (Math.min(...q.lines) >= CHANNEL && Math.min(...lines) < CHANNEL) audio.play('plug'); lines = q.lines; }
       for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
-      if (q.gone.length) {
+      if (q.gone.length && !prog) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
         say(`+${q.pts}`, px(m) + 13, py(m) + 10);
         if (q.chain > 1) say(`Chain ×${q.chain}`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
@@ -185,16 +193,84 @@ export function createView(canvas, audio, opts) {
     async spray() { audio.play('spray'); flash = 0.4; say('−25°', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
     async solder(q) { audio.play('made'); for (const i of q.cells) burst(i, MAGNET, q.cells.length > 4 ? 5 : 10); await wait(150); },
     async robot(q) { audio.play('robot'); ui.best = q.cells; say('Robot!', SIZE / 2, SIZE / 2, '#8df1fb', 26); await wait(550); ui.best = null; },
+    async rewind(q, next) {   // tiles run back to where they were
+      audio.play('rewind'); tape = 1;
+      const alive = new Set(next.grid.map(c => c.id)), items = [];
+      S.grid.forEach(c => { const sp = sprites.get(c.id); if (sp && !alive.has(c.id)) items.push({ sp, to: { z: 0 } }); });
+      if (items.length) await tween(90, smooth, items.splice(0));
+      next.grid.forEach((c, i) => {
+        if (!sprites.has(c.id)) sprites.set(c.id, { x: px(i), y: py(i), z: 0 });
+        items.push({ sp: sprites.get(c.id), to: { x: px(i), y: py(i), z: 1 } });
+      });
+      S = next;
+      await tween(240, smooth, items);
+      await wait(60);
+    },
+    async mind({ id }) {   // the AI looks at the board
+      audio.play('mind'); buzz(opts, 30);
+      veil = 0.55;
+      say(NAMES[id], SIZE / 2, 40, '#8df1fb', 26);
+      const line = { x: 0, y: 0, z: 0 }, t = tween(420, smooth, [{ sp: line, to: { y: SIZE } }]);
+      if (!calm.matches) { const watch = () => { scan = line.y < SIZE ? line.y : -1; if (scan >= 0) requestAnimationFrame(watch); }; watch(); }
+      await t;
+      scan = -1; veil = id === 'chain' ? 0.25 : 0;
+    },
+    async surge({ n, of, cells }) {   // one step of a program. The step after the last one sets off all special tiles
+      prog.n = n;
+      const end = n > of, [x, y] = end ? [SIZE / 2, SIZE / 2] : [px(cells[0]) + 13, py(cells[0]) + 13];
+      audio.play('surge', { n, end });
+      if (end) {
+        veil = 0.7;
+        if (!calm.matches) for (const i of cells) booms.pull(i, 27);
+        ui.look = cells; await wait(420); ui.look = null;
+        veil = 0; blink(0.45); booms.nova(9); buzz(opts, [60, 30, 160]);
+        for (const late of [0, 0.16, 0.32]) audio.play('bomb', { power: 6, late });
+        if (!calm.matches) shake = 18;
+        say('KA-BOOM!', SIZE / 2, SIZE / 2, '#ffd447', 44);
+        return;
+      }
+      ui.best = cells;
+      if (of > 2) { say(`${n}`, x, Math.max(y - 4, n === 1 ? 90 : 0), ['#8df1fb', '#a5f0c5', '#ffd447', '#ff9a4a', '#ff6b75'][n - 1], 24 + n * 7); veil = 0.1 + n * 0.08; }
+      await wait(110); ui.best = null;
+      if (of > 2) { booms.add({ k: 'bomb', i: cells[1], cells: q3(cells[1]) }, n + 1, 0.05); if (!calm.matches) shake = Math.max(shake, 2 + n * 2); }
+    },
+    async sweep({ cells }, next) {   // column by column
+      audio.play('sweep');
+      for (let x = 0; x < W; x++) { for (const i of cells) if (i % W === x) burst(i, S.grid[i].lock ? 'lock' : S.grid[i].t, 8); await wait(45); }
+      S = next; await wait(120);
+    },
+    async build({ cells }, next) { audio.play('made'); S = next; show(next); for (const i of cells) burst(i, MAGNET, 12); await wait(420); },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
   };
+  // How long a step of the AI takes on its own, and how long the AI may take for all steps up to the next one: about 5 seconds in total.
+  const LONG = { swap: 120, clear: 420, fall: 420, flush: 420, shuffle: 420 }, FAST = ['mind', 'surge', 'sweep', 'build', ...Object.keys(LONG)];
+  const pace = (steps, at) => {
+    let sum = 0;
+    for (let k = at + 1; LONG[steps[k]?.k]; k++) sum += LONG[steps[k].k];
+    return Math.min(1, (steps[at].n > steps[at].of ? 900 : 600) / sum);
+  };
+  function sumUp() {   // what the program did, once it is over
+    const { damage, cool, shots, skipped } = prog;
+    prog = null; veil = 0; scan = -1; ui.best = ui.look = null;
+    if (skipped) { show(S); booms.nova(6); audio.play('bomb', { power: 5 }); }
+    if (damage > 0) { duel.hit(shots, Math.round(damage), true); audio.play('hurt'); }
+    if (cool > 0) { say(`−${Math.round(cool)}°`, SIZE / 2, SIZE - 30, '#8df1fb', 30); audio.play('cool'); }
+  }
   async function play(steps, onStep) {
     lines = [0, 0];
-    for (const q of steps) {
+    const skip = () => { if (prog && performance.now() - prog.since > 500) prog.skipped = true; };   // the tap that started it does not count
+    if (steps[0].k === 'mind') { prog = { n: 0, damage: 0, cool: 0, since: performance.now() }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, skip); }
+    for (const [at, q] of steps.entries()) {
+      if (prog && !FAST.includes(q.k)) sumUp();
+      if (prog?.skipped) { S = q.S; continue; }
+      if (prog && q.k === 'surge') prog.pace = 1;
       onStep(q);
       await act[q.k](q, q.S);
+      if (prog && q.k === 'surge') prog.pace = pace(steps, at);
       S = q.S;
     }
+    for (const e of ['pointerdown', 'keydown']) removeEventListener(e, skip);
     if (S.trial && S.moves === S.trial && steps.some(q => q.k === 'swap')) { audio.play('expire'); say('Trial over', SIZE / 2, SIZE / 2, '#c9d3d8', 22); }
     const alive = new Set(S.grid.map(c => c?.id));
     for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
@@ -307,6 +383,7 @@ export function createView(canvas, audio, opts) {
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
+    if (veil > 0) { g.fillStyle = `rgba(13,8,28,${veil})`; g.fillRect(0, 0, SIZE, SIZE); }
     if (S.cable) cable(now);
     if (S.pipe) heatPipe(S.pipe);
     if (S.mail) letterTray();
@@ -350,6 +427,12 @@ export function createView(canvas, audio, opts) {
       g.strokeText(f.text, x, y); g.fillStyle = f.c; g.fillText(f.text, x, y);
     }
     floats = floats.filter(f => f.life > 0);
+    if (scan >= 0) { g.fillStyle = 'rgba(91,216,232,.25)'; g.fillRect(0, scan - 18, SIZE, 18); g.fillStyle = '#8df1fb'; g.fillRect(0, scan, SIZE, 2); }
+    if (tape > 0) {   // rewinding: torn stripes like on an old tape
+      tape -= dt * 3;
+      for (let n = 0; n < 5; n++) { const y = calm.matches ? n * 44 + 14 : Math.random() * SIZE; g.fillStyle = n % 2 ? 'rgba(255,248,230,.22)' : 'rgba(29,20,40,.5)'; g.fillRect(0, y, SIZE, 2 + n % 3 * 2); }
+      for (const x of [SIZE / 2 - 30, SIZE / 2]) for (let k = 0; k < 15; k++) { g.fillStyle = '#ffd447'; g.fillRect(x + k * 2, SIZE / 2 - k, 2, k * 2 + 2); }
+    }
     if (flash > 0) { g.fillStyle = `rgba(255,248,230,${flash})`; g.fillRect(0, 0, SIZE, SIZE); flash -= dt * 2; }
   }
   const PX_ = 24;
