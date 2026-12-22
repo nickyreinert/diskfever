@@ -29,7 +29,9 @@ const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', 'Give up']]; 
 const piece = p => `<span class="piece">${p.cells.map(([x, y], k) => `<img src="${url(tiles[p.t[k]])}" alt="" style="grid-area:${y + 1}/${x + 1}">`).join('')}</span>`;
 function hud(s, chain = 0) {
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
-  $('face').src = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
+  const face = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
+  if ($('face').src !== face) for (const icon of document.querySelectorAll('link[rel=icon]')) icon.href = face;   // the browser tab shows how hot it is
+  $('face').src = face;
   $('where').innerHTML = `Level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span> · ${num(p.score + s.score)} points`;
   $('mhz').innerHTML = `${CHAIN_MHZ[Math.min(chain, 8)]} <small>MHz</small>`;
   $('heat').hidden = !s.heatStep;
