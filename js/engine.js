@@ -24,6 +24,10 @@ export function rnd(S) {
 export const pick = (S, list) => list[Math.floor(rnd(S) * list.length)];
 export const count = (S, id) => S.cards.filter(c => c === id).length;
 
+// Two cards that work together. A combo is active while both are installed. Names and texts are in cards.js.
+export const PAIRS = { water: ['sink', 'fan'], volley: ['packer', 'joy'], plant: ['akku', 'psu'], quarantine: ['scan', 'wall'], overkill: ['gfx', 'board'], mixtape: ['sound', 'tape'], sprint: ['cache', 'overclock'], clean: ['defrag', 'boot'], drive: ['turbo', 'box'] };
+export const active = (cards, pair) => PAIRS[pair].every(id => cards.includes(id));
+
 const x = i => i % W, y = i => Math.floor(i / W);
 const inside = (cx, cy) => cx >= 0 && cy >= 0 && cx < W && cy < W;
 export const adjacent = (a, b) => Math.abs(x(a) - x(b)) + Math.abs(y(a) - y(b)) === 1;
@@ -34,7 +38,9 @@ const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) - y(j))
 const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
 const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
 
-export const heatPerMove = S => S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length;
+// Heat of the next move. Water cooling: every 5th move is free. Sprint: the first two moves are free.
+const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || (active(S.cards, 'sprint') && S.moves < 2);
+export const heatPerMove = S => freeMove(S) ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length;
 export const toolCost = (S, tool) => Math.max(2, tool.cost - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
@@ -177,7 +183,10 @@ function clear(S, turn, hits, made = [], start = []) {
     S.grid[i] = null;
   }
   for (const m of made) if (!S.grid[m.i]) S.grid[m.i] = { id: S.next++, t: m.t, ...(m.s && { s: m.s }) };
-  if (turn.chain >= 3) S.heat = Math.max(0, S.heat - 3 * count(S, 'sound'));
+  if (turn.chain >= 3) {
+    S.heat = Math.max(0, S.heat - 3 * count(S, 'sound'));
+    if (active(S.cards, 'mixtape')) S.energy = Math.min(MAX_ENERGY, S.energy + 2);
+  }
   S.score += 10 * gone.length * turn.chain;
   snap(S, turn, { k: 'clear', gone, blasts, made: made.map(m => m.i), chain: turn.chain, pts: S.score - score, cool: heat - S.heat });
   if (S.back) {   // depth: the tile behind moves forward
@@ -204,8 +213,9 @@ function cascade(S, turn, hot = []) {
       if (g.cells.length >= 4) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'turbo'));
       if (g.t === TAPE) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'tape'));
       if (g.t === DISK && g.cells.length >= 4) S.heat = Math.max(0, S.heat - 6 * count(S, 'box'));
+      if (g.cells.length >= 5 && active(S.cards, 'drive')) S.heat = Math.max(0, S.heat - 12);
       if (g.t === CHIP) turn.chip = true;
-      if (g.t === JOY) for (let n = count(S, 'joy'); n > 0; n--) hits.push(Math.floor(rnd(S) * N));
+      if (g.t === JOY) for (let n = count(S, 'joy') + (active(S.cards, 'volley') ? 3 : 0); n > 0; n--) hits.push(Math.floor(rnd(S) * N));
     }
     clear(S, turn, hits, made);
   }
@@ -252,6 +262,10 @@ function bossTurn(S, turn) {
 
 function spread(S, turn) {
   const viruses = () => S.grid.flatMap((c, i) => c?.t === VIRUS ? [i] : []);
+  if (turn.killed && viruses().length && active(S.cards, 'quarantine')) {
+    clear(S, turn, [pick(S, viruses())]);
+    cascade(S, turn);
+  }
   if (count(S, 'scan') && S.moves % (6 - count(S, 'scan')) === 0 && viruses().length) {
     turn.chain ||= 1;
     clear(S, turn, [pick(S, viruses())], [], []);
@@ -278,8 +292,8 @@ const newTurn = () => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false }
 export function move(from, a, b) {
   const S = clone(from), turn = newTurn();
   const two = combo(S, a, b);
-  S.moves++;
   const cost = heatPerMove(S);
+  S.moves++;
   S.heat += cost;
   S.grid = swapped(S.grid, a, b);
   snap(S, turn, { k: 'swap', a, b });

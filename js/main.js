@@ -1,7 +1,7 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
-import { card, offers, levelOf } from './cards.js';
+import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
 import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, url, NAME } from './sprites.js';
 import { createAudio } from './audio.js';
@@ -53,7 +53,7 @@ function slots() {
   const p = progress(), have = [...new Set(p.cards)];
   $('slots').hidden = p.level <= E.FROM.cards;
   $('slots').innerHTML = Array.from({ length: Math.max(have.length, Math.min(MAX_SLOTS, p.slots + 1)) }, (_, i) => have[i]
-    ? `<button data-card="${have[i]}" aria-label="${card(have[i]).name}">${pic(tiles[card(have[i]).icon])}<b>${levelOf(p.cards, have[i])}</b></button>`
+    ? `<button data-card="${have[i]}" class="${comboOf(have[i], p.cards)?.on ? 'combo' : ''}" aria-label="${card(have[i]).name}">${pic(tiles[card(have[i]).icon])}<b>${levelOf(p.cards, have[i])}</b></button>`
     : `<i class="${i < p.slots ? '' : 'shut'}"></i>`).join('');
 }
 const say = text => { $('msg').textContent = text; };
@@ -80,10 +80,18 @@ function enter() {   // show the current level, new or loaded
   tool = null; view.ui.sel = -1; view.ui.ghost = -1; view.ui.hint = null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level), s.level);
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); audio.play('boot'); rest();
-  const intro = s.moves ? [] : tour(s);
+  const intro = s.moves ? [] : [...newCombo(), ...tour(s)];
   if (intro.length) guide.show(s, intro, spots => { if (s.level === 1 && spots.length) view.ui.hint = spots; rest(); $('board').focus({ preventScroll: true }); });
   else if (s.stack) view.announce('Bonus game');
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
+}
+// Did the card installed last complete a combo? Read from the log, so nothing extra is stored.
+function newCombo() {
+  const { log } = save.game, last = log.at(-1);
+  if (!last?.card) return [];
+  const c = comboOf(last.card, progress().cards);
+  if (!c?.on || derive(log.slice(0, -1)).cards.includes(last.card)) return [];
+  return [{ text: `Combo! ${card(last.card).name} and ${card(c.partner).name} work together now. ${c.name}: ${c.text}`, point: 'slots' }];
 }
 function next() { DAILY && save.game.result ? dailyResult() : progress().choosing ? choose() : S() ? enter() : startLevel(); }
 
@@ -146,7 +154,7 @@ function help(back) {
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
     ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: turn and drop modules. Three or more touching tiles of a kind clear in any shape. Clear enough, win an extra card. You cannot crash there.')}
-    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `After every second level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}.`)}
+    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `After every second level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}. Some cards form a combo with a partner. Active combos have a gold frame.`)}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you go back to the last save point. There is one every ${SAVE_POINT} levels, and it refills your backups.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to 3 for tools.</p><button class="go" data-do="back">Back</button>`, { back });
 }
@@ -154,7 +162,13 @@ function choose() {
   const p = progress(), have = [...new Set(p.cards)], full = have.length >= p.slots;
   const list = offers(p.level - 1, p.cards, hash(save.game.seed, p.level, 99));
   const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); audio.play('card'); startLevel(); };
-  const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(tiles[card(id).icon])}<b>${card(id).name}, rank ${n}</b><span>${card(id).text(n)}</span></button>`;
+  const pairing = (id, action) => {
+    const c = comboOf(id, p.cards);
+    if (!c) return '';
+    if (action === 'swap') return c.on ? `<em>Removing it ends ${c.name}.</em>` : '';
+    return c.on ? `<em>Part of ${c.name}.</em>` : have.includes(c.partner) ? `<em class="hit">Combo with ${card(c.partner).name}! ${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>`;
+  };
+  const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(tiles[card(id).icon])}<b>${card(id).name}, rank ${n}</b><span>${card(id).text(n)}</span>${pairing(id, action)}</button>`;
   slots();
   // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
   const select = (head, cards, more, done) => {
@@ -291,7 +305,9 @@ $('board').addEventListener('keydown', e => {
 $('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { audio.start(); arm(b.dataset.tool); } });
 $('slots').addEventListener('click', e => {
   const b = e.target.closest('[data-card]');
-  if (b) say(`${card(b.dataset.card).name}: ${card(b.dataset.card).text(levelOf(progress().cards, b.dataset.card))}`);
+  if (!b) return;
+  const id = b.dataset.card, { cards } = progress(), c = comboOf(id, cards);
+  say(`${card(id).name}: ${card(id).text(levelOf(cards, id))}${c ? c.on ? ` ${c.name}: ${c.text}` : ` Pairs with ${card(c.partner).name}.` : ''}`);
 });
 for (const id of ['turbo', 'music', 'sfx']) $(id).addEventListener('click', () => { opts[id] = !opts[id]; audio.start(); audio.apply(); toggles(); store(save); });
 $('help').addEventListener('click', () => {

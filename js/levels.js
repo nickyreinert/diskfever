@@ -1,5 +1,5 @@
 // Level generator: same number + same seed = same level.
-import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS } from './engine.js';
+import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active } from './engine.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
@@ -19,7 +19,7 @@ const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
 export function build(n, seed, cards) {
   const S = { level: n, rng: hash(seed, n), next: 1, cards, types: [DISK, CHIP, JOY, TAPE, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [BAT] : [])],
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + wave(n) * (1 + block(n) * 0.12)) };
+    heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + wave(n) * (1 + block(n) * 0.12)) };
   if (isBonus(n)) {
     S.dir = 'down'; S.heatStep = 0;
     S.stack = { left: 16, piece: newPiece(S), next: newPiece(S) };
@@ -67,6 +67,12 @@ export function build(n, seed, cards) {
     }
     if (n >= FROM.lock && (n === FROM.lock || n === FROM.twin || rnd(S) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
   }
+  if (active(cards, 'plant')) S.energy = Math.min(MAX_ENERGY, S.energy + 8);
+  if (active(cards, 'clean')) {
+    const bad = S.floor.flatMap((f, i) => f ? [i] : []);
+    for (let k = Math.floor(bad.length / 3); k > 0; k--) S.floor[bad.splice(Math.floor(rnd(S) * bad.length), 1)[0]] = 0;
+  }
+  if (active(cards, 'overkill')) place(1, i => { S.grid[i] = { id: S.grid[i].id, t: MAGNET }; });
   place(count(S, 'boot'), i => { S.grid[i].s = pick(S, ['row', 'col', 'bomb']); });
   if (n === FROM.hot) place(4, i => { S.grid[i].hot = 1; });
   if (n === FROM.special) place(1, i => { S.grid[i].s = 'row'; });   // one to try out

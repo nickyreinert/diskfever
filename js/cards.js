@@ -1,5 +1,5 @@
 // Expansion cards (perks). from = first level they are offered, max = highest rank.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, rnd } from './engine.js';
+import { PAIRS, active, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, rnd } from './engine.js';
 
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', icon: FAN, from: 4, max: 3, text: n => `Every move heats ${n}° less.` },
@@ -22,12 +22,28 @@ export const CARDS = [
   { id: 'board', name: 'High-voltage board', icon: BAT, from: 18, max: 1, text: () => 'Short circuits clear 5×5 instead of 3×3.' },
   { id: 'ups', name: 'Backup power', icon: BAT, from: 16, max: 1, text: () => 'Once per level: prevents a crash and sets heat to 60°.' },
 ];
+export const COMBOS = {
+  water: { name: 'Water cooling', text: 'Every 5th move adds no heat.' },
+  volley: { name: 'Volley', text: 'Joystick matches shoot 3 more random tiles.' },
+  plant: { name: 'Power plant', text: 'Every level starts with 8 more energy.' },
+  quarantine: { name: 'Quarantine', text: 'When you delete a virus, a second one goes with it.' },
+  overkill: { name: 'Overkill', text: 'Every level starts with a magnet.' },
+  mixtape: { name: 'Mixtape', text: 'From the 3rd chain reaction on, each one gives 2 energy.' },
+  sprint: { name: 'Sprint', text: 'The first two moves of a level add no heat.' },
+  clean: { name: 'Clean install', text: 'Levels start with a third of the bad sectors repaired.' },
+  drive: { name: 'Turbo drive', text: 'Matches of 5 or more cool 12°.' },
+};
+// The combo a card belongs to: its name and text, the partner card, and whether it is active with these cards.
+export function comboOf(id, cards) {
+  const key = Object.keys(PAIRS).find(k => PAIRS[k].includes(id));
+  return key && { ...COMBOS[key], partner: PAIRS[key].find(c => c !== id), on: active(cards, key) };
+}
 export const card = id => CARDS.find(c => c.id === id);
 export const levelOf = (cards, id) => cards.filter(c => c === id).length;
 
 export function offers(level, cards, seed) {
   const S = { rng: seed };
   return CARDS.filter(c => c.from <= level && levelOf(cards, c.id) < c.max)
-    .map(c => ({ c, r: rnd(S) + (cards.includes(c.id) ? 0.15 : 0) }))
+    .map(c => ({ c, r: rnd(S) + (cards.includes(c.id) ? 0.15 : cards.includes(comboOf(c.id, cards)?.partner) ? 0.2 : 0) }))
     .sort((a, b) => b.r - a.r).slice(0, 3).map(o => o.c);
 }

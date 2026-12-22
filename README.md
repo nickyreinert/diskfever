@@ -24,6 +24,8 @@ Add `#god` to the address to test: jump to any level or feature, win, crash, set
 
 A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move.
 
+`node test/combos.js` checks every card combo.
+
 ## Files
 
 - `js/engine.js`: rules. No display, no sound. `FROM` sets the level where each feature unlocks.
