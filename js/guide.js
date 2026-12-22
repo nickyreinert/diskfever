@@ -1,6 +1,7 @@
 // Atto, the helper: a monkey bent from a paper clip. Explains each feature in the level where it unlocks.
-import { FROM, FAN, BAT, VIRUS, MAGNET, TOOLS, STAGGER, FLIP, moves, move, left, crashed, canUse, won } from './engine.js';
+import { FROM, FAN, BAT, VIRUS, MAGNET, TOOLS, STAGGER, FLIP, moves, move, left, crashed, canUse, won, undo } from './engine.js';
 import { source } from './levels.js';
+import { solve } from './puzzle.js';
 import { NAME } from './sprites.js';
 
 const cells = (S, test) => S.grid.flatMap((c, i) => test(c, i) ? [i] : []);
@@ -46,6 +47,11 @@ const TOUR = {
     { text: 'After each move they infect the marked tile. Clear that tile or delete a virus, and it stays clean.', look: S => cells(S, c => c.id === S.target) },
   ],
   [FROM.lock]: [{ text: 'These tiles are write-protected. You cannot move them, but a match removes the lock.', look: S => cells(S, c => c.lock) }],
+  [FROM.puzzle]: [
+    { text: 'A quiet one: a puzzle! No heat, no new tiles, and your cards take a break. Clear every tile to win an extra card.', point: 'goals' },
+    { text: 'You only have a few swaps. Each one must line up three or more in a straight row or column. What is left falls down, so the order matters.', point: 'goals' },
+    { text: 'Take your time. You can undo as often as you like. If you are stuck, ask me for the next step.', point: 'tools' },
+  ],
   [FROM.depth]: [{ text: 'Look closely: behind each tile you can see the next one. Clear the front tile and it moves forward. Plan ahead!' }],
   [FROM.mixed]: [{ text: 'From now on, new tiles can come from any direction. Always check before your first move.' }],
   [FROM.flip]: [{ text: `Feeling dizzy? In this level gravity turns every ${FLIP} moves. The line down here tells you when.`, point: 'msg' }],
@@ -54,10 +60,17 @@ const TOUR = {
   100: [{ text: 'Level 100. The last big boss. I always knew you would make it here. Give it everything!', point: 'goals' }],
   101: [{ text: "Back to work! There is no last level from here on. Let's find out how far we get." }],
 };
-export const tour = S => TOUR[S.level] || [];
+export const tour = S => S.stack && S.level !== FROM.bonus ? [] : TOUR[S.level] || [];   // older saves can hold a module drop where the puzzle is now
 
 // A hint for the current board. Looks only at the first clear, so it never gives away tiles you cannot see yet.
 export function advice(S) {
+  if (S.puzzle) {
+    const ways = s => solve(s.grid, s.puzzle.left), m = ways(S);
+    if (m) return { text: `Swap these two. ${S.puzzle.left === 1 ? 'That clears the rest.' : 'From there it can still be solved.'}`, look: () => m };
+    let back = 1;
+    for (let s = undo(S); !ways(s); s = undo(s)) back++;
+    return { text: `It cannot be solved from here. Undo ${back === 1 ? 'one swap' : `${back} swaps`} and try another way.`, point: 'tools' };
+  }
   if (S.stack) return { text: 'Try turning the module first. Aim so that two of a kind already lie next to the landing spot. Keep the columns level, a full column blocks you.' };
   const spray = TOOLS.find(t => t.id === 'spray');
   if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
@@ -70,7 +83,7 @@ export function advice(S) {
   const more = S.boss ? ` ${NAME[S.boss.weak]} hurt the boss most.` : '';
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Depth', FROM.depth], ['Turning gravity', FROM.flip], ['Burning tiles', FROM.hot], ['Double locks', FROM.twin]].find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Turning gravity', FROM.flip], ['Burning tiles', FROM.hot], ['Double locks', FROM.twin]].find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;
@@ -81,7 +94,7 @@ export function createGuide(box, view, audio) {
     const step = n => {
       const q = steps[n], last = n === steps.length - 1, spots = q.look?.(S) || [];
       view.ui.look = spots.length ? spots : null;
-      box.className = spots.filter(i => i >= 32).length > spots.length / 2 ? 'top' : '';
+      box.className = (S.puzzle && !spots.length) || spots.filter(i => i >= 32).length > spots.length / 2 ? 'top' : '';
       box.innerHTML = `<i class="atto"></i><div><p></p><div class="row"><button class="go" data-go="next">${last ? 'Got it' : 'Next'}</button>${last ? extra ? `<button data-go="extra">${extra[0]}</button>` : '' : '<button data-go="skip">Skip</button>'}</div></div>`;
       box.querySelector('p').textContent = q.text;
       box.hidden = false;

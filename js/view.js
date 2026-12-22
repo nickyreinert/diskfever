@@ -5,6 +5,10 @@ const CELL = 26, SIZE = CELL * W;
 const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+// Short vibration on devices that can do it.
+export const canBuzz = 'vibrate' in navigator && matchMedia('(any-pointer: coarse)').matches;
+export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibrate(pattern);
+
 export function createView(canvas, audio, opts) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
@@ -56,6 +60,7 @@ export function createView(canvas, audio, opts) {
         beams.push({ ...b, life: 1 });
         if (!calm.matches) shake = Math.max(shake, b.k === 'bomb' ? 7 : 4);
       }
+      if (q.blasts.length || q.gone.length >= 8) buzz(opts, q.gone.length >= 20 ? 40 : 20);
       audio.play('match', { chain: q.chain, size: q.gone.length });
       if (q.made.length) audio.play('made');
       if (q.cool > 0) audio.play('cool');
@@ -97,7 +102,7 @@ export function createView(canvas, audio, opts) {
     },
     async spread(q) { audio.play('spread'); burst(q.i, VIRUS, 12); await wait(260); },
     async boss(q) {
-      audio.play('boss');
+      audio.play('boss'); buzz(opts, [40, 50, 40]);
       if (!calm.matches) shake = 8;
       say({ virus: 'Viruses!', lock: 'Locked!', heat: 'Heat wave!', drain: 'Energy drained!', turn: 'Gravity turns!', fire: 'Fire!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
       for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);

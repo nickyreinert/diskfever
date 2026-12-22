@@ -28,10 +28,13 @@ A bot plays the generated levels and prints its success rate per level. The seco
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
 
+`node test/puzzle.js` proves that the generated puzzles can be solved and prints how long they take to build.
+
 ## Files
 
 - `js/engine.js`: rules. No display, no sound. `FROM` sets the level where each feature unlocks.
 - `js/levels.js`: level generator
+- `js/puzzle.js`: builds and solves the boards of the puzzle bonus game
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
 - `js/awards.js`: achievements

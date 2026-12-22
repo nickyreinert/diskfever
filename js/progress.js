@@ -64,7 +64,7 @@ export function load() {
   const save = own?.game?.log && (!DAILY || own.game.day === today.day) ? own : { game: today || fresh(), best: { level: 1, score: 0 }, opts: { music: true, sfx: true, turbo: false } };
   save.awards ||= [];
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
-  save.opts = { musicVol: 70, sfxVol: 70, ...save.opts };
+  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, ...save.opts };
   if (Array.isArray(save.game.run?.stack?.piece)) save.game.run = null;   // bonus game from before bent modules existed
   return save;
 }

@@ -3,7 +3,7 @@
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm';
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, depth: 31, mixed: 36, flip: 41, hot: 51, twin: 61 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, puzzle: 27, depth: 31, mixed: 36, flip: 41, hot: 51, twin: 61 };
 export const FLIP = 4;   // gravity turns every so many moves
 export const TOOLS = [
   { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: 'Removes one tile.' },
@@ -50,6 +50,7 @@ export const left = (S, g) => ({
   clear: () => Math.max(0, g.need - g.have),
 })[g.k]();
 export const won = S => S.goals.every(g => left(S, g) === 0);
+export const bonus = S => !!(S.stack || S.puzzle);   // bonus games: no heat, no refill, no special tiles
 export const crashed = S => S.heat >= 100 && !won(S);
 
 // During a level with heat, new tiles are more often fans while the board holds only a few, so cooling never runs dry. The help fades out by level 50.
@@ -109,7 +110,7 @@ const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], 
 const movable = c => c && !c.lock && c.t !== VIRUS;
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
-  if (!adjacent(a, b) || !movable(A) || !movable(B)) return false;
+  if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B)) return false;
   return !!(A.s || B.s || A.t === MAGNET || B.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0;
 }
 export function moves(S) {
@@ -196,7 +197,7 @@ function clear(S, turn, hits, made = [], start = []) {
     for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = S.back[i]; S.back[i] = newTile(S); }
   } else for (const lane of lanes(S)) {
     const stack = lane.map(i => S.grid[i]).filter(Boolean);
-    for (const i of lane) S.grid[i] = stack.shift() || (S.stack ? null : newTile(S));
+    for (const i of lane) S.grid[i] = stack.shift() || (bonus(S) ? null : newTile(S));
   }
   snap(S, turn, { k: 'fall' });
 }
@@ -209,7 +210,7 @@ function cascade(S, turn, hot = []) {
       hits.push(...g.cells);
       for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === VIRUS) hits.push(n);
       const at = g.cells.find(c => hot.includes(c)) ?? g.cells[Math.floor(g.cells.length / 2)];
-      if (S.level < FROM.special || S.stack) { /* special tiles are not unlocked yet */ }
+      if (S.level < FROM.special || bonus(S)) { /* special tiles are not unlocked yet */ }
       else if (g.long >= 5) made.push({ i: at, t: MAGNET });
       else if (g.dirs.length > 1) made.push({ i: at, t: g.t, s: 'bomb' });
       else if (g.long === 4) made.push({ i: at, t: g.t, s: g.dirs[0] === 1 ? 'row' : 'col' });
@@ -358,6 +359,7 @@ export function turnPiece(from) {
   return S;
 }
 export function bonusOver(S) {
+  if (S.puzzle) return won(S);   // stuck is not over: undo and restart always help
   if (won(S) || S.stack.left === 0) return true;
   for (let n = 0; n < 4; n++, S = turnPiece(S)) if (LINE.some(at => canDrop(S, at))) return false;
   return true;
@@ -372,3 +374,16 @@ export function drop(from, at) {
   snap(S, turn, { k: 'end' });
   return { S, steps: turn.steps };
 }
+
+// Puzzle bonus game: a few tiles, a fixed number of swaps. Each state links to the one before, so undo just steps back.
+export function solveMove(from, a, b) {
+  const S = clone(from), turn = newTurn();
+  S.moves++; S.puzzle = { left: S.puzzle.left - 1, prev: from };
+  S.grid = swapped(S.grid, a, b);
+  snap(S, turn, { k: 'swap', a, b });
+  cascade(S, turn);
+  snap(S, turn, { k: 'end' });
+  return { S, steps: turn.steps };
+}
+export const undo = S => S.puzzle.prev || S;
+export const restart = S => S.puzzle.prev ? restart(S.puzzle.prev) : S;

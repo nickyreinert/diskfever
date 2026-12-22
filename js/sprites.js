@@ -75,6 +75,9 @@ export const tools = {
   solder: sheet(PX, p => { for (let k = 0; k < 9; k++) p(k < 4 ? '#e8394a' : '#8d9aa0', 18 - k * 1.5 | 0, 2 + k * 1.5 | 0, 5, 4); p('#ffd447', 4, 15, 3, 3); p('#fff2b0', 2, 18, 3, 3); p('#f08a2c', 7, 19, 2, 2); p('#f08a2c', 1, 14, 2, 2); }),
   spray: sheet(PX, p => { p('#2a7f96', 9, 8, 11, 15); p('#5bd8e8', 9, 8, 9, 15); p('#c9f6fb', 10, 8, 2, 15); p('#f6f1df', 9, 13, 10, 5); p('#36b9cd', 12, 14, 3, 3); p('#c9d3e6', 11, 4, 6, 4); p('#e5432d', 12, 2, 4, 3); for (const [a, b] of [[6, 3], [3, 1], [3, 5], [0, 3], [1, 7]]) p('#c9f6fb', a, b, 2, 2); }),
 };
+export const swaps = sheet(PX, p => {   // two arrows, one each way
+  for (const [c, d] of [['#8f7aa8', 1], ['#fff8e6', 0]]) { p(c, 3 + d, 7 + d, 13, 3); p(c, 8 + d, 15 + d, 13, 3); for (let k = 0; k < 5; k++) { p(c, 16 + k + d, 4 + k + d, 1, 9 - k * 2); p(c, 7 - k + d, 12 + k + d, 1, 9 - k * 2); } }
+});
 
 // Bosses: random mirrored pattern from the seed, plus eyes and mouth.
 export function boss(seed, hurt = false) {

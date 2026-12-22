@@ -3,9 +3,9 @@ import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
-import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, badge, closing, url, NAME } from './sprites.js';
+import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, badge, closing, url, NAME, swaps } from './sprites.js';
 import { createAudio } from './audio.js';
-import { createView } from './view.js';
+import { createView, buzz, canBuzz } from './view.js';
 import { createGuide, tour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 
@@ -25,6 +25,7 @@ const S = () => save.game.run;
 const locked = () => busy || guide.open || !$('over').hidden || !S();
 
 // ---------- Display ----------
+const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', 'Give up']];   // buttons of the puzzle
 const piece = p => `<span class="piece">${p.cells.map(([x, y], k) => `<img src="${url(tiles[p.t[k]])}" alt="" style="grid-area:${y + 1}/${x + 1}">`).join('')}</span>`;
 function hud(s, chain = 0) {
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
@@ -32,7 +33,7 @@ function hud(s, chain = 0) {
   $('where').innerHTML = `Level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span> · ${num(p.score + s.score)} points`;
   $('mhz').innerHTML = `${CHAIN_MHZ[Math.min(chain, 8)]} <small>MHz</small>`;
   $('heat').hidden = !s.heatStep;
-  $('tools').hidden = s.level < E.FROM.tools && !s.stack;
+  $('tools').hidden = s.level < E.FROM.tools && !E.bonus(s);
   $('heat').className = heat >= 70 ? 'hot' : '';
   $('heat').innerHTML = `<ol>${Array.from({ length: 20 }, (_, i) => `<li class="${heat > i * 5 ? 'on' : ''}" style="--c:${i < 8 ? '#4fc98a' : i < 14 ? '#ffc928' : '#ff4b2e'}"></li>`).join('')}</ol><b>${heat}°</b><span>+${E.heatPerMove(s)}° per move, crash at 100°</span>`;
   $('goals').innerHTML = s.goals.map(g => {
@@ -45,8 +46,9 @@ function hud(s, chain = 0) {
     }
     const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
-  }).join('');
-  if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><span><b>Turn</b>${piece(s.stack.piece)}</span></button><div><b>Next</b>${piece(s.stack.next)}</div><div><b>Modules left</b>${s.stack.left}</div>`;
+  }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
+  if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
+  else if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><span><b>Turn</b>${piece(s.stack.piece)}</span></button><div><b>Next</b>${piece(s.stack.next)}</div><div><b>Modules left</b>${s.stack.left}</div>`;
   else $('tools').innerHTML = E.TOOLS.map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${t.text}" ${s.energy < E.toolCost(s, t) ? 'disabled' : ''}>${pic(toolArt[t.id])}<span><b>${t.name}</b>${num(s.energy)} / ${E.toolCost(s, t)}</span></button>`).join('');
   audio.setHeat(heat);
 }
@@ -59,7 +61,8 @@ function slots() {
 }
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
-const defaultTip = s => s.stack ? 'Drag to aim, let go to drop.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
+const puzzleTip = s => s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : E.moves(s).length ? 'Clear every tile. Each swap must line up three.' : 'No match possible any more. Undo or restart.';
+const defaultTip = s => s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
 function toggles() { for (const id of ['turbo', 'music', 'sfx']) $(id).setAttribute('aria-pressed', opts[id]); }
 function screen(html, handlers) {
   const o = $('over');
@@ -83,7 +86,7 @@ function enter() {   // show the current level, new or loaded
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); audio.play('boot'); rest();
   const intro = s.moves ? [] : [...newCombo(), ...tour(s)];
   if (intro.length) guide.show(s, intro, spots => { if (s.level === 1 && spots.length) view.ui.hint = spots; rest(); $('board').focus({ preventScroll: true }); });
-  else if (s.stack) view.announce('Bonus game');
+  else if (E.bonus(s)) view.announce(s.puzzle ? 'Puzzle' : 'Bonus game');
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
 }
 // Did the card installed last complete a combo? Read from the log, so nothing extra is stored.
@@ -174,7 +177,10 @@ function ending() {
 // ---------- Settings ----------
 function settings() {
   const row = (id, name) => `<label for="${id}Vol">${name}</label><input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}"><output for="${id}Vol">${opts[`${id}Vol`]}</output>`;
-  screen(`<h2>Settings</h2><div class="sliders">${row('music', 'Music volume')}${row('sfx', 'Effects volume')}</div><button class="go" data-do="back">Back</button>`, { back: title });
+  screen(`<h2>Settings</h2><div class="sliders">${row('music', 'Music volume')}${row('sfx', 'Effects volume')}</div><div class="row">${canBuzz ? `<button data-do="vibrate" aria-pressed="${opts.vibrate}">Vibration ${opts.vibrate ? 'on' : 'off'}</button>` : ''}<button class="go" data-do="back">Back</button></div>`, {
+    back: title,
+    vibrate: () => { opts.vibrate = !opts.vibrate; store(save); buzz(opts, 30); settings(); $('over').querySelector('[data-do=vibrate]').focus({ preventScroll: true }); },
+  });
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on
@@ -227,6 +233,7 @@ function help(back) {
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
     ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: turn and drop modules. Three or more touching tiles of a kind clear in any shape. Clear enough, win an extra card. You cannot crash there.')}
+    ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with a fixed number of swaps to win an extra card. Each swap must line up three or more in a straight line. Undo and restart are free.')}
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `After every second level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}. Some cards form a combo with a partner. Active combos have a gold frame.`)}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you can buy new ones with points or go back to the last save point. There is one every ${SAVE_POINT} levels, and it refills your backups.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to 3 for tools.</p><button class="go" data-do="back">Back</button>`, { back });
@@ -272,20 +279,20 @@ function finish() {
     return;
   }
   save.game.run = null;
-  if (E.won(s) || s.stack) {   // a bonus game never costs a backup
-    const bonus = s.stack ? s.stack.left * 100 : Math.round((100 - s.heat) * 5 * s.level);
-    save.game.log.push({ win: s.score + bonus, ...(s.stack && E.won(s) && { prize: 1 }) });
+  if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
+    const extra = E.bonus(s), bonus = s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.stack ? s.stack.left * 100 : Math.round((100 - s.heat) * 5 * s.level);
+    save.game.log.push({ win: s.score + bonus, ...(extra && E.won(s) && { prize: 1 }) });
     const p = progress();
     save.best = { level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
-    store(save); show(earn(), 900); audio.play(s.stack && !E.won(s) ? 'nope' : 'win');
-    say(s.stack ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : 'Out of modules. No extra card this time.' : s.heatStep ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
-    if (!p.choosing) view.announce(s.stack && !E.won(s) ? 'Game over' : `Level ${s.level} cleared`);
+    store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
+    say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : s.puzzle ? 'Puzzle skipped. No extra card this time.' : 'Out of modules. No extra card this time.' : s.heatStep ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
+    if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle ? 'Skipped' : 'Game over' : `Level ${s.level} cleared`);
     later = setTimeout(next, p.choosing ? 1100 : 1700);
     return;
   }
   save.game.log.push({ crash: 1 });
   const p = progress();
-  store(save); audio.play('crash');
+  store(save); audio.play('crash'); buzz(opts, [80, 60, 120]);
   later = setTimeout(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${p.level} restarts with a new board.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every ${SAVE_POINT} levels they fill up again.`) : ''}<button class="go" data-do="go">Reboot</button>`, { go: next }), 1100);
 }
 async function run({ S: after, steps }) {
@@ -295,20 +302,22 @@ async function run({ S: after, steps }) {
   const got = earn(after, steps);
   await view.play(steps, q => hud(q.S, q.chain));
   hud(after); say(defaultTip(after));
-  if (after.stack ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
+  if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
   show(got, S() ? 0 : 900);
   busy = false;
 }
 function rest() {   // hint at a move after 8 idle seconds
   clearTimeout(idle);
-  idle = setTimeout(() => { if (!locked() && !S().stack) view.ui.hint = E.moves(S())[0]; }, 8000);
+  idle = setTimeout(() => { if (!locked() && !E.bonus(S())) view.ui.hint = E.moves(S())[0]; }, 8000);
 }
 
 // ---------- Input ----------
 async function trySwap(a, b) {
+  if (S().puzzle && E.legal(S(), a, b)) return run(E.solveMove(S(), a, b));
   if (E.legal(S(), a, b)) return run(E.move(S(), a, b));
   busy = true; view.ui.sel = -1;
   await view.refuse(a, b);
+  if (S().puzzle) say(S().puzzle.left ? 'That swap makes no match.' : defaultTip(S()));
   busy = false;
 }
 function tap(i) {
@@ -316,6 +325,7 @@ function tap(i) {
     if (E.canUse(S(), tool, i)) run(E.use(S(), tool, i)); else { audio.play('nope'); say('That tile will not work.'); }
     return;
   }
+  if (!S().grid[i]) { view.ui.sel = -1; return; }   // empty cell in a puzzle
   const { sel } = view.ui;
   if (sel >= 0 && E.adjacent(sel, i)) trySwap(sel, i);
   else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
@@ -328,7 +338,15 @@ const aimAt = i => { const w = E.width(S().stack.piece); return Math.max(0, Math
 function release() {
   if (E.canDrop(S(), view.ui.ghost)) { const at = view.ui.ghost; view.ui.ghost = -1; run(E.drop(S(), at)); } else audio.play('nope');
 }
+function puzzleButton(id) {
+  if (id === 'quit') return screen('<h2>Give up the puzzle?</h2><p>You go on to the next level without the extra card. You do not lose a backup.</p><div class="row"><button class="go" data-do="no">Keep trying</button><button data-do="yes">Give up</button></div>', { no: close, yes: () => { close(); finish(); } });
+  if (!S().puzzle.prev) return;
+  save.game.run = E[id](S()); store(save);
+  view.ui.sel = -1; view.ui.hint = null;
+  view.show(S()); hud(S()); say(defaultTip(S())); audio.play('swap');
+}
 function arm(id) {
+  if (S()?.puzzle) { if (!locked()) puzzleButton(id); return; }
   if (S()?.stack) { if (!locked() && id === 'turn') turnModule(); return; }
   const t = E.TOOLS.find(q => q.id === id);
   if (locked() || !E.canUse(S(), { ...t, aim: false })) return;
@@ -373,7 +391,7 @@ $('board').addEventListener('keydown', e => {
     const c = Math.max(0, view.ui.cursor), n = c + step;
     view.ui.cursor = view.ui.cursor < 0 ? 0 : n >= 0 && n < E.N && E.adjacent(c, n) ? n : c;
   } else if ((e.key === ' ' || e.key === 'Enter') && view.ui.cursor >= 0) { e.preventDefault(); view.ui.hint = null; rest(); tap(view.ui.cursor); }
-  else if (E.TOOLS['123'.indexOf(e.key)]) arm(E.TOOLS['123'.indexOf(e.key)].id);
+  else if (E.TOOLS['123'.indexOf(e.key)]) arm(S().puzzle ? PUZZLE['123'.indexOf(e.key)][0] : E.TOOLS['123'.indexOf(e.key)].id);
 });
 $('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { audio.start(); arm(b.dataset.tool); } });
 $('slots').addEventListener('click', e => {

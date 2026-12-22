@@ -1,8 +1,10 @@
 // Level generator: same number + same seed = same level.
 import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active } from './engine.js';
+import { generate } from './puzzle.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
+export const isPuzzle = n => n >= FROM.puzzle && n % 20 === FROM.puzzle % 20;   // every second bonus game
 export const picksCard = n => n >= FROM.cards && n % 2 === 0;
 // Difficulty comes in waves: each block of ten starts easier than the last one ended, then climbs to the boss.
 const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
@@ -20,6 +22,14 @@ export function build(n, seed, cards) {
   const S = { level: n, rng: hash(seed, n), next: 1, cards, types: [DISK, CHIP, JOY, TAPE, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [BAT] : [])],
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, score: 0, goals: [], boss: null, target: 0,
     heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + wave(n) * (1 + block(n) * 0.12)) };
+  if (isPuzzle(n)) {
+    const r = (n - FROM.puzzle) / 20, swaps = Math.min(6, 3 + Math.ceil(r / 2));
+    S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
+    S.puzzle = { left: swaps, prev: null };
+    S.grid = generate(S, swaps, [DISK, CHIP, JOY, TAPE, BAT, FAN].slice(0, Math.min(6, 4 + (r >> 1))), Math.min(6, 4 + r), Math.max(0.02, 0.3 * 0.6 ** r)).map(c => c && { id: S.next++, t: c.t });
+    S.goals.push({ k: 'clear', have: 0, need: S.grid.filter(Boolean).length });
+    return S;
+  }
   if (isBonus(n)) {
     S.dir = 'down'; S.heatStep = 0;
     S.stack = { left: 16, piece: newPiece(S), next: newPiece(S) };

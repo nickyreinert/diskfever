@@ -3,6 +3,7 @@ import * as E from '../js/engine.js';
 import { build, isBoss, isBonus } from '../js/levels.js';
 import { offers } from '../js/cards.js';
 import { derive } from '../js/progress.js';
+import { solve } from '../js/puzzle.js';
 const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
 const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'tape', 'overclock'];
 const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, boss: 0.5 })[g.k], 0);
@@ -15,6 +16,10 @@ function check(S) {
   if (S.floor.some(f => f < 0) || !(S.heat >= 0) || S.energy > 20 || S.energy < 0) throw Error('Broken values');
 }
 function play(S) {
+  if (S.puzzle) {   // a slip is a random swap; the bot gives up once it is stuck
+    for (let opts; (opts = E.moves(S)).length;) S = E.solveMove(S, ...(Math.random() >= SLOPPY && solve(S.grid, S.puzzle.left) || opts[Math.floor(Math.random() * opts.length)])).S;
+    return S;
+  }
   if (S.stack) {
     while (!E.bonusOver(S)) {
       const opts = [0, 1, 2, 3].flatMap(k => { let P = S; for (; k > 0; k--) P = E.turnPiece(P); return [...Array(8).keys()].filter(at => E.canDrop(P, at)).map(at => E.drop(P, at).S); });
@@ -47,7 +52,7 @@ for (let r = FROM; r < FROM + RUNS; r++) {
       (stat[n] ||= []).push({ ok: E.won(S), moves: S.moves, heat: S.heat });
       if (E.won(S)) break;
     }
-    log.push({ win: S.score, ...(S.stack && E.won(S) && { prize: 1 }) });
+    log.push({ win: S.score, ...(E.bonus(S) && E.won(S) && { prize: 1 }) });
     const d = derive(log);
     if (!d.choosing) continue;
     const o = offers(n, d.cards, r * 31 + n), uniq = [...new Set(d.cards)];
