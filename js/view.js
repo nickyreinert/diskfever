@@ -9,7 +9,7 @@ export function createView(canvas, audio, opts) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0;
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false };
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null };
 
   const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
   const ro = new ResizeObserver(fit);
@@ -175,6 +175,11 @@ export function createView(canvas, audio, opts) {
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
+    if (ui.look) {   // Atto points at tiles: dim everything else
+      g.fillStyle = 'rgba(29,20,40,.72)';
+      for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
+      for (const i of ui.look) bracket(i, '#ffd447', Math.floor(now / 250) % 2);
+    }
     if (ui.cursor >= 0) bracket(ui.cursor, ui.aim ? '#ff6b75' : '#8df1fb', 1);
     if (ui.sel >= 0) bracket(ui.sel, '#fff8e6', Math.floor(now / 160) % 2);
     for (const b of beams) {

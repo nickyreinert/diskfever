@@ -86,6 +86,7 @@ export function createAudio(opts) {
   }
 
   const FX = {
+    talk: ({ size }) => { for (let k = 0; k < Math.min(9, 3 + size / 16); k++) tone(sfx, { t: k * 0.07, f: freq([7, 9, 8, 11, 7, 10][(k * 5 + size | 0) % 6], 0), to: freq(8 + k % 3, 0), len: 0.055, vol: 0.12, wave: 0 }); },
     select: () => tone(sfx, { f: freq(7, 1), len: 0.04, vol: 0.1 }),
     swap: () => { hiss(sfx, { f: 900, type: 'bandpass', len: 0.03, vol: 0.6 }); tone(sfx, { f: 190, to: 260, len: 0.05, vol: 0.18 }); hiss(sfx, { t: 0.06, f: 1300, type: 'bandpass', len: 0.03, vol: 0.5 }); },
     nope: () => { tone(sfx, { f: 130, len: 0.09, vol: 0.2 }); tone(sfx, { t: 0.1, f: 98, len: 0.14, vol: 0.2 }); },

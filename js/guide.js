@@ -1,0 +1,90 @@
+// Atto, the helper: a monkey whose tail curls into an @. Explains each feature in the level where it unlocks.
+import { FROM, FAN, BAT, VIRUS, MAGNET, TOOLS, STAGGER, moves, move, left, crashed, canUse, won } from './engine.js';
+import { source } from './levels.js';
+import { NAME } from './sprites.js';
+
+const cells = (S, test) => S.grid.flatMap((c, i) => test(c, i) ? [i] : []);
+const kind = t => S => cells(S, c => c.t === t);
+const special = S => cells(S, c => c.s || c.t === MAGNET);
+
+// One step: text, plus what to point at (point = page element, look = board tiles).
+const TOUR = {
+  1: [
+    { text: "Hi, I'm Atto! You've seen me in every e-mail address. I live in this PC, and I'll explain things one at a time." },
+    { text: 'This is your goal. Collect that many and the level is done.', point: 'goals' },
+    { text: 'Swap two neighbours to line up three of a kind. Start with these two!', look: S => moves(S)[0] },
+  ],
+  [FROM.heat]: [
+    { text: 'Phew, now it gets warm. Every move adds heat. At 100° the PC crashes.', point: 'heat' },
+    { text: 'Fans are new. Match them to cool down, 2° per fan.', look: kind(FAN) },
+    { text: 'Your expansion cards sit here. You pick one after each level. Tap a card to read what it does.', point: 'slots' },
+  ],
+  [FROM.special]: [
+    { text: 'Match four in a row and you get a read head. It clears a whole line. I left one here for you.', look: special },
+    { text: 'An L or T shape makes a short circuit that clears 3×3. Five in a row make a magnet that pulls off one kind.' },
+    { text: 'Swap a special tile with any neighbour to set it off. Swap two special tiles for a bigger bang.', look: special },
+  ],
+  [FROM.tools]: [
+    { text: 'Batteries! Match them to charge energy.', look: kind(BAT) },
+    { text: 'Energy powers your tools. They never cost a move, so use them when you are stuck or too hot.', point: 'tools' },
+  ],
+  [FROM.boss]: [
+    { text: 'Uh-oh, a boss. Everything you clear hurts it. Bring its energy to zero.', point: 'goals' },
+    { text: 'These tiles are its weak spot right now and deal triple damage.', look: S => kind(S.boss?.weak)(S) },
+    { text: `It announces each attack. Deal ${STAGGER} damage in one move to hold it off. Beat it for an extra card slot.`, point: 'goals' },
+  ],
+  [FROM.sector]: [{ text: 'Bad sectors. Make matches right on top of them to repair them.', look: S => cells(S, (c, i) => S.floor[i]) }],
+  [FROM.side]: [{ text: 'Whoa, somebody tilted the PC! New tiles now come from the left and slide to the right.' }],
+  [FROM.virus]: [
+    { text: 'Viruses! Match something right next to one to delete it.', look: kind(VIRUS) },
+    { text: 'After each move they infect the marked tile. Clear that tile or delete a virus, and it stays clean.', look: S => cells(S, c => c.id === S.target) },
+  ],
+  [FROM.lock]: [{ text: 'These tiles are write-protected. You cannot move them, but a match removes the lock.', look: S => cells(S, c => c.lock) }],
+  [FROM.depth]: [{ text: 'Look closely: behind each tile you can see the next one. Clear the front tile and it moves forward. Plan ahead!' }],
+  [FROM.mixed]: [{ text: 'That was everything I know! From now on, new tiles can come from any direction. Tap me whenever you want a hint.', point: 'help' }],
+};
+export const tour = S => TOUR[S.level] || [];
+
+// A hint for the current board. Looks only at the first clear, so it never gives away tiles you cannot see yet.
+export function advice(S) {
+  const spray = TOOLS.find(t => t.id === 'spray');
+  if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
+  const open = s => s.goals.reduce((a, g) => a + left(s, g), 0);
+  const best = moves(S).map(m => {
+    const after = move(S, ...m).steps.find(q => q.k === 'clear').S;
+    return { m, gain: open(S) - open(after), cool: S.heat - after.heat, v: (won(after) ? 1000 : crashed(after) ? -1000 : 0) + (open(S) - open(after)) * 2 + (S.heat - after.heat) * (S.heat / 40) };
+  }).sort((a, b) => b.v - a.v)[0];
+  const why = best.gain > 0 ? S.boss ? `That deals ${best.gain} damage.` : 'That gets you closer to your goal.' : best.cool > 0 ? 'That cools the PC down.' : 'It does not help your goal, but it brings in new tiles.';
+  const more = S.boss ? ` ${NAME[S.boss.weak]} hurt the boss most.` : '';
+  return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
+}
+export const upcoming = level => [['Heat', FROM.heat], ['Special tiles', FROM.special], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Depth', FROM.depth]].find(([, n]) => n > level);
+
+export function createGuide(box, view, audio) {
+  let look = null;
+  const aim = el => { look?.classList.remove('look'); look = el; el?.classList.add('look'); el?.scrollIntoView({ block: 'nearest' }); };
+  function close() { box.hidden = true; view.ui.look = null; aim(null); }
+  // buttons: extra [label, action] shown on the last step
+  function show(S, steps, done, extra) {
+    const step = n => {
+      const q = steps[n], last = n === steps.length - 1, spots = q.look?.(S) || [];
+      view.ui.look = spots.length ? spots : null;
+      box.className = spots.filter(i => i >= 32).length > spots.length / 2 ? 'top' : '';
+      box.innerHTML = `<i class="atto"></i><div><p></p><div class="row"><button class="go" data-go="next">${last ? 'Got it' : 'Next'}</button>${last ? extra ? `<button data-go="extra">${extra[0]}</button>` : '' : '<button data-go="skip">Skip</button>'}</div></div>`;
+      box.querySelector('p').textContent = q.text;
+      box.hidden = false;
+      aim(q.point ? document.getElementById(q.point) : null);
+      audio.play('talk', { size: q.text.length });
+      box.onclick = e => {
+        const go = e.target.closest('button')?.dataset.go;
+        if (!go) return;
+        if (go === 'next' && !last) return step(n + 1);
+        close();
+        go === 'extra' ? extra[1]() : done(go === 'next' ? spots : []);
+      };
+      box.querySelector('button').focus({ preventScroll: true });
+    };
+    step(0);
+  }
+  return { show, close, get open() { return !box.hidden; } };
+}

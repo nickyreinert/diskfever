@@ -2,6 +2,8 @@
 // Win, crash and open goals are derived from S, not stored.
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm';
+// Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
+export const FROM = { heat: 2, special: 3, tools: 4, boss: 5, sector: 6, side: 7, virus: 8, lock: 9, depth: 11, mixed: 12 };
 export const TOOLS = [
   { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: 'Removes one tile.' },
   { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
@@ -31,7 +33,7 @@ const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) - y(j))
 const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
 const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
 
-export const heatPerMove = S => Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock'));
+export const heatPerMove = S => S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock'));
 export const toolCost = (S, tool) => Math.max(2, tool.cost - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
@@ -176,7 +178,8 @@ function cascade(S, turn, hot = []) {
       hits.push(...g.cells);
       for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === VIRUS) hits.push(n);
       const at = g.cells.find(c => hot.includes(c)) ?? g.cells[Math.floor(g.cells.length / 2)];
-      if (g.long >= 5) made.push({ i: at, t: MAGNET });
+      if (S.level < FROM.special) { /* special tiles are not unlocked yet */ }
+      else if (g.long >= 5) made.push({ i: at, t: MAGNET });
       else if (g.dirs.length > 1) made.push({ i: at, t: g.t, s: 'bomb' });
       else if (g.long === 4) made.push({ i: at, t: g.t, s: g.dirs[0] === 1 ? 'row' : 'col' });
       if (g.cells.length >= 4) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'turbo'));

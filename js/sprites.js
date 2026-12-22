@@ -110,5 +110,29 @@ export function machine(heat) {
     p('#f4f7f8', 12, 36, 14, 3); p('#e5432d', 24 - Math.round(heat / 10), 37, 2 + Math.round(heat / 10), 1); p('#e5432d', 9, 35, 4, 5); p('#ff9b98', 10, 36);
   });
 }
+// Atto: monkey face in the middle, tail curled around it like an @. Two frames side by side: quiet, talking.
+export const atto = (() => {
+  const c = document.createElement('canvas');
+  c.width = 80; c.height = 40;
+  const g = c.getContext('2d');
+  for (const talk of [0, 1]) {
+    const p = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x + talk * 40, y, w, h); };
+    const tail = (col, r) => {   // pixel ring, open at the bottom right, joined to the body on the right
+      for (let a = 0.95; a < 6.3; a += 0.02) p(col, Math.round(19 + 16 * Math.cos(a) - r), Math.round(19 + 16 * Math.sin(a) - r), r * 2, r * 2);
+      for (let y = 19; y < 27; y++) p(col, 35 - r, y - r, r * 2, r * 2);
+      for (let x = 28; x < 35; x++) p(col, x - r, 27 - r, r * 2, r * 2);
+    };
+    tail('#4a2413', 3); tail('#c8702f', 2);
+    for (let a = 3.4; a < 5.6; a += 0.05) p('#f0a45c', Math.round(18 + 16 * Math.cos(a)), Math.round(18 + 16 * Math.sin(a)));
+    p('#4a2413', 7, 14, 24, 9); p('#c8702f', 8, 15, 22, 7); p('#ffd9a8', 9, 16, 3, 5); p('#ffd9a8', 26, 16, 3, 5);
+    p('#4a2413', 11, 9, 16, 20); p('#4a2413', 13, 8, 12, 22); p('#c8702f', 12, 10, 14, 18); p('#c8702f', 14, 9, 10, 20); p('#f0a45c', 14, 9, 8, 1);
+    p('#4a2413', 17, 6, 2, 3); p('#4a2413', 20, 5, 2, 4);
+    p('#ffd9a8', 13, 13, 5, 7); p('#ffd9a8', 20, 13, 5, 7); p('#ffd9a8', 13, 19, 12, 8); p('#ffd9a8', 15, 27, 8, 1);
+    p('#1d1428', 15, 14, 2, 4); p('#1d1428', 21, 14, 2, 4); p('#ffffff', 15, 14); p('#ffffff', 21, 14);
+    p('#4a2413', 18, 19); p('#4a2413', 20, 19);
+    if (talk) { p('#4a2413', 16, 22, 6, 4); p('#e8394a', 17, 24, 4, 2); } else { p('#4a2413', 15, 22); p('#4a2413', 16, 23, 6, 1); p('#4a2413', 22, 22); }
+  }
+  return c;
+})();
 const urls = new WeakMap();
 export function url(c) { if (!urls.has(c)) urls.set(c, c.toDataURL()); return urls.get(c); }
