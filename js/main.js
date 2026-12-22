@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
-import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
+import { derive, aside, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
@@ -15,10 +15,12 @@ import { createGuide, TILE, HELPER, strangers, meet, tour, workshopTour, partTou
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, record, clean, resultText } from './replay.js';
-import { nodes as nodeArt } from './mapart.js';
+import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { STAGES, part, nextStage, affordable, solderText, typical, strong, robotMove } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, mess, program } from './ai.js';
+import { createAttic } from './attic.js';
+import { cheatName, options } from './trainer.js';
 import { REWIND, REWIND_FROM, hasRewind, taped, onTape, rewind } from './rewind.js';
 
 const $ = id => document.getElementById(id);
@@ -67,7 +69,7 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[r.level], place = sectorName(sectorOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || ['repair', 'trader', 'mystery'].includes(spot?.kind);
-  const [name, detail] = r ? [`Replay: level ${s.level}`, best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r ? [`Replay: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(p.score + s.score)}</b>points`;
   $('mhz').innerHTML = clock(chain);
@@ -88,7 +90,7 @@ function hud(s, chain = 0) {
       const part = b.finale ? `, part ${E.phase(s) + 1} of ${E.FINALE.length}` : '', { act, in: left } = b.plan, [what] = ATTACK[act];
       return `<div class="boss ${done}">${pic(bossPics.img)}<div><p><span>${b.name}${part}</span><span>${num(Math.ceil(n))}</span></p><div class="life ${b.finale ? 'parts' : ''}"><i style="width:${n / b.max * 100}%"></i></div></div>
         <p class="you">${pic(tiles[b.weak])}<span><b>You: ${NAME[b.weak]}</b><br>triple damage</span></p>
-        <p class="foe ${left === 1 ? 'soon' : ''}">${pic(attackArt[act])}<span><b>Boss: ${what}</b><br>${left === 1 ? 'after this move!' : `in ${left} moves`}</span></p></div>`;
+        ${s.cheat === 'calm' ? `<p class="foe">${pic(cartridge)}<span><b>Boss: asleep</b><br>with trainer</span></p>` : `<p class="foe ${left === 1 ? 'soon' : ''}">${pic(attackArt[act])}<span><b>Boss: ${what}</b><br>${left === 1 ? 'after this move!' : `in ${left} moves`}</span></p>`}</div>`;
     }
     const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], mail: () => [tiles[E.MAIL], 'Chain letters'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
@@ -168,8 +170,16 @@ const visit = () => !DAILY && trading(save.game.seed, save.game.log) ? trader() 
 const atlas = createAtlas($('over'), {
   screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, shop: workshop, shopButton,
   state: () => { const { seed, log, run, results = {} } = save.game, p = derive(log); return { seed, log, p, results, settled: !!run || p.started }; },   // of the real game, also during a replay
+  attic: back => attic.open(back),
+  trainer: ({ n, k, again, choice }, back) => attic.menu(n, again, id => again ? replay(n, id) : plugIn(id, choice ? k : undefined), back),
   start: k => { if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
 });
+const attic = createAttic({ screen, select, audio, note, log: () => save.game.log, stock: () => derive(save.game.log), take: a => { save.game.log.push({ find: a }); store(save); } });
+function plugIn(id, k) {   // a trainer module goes in, and the level starts
+  if (k !== undefined) save.game.log.push({ node: k });
+  save.game.log.push({ plug: id }); audio.play('card');
+  startLevel(true);
+}
 function trader() {
   const { seed, log } = save.game, p = progress(), list = deals(seed, p);
   select(`<h2>Trader</h2><p>${quip(nodeAt(seed, log, p.level - 1))}</p><p>One deal per visit. You have ${num(p.score)} points.</p>`, list.map(d => `<button data-do="take" data-id="${d.id}" ${d.pay > p.score ? 'disabled' : ''}>${pic(d.card ? cardArt[d.card] : d.chips ? stages.sand : tiles[E.BAT])}<b>${d.name}</b><span>${d.text}</span><em>${num(d.pay)} points</em></button>`).join(''), '<button data-do="back">No deal</button>', id => {
@@ -185,7 +195,7 @@ function enter(mapped) {   // show the current level, new or loaded
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
   banner();
-  if (save.game.replay) { audio.play('boot'); return view.announce('Replay'); }   // no explanations, nothing new to unlock
+  if (save.game.replay) { audio.play('boot'); return view.announce(s.cheat ? `Trainer: ${cheatName(s.cheat)}` : 'Replay'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
@@ -201,6 +211,7 @@ function enter(mapped) {   // show the current level, new or loaded
   });
   else if (opens) openWorkshop(s);
   else if (E.bonus(s)) view.announce(s.mini ? MINI_NAME[s.mini.k] : s.puzzle ? BOOK ? `${isMaster(s.puzzle.n) ? 'Master puzzle' : 'Puzzle'} ${s.puzzle.n}` : 'Puzzle' : 'Bonus game');
+  else if (s.cheat) view.announce(`Trainer: ${cheatName(s.cheat)}`);
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
 }
 // ---------- Replay ----------
@@ -210,10 +221,10 @@ function openMap() {   // only looking: the level on the screen stays as it is
   clearTimeout(idle);
   atlas.open(() => { close(); rest(); });
 }
-function replay(n) {
+function replay(n, cheat) {
   if (!canReplay(save.game, n)) return;
   clearTimeout(later); guide.close();
-  startReplay(save.game, n); store(save); enter();
+  startReplay(save.game, n, cheat); store(save); enter();
 }
 function backToGame() {
   clearTimeout(later); guide.close();
@@ -229,7 +240,7 @@ function replayMenu() {
   const { replay: { level }, log } = save.game;
   screen(`<h2>Replay of level ${level}</h2><p>Just for fun: a replay costs nothing and pays nothing, but your best result counts. Your real game waits at level ${derive(log).level}.</p>
     <div class="bar"><button class="go" data-do="go">Continue</button><button data-do="again">Start over</button><button data-do="map">Map</button><button data-do="help">How to play</button><button data-do="leave">Back to level ${derive(log).level}</button></div>`,
-  { go: () => enter(), again: () => replay(level), map: () => atlas.open(title), help: () => help(title), leave: backToGame });
+  { go: () => enter(), again: () => replay(level, S()?.cheat), map: () => atlas.open(title), help: () => help(title), leave: backToGame });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, old = results[s.level], won = E.won(s);
@@ -238,7 +249,7 @@ function replayOver(s) {
   const done = () => screen(`<h2>${won ? `Level ${s.level} cleared again` : E.crashed(s) ? 'Overheated' : 'Not this time'}</h2>
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}` : 'It was only a replay. You keep all your backups.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
     <div class="bar"><button class="go" data-do="leave">Back to level ${derive(log).level}</button><button data-do="again">Play again</button><button data-do="map">Map</button></div>`,
-  { leave: backToGame, again: () => replay(s.level), map: () => atlas.open(done) });
+  { leave: backToGame, again: () => replay(s.level, s.cheat), map: () => atlas.open(done) });
   soon(done, 1100);
 }
 
@@ -250,7 +261,7 @@ function openWorkshop(s) {
 }
 // Did the card installed last complete a combo? Read from the log, so nothing extra is stored.
 function newCombo() {
-  const { log } = save.game, at = log.findLastIndex(e => !e.build && !e.met && !('node' in e)), last = log[at];
+  const { log } = save.game, at = log.findLastIndex(e => !aside(e) && !('node' in e)), last = log[at];
   if (!last?.card) return [];
   const c = comboOf(last.card, progress().cards);
   if (!c?.on || derive(log.slice(0, at)).cards.includes(last.card)) return [];
@@ -350,6 +361,7 @@ function readAbout(id) {   // whatever is on the screen comes back afterwards, j
 // Stores new achievements at once and returns them, so that the notice can wait for the animation.
 function earn(s, steps = []) {
   if (GOD || DAILY || BOOK || save.game.replay) return [];
+  if (s?.cheat) return earn();   // nothing on a board with a trainer counts
   const { log } = save.game, facts = { s, steps, won: !!s && E.won(s), p: progress(), log: played(log) };
   const got = AWARDS.filter(a => !save.awards.includes(a.id) && a.test(facts));
   if (got.length) { save.awards.push(...got.map(a => a.id)); store(save); }
@@ -448,6 +460,7 @@ function help(back) {
     ${Object.keys(E.NEW).filter(k => level >= E.FROM[k]).map(k => li(tiles[E.NEW[k]], TILE[E.NEW[k]])).join('')}
     ${level < E.FROM.workshop ? '' : li(stages.sand, 'Workshop (in the menu): chips you clear become sand when you win. Sand builds stages from silicon to AI, and each one makes your tools stronger. A crash never destroys a stage.')}
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
+    ${progress().found ? li(cartridge, 'Trainer module: found in the attic at the top of the whole PC, or in a mystery node. Plug it in on the map before a level for one cheat. The win is marked with a module and is never a clean win. In replays it is free.') : ''}
     ${progress().built.includes(AI.id) ? li(toolArt.mind, `AI: clear ${FULL} chips to charge it, then pick one of its programs. The whole program counts as one move. The chain reaction ends with all special tiles going off. The clean-up also removes bad sectors. After the builder, two moves add no heat and nobody attacks. Bosses take half the damage from both.`) : ''}
     ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Grey tiles are write-protected and cannot be moved. A match removes the lock.')}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'Depending on the level, new tiles come from above, below, left, right or behind. From behind, you can already see the next tile.')}
@@ -540,12 +553,12 @@ function finish() {
   if (save.game.replay) return replayOver(s);
   save.game.run = null; record(save.game, s);
   if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
-    const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.stack ? s.stack.left * 100 : Math.round((100 - s.heat) * 5 * s.level);
+    const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.stack ? s.stack.left * 100 : s.cheat ? 0 : Math.round((100 - s.heat) * 5 * s.level);
     save.game.log.push(extra ? { win: s.score + bonus, ...(s.chips >= 0 && { chips: s.chips }), ...(E.won(s) && { prize: 1 }) } : spoils(node(progress()), s, bonus, progress()));
     const p = progress();
     save.best = { level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
-    say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No extra card this time.` : s.puzzle ? 'Puzzle skipped. No extra card this time.' : 'Out of modules. No extra card this time.' : s.heatStep && node({ level: s.level }).kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
+    say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No extra card this time.` : s.puzzle ? 'Puzzle skipped. No extra card this time.' : 'Out of modules. No extra card this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && node({ level: s.level }).kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
     if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : `Level ${s.level} cleared`);
     soon(next, p.choosing ? 1100 : 1700);
     return;
@@ -553,7 +566,7 @@ function finish() {
   save.game.log.push({ crash: 1 });
   const p = progress();
   store(save); audio.play('crash'); buzz(opts, [80, 60, 120]);
-  soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${p.level} restarts with a new board and heats up a little more slowly.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every ${SAVE_POINT} levels they fill up again.`) : ''}<div class="bar"><button class="go" data-do="go">Reboot</button></div>`, { go: next }), 1100);
+  soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${p.level} restarts with a new board and heats up a little more slowly.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every ${SAVE_POINT} levels they fill up again.`) : ''}<div class="bar"><button class="go" data-do="go">Reboot</button>${p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Trainer</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) }), 1100);
 }
 async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
@@ -728,7 +741,7 @@ if (GOD) {
   god = createGod($('god'), {
     level: () => progress().level,
     jump: log => { if (busy) return; clearTimeout(later); guide.close(); save.game = { ...fresh(), log: log || save.game.log }; startLevel(); },
-    map: () => { if (busy || derive(save.game.log).level < MAP_FROM) return; delete save.game.replay; banner(); clearTimeout(later); guide.close(); save.game.log = save.game.log.filter((e, i, l) => i <= l.findLastIndex(q => 'win' in q) || !('node' in e || e.crash)); save.game.run = null; store(save); atlas.open(); },
+    map: () => { if (busy || derive(save.game.log).level < MAP_FROM) return; delete save.game.replay; banner(); clearTimeout(later); guide.close(); save.game.log = save.game.log.filter((e, i, l) => i <= l.findLastIndex(q => 'win' in q) || !('node' in e || e.crash || e.plug)); save.game.run = null; store(save); atlas.open(); },
     // The next level from here on that has such a node. The seed is tried until one is within reach.
     kind: kind => {
       if (busy) return;

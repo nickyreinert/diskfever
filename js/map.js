@@ -3,6 +3,7 @@
 import { FROM, CD, rnd } from './engine.js';
 import { SECTOR, isBoss, isBonus, picksCard, hash } from './levels.js';
 import { offers, card, levelOf } from './cards.js';
+import { holdsTrainer } from './trainer.js';
 import { SWEEP, MAX_CHIPS, nextStage } from './workshop.js';
 
 export const MAP_FROM = 6, FORK_FROM = 11;   // first level with a map, first level with a choice
@@ -91,20 +92,20 @@ export function ahead(seed, n, open) {
 // ---------- Rewards ----------
 // What a node gives on top of points and chips. p is the derived progress. cards: how many to pick from, 0 for none.
 export function reward(node, n, p) {
-  const due = picksCard(n), sandy = n >= SWEEP && !!nextStage(p.built), gift = node.kind === 'hot' ? due ? 'cards' : sandy ? 'sand' : 'charge' : node.gift === 'sand' && !sandy ? 'charge' : node.gift;
+  const due = picksCard(n), sandy = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.kind === 'hot' ? due ? 'cards' : sandy ? 'sand' : 'charge' : node.gift === 'sand' && !sandy ? 'charge' : node.gift;
   return {
     cards: gift === 'cards' ? due ? 5 : 3 : node.kind === 'bonus' ? 3 : due ? node.kind === 'cool' ? 2 : 3 : 0,
     chips: node.kind === 'cool' ? 0.5 : node.kind === 'repair' ? 0 : 1,   // share of the cleared chips that become sand
     points: node.kind === 'repair' ? 0 : 1,                               // share of the cooling bonus
     sand: gift === 'sand' ? SAND : 0,
-    charge: gift === 'charge', fix: node.kind === 'repair' || gift === 'fix',
+    charge: gift === 'charge', fix: node.kind === 'repair' || gift === 'fix', trainer: gift === 'trainer',
   };
 }
 // The entry in the log for a level that was won. points: bonus for a cool PC.
 export function spoils(node, S, points, p) {
   const r = reward(node, S.level, p);
   return { win: S.score + Math.round(points * r.points), ...(S.chips >= 0 && { chips: Math.min(MAX_CHIPS, Math.floor(S.chips * r.chips) + r.sand) }),
-    ...(r.cards && !picksCard(S.level) && { prize: 1 }), ...(r.fix && { fix: 1 }), ...(r.charge && { charge: 1 }) };
+    ...(r.cards && !picksCard(S.level) && { prize: 1 }), ...(r.fix && { fix: 1 }), ...(r.charge && { charge: 1 }), ...(r.trainer && { trainer: 1 }) };
 }
 
 // ---------- Trader ----------

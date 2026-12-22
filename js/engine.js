@@ -111,8 +111,8 @@ export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floo
 
 // Heat of the next move. Water cooling: every 5th move is free. Sprint: the first two moves are free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || (active(S.cards, 'sprint') && S.moves < 2) || lasts(S, 'still') > 0;
-export const heatPerMove = S => freeMove(S) ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
-export const toolCost = (S, tool) => !tool.cost ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : 0)) - 2 * count(S, 'psu'));
+export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
+export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
   sector: () => S.floor.reduce((a, b) => a + b, 0),
@@ -416,7 +416,7 @@ function combo(S, a, b) {
 
 function bossTurn(S, turn) {
   const B = S.boss;
-  if (!B || B.hp <= 0 || turn.still) return;
+  if (!B || B.hp <= 0 || turn.still || S.cheat === 'calm') return;
   if (turn.dealt >= STAGGER) { snap(S, turn, { k: 'stagger' }); return; }
   B.plan.in--;
   if (B.plan.in > 0) return;
@@ -486,6 +486,7 @@ function spread(S, turn) {
 }
 
 export function finish(S, turn) {
+  if (S.cheat === 'cool') S.heat = 0;   // cheat: from a trainer module, see trainer.js
   if (S.isdn && Math.min(...turn.lines) >= CHANNEL) {
     S.heat = Math.max(0, S.heat - BUNDLE_COOL); S.energy = Math.min(MAX_ENERGY, S.energy + BUNDLE_ENERGY);
     snap(S, turn, { k: 'bundle' });

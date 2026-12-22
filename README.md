@@ -45,7 +45,7 @@ Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blo
 
 ## God mode
 
-Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). It has its own saved game, so real progress is never touched.
+Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). Trainer modules: jump to the attic, open the map, choose Whole PC and tap the hatch at the top. Later levels have more modules there. It has its own saved game, so real progress is never touched.
 
 ## Check the difficulty
 
@@ -63,7 +63,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/workshop.js` checks the workshop: sand, costs, every stage, old saves and save codes.
 
-`node test/helpers.js` checks the late helpers: rewind and the three programs of the AI.
+`node test/helpers.js` checks the late helpers: rewind and the three programs of the AI. `node test/trainer.js` checks the trainer modules.
 
 `node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, best results.
 
@@ -87,6 +87,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/replay.js`: boards of earlier levels, best results
 - `js/workshop.js`: the workshop, from sand to AI: stages, costs, stock
 - `js/ai.js`: the AI: charge and its three programs
+- `js/trainer.js`, `js/attic.js`: trainer modules, one cheat for one level: rules, and the attic and menu
 - `js/rewind.js`: the tape of the last moves
 - `js/awards.js`: achievements
 - `js/guide.js`: Atto, the helper

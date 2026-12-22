@@ -73,6 +73,26 @@ export const places = [
   },
 ].map(draw => sheet(PLACE_W, draw, PLACE_H));
 
+// Trainer modules: the cartridge, also the mark of a level that was won with one, the hatch on the map, and the attic behind it.
+const cart = (p, x, y) => { p(O, x, y + 1, 16, 12); p('#b04a2c', x + 1, y + 2, 14, 10); p('#e58a5c', x + 1, y + 2, 14, 1); p('#f6f1df', x + 3, y + 4, 10, 5); p(O, x + 4, y + 6, 8, 1); p(O, x + 3, y + 12, 10, 3); for (let k = 0; k < 4; k++) p('#ffd447', x + 4 + k * 2, y + 13, 1, 2); };
+export const cartridge = sheet(16, p => cart(p, 0, 0));
+export const hatch = lit => sheet(30, p => {
+  p(O, 0, 0, 30, 16); p('#7a5230', 1, 1, 28, 14); for (const y of [5, 10]) p('#5a3a20', 1, y, 28, 1); p('#a87848', 1, 1, 28, 1); p('#c9d3d8', 14, 8, 2, 5);
+  if (lit) { p('#ffd447', 1, 14, 28, 1); p('#fff2b0', 6, 14, 18, 1); }
+}, 16);
+export const attic = full => sheet(96, p => {
+  p('#2a1c1a', 0, 0, 96, 64);
+  for (const x of [22, 40, 58, 76]) p('#3b2723', x, 0, 2, 50);
+  for (let k = 0; k < 40; k++) { p('#171018', 0, k, 40 - k, 1); p('#171018', 56 + k, k, 40, 1); }   // the roof
+  p('#8df1fb', 43, 6, 12, 10); p('#dffbff', 44, 7, 4, 8); p(O, 48, 6, 2, 10); p(O, 43, 10, 12, 2);   // window
+  p('#4a3028', 0, 50, 96, 14); p('#5e3f34', 0, 50, 96, 1); for (const y of [54, 59]) p('#3b2723', 0, y, 96, 1);
+  p(O, 4, 36, 20, 16); p('#a87848', 5, 37, 18, 14); p('#c99a62', 5, 37, 18, 2); p('#7a5230', 13, 37, 2, 14); p('#c22436', 8, 33, 11, 4);   // box of clothes
+  p(O, 30, 46, 62, 4); p('#7a5230', 31, 47, 60, 2); p(O, 33, 50, 3, 12); p(O, 86, 50, 3, 12);   // desk
+  p(O, 40, 20, 26, 20); p('#8f8367', 41, 21, 24, 18); p(O, 43, 23, 17, 14); p('#3a49b8', 44, 24, 15, 12); p('#a9b4ff', 46, 26, 8, 1); p('#a9b4ff', 46, 28, 5, 1); p('#a9b4ff', 46, 30); p('#ff4b2e', 62, 34, 2, 2);   // television
+  p(O, 34, 40, 36, 7); p('#c2b594', 35, 41, 34, 5); p('#e0d5ba', 35, 41, 34, 1); for (let k = 0; k < 10; k++) for (const y of [42, 44]) p('#5a4a3a', 37 + k * 2, y); p('#d8361f', 65, 42, 2, 1);   // home computer
+  if (full) { cart(p, 74, 31); p('#fff2b0', 71, 33, 2, 1); p('#fff2b0', 91, 36, 2, 1); p('#fff2b0', 81, 28, 1, 2); }
+}, 64);
+
 // What nodes sit on: a part that belongs to the place, a bit wider than the node. Quiet colours, the node is what counts.
 export const SOCKET_W = 34, SOCKET_H = 20;
 const M = '#8d9aa0', D = '#4b5a60';

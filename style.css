@@ -302,7 +302,7 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 
 /* Replay of an earlier level: a gold head and a gold frame, so nobody mistakes it for the real game. */
 .again header { background: #ffd447; margin: 0 -8px; padding: 0 0 0 8px; border-radius: 4px; }
-.again :is(#points, #mhz) { display: none; }
+#case.again :is(#points, #mhz) { display: none; }
 #replay { flex: none; }
 .again #screen { box-shadow: 0 0 0 4px #ffd447; }
 .map .node .tick { position: absolute; right: -4px; top: -2px; z-index: 1; width: 20px; height: 20px; filter: none; opacity: 1; }
@@ -384,3 +384,15 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 #god label { display: flex; align-items: center; gap: 6px; min-height: 32px; }
 #god input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--red); }
 
+/* Attic and trainer modules: the menu looks like an old cheat screen, blue with stripes */
+.map .attic { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 72px; height: 44px; min-height: 0; padding: 0 0 8px; background: none; border: 0; }
+.map .attic img { width: 60px; height: 32px; }
+#over .attic-room { width: 288px; height: auto; }
+#over:has(.raster), .raster ~ .bar { background: #1a2470; }
+.raster { width: 100%; padding: 7px 0; background: repeating-linear-gradient(#5b3f9e 0 3px, #2f6fb0 3px 6px, #2f8f86 6px 9px, #2f6fb0 9px 12px); }
+.raster h2 { display: inline-block; background: #1a2470; padding: 2px 14px; margin: 0; }
+.raster ~ .cards button { grid-template-columns: 1fr; background: #1a2470; color: #b9c2ff; border-color: #4553b8; }
+.raster ~ .cards button[aria-pressed=true] { background: #b9c2ff; color: #1a2470; border-color: #b9c2ff; }
+.raster ~ .fine { color: #b9c2ff; }
+#over.map .bar [data-do=trainer] { flex: 0 0 auto; padding-inline: 6px; }
+.map .bar:has([data-do=deal]):has([data-do=trainer]:not([hidden])) .shop { display: none; }   /* five buttons do not fit */
