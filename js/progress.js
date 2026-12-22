@@ -101,8 +101,8 @@ export function fromCode(text) {   // returns null unless every part is valid
     return Object.keys(e).length === 1 && before.filter(q => 'win' in q).length + 1 >= FORK_FROM && !current.some(q => 'node' in q);
   });
   const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v)) && amount(e) && deal(e);
-  // Best results: { level: [moves, heat] }, only for levels below the highest one reached.
-  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}$/.test(n) && +n < top && Array.isArray(q) && q.length === 2 && q.every(whole) && q[0] < 1e5 && q[1] < 100));
+  // Best results: { level: [moves, heat] }, only for levels below the highest one reached. 'level.k' is a node that was not taken.
+  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?$/.test(n) && Math.floor(n) < top && (!n.includes('.') || n >= FORK_FROM) && Array.isArray(q) && q.length === 2 && q.every(whole) && q[0] < 1e5 && q[1] < 100));
   try {
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;

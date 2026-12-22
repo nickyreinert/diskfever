@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { won, crashed, bonus, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
-import { nodeAt, choices, spoils } from '../js/map.js';
+import { nodeAt, stepAt, route, choices, spoils } from '../js/map.js';
 import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN } from '../js/replay.js';
 
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -45,6 +45,30 @@ for (let seed = 1; seed <= 12; seed++) {
   assert.equal(derive(before(game.log, 9)).level, 9);
 }
 
+// Nodes that were not taken: other board, same time, own best result. The log and the running level stay untouched, nodes ahead stay closed.
+{
+  let tried = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const game = { ...fresh(), seed, log: history(60, true, seed), run: { mark: 1 } }, was = copy(game), way = route(seed, game.log);
+    for (let n = 1; n <= 62; n++) stepAt(seed, n).nodes.forEach((node, k) => {
+      const open = n < 60 && k !== way[n - 1];
+      assert.equal(canReplay(game, n, k), open, `${n}.${k}`);
+      startReplay(game, n, undefined, k);
+      assert.equal('replay' in game, open);
+      if (!open) return;
+      const { run } = game.replay, [m] = moves(run);
+      assert.deepEqual([run.level, game.replay.k, !!m || !!bonus(run)], [n, k, true]);
+      if (m) move(run, ...m);
+      record(game, { ...run, goals: [], moves: 9, heat: 20 });
+      assert.deepEqual(game.results, { [`${n}.${k}`]: [9, 20] });
+      delete game.replay; delete game.results; tried++;
+      assert.deepEqual(copy(game), was);
+    });
+    for (const k of [-1, 3, 0.5, NaN, null, '1', 'length', '__proto__']) assert(!canReplay(game, 20, k), String(k));
+  }
+  assert(tried > 200, `${tried} nodes`);
+}
+
 // Nothing to farm: play the same level again and again, only the best result stays
 {
   const game = { ...fresh(), seed: 5, log: history(9, true, 5) }, was = copy(derive(game.log));
@@ -77,5 +101,11 @@ for (let seed = 1; seed <= 12; seed++) {
   assert(!('results' in fromCode(code([7, log, 9, 5, []])).game));
   assert(!('results' in fromCode(code([7, log, 9, 5])).game));
   for (const bad of [null, 5, 'x', [], [[1, 2]], { 0: [1, 2] }, { 9: [1, 2] }, { x: [1, 2] }, { '01': [1, 2] }, { 1: [1] }, { 1: [1, 2, 3] }, { 1: ['1', 2] }, { 1: [1, 100] }, { 1: [-1, 2] }, { 1: [1.5, 2] }, { 1: '<b>' }, { 1: null }]) assert.equal(fromCode(code([7, log, 9, 5, [], bad])), null, JSON.stringify(bad));
+}
+// Results of nodes that were not taken travel too, for levels that were won and only where traces split
+{
+  const save = { game: { seed: 7, log: history(30, true, 7), run: null, results: { 8: [12, 33], 20: [9, 9], '20.1': [7, 40] } }, best: { level: 30, score: 5 }, awards: [] };
+  assert.deepEqual(fromCode(toCode(save)), save);
+  for (const key of ['20.3', '20.01', '20.', '.1', '30.1', '10.1', '20.1.1', '20.-1', '20.1e1', '2e1']) assert.equal(fromCode(toCode({ ...save, game: { ...save.game, results: { [key]: [1, 2] } } })), null, key);
 }
 console.log('Replays: same boards, safe return, no farming, best results and save codes: ok');

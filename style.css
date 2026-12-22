@@ -270,6 +270,8 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 .map .node img { width: 40px; height: 40px; }
 .map .node .face { width: 48px; height: 48px; }
 .map .shut img { opacity: .35; }
+.map .missed img:first-child { opacity: .6; filter: saturate(.55); }
+.map .missed .tick:first-child { opacity: 1; filter: none; }
 .map .done img { filter: saturate(.55) brightness(.75); }
 .map .node.open::before, .map .node[aria-pressed=true]::before { content: ""; position: absolute; inset: 0 -9px; border: 3px solid #fff8e6; border-radius: 6px; animation: wink .9s steps(1) infinite; }
 .map .node[aria-pressed=true]::before { border: 5px solid #ffd447; animation: none; }

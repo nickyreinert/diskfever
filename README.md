@@ -25,7 +25,7 @@ From level 6 on, a map of the PC shows between two levels. Each world is a part 
 
 The map follows from the seed of the game, the way from the log. The log stores only the choice.
 
-The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A replay is just for fun. It costs no backup and gives no points, cards, chips or achievements. Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
+The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, chips or achievements. Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
 ## The screen
 
@@ -88,7 +88,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/helpers.js` checks the late helpers: rewind and the three programs of the AI. `node test/trainer.js` checks the trainer modules.
 
-`node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, best results.
+`node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, nodes that were not taken, best results.
 
 `node test/old.js` loads saves from before the workshop and the pace of news changed.
 

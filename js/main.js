@@ -14,7 +14,7 @@ import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, TILE, HELPER, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { begin, before, startReplay, canReplay, record, clean, resultText } from './replay.js';
+import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { STAGES, part, nextStage, filled, assemble, solderText, typical, strong, robotMove } from './workshop.js';
@@ -43,7 +43,7 @@ const progress = () => derive(past());
 const built = p => DAILY ? typical(p.level) : p.built;   // daily level: the same workshop for everybody
 const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(E.owns(s, 'robot') && !E.bonus(s) ? [E.ROBOT] : []), ...(hasAI(s) ? [AI] : [])];
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
-const node = p => DAILY || BOOK ? undefined : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
+const node = p => DAILY || BOOK ? undefined : save.game.replay?.k !== undefined ? stepAt(save.game.seed, p.level).nodes[save.game.replay.k] : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const locked = () => busy || guide.open || !$('over').hidden || !S();
 
 // ---------- Display ----------
@@ -67,9 +67,9 @@ function hud(s, chain = 0) {
   $('face').src = face;
   const look = theme(sectorOf(s.level));
   $('screen').style.backgroundImage = `url(${look.frame})`;
-  const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[r.level], place = sectorName(sectorOf(s.level));
+  const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = sectorName(sectorOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || ['repair', 'trader', 'mystery'].includes(spot?.kind);
-  const [name, detail] = r ? [`Replay: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(p.score + s.score)}</b>points`;
   $('mhz').innerHTML = clock(chain);
@@ -171,7 +171,7 @@ const atlas = createAtlas($('over'), {
   screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, shop: workshop, shopButton,
   state: () => { const { seed, log, run, results = {} } = save.game, p = derive(log); return { seed, log, p, results, settled: !!run || p.started }; },   // of the real game, also during a replay
   attic: back => attic.open(back),
-  trainer: ({ n, k, again, choice }, back) => attic.menu(n, again, id => again ? replay(n, id) : plugIn(id, choice ? k : undefined), back),
+  trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
   start: k => { if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
 });
 const attic = createAttic({ screen, select, audio, note, log: () => save.game.log, stock: () => derive(save.game.log), take: a => { save.game.log.push({ find: a }); store(save); } });
@@ -195,7 +195,7 @@ function enter(mapped) {   // show the current level, new or loaded
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
   banner();
-  if (save.game.replay) { audio.play('boot'); return view.announce(s.cheat ? `Trainer: ${cheatName(s.cheat)}` : 'Replay'); }   // no explanations, nothing new to unlock
+  if (save.game.replay) { audio.play('boot'); return view.announce(s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
@@ -221,10 +221,10 @@ function openMap() {   // only looking: the level on the screen stays as it is
   clearTimeout(idle);
   atlas.open(() => { close(); rest(); });
 }
-function replay(n, cheat) {
-  if (!canReplay(save.game, n)) return;
+function replay(n, cheat, k) {
+  if (!canReplay(save.game, n, k)) return;
   clearTimeout(later); guide.close();
-  startReplay(save.game, n, cheat); store(save); enter();
+  startReplay(save.game, n, cheat, k); store(save); enter();
 }
 function backToGame() {
   clearTimeout(later); guide.close();
@@ -237,19 +237,19 @@ function banner() {   // tells during the whole replay that it is one
   if (r) $('replay').innerHTML = `<button>To level ${derive(log).level}</button>`;
 }
 function replayMenu() {
-  const { replay: { level }, log } = save.game;
-  screen(`<h2>Replay of level ${level}</h2><p>Just for fun: a replay costs nothing and pays nothing, but your best result counts. Your real game waits at level ${derive(log).level}.</p>
+  const { replay: { level, k }, log } = save.game;
+  screen(`<h2>${k === undefined ? 'Replay' : 'Practice'} of level ${level}</h2><p>Just for fun: it costs nothing and pays nothing, but your best result counts. Your real game waits at level ${derive(log).level}.</p>
     <div class="bar"><button class="go" data-do="go">Continue</button><button data-do="again">Start over</button><button data-do="map">Map</button><button data-do="help">How to play</button><button data-do="leave">Back to level ${derive(log).level}</button></div>`,
-  { go: () => enter(), again: () => replay(level, S()?.cheat), map: () => atlas.open(title), help: () => help(title), leave: backToGame });
+  { go: () => enter(), again: () => replay(level, S()?.cheat, k), map: () => atlas.open(title), help: () => help(title), leave: backToGame });
 }
 function replayOver(s) {
-  const { replay: r, results = {}, log } = save.game, old = results[s.level], won = E.won(s);
+  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
   record(save.game, s); r.run = null; store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash');
-  const best = save.game.results?.[s.level], better = won && old && (best[0] < old[0] || best[1] < old[1]);
-  const done = () => screen(`<h2>${won ? `Level ${s.level} cleared again` : E.crashed(s) ? 'Overheated' : 'Not this time'}</h2>
-    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}` : 'It was only a replay. You keep all your backups.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
+  const best = save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
+  const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Overheated' : 'Not this time'}</h2>
+    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}` : 'It was only practice. You keep all your backups.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
     <div class="bar"><button class="go" data-do="leave">Back to level ${derive(log).level}</button><button data-do="again">Play again</button><button data-do="map">Map</button></div>`,
-  { leave: backToGame, again: () => replay(s.level, s.cheat), map: () => atlas.open(done) });
+  { leave: backToGame, again: () => replay(s.level, s.cheat, r.k), map: () => atlas.open(done) });
   soon(done, 1100);
 }
 
