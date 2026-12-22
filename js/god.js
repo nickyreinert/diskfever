@@ -1,19 +1,25 @@
 // God mode for testing. Open the game with #god at the end of the address. Uses its own saved game, never the real one.
 import { FROM, MAX_ENERGY } from './engine.js';
 import { history } from './progress.js';
+import { STAGES, part } from './workshop.js';
 
-const LABEL = { special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', lock: 'Locks', puzzle: 'Puzzle', defrag: 'Defrag', scan: 'Sector scan', chain: 'Daisy Chain', depth: 'Depth', mixed: 'Mixed directions', flip: 'Turning gravity', cable: 'Coax cable', hot: 'Burning tiles', twin: 'Double locks' };
+const LABEL = { special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', workshop: 'Workshop', lock: 'Locks', puzzle: 'Puzzle', defrag: 'Defrag', scan: 'Sector scan', chain: 'Daisy Chain', depth: 'Depth', mixed: 'Mixed directions', flip: 'Turning gravity', cable: 'Coax cable', hot: 'Burning tiles', twin: 'Double locks' };
+
+// Every way through the workshop, one stage longer each time. The two boards lead to two versions of all later stages.
+const WAYS = [0, 1].flatMap(v => STAGES.map((_, i) => STAGES.slice(0, i + 1).map(q => (q[v] || q[0]).id).join())).filter((w, i, all) => all.indexOf(w) === i);
+const wayName = w => { const ids = w.split(','); return part(ids.at(-1)).name + (ids.includes('pocket') && ids.at(-1) !== 'pocket' ? ' (with pocket board)' : ''); };
 
 // game: { level(), jump(log), change(fn), win(), crash() } supplied by main.js
 export function createGod(box, game) {
   box.innerHTML = `<h2>God mode</h2>
     <div class="row"><label for="god-level">Level</label><input id="god-level" type="number" min="1" max="999" inputmode="numeric"><button data-god="go">Go</button><button data-god="prev">-1</button><button data-god="next">+1</button></div>
     <div class="row"><label for="god-from">Jump to</label><select id="god-from"><option value="">Pick a feature</option>${Object.entries(FROM).map(([k, n]) => `<option value="${n}">${n}: ${LABEL[k]}</option>`).join('')}<option value="100">100: Final boss</option></select></div>
+    <div class="row"><label for="god-stage">Workshop</label><select id="god-stage"><option value="">Not explained yet</option>${WAYS.map(w => `<option value="${w}">${wayName(w)}</option>`).join('')}</select></div>
     <div class="row"><label><input id="god-cards" type="checkbox" checked> Typical cards for that level</label><label><input id="god-safe" type="checkbox"> Never crash</label></div>
     <div class="row"><button data-god="win">Win level</button><button data-god="crash">Crash</button><button data-god="again">New board</button><button data-god="energy">Full energy</button><button data-god="cool">Heat 0°</button><button data-god="hot">Heat 90°</button><button data-god="leave">Leave</button></div>
     <p>Separate saved game. Your real game is untouched.</p>`;
   const $ = id => document.getElementById(id);
-  const jump = n => game.jump(history(Math.max(1, Math.min(999, Math.floor(n) || 1)), $('god-cards').checked, Math.floor(Math.random() * 2 ** 31)));
+  const jump = n => game.jump([...history(Math.max(1, Math.min(999, Math.floor(n) || 1)), $('god-cards').checked, Math.floor(Math.random() * 2 ** 31)), ...$('god-stage').value.split(',').filter(Boolean).map(id => ({ build: id }))]);
   const act = {
     go: () => jump($('god-level').value),
     prev: () => jump(game.level() - 1),
@@ -29,6 +35,7 @@ export function createGod(box, game) {
   box.addEventListener('click', e => act[e.target.closest('[data-god]')?.dataset.god]?.());
   $('god-level').addEventListener('keydown', e => { if (e.key === 'Enter') act.go(); });
   $('god-from').addEventListener('change', e => { if (e.target.value) jump(e.target.value); e.target.value = ''; });
+  $('god-stage').addEventListener('change', () => jump(Math.max(FROM.workshop, game.level())));   // new board with that stage
   box.hidden = false;
   return { get safe() { return $('god-safe').checked; } };
 }

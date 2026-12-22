@@ -28,9 +28,11 @@ Add `#god` to the address to test: jump to any level or feature, win, crash, set
 
     sh test/curve.sh 30 0.4
 
-A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move.
+A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison.
 
 `node test/combos.js` checks every card combo, `node test/cable.js` the coax cable.
+
+`node test/workshop.js` checks the workshop: sand, costs, every stage, old saves and save codes.
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
 
@@ -45,6 +47,7 @@ A bot plays the generated levels and prints its success rate per level. The seco
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
+- `js/workshop.js`: the workshop, from sand to robot: stages, costs, stock
 - `js/awards.js`: achievements
 - `js/guide.js`: Atto, the helper
 - `js/themes.js`: colours, border and jingle of each sector

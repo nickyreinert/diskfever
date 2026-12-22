@@ -12,7 +12,7 @@ export const isPuzzle = n => bonusKind(n) === 'puzzle';
 export const picksCard = n => n >= FROM.cards && n % 2 === 0;
 // Difficulty comes in waves: each block of ten starts easier than the last one ended, then climbs to the boss.
 const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
-const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10];
+const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4);   // late: from level 51 on, extra heat and stronger bosses to match the workshop
 export const isBoss = n => n % SECTOR === 0;
 export const sectorOf = n => Math.ceil(n / SECTOR);
 export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9), 0x5BD1E995) ^ (h >>> 13), 0x2F0B4C47) | 0;
@@ -26,10 +26,10 @@ const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
 // Coax cable: always in its first level, later in every third one. Not in boss levels or where something else is new.
 const hasCable = (n, seed) => n === FROM.cable || (n > FROM.cable && !isBoss(n) && !isBonus(n) && !Object.values(FROM).includes(n) && hash(seed, n, FROM.cable) % 3 === 0);
 
-export function build(n, seed, cards) {
-  const S = { level: n, rng: hash(seed, n), next: 1, cards, types: [DISK, CHIP, JOY, TAPE, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [BAT] : [])],
-    grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + wave(n) * (1 + block(n) * 0.12)) };
+export function build(n, seed, cards, built = []) {
+  const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: [DISK, CHIP, JOY, TAPE, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [BAT] : [])],
+    grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, chips: 0, score: 0, goals: [], boss: null, target: 0,
+    heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) };
   if (isPuzzle(n)) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
@@ -72,7 +72,7 @@ export function build(n, seed, cards) {
   };
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(110 + 58 * (rank - 1));
+    const hp = Math.round(110 + 58 * (rank - 1) + late(n) * 45);
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(S) * known.length), 1));

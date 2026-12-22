@@ -4,6 +4,7 @@ import { SECTOR, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
 import { pick, FROM } from './engine.js';
 import { AWARDS } from './awards.js';
+import { shop, affordable, inOrder, part, MAX_CHIPS } from './workshop.js';
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
@@ -15,9 +16,10 @@ export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
   const point = log.reduce((at, e, i) => 'win' in e && log.slice(0, i + 1).filter(q => 'win' in q).length % SAVE_POINT === 0 ? i + 1 : at, 0);
-  const last = log.filter(e => !e.crash && !e.lost).at(-1) || {};
+  const last = log.filter(e => !e.crash && !e.lost && !e.build).at(-1) || {};
   const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []);
   const refill = Math.max(point, log.findLastIndex(e => e.buy) + 1);   // bought backups count like a save point
+  const { built, mined, sand } = shop(log), lastWin = log.findLastIndex(e => 'win' in e);
   const crashes = log.slice(refill).filter(e => e.crash).length;
   return {
     level: wins + 1, cards, checkpoint: point, crashes,
@@ -27,13 +29,15 @@ export function derive(log) {
     score: log.reduce((s, e) => s + (e.win || 0) - (e.buy || 0), 0),
     price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
     choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
+    built, mined, sand,
+    offer: built.length > 0 && affordable({ built, sand }) && !affordable(shop(log.slice(0, lastWin))) && !log.slice(lastWin).some(e => e.crash || e.lost || e.build),   // the last win paid for a new stage
     ending: wins === FINAL && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
   };
 }
-// All backups gone: forget everything since the save point, except how often it crashed.
+// All backups gone: forget everything since the save point, except how often it crashed, the stages built and the sand.
 export function fallBack(log) {
-  const { checkpoint, allCrashes } = derive(log), kept = log.slice(0, checkpoint);
-  return [...kept, { lost: allCrashes - derive(kept).allCrashes }];
+  const { checkpoint, allCrashes, mined } = derive(log), kept = log.slice(0, checkpoint), then = derive(kept);
+  return [...kept, ...log.slice(checkpoint).filter(e => e.build), { lost: allCrashes - then.allCrashes, chips: mined - then.mined }];
 }
 export const fresh = () => ({ seed: Math.floor(Math.random() * 2 ** 31), log: [], run: null });
 
@@ -79,13 +83,14 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v);
-  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0 }, extras = { prize: one, end: one, out: known };
+  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, build: v => !!part(v) }, extras = { prize: one, end: one, out: known, chips: whole };
   const valid = { ...kinds, ...extras };
-  const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v));
+  const sand = e => e.chips === undefined || 'lost' in e || ('win' in e && e.chips <= MAX_CHIPS);
+  const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v)) && sand(e);
   try {
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;
     const [seed, log, level, score, awards = []] = JSON.parse(atob(clean.slice(PREFIX.length)));
-    return whole(seed) && Array.isArray(log) && log.every(event) && whole(level) && whole(score) && Array.isArray(awards) && awards.every(id => AWARDS.some(a => a.id === id)) ? { game: { seed, log, run: null }, best: { level, score }, awards } : null;
+    return whole(seed) && Array.isArray(log) && log.every(event) && inOrder(log.flatMap(e => e.build || [])) && whole(level) && whole(score) && Array.isArray(awards) && awards.every(id => AWARDS.some(a => a.id === id)) ? { game: { seed, log, run: null }, best: { level, score }, awards } : null;
   } catch { return null; }
 }

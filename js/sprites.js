@@ -179,6 +179,7 @@ const BADGE = {
   dizzy(p) { p('#ffd447', 5, 5, 13, 2); p('#ffd447', 17, 5, 2, 13); p('#ffd447', 7, 17, 12, 2); p('#ffd447', 6, 9, 2, 10); p('#ffd447', 6, 9, 9, 2); p('#ffd447', 13, 9, 2, 6); p('#ffd447', 10, 13, 5, 2); p('#fff8e6', 5, 5, 4, 1); },
   chill(p) { p('#c9f6fb', 11, 4, 2, 16); p('#c9f6fb', 4, 11, 16, 2); for (const k of [6, 7, 8, 9, 14, 15, 16, 17]) { p('#8df1fb', k, k); p('#8df1fb', k, 23 - k); } for (const [x, y] of [[9, 5], [14, 5], [9, 18], [14, 18], [5, 9], [5, 14], [18, 9], [18, 14]]) p('#ffffff', x, y); },
   match(p) { p('#1fa35a', 4, 7, 7, 10); p('#6be39a', 4, 7, 7, 1); p('#1fa35a', 11, 10, 3, 4); p('#b04ac4', 13, 7, 7, 10); p('#e79bf2', 13, 7, 7, 1); p('#1d1428', 11, 7, 2, 3); p('#1d1428', 11, 14, 2, 3); p('#1fa35a', 11, 10, 4, 4); p('#c8ffdc', 11, 10, 4, 1); },
+  robot(p) { p('#e5432d', 11, 4, 2, 2); p('#a9b8c0', 6, 6, 12, 7); p('#f4f7f8', 6, 6, 12, 1); p('#1d1428', 8, 8, 3, 3); p('#1d1428', 13, 8, 3, 3); p('#8df1fb', 9, 8, 2, 2); p('#8df1fb', 14, 8, 2, 2); p('#4a5560', 9, 12, 6, 1); for (let k = 0; k < 5; k++) p(k % 2 ? '#c89030' : '#e0b860', 9 - k, 15 + k, 6 + k * 2, 1); p('#fff2b0', 11, 16); p('#fff2b0', 8, 18); p('#fff2b0', 14, 18); },
   hundred(p) { p('#ff4b2e', 5, 7, 2, 10); p('#ff4b2e', 4, 8, 1, 1); for (const x of [9, 15]) { p('#ff4b2e', x, 7, 5, 10); p('#1a0d0b', x + 2, 9, 1, 6); p('#ffb3b0', x, 7, 5, 1); } p('#ffb3b0', 5, 7, 2, 1); },
 };
 export const badge = Object.fromEntries(AWARDS.map(({ id, metal }) => [id, sheet(PX, p => {
@@ -213,6 +214,30 @@ const CARD = {
   ups(p) { p(O, 3, 2, 18, 12); p(O, 5, 14, 14, 3); p(O, 7, 17, 10, 3); p(O, 10, 20, 4, 2); p('#e5432d', 4, 3, 16, 10); p('#e5432d', 6, 13, 12, 3); p('#e5432d', 8, 16, 8, 3); p('#e5432d', 11, 19, 2, 2); p('#ff9b98', 4, 3, 16, 1); p('#ff9b98', 4, 3, 1, 10); p('#fff8e6', 10, 5, 4, 10); p('#fff8e6', 7, 8, 10, 4); },
 };
 export const cardArt = Object.fromEntries(Object.entries(CARD).map(([id, draw]) => [id, sheet(PX, draw)]));
+
+// Workshop stages, from sand to robot. The robot is also the picture of its tool.
+const STAGE = {
+  sand(p) { for (let k = 0; k < 9; k++) { p('#7a4a05', 10 - k, 5 + k * 2, 4 + k * 2, 2); p('#e0b860', 11 - k, 5 + k * 2, 2 + k * 2, 2); } p('#7a4a05', 1, 22, 22, 1); for (const [x, y] of [[10, 9], [12, 12], [7, 13], [15, 15], [9, 16], [5, 18], [13, 19], [18, 20], [8, 20]]) p('#fff2b0', x, y); for (const [x, y] of [[13, 9], [9, 11], [14, 13], [6, 16], [12, 16], [16, 18], [10, 18], [4, 20], [15, 21]]) p('#a87828', x, y); p('#e0b860', 11, 1, 2, 1); p('#e0b860', 12, 3, 1, 1); },
+  silicon(p, g) {   // a wafer with its grid of chips
+    for (const [r, c] of [[11, '#2a333b'], [10, '#6f7fb0']]) { g.fillStyle = c; g.beginPath(); g.arc(12, 12, r, 0, 7); g.fill(); }
+    for (let y = 4; y < 20; y += 4) for (let x = 4; x < 20; x += 4) if (Math.hypot(x - 10.5, y - 10.5) < 9) { p((x + y) % 3 ? '#a9b8ff' : '#e79bf2', x, y, 3, 3); p('#f4f7f8', x, y); }
+    p('#2a333b', 10, 21, 4, 3);
+  },
+  chip(p) { for (const y of [5, 9, 13, 17]) { p('#d9dfe2', 1, y, 22, 2); p('#8d9aa0', 1, y + 1, 22, 1); } p(O, 5, 1, 14, 22); p('#4a4358', 6, 2, 12, 20); p('#7a6f90', 6, 2, 12, 1); p('#7a6f90', 6, 2, 1, 20); p(O, 10, 2, 4, 2); p('#ffd447', 9, 9, 6, 1); p('#ffd447', 9, 12, 6, 1); p('#ffd447', 9, 15, 4, 1); },
+  board(p) { box(p, 1, 3, 22, 18, '#1f7f73', '#6be39a', '#0a3d23'); p(O, 4, 6, 8, 8); p('#8d9aa0', 5, 7, 6, 6); p('#f4f7f8', 5, 7, 6, 1); for (const x of [14, 17, 20]) { p('#fff8e6', x, 5, 2, 10); p('#8f8367', x, 14, 2, 1); } p('#ffd447', 4, 17, 13, 2); for (let x = 5; x < 17; x += 2) p('#7a4a05', x, 18); p('#e5432d', 19, 17, 2, 2); p('#6be39a', 12, 9, 2, 1); p('#6be39a', 7, 14, 1, 3); },
+  pocket(p) { box(p, 5, 5, 14, 14, '#7a2c8a', '#e79bf2', '#3a1242'); p(O, 8, 8, 8, 6); p('#8d9aa0', 9, 9, 6, 4); p('#f4f7f8', 9, 9, 6, 1); p('#ffd447', 7, 16, 10, 2); for (let x = 8; x < 17; x += 2) p('#7a4a05', x, 17); p('#a5f0c5', 6, 6, 2, 1); p('#ffd447', 11, 1, 3, 1); p('#ffd447', 10, 2, 3, 1); p('#ffd447', 11, 3, 2, 1); },
+  pc(p) { box(p, 3, 1, 18, 13, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 5, 3, 14, 9); p('#1f7f73', 6, 4, 12, 7); p('#6be39a', 7, 5, 5, 1); p('#6be39a', 7, 7, 8, 1); p('#6be39a', 7, 9, 2, 1); box(p, 1, 16, 22, 6, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 12, 18, 9, 2); p('#e5432d', 3, 19, 2, 2); p('#7fbf1f', 6, 19, 2, 2); },
+  ai(p) {   // glowing net of nodes
+    p('#1c3566', 1, 1, 22, 22); p('#3f6df0', 1, 1, 22, 1); p('#3f6df0', 1, 1, 1, 22);
+    const from = [[4, 5], [4, 11], [4, 17]], to = [[11, 3], [11, 8], [11, 14], [11, 19]];
+    for (const [a, b] of from) for (const [c, d] of to) for (let k = 0; k <= 7; k++) p('#4a6cc0', a + k, Math.round(b + (d - b) * k / 7));
+    for (const [c, d] of to) for (let k = 0; k <= 8; k++) p('#5bd8e8', c + k, Math.round(d + (11 - d) * k / 8));
+    for (const [a, b] of from) p('#e79bf2', a - 1, b - 1, 3, 3); for (const [a, b] of to) p('#8df1fb', a - 1, b - 1, 3, 3); p('#ffd447', 17, 9, 5, 5); p('#fff8e6', 18, 10, 2, 2);
+  },
+  robot(p) { p(O, 11, 0, 2, 4); p('#e5432d', 10, 0, 4, 3); box(p, 5, 4, 14, 9, '#a9b8c0', '#f4f7f8', '#4a5560'); p(O, 7, 6, 10, 4); p('#8df1fb', 8, 7, 3, 2); p('#8df1fb', 13, 7, 3, 2); p(O, 9, 11, 6, 1); box(p, 7, 15, 10, 6, '#f08a2c', '#ffc98a', '#a8552a'); p('#ffd447', 9, 17, 2, 2); p('#fff8e6', 13, 17, 2, 1); for (const x of [2, 19]) { p(O, x, 14, 4, 8); p('#a9b8c0', x + 1, 15, 2, 4); p('#f4f7f8', x + (x < 9 ? 0 : 1), 19, 1, 3); p('#f4f7f8', x + (x < 9 ? 2 : 3), 19, 1, 3); } p(O, 8, 22, 3, 2); p(O, 13, 22, 3, 2); },
+};
+export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, sheet(PX, draw)]));
+tools.robot = stages.robot;
 
 // Closing scene: night at the desk, the PC sleeps off its fever, Atto sits next to it.
 export const closing = () => sheet(144, (p, g) => {

@@ -1,4 +1,5 @@
 // Plays runs with a greedy bot and prints the success rate per level. Usage: node test/bot.js [runs] [levels] [slips 0-1] [start seed]
+// It builds workshop stages as soon as it can pay for them. Environment: PATHS=board or pocket fixes the choice, SHOP=0 closes the workshop, STAGES=1 prints when each stage was built.
 import * as E from '../js/engine.js';
 import { build, isBoss, isBonus } from '../js/levels.js';
 import { offers } from '../js/cards.js';
@@ -7,6 +8,7 @@ import { solve } from '../js/puzzle.js';
 import { MINIS } from '../js/minis.js';
 import { cells as disk } from '../js/defrag.js';
 import { moves as fitting } from '../js/chain.js';
+import { nextStage, affordable, robotMove, strong, MAX_CHIPS } from '../js/workshop.js';
 const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
 const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'tape', 'overclock'];
 const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, boss: 0.5 })[g.k], 0);
@@ -17,6 +19,16 @@ function check(S) {
   if (S.back && (S.back.length !== 64 || S.back.some(c => ids.includes(c.id)))) throw Error('Broken back layer');
   if (E.groups(S.grid).length) throw Error('Match left over');
   if (S.floor.some(f => f < 0) || !(S.heat >= 0) || S.energy > 20 || S.energy < 0) throw Error('Broken values');
+}
+const USE = +process.env.USE || 1 - 2 * SLOPPY;   // chance per move that the bot thinks of the solder iron
+// Where the solder iron helps most: counts useful tiles in the area that would go off.
+const WORTH = (S, i) => { const c = S.grid[i]; return (S.floor[i] ? 1.6 : 0) + (S.goals.some(g => g.k === 'collect' && g.t === c.t && E.left(S, g)) ? 1 : 0) + (S.boss ? c.t === S.boss.weak ? 1.5 : 0.5 : 0) + (c.t === E.VIRUS ? 3 : 0) + (c.t === E.FAN ? S.heat / 40 : 0); };
+function solder(S) {
+  const spots = [...Array(64).keys()].filter(i => E.canUse(S, E.TOOLS[1], i));
+  const around = i => new Set(E.reach(S, i).flatMap(j => [-9, -8, -7, -1, 0, 1, 7, 8, 9].map(d => j + d).filter(k => k >= 0 && k < 64 && Math.abs(k % 8 - j % 8) < 2)));
+  const gain = i => [...around(i)].reduce((s, k) => s + WORTH(S, k), 0);
+  const at = Math.random() < SLOPPY ? spots[Math.floor(Math.random() * spots.length)] : spots.map(i => ({ i, v: gain(i) })).sort((a, b) => b.v - a.v)[0].i;
+  return E.use(S, E.TOOLS[1], at).S;
 }
 function play(S) {
   if (S.mini) {   // a slip is a random move; the bot gives up once there is no way left
@@ -44,10 +56,13 @@ function play(S) {
   check(S);
   while (!E.won(S) && !E.crashed(S)) {
     const spray = E.TOOLS[2];
+    if (S.heat > 50 && E.canUse(S, E.ROBOT)) { S = robotMove(S).S; check(S); continue; }
+    if (E.owns(S, 'silicon') && !S.grid.some(c => c.s) && Math.random() < USE && E.canUse(S, { ...E.TOOLS[1], aim: false }) && S.grid.some((c, i) => E.canUse(S, E.TOOLS[1], i))) { S = solder(S); continue; }
     if (S.heat > 60 && E.canUse(S, spray)) { S = E.use(S, spray).S; continue; }
     const opts = E.moves(S);
     if (!opts.length) throw Error('No move possible');
     const lapse = Math.random() < SLOPPY;
+    if (lapse && E.owns(S, 'ai') && Math.random() < 0.5) { S = E.move(S, ...strong(S).m).S; check(S); continue; }   // half of the slips follow the marked move instead
     const best = lapse ? { m: opts[Math.floor(Math.random() * opts.length)] } : opts.map(m => ({ m, v: value(E.move({ ...S, rng: S.rng ^ 12345 }, ...m).S) })).sort((a, b) => b.v - a.v)[0];
     S = E.move(S, ...best.m).S;
     check(S);
@@ -55,17 +70,21 @@ function play(S) {
   }
   return S;
 }
-const stat = {};
+const stat = {}, reached = {};
 for (let r = FROM; r < FROM + RUNS; r++) {
   const log = [];
   for (let n = 1; n <= TOP; n++) {
     let S;
     for (let t = 0; t < (isBonus(n) ? 1 : 6); t++) {
-      S = play(build(n, r * 977 + t, derive(log).cards));
-      (stat[n] ||= []).push({ ok: E.won(S), moves: S.moves, heat: S.heat });
+      S = play(build(n, r * 977 + t, derive(log).cards, derive(log).built));
+      (stat[n] ||= []).push({ ok: E.won(S), moves: S.moves, heat: S.heat, chips: S.chips });
       if (E.won(S)) break;
     }
-    log.push({ win: S.score, ...(E.bonus(S) && E.won(S) && { prize: 1 }) });
+    log.push({ win: S.score, chips: Math.min(MAX_CHIPS, S.chips), ...(E.bonus(S) && E.won(S) && { prize: 1 }) });
+    if (process.env.SHOP !== '0' && n + 1 >= E.FROM.workshop) for (let p; affordable(p = derive(log));) {
+      const list = nextStage(p.built), it = list.find(q => q.id === process.env.PATHS) || list[r % list.length];
+      log.push({ build: it.id }); (reached[it.id] ||= []).push(n + 1);
+    }
     const d = derive(log);
     if (!d.choosing) continue;
     const o = offers(n, d.cards, r * 31 + n), uniq = [...new Set(d.cards)];
@@ -74,4 +93,5 @@ for (let r = FROM; r < FROM + RUNS; r++) {
   }
 }
 const avg = l => l.reduce((a, b) => a + b, 0) / l.length;
-for (const n in stat) { const s = stat[n]; console.log(process.env.RAW ? `${n} ${s.filter(q => q.ok).length} ${s.length} ${avg(s.map(q => q.moves)).toFixed(1)}` : `${isBoss(+n) ? 'Boss ' : isBonus(+n) ? 'Bonus' : 'Level'} ${n.padStart(2)}  ${String(Math.round(100 * avg(s.map(q => +q.ok)))).padStart(3)} %  moves ${avg(s.map(q => q.moves)).toFixed(1)}  final heat ${avg(s.map(q => q.heat)).toFixed(0)}`); }
+for (const n in stat) { const s = stat[n]; console.log(process.env.RAW ? `${n} ${s.filter(q => q.ok).length} ${s.length} ${avg(s.map(q => q.moves)).toFixed(1)} ${avg(s.map(q => q.chips)).toFixed(1)}` : `${isBoss(+n) ? 'Boss ' : isBonus(+n) ? 'Bonus' : 'Level'} ${n.padStart(2)}  ${String(Math.round(100 * avg(s.map(q => +q.ok)))).padStart(3)} %  moves ${avg(s.map(q => q.moves)).toFixed(1)}  final heat ${avg(s.map(q => q.heat)).toFixed(0)}`); }
+if (process.env.STAGES) for (const id in reached) console.log(`${id}: level ${avg(reached[id]).toFixed(1)} (${Math.min(...reached[id])} to ${Math.max(...reached[id])})`);

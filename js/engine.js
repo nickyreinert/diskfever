@@ -4,7 +4,7 @@ import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't', STONE = 'x', OFF = 6;   // bolted block and off switch: only in the puzzle book
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, puzzle: 27, depth: 31, mixed: 36, defrag: 37, flip: 41, cable: 45, scan: 47, hot: 51, chain: 57, twin: 61 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, workshop: 23, lock: 25, puzzle: 27, depth: 31, mixed: 36, defrag: 37, flip: 41, cable: 45, scan: 47, hot: 51, chain: 57, twin: 61 };
 export const FLIP = 4;   // gravity turns every so many moves
 export const LINK_COOL = 2, LINK_HEAT = 3;   // coax cable: cooling per cleared tile while up, extra heat per move while down
 export const TOOLS = [
@@ -12,6 +12,9 @@ export const TOOLS = [
   { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
   { id: 'spray', name: 'Ice spray', cost: 12, aim: false, text: 'Cools by 25° right away.' },
 ];
+export const ROBOT = { id: 'robot', name: 'Robot', cost: 0, aim: false, text: 'Makes one good move without heat. Once per level.' };
+export const POCKET_COST = 6;   // energy for the solder iron with the pocket board
+export const owns = (S, id) => !!S.built?.includes(id);   // stages from the workshop, see workshop.js
 
 // Manual copy instead of structuredClone: called many times per move.
 export const clone = S => ({ ...S, grid: S.grid.map(c => c && { ...c }), floor: S.floor.slice(), back: S.back?.map(c => ({ ...c })), goals: S.goals.map(g => ({ ...g })),
@@ -49,7 +52,7 @@ const linkDown = S => !!S.cable && !linkUp(S);
 // Heat of the next move. Water cooling: every 5th move is free. Sprint: the first two moves are free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || (active(S.cards, 'sprint') && S.moves < 2);
 export const heatPerMove = S => freeMove(S) ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
-export const toolCost = (S, tool) => Math.max(2, tool.cost - 2 * count(S, 'psu'));
+export const toolCost = (S, tool) => tool.id === 'robot' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
   sector: () => S.floor.reduce((a, b) => a + b, 0),
@@ -165,6 +168,7 @@ function removeTile(S, turn, i, c) {
   if (S.floor[i]) S.floor[i]--;
   if (c.t === VIRUS) { turn.killed++; return; }
   if (c.t === TERM) return;
+  if (c.t === CHIP) S.chips = (S.chips || 0) + 1;
   for (const g of S.goals) if (g.k === 'clear') g.have++;
   const twice = rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1;
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
@@ -315,10 +319,10 @@ function setOff(S, turn, a, b) {   // a special tile that was swapped but is not
 }
 const newTurn = () => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false });
 
-export function move(from, a, b) {
+export function move(from, a, b, free = false) {
   const S = clone(from), turn = newTurn();
   const two = combo(S, a, b);
-  const cost = heatPerMove(S);
+  const cost = free ? 0 : heatPerMove(S);
   S.moves++;
   S.heat += cost;
   S.grid = swapped(S.grid, a, b);
@@ -344,15 +348,23 @@ export function move(from, a, b) {
   return finish(S, turn);
 }
 
+// Tiles the solder iron changes when it is used on tile i. The workshop makes the first use in a level bigger.
+export function reach(S, i) {
+  const right = x(i) < W - 1 ? 1 : -1, below = y(i) < W - 1 ? W : -W, block = [i, i + right, i + below, i + right + below];
+  const cells = S.soldered ? [i] : owns(S, 'pc') ? owns(S, 'pocket') ? row(i) : [...new Set([...row(i), ...col(i)])]
+    : owns(S, 'pocket') ? block : owns(S, 'board') ? row(i) : owns(S, 'chip') ? block : owns(S, 'silicon') ? [i, i + right] : [i];
+  return cells.filter(j => plain(S.grid[j]));
+}
 export function canUse(S, tool, i) {
+  if (tool.id === 'robot') return owns(S, 'robot') && !S.robot;
   if (S.energy < toolCost(S, tool)) return false;
-  return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && S.grid[i].t !== TERM : plain(S.grid[i]));
+  return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && S.grid[i].t !== TERM : reach(S, i).length > 0);
 }
 export function use(from, tool, i) {   // tools cost energy but no move
   const S = clone(from), turn = newTurn();
   S.energy -= toolCost(S, tool); S.used++;
   if (tool.id === 'spray') { S.heat = Math.max(0, S.heat - 25); snap(S, turn, { k: 'spray' }); }
-  if (tool.id === 'solder') { S.grid[i].s = 'bomb'; snap(S, turn, { k: 'solder', i }); }
+  if (tool.id === 'solder') { const cells = reach(S, i); for (const j of cells) S.grid[j].s = 'bomb'; S.soldered = 1; snap(S, turn, { k: 'solder', cells }); }
   if (tool.id === 'pick') { turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); }
   return finish(S, turn);
 }

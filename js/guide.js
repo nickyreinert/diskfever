@@ -1,5 +1,6 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, LINK_COOL, LINK_HEAT, TOOLS, STAGGER, FLIP, cableCells, moves, move, left, crashed, canUse, won, undo, solveMove } from './engine.js';
+import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, LINK_COOL, LINK_HEAT, TOOLS, STAGGER, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { strong } from './workshop.js';
 import { source, isBonus, bonusKind } from './levels.js';
 import { MINIS } from './minis.js';
 import { cells as diskCells } from './defrag.js';
@@ -88,7 +89,14 @@ const TOUR = {
 const kindOf = S => S.mini?.k || (S.puzzle ? 'puzzle' : 'bonus');
 export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
-// A hint for the current board. Looks only at the first clear, so it never gives away tiles you cannot see yet.
+// Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
+export const workshopTour = ready => [
+  { text: "Surprise! I've been sweeping up the chips you cleared. Ground up, they make fine sand. And sand is where every chip begins!" },
+  { text: 'So I opened a workshop. Sand becomes silicon, silicon becomes a chip, and so on. Each stage makes your solder iron stronger.', point: 'tools' },
+  { text: `${ready ? 'You have enough sand for the first build.' : 'Clear more chips and win, then you can build the first stage.'} You always find the workshop in the menu.`, point: 'menu' },
+];
+
+// A hint for the current board.
 // step: puzzles have levels of help: 1 where to start, 2 the next swap. more: [label, what the next button does].
 export function advice(S, step = 1) {
   if (S.mini) return miniAdvice(S.mini);
@@ -106,11 +114,7 @@ export function advice(S, step = 1) {
   if (S.stack) return { text: 'Try turning the module first. Aim so that two of a kind already lie next to the landing spot. Keep the columns level, a full column blocks you.' };
   const spray = TOOLS.find(t => t.id === 'spray');
   if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
-  const open = s => s.goals.reduce((a, g) => a + left(s, g), 0);
-  const best = moves(S).map(m => {
-    const after = move(S, ...m).steps.find(q => q.k === 'clear').S;
-    return { m, gain: open(S) - open(after), cool: S.heat - after.heat, v: (won(after) ? 1000 : crashed(after) ? -1000 : 0) + (open(S) - open(after)) * 2 + (S.heat - after.heat) * (S.heat / 40) };
-  }).sort((a, b) => b.v - a.v)[0];
+  const best = strong(S);
   const why = best.gain > 0 ? S.boss ? `That deals ${best.gain} damage.` : 'That gets you closer to your goal.' : best.cool > 0 ? 'That cools the PC down.' : 'It does not help your goal, but it brings in new tiles.';
   const more = S.boss ? ` ${NAME[S.boss.weak]} hurt the boss most.` : '';
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
@@ -129,7 +133,7 @@ function miniAdvice(m) {
   if (m.k === 'defrag') { const c = diskCells(m)[next[0]]; return { text: `Move part ${String.fromCharCode(65 + c.f)}${c.p + 1} over to the empty spot. From there you can still make it.`, look: () => next }; }
   return { text: next < 0 ? 'Take a spare card now. That keeps the way open.' : 'Take this card. From there you can still clear the table.', look: () => [next] };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Double locks', FROM.twin]].find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['The workshop', FROM.workshop], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Double locks', FROM.twin]].find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;

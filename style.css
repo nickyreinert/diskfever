@@ -183,3 +183,13 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 .key i { display: inline-block; position: relative; width: 18px; height: 18px; margin: 0 2px 0 8px; vertical-align: -4px; }
 .key .solved { background: #1f7f73; }
 .key .open { border: 2px dashed var(--shade); }
+#over .stages { display: flex; justify-content: center; gap: 4px; margin: 0; padding: 0; list-style: none; width: 100%; max-width: 440px; }
+#over .stages li { flex: 1; flex-direction: column; gap: 2px; font-size: 16px; line-height: 1; text-align: center; opacity: .4; }
+#over .stages li img { width: clamp(24px, 100%, 36px); height: auto; filter: grayscale(1); }
+#over .stages .done, #over .stages .next { opacity: 1; }
+#over .stages .done img, #over .stages .next img { filter: none; }
+#over .stages .next { color: #ffd447; }
+#tools.four { grid-template-columns: repeat(4, 1fr); }
+#tools.four button { flex-direction: column; text-align: center; gap: 2px; font-size: 17px; }
+@media (min-width: 880px) { #tools.four { grid-template-columns: 1fr; } #tools.four button { flex-direction: row; text-align: left; gap: 12px; font-size: 20px; } }
+@media (max-width: 379px) { #over .stages li { font-size: 0; } #over .stages + .note .atto { display: none; } }

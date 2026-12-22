@@ -16,7 +16,7 @@ export function createView(canvas, audio, opts) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0;
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, mark: false, drag: null };   // mark, drag: mini-games
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm);
 
   const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
@@ -121,7 +121,8 @@ export function createView(canvas, audio, opts) {
     async ups() { audio.play('spray'); say('Backup power!', SIZE / 2, SIZE / 2, '#ffd447', 26); await wait(600); },
     async shuffle(q, next) { audio.play('swap'); say('Shuffled', SIZE / 2, SIZE / 2, '#fff8e6', 22); await act.fall(q, next); },
     async spray() { audio.play('spray'); flash = 0.4; say('−25°', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
-    async solder(q) { audio.play('made'); burst(q.i, MAGNET, 10); await wait(150); },
+    async solder(q) { audio.play('made'); for (const i of q.cells) burst(i, MAGNET, q.cells.length > 4 ? 5 : 10); await wait(150); },
+    async robot(q) { audio.play('robot'); ui.best = q.cells; say('Robot!', SIZE / 2, SIZE / 2, '#8df1fb', 26); await wait(550); ui.best = null; },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
   };
@@ -148,14 +149,14 @@ export function createView(canvas, audio, opts) {
     g.fillStyle = c;
     for (const [a, b, w, h] of [[0, 0, 7, 2], [0, 0, 2, 7], [e - 7, 0, 7, 2], [e - 2, 0, 2, 7], [0, e - 2, 7, 2], [0, e - 7, 2, 7], [e - 7, e - 2, 7, 2], [e - 2, e - 7, 2, 7]]) g.fillRect(x + a, y + b, w, h);
   }
-  function special(c, x, y, now) {
+  function special(c, x, y, now, quiet) {   // quiet: no frame, when the solder iron has filled whole lines
     const on = Math.floor(now / 140) % 4;
     g.fillStyle = '#fff8e6';
     if (c.s === 'row') for (const yy of [8, 15]) { g.fillRect(x, y + yy, 24, 2); g.fillStyle = '#ffd447'; g.fillRect(x + on * 6, y + yy, 6, 2); g.fillStyle = '#fff8e6'; }
     if (c.s === 'col') for (const xx of [8, 15]) { g.fillRect(x + xx, y, 2, 24); g.fillStyle = '#ffd447'; g.fillRect(x + xx, y + on * 6, 2, 6); g.fillStyle = '#fff8e6'; }
     if (c.s === 'bomb') {
       g.fillStyle = on % 2 ? '#ffd447' : '#fff8e6';
-      g.fillRect(x - 1, y - 1, 26, 2); g.fillRect(x - 1, y + 23, 26, 2); g.fillRect(x - 1, y - 1, 2, 26); g.fillRect(x + 23, y - 1, 2, 26);
+      if (!quiet) { g.fillRect(x - 1, y - 1, 26, 2); g.fillRect(x - 1, y + 23, 26, 2); g.fillRect(x - 1, y - 1, 2, 26); g.fillRect(x + 23, y - 1, 2, 26); }
       g.fillStyle = '#1d1428'; g.fillRect(x + 7, y + 6, 11, 13);
       g.fillStyle = '#ffd447'; g.fillRect(x + 12, y + 7, 3, 4); g.fillRect(x + 9, y + 11, 7, 2); g.fillRect(x + 10, y + 13, 3, 5);
     }
@@ -199,6 +200,7 @@ export function createView(canvas, audio, opts) {
       g.drawImage(tiles[c.t], px(i) + 10, py(i) + 1, 15, 15);
       g.fillStyle = 'rgba(29,20,40,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
     });
+    const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
     S.grid.forEach((c, i) => {
       const sp = c && sprites.get(c.id);
       if (!sp || sp.z <= 0) return;
@@ -210,7 +212,7 @@ export function createView(canvas, audio, opts) {
       g.translate(x, y);
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
       g.drawImage(c.lock ? locked[c.t][c.lock - 1] : tiles[c.t], o, o, d, d);
-      if (sp.z > 0.99) { special(c, 0, 0, now); if (c.hot) flame(now + i * 90); }
+      if (sp.z > 0.99) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
@@ -224,6 +226,11 @@ export function createView(canvas, audio, opts) {
       g.fillStyle = 'rgba(29,20,40,.72)';
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
       for (const i of ui.look) bracket(i, '#ffd447', Math.floor(now / 250) % 2);
+    }
+    if (ui.best) {   // move chosen by the AI or the robot: one small link between the two tiles
+      const [x, y] = [px, py].map(f => (f(ui.best[0]) + f(ui.best[1])) / 2 + 13), flat = px(ui.best[0]) !== px(ui.best[1]), [w, h] = flat ? [10, 4] : [4, 10];
+      g.fillStyle = '#1d1428'; g.fillRect(x - w / 2 - 1, y - h / 2 - 1, w + 2, h + 2);
+      g.fillStyle = '#8df1fb'; g.fillRect(x - w / 2, y - h / 2, w, h);
     }
     if (ui.cursor >= 0) bracket(ui.cursor, ui.aim ? '#ff6b75' : '#8df1fb', 1);
     if (ui.sel >= 0) bracket(ui.sel, '#fff8e6', Math.floor(now / 160) % 2);
