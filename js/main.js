@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
-import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, badge, closing, url, NAME, swaps } from './sprites.js';
+import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, badge, cardArt, closing, url, NAME, swaps } from './sprites.js';
 import { createAudio } from './audio.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { createGuide, tour, advice, upcoming } from './guide.js';
@@ -58,7 +58,7 @@ function slots() {
   const p = progress(), have = [...new Set(p.cards)];
   $('slots').hidden = p.level <= E.FROM.cards;
   $('slots').innerHTML = Array.from({ length: Math.max(have.length, Math.min(MAX_SLOTS, p.slots + 1)) }, (_, i) => have[i]
-    ? `<button data-card="${have[i]}" class="${comboOf(have[i], p.cards)?.on ? 'combo' : ''}" aria-label="${card(have[i]).name}">${pic(tiles[card(have[i]).icon])}<b>${levelOf(p.cards, have[i])}</b></button>`
+    ? `<button data-card="${have[i]}" class="${comboOf(have[i], p.cards)?.on ? 'combo' : ''}" aria-label="${card(have[i]).name}">${pic(cardArt[have[i]])}<b>${levelOf(p.cards, have[i])}</b></button>`
     : `<i class="${i < p.slots ? '' : 'shut'}"></i>`).join('');
 }
 const say = text => { $('msg').textContent = text; };
@@ -250,7 +250,7 @@ function choose() {
     if (action === 'swap') return c.on ? `<em>Removing it ends ${c.name}.</em>` : '';
     return c.on ? `<em>Part of ${c.name}.</em>` : have.includes(c.partner) ? `<em class="hit">Combo with ${card(c.partner).name}! ${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>`;
   };
-  const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(tiles[card(id).icon])}<b>${card(id).name}, rank ${n}</b><span>${card(id).text(n)}</span>${pairing(id, action)}</button>`;
+  const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}, rank ${n}</b><span>${card(id).text(n)}</span>${pairing(id, action)}</button>`;
   slots();
   // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
   const select = (head, cards, more, done) => {
