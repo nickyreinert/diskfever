@@ -1,0 +1,292 @@
+// Pure game logic: no DOM, no sound. State S is JSON, randomness lives in S.rng.
+// Win, crash and open goals are derived from S, not stored.
+export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
+export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm';
+export const TOOLS = [
+  { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: 'Removes one tile.' },
+  { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
+  { id: 'spray', name: 'Ice spray', cost: 12, aim: false, text: 'Cools by 25° right away.' },
+];
+
+// Manual copy instead of structuredClone: called many times per move.
+export const clone = S => ({ ...S, grid: S.grid.map(c => c && { ...c }), floor: S.floor.slice(), back: S.back?.map(c => ({ ...c })), goals: S.goals.map(g => ({ ...g })),
+  boss: S.boss && { ...S.boss, plan: { ...S.boss.plan } } });
+
+export function rnd(S) {
+  S.rng = (S.rng + 0x6D2B79F5) | 0;
+  let t = Math.imul(S.rng ^ (S.rng >>> 15), 1 | S.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+export const pick = (S, list) => list[Math.floor(rnd(S) * list.length)];
+export const count = (S, id) => S.cards.filter(c => c === id).length;
+
+const x = i => i % W, y = i => Math.floor(i / W);
+const inside = (cx, cy) => cx >= 0 && cy >= 0 && cx < W && cy < W;
+export const adjacent = (a, b) => Math.abs(x(a) - x(b)) + Math.abs(y(a) - y(b)) === 1;
+const neighbours = i => [[1, 0], [-1, 0], [0, 1], [0, -1]]
+  .filter(([dx, dy]) => inside(x(i) + dx, y(i) + dy)).map(([dx, dy]) => i + dx + dy * W);
+const area = (i, r) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r && Math.abs(y(i) - y(j)) <= r);
+const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) - y(j)) <= r);
+const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
+const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
+
+export const heatPerMove = S => Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock'));
+export const toolCost = (S, tool) => Math.max(2, tool.cost - 2 * count(S, 'psu'));
+export const left = (S, g) => ({
+  collect: () => Math.max(0, g.need - g.have),
+  sector: () => S.floor.reduce((a, b) => a + b, 0),
+  virus: () => S.grid.filter(c => c?.t === VIRUS).length,
+  boss: () => Math.max(0, S.boss.hp),
+})[g.k]();
+export const won = S => S.goals.every(g => left(S, g) === 0);
+export const crashed = S => S.heat >= 100 && !won(S);
+
+export function newTile(S) { return { id: S.next++, t: pick(S, S.types) }; }
+
+// Runs of 3 or more; crossing runs of the same kind become one group.
+export function groups(grid) {
+  const runs = [];
+  for (const [step, startOk] of [[1, i => x(i)], [W, i => y(i)]]) {
+    for (let i = 0; i < N; i++) {
+      const t = grid[i]?.t;
+      if (typeof t !== 'number' || (startOk(i) && grid[i - step]?.t === t)) continue;
+      const cells = [i];
+      for (let p = startOk(i) + 1, j = i + step; p < W && grid[j]?.t === t; p++, j += step) cells.push(j);
+      if (cells.length >= 3) runs.push({ t, cells, dirs: [step], long: cells.length });
+    }
+  }
+  const out = [];
+  for (const r of runs) {
+    const hit = out.filter(g => g.cells.some(c => r.cells.includes(c)));
+    for (const g of hit) {
+      out.splice(out.indexOf(g), 1);
+      r.cells = [...new Set([...r.cells, ...g.cells])];
+      r.dirs = [...new Set([...r.dirs, ...g.dirs])];
+      r.long = Math.max(r.long, g.long);
+    }
+    out.push(r);
+  }
+  return out;
+}
+
+// Lanes per fall direction; each lane starts where the tiles come to rest.
+const LINE = [...Array(W).keys()], REV = LINE.slice().reverse();
+const LANES = {
+  down: LINE.map(a => REV.map(b => b * W + a)), up: LINE.map(a => LINE.map(b => b * W + a)),
+  right: LINE.map(a => REV.map(b => a * W + b)), left: LINE.map(a => LINE.map(b => a * W + b)),
+};
+export const lanes = S => LANES[S.dir] || LANES.down;
+
+const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
+const movable = c => c && !c.lock && c.t !== VIRUS;
+export function legal(S, a, b) {
+  const A = S.grid[a], B = S.grid[b];
+  if (!adjacent(a, b) || !movable(A) || !movable(B)) return false;
+  return !!(A.s || B.s || A.t === MAGNET || B.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0;
+}
+export function moves(S) {
+  const out = [];
+  for (let i = 0; i < N; i++) for (const j of [i + 1, i + W]) if (j < N && legal(S, i, j)) out.push([i, j]);
+  return out;
+}
+
+export function settle(S) {   // shuffles until there is no ready match but at least one move
+  for (let tries = 0; tries < 200; tries++) {
+    if (!groups(S.grid).length && moves(S).length) return;
+    const idx = S.grid.map((c, i) => i).filter(i => plain(S.grid[i]));
+    for (let k = idx.length - 1; k > 0; k--) {
+      const j = Math.floor(rnd(S) * (k + 1));
+      [S.grid[idx[k]], S.grid[idx[j]]] = [S.grid[idx[j]], S.grid[idx[k]]];
+    }
+    if (tries > 40) for (const i of idx) S.grid[i].t = pick(S, S.types);
+  }
+}
+export function aimVirus(S) {
+  const spots = S.grid.flatMap((c, i) => c?.t === VIRUS ? neighbours(i).filter(j => plain(S.grid[j])) : []);
+  S.target = spots.length ? S.grid[pick(S, spots)].id : 0;
+}
+export const nextIntent = S => ({ act: pick(S, ['virus', 'lock', 'heat']), in: 3 });
+
+function blastOf(S, i, c) {
+  if (c.t === MAGNET) {
+    const t = pick(S, S.types);
+    return S.grid.flatMap((d, j) => d?.t === t ? [j] : []);
+  }
+  if (c.s === 'row') return row(i, count(S, 'gfx'));
+  if (c.s === 'col') return col(i, count(S, 'gfx'));
+  return area(i, 1 + count(S, 'board'));
+}
+
+function removeTile(S, turn, i, c) {
+  if (S.floor[i]) S.floor[i]--;
+  if (c.t === VIRUS) { turn.killed++; return; }
+  const twice = rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1;
+  for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
+  if (c.t === FAN) S.heat = Math.max(0, S.heat - 2 - count(S, 'fan'));
+  if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + 1 + 0.5 * count(S, 'akku'));
+  if (S.boss) {
+    const dmg = (c.t === S.boss.weak ? 3 : 1) * (1 + 0.5 * count(S, 'overclock'));
+    S.boss.hp -= dmg; turn.dealt += dmg;
+  }
+}
+
+function snap(S, turn, step) { turn.steps.push({ ...step, S: clone(S) }); }
+
+// Removes hits (including chained special tiles) and places new special tiles.
+function clear(S, turn, hits, made = [], start = []) {
+  const queue = [...hits], done = new Set(), gone = [], blasts = [...start];
+  const heat = S.heat, score = S.score;
+  for (let i; (i = queue.shift()) !== undefined;) {
+    const c = S.grid[i];
+    if (!c || done.has(i)) continue;
+    done.add(i);
+    if (c.lock) { S.grid[i] = { id: c.id, t: c.t }; gone.push({ i, t: 'lock' }); continue; }
+    gone.push({ i, t: c.t });
+    if (c.s || c.t === MAGNET) {
+      const cells = blastOf(S, i, c);
+      blasts.push({ k: c.s || 'magnet', i, cells });
+      queue.push(...cells);
+      for (let n = count(S, 'defrag'); n > 0; n--) {
+        const bad = S.floor.flatMap((f, j) => f ? [j] : []);
+        if (bad.length) S.floor[pick(S, bad)]--;
+      }
+    }
+    removeTile(S, turn, i, c);
+    S.grid[i] = null;
+  }
+  for (const m of made) if (!S.grid[m.i]) S.grid[m.i] = { id: S.next++, t: m.t, ...(m.s && { s: m.s }) };
+  if (turn.chain >= 3) S.heat = Math.max(0, S.heat - 3 * count(S, 'sound'));
+  S.score += 10 * gone.length * turn.chain;
+  snap(S, turn, { k: 'clear', gone, blasts, made: made.map(m => m.i), chain: turn.chain, pts: S.score - score, cool: heat - S.heat });
+  if (S.back) {   // depth: the tile behind moves forward
+    for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = S.back[i]; S.back[i] = newTile(S); }
+  } else for (const lane of lanes(S)) {
+    const stack = lane.map(i => S.grid[i]).filter(Boolean);
+    for (const i of lane) S.grid[i] = stack.shift() || newTile(S);
+  }
+  snap(S, turn, { k: 'fall' });
+}
+
+function cascade(S, turn, hot = []) {
+  for (let found; (found = groups(S.grid)).length && turn.chain < 40; hot = []) {
+    turn.chain++;
+    const hits = [], made = [];
+    for (const g of found) {
+      hits.push(...g.cells);
+      for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === VIRUS) hits.push(n);
+      const at = g.cells.find(c => hot.includes(c)) ?? g.cells[Math.floor(g.cells.length / 2)];
+      if (g.long >= 5) made.push({ i: at, t: MAGNET });
+      else if (g.dirs.length > 1) made.push({ i: at, t: g.t, s: 'bomb' });
+      else if (g.long === 4) made.push({ i: at, t: g.t, s: g.dirs[0] === 1 ? 'row' : 'col' });
+      if (g.cells.length >= 4) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'turbo'));
+      if (g.t === TAPE) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'tape'));
+      if (g.t === DISK && g.cells.length >= 4) S.heat = Math.max(0, S.heat - 6 * count(S, 'box'));
+      if (g.t === CHIP) turn.chip = true;
+      if (g.t === JOY) for (let n = count(S, 'joy'); n > 0; n--) hits.push(Math.floor(rnd(S) * N));
+    }
+    clear(S, turn, hits, made);
+  }
+}
+
+// Two special tiles swapped with each other: bigger effect.
+function combo(S, a, b) {
+  const A = S.grid[a], B = S.grid[b], all = [...Array(N).keys()];
+  const mag = [A, B].filter(c => c.t === MAGNET).length;
+  if (mag === 2) return { hits: all, blasts: [{ k: 'magnet', i: b, cells: all }] };
+  if (mag === 1) {
+    const other = A.t === MAGNET ? B : A, cells = S.grid.flatMap((c, i) => c?.t === other.t ? [i] : []);
+    if (other.s) for (const i of cells) if (plain(S.grid[i])) S.grid[i].s = other.s;
+    return { hits: cells, blasts: [{ k: 'magnet', i: b, cells }], spent: A.t === MAGNET ? a : b };
+  }
+  if (A.s && B.s) {
+    const bombs = [A, B].filter(c => c.s === 'bomb').length;
+    const cells = bombs === 2 ? area(b, 2 + count(S, 'board')) : [...row(b, bombs), ...col(b, bombs)];
+    return { hits: cells, blasts: [{ k: bombs === 2 ? 'bomb' : 'cross', i: b, cells }] };
+  }
+  return null;
+}
+
+function bossTurn(S, turn) {
+  const B = S.boss;
+  if (!B || B.hp <= 0) return;
+  if (turn.dealt >= STAGGER) { snap(S, turn, { k: 'stagger' }); return; }
+  B.plan.in--;
+  if (B.plan.in > 0) return;
+  const { act } = B.plan, cells = [];
+  if (act === 'heat') S.heat += 10 + B.rank * 2;
+  else for (let n = (act === 'virus' ? 1 : 3) + Math.min(3, B.rank); n > 0; n--) {
+    const free = S.grid.flatMap((c, i) => plain(c) ? [i] : []);
+    const i = pick(S, free), c = S.grid[i];
+    S.grid[i] = act === 'virus' ? { id: c.id, t: VIRUS } : { ...c, lock: 1 };
+    cells.push(i);
+  }
+  B.weak = pick(S, S.types.filter(t => t !== B.weak));
+  B.plan = nextIntent(S);
+  snap(S, turn, { k: 'boss', act, cells });
+}
+
+function spread(S, turn) {
+  const viruses = () => S.grid.flatMap((c, i) => c?.t === VIRUS ? [i] : []);
+  if (count(S, 'scan') && S.moves % (6 - count(S, 'scan')) === 0 && viruses().length) {
+    turn.chain ||= 1;
+    clear(S, turn, [pick(S, viruses())], [], []);
+    cascade(S, turn);
+  }
+  const i = S.grid.findIndex(c => c.id === S.target);
+  if (viruses().length && !turn.killed && i >= 0 && plain(S.grid[i]) && rnd(S) >= 0.25 * count(S, 'wall')) {
+    S.grid[i] = { id: S.grid[i].id, t: VIRUS };
+    snap(S, turn, { k: 'spread', i });
+    aimVirus(S);
+  } else if (i < 0 || !viruses().length || !plain(S.grid[i])) aimVirus(S);
+}
+
+function finish(S, turn) {
+  if (!won(S) && S.heat >= 100 && count(S, 'ups') && !S.upsUsed) {
+    S.upsUsed = true; S.heat = 60; snap(S, turn, { k: 'ups' });
+  }
+  if (!won(S) && !moves(S).length) { settle(S); snap(S, turn, { k: 'shuffle' }); }
+  snap(S, turn, { k: 'end' });
+  return { S, steps: turn.steps };
+}
+const newTurn = () => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false });
+
+export function move(from, a, b) {
+  const S = clone(from), turn = newTurn();
+  const two = combo(S, a, b);
+  S.moves++;
+  const cost = heatPerMove(S);
+  S.heat += cost;
+  S.grid = swapped(S.grid, a, b);
+  snap(S, turn, { k: 'swap', a, b });
+  if (two) {
+    turn.chain = 1;
+    // positions refer to the board after the swap
+    const map = i => i === a ? b : i === b ? a : i;
+    const isMagnet = two.spent !== undefined;
+    const spent = isMagnet ? map(two.spent) : -1;
+    if (isMagnet) { S.grid[spent] = null; }
+    else for (const i of [a, b]) S.grid[i] = { id: S.grid[i].id, t: S.grid[i].t === MAGNET ? DISK : S.grid[i].t };
+    clear(S, turn, isMagnet ? two.hits.map(map) : [a, b, ...two.hits], [], two.blasts);
+  } else {
+    const loose = [a, b].filter(i => S.grid[i].s && !groups(S.grid).some(g => g.cells.includes(i)));
+    if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
+  }
+  cascade(S, turn, [a, b]);
+  if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
+  if (!won(S)) { bossTurn(S, turn); spread(S, turn); }
+  return finish(S, turn);
+}
+
+export function canUse(S, tool, i) {
+  if (S.energy < toolCost(S, tool)) return false;
+  return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] : plain(S.grid[i]));
+}
+export function use(from, tool, i) {   // tools cost energy but no move
+  const S = clone(from), turn = newTurn();
+  S.energy -= toolCost(S, tool);
+  if (tool.id === 'spray') { S.heat = Math.max(0, S.heat - 25); snap(S, turn, { k: 'spray' }); }
+  if (tool.id === 'solder') { S.grid[i].s = 'bomb'; snap(S, turn, { k: 'solder', i }); }
+  if (tool.id === 'pick') { turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); }
+  return finish(S, turn);
+}

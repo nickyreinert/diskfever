@@ -1,0 +1,49 @@
+// Plays runs with a greedy bot and prints the success rate per level. Usage: node test/bot.js [runs] [levels] [slips 0-1] [start seed]
+import * as E from '../js/engine.js';
+import { build, isBoss } from '../js/levels.js';
+import { offers } from '../js/cards.js';
+import { derive } from '../js/progress.js';
+const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
+const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'tape', 'overclock'];
+const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, boss: 0.5 })[g.k], 0);
+const value = S => E.won(S) ? 1e6 : E.crashed(S) ? -1e6 : -need(S) - (S.heat / 100) ** 2 * 45 + S.energy * 0.2 + S.grid.filter(c => c.s || c.t === 'm').length * 2;
+function check(S) {
+  const ids = S.grid.map(c => c?.id);
+  if (ids.includes(undefined) || new Set(ids).size !== 64) throw Error('Broken board');
+  if (S.back && (S.back.length !== 64 || S.back.some(c => ids.includes(c.id)))) throw Error('Broken back layer');
+  if (E.groups(S.grid).length) throw Error('Match left over');
+  if (S.floor.some(f => f < 0) || !(S.heat >= 0) || S.energy > 20 || S.energy < 0) throw Error('Broken values');
+}
+function play(S) {
+  check(S);
+  while (!E.won(S) && !E.crashed(S)) {
+    const spray = E.TOOLS[2];
+    if (S.heat > 60 && E.canUse(S, spray)) { S = E.use(S, spray).S; continue; }
+    const opts = E.moves(S);
+    if (!opts.length) throw Error('No move possible');
+    const lapse = Math.random() < SLOPPY;
+    const best = lapse ? { m: opts[Math.floor(Math.random() * opts.length)] } : opts.map(m => ({ m, v: value(E.move({ ...S, rng: S.rng ^ 12345 }, ...m).S) })).sort((a, b) => b.v - a.v)[0];
+    S = E.move(S, ...best.m).S;
+    check(S);
+    if (S.moves > 400) throw Error('Endless');
+  }
+  return S;
+}
+const stat = {};
+for (let r = FROM; r < FROM + RUNS; r++) {
+  const log = [];
+  for (let n = 1; n <= TOP; n++) {
+    let S;
+    for (let t = 0; t < 6; t++) {
+      S = play(build(n, r * 977 + t, derive(log).cards));
+      (stat[n] ||= []).push({ ok: E.won(S), moves: S.moves, heat: S.heat });
+      if (E.won(S)) break;
+    }
+    log.push({ win: S.score });
+    const d = derive(log), o = offers(n, d.cards, r * 31 + n), uniq = [...new Set(d.cards)];
+    const c = o.map(k => k.id).sort((a, b) => PRIO.indexOf(a) - PRIO.indexOf(b)).find(id => uniq.includes(id) || uniq.length < d.slots);
+    if (c) log.push({ card: c });
+  }
+}
+const avg = l => l.reduce((a, b) => a + b, 0) / l.length;
+for (const n in stat) { const s = stat[n]; console.log(process.env.RAW ? `${n} ${s.filter(q => q.ok).length} ${s.length} ${avg(s.map(q => q.moves)).toFixed(1)}` : `${isBoss(+n) ? 'Boss ' : 'Level'} ${n.padStart(2)}  ${String(Math.round(100 * avg(s.map(q => +q.ok)))).padStart(3)} %  moves ${avg(s.map(q => q.moves)).toFixed(1)}  final heat ${avg(s.map(q => q.heat)).toFixed(0)}`); }

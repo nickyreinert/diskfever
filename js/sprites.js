@@ -1,0 +1,114 @@
+// All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET } from './engine.js';
+export const PX = 24;
+
+function sheet(size, draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  draw((col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, g);
+  return c;
+}
+const ART = {
+  [DISK](p) {
+    p('#142a72', 2, 2, 20, 21); p('#3f6df0', 2, 2, 19, 20); p('#7fa4ff', 2, 2, 19, 1); p('#7fa4ff', 2, 2, 1, 20);
+    p('#142a72', 20, 2, 2, 2); p('#c9d3e6', 7, 2, 10, 7); p('#8b98b8', 7, 8, 10, 1); p('#142a72', 13, 3, 3, 5);
+    p('#f6f1df', 5, 12, 13, 10); p('#e5432d', 5, 12, 13, 2); p('#8b98b8', 7, 16, 9, 1); p('#8b98b8', 7, 19, 6, 1);
+  },
+  [CHIP](p) {
+    for (const k of [4, 8, 12, 16]) { p('#d9dfe2', k + 1, 1, 2, 22); p('#8d9aa0', k + 1, 21, 2, 2); p('#d9dfe2', 1, k + 1, 22, 2); p('#8d9aa0', 21, k + 1, 2, 2); }
+    p('#0c4a2c', 4, 4, 17, 17); p('#1fa35a', 4, 4, 16, 16); p('#6be39a', 4, 4, 16, 1); p('#6be39a', 4, 4, 1, 16);
+    p('#0f6b3b', 8, 8, 8, 8); p('#0a3d23', 9, 9, 7, 7); p('#f2c53a', 10, 10, 4, 4); p('#fff2b0', 10, 10, 2, 1); p('#c8ffdc', 6, 6);
+  },
+  [JOY](p) {
+    p('#4d0f16', 3, 15, 19, 8); p('#c22436', 3, 14, 18, 8); p('#f0616b', 3, 14, 18, 1); p('#7d1522', 3, 20, 18, 2);
+    p('#2b2433', 10, 7, 4, 9); p('#5d5169', 10, 7, 1, 9); p('#4d0f16', 7, 2, 10, 7); p('#e8394a', 8, 1, 8, 8); p('#e8394a', 7, 2, 10, 6);
+    p('#ffb3b0', 9, 2, 3, 2); p('#ffd447', 5, 16, 4, 3); p('#fff2b0', 5, 16, 4, 1); p('#2b2433', 7, 13, 10, 2);
+  },
+  [TAPE](p) {
+    p('#4b1654', 1, 5, 22, 16); p('#b04ac4', 1, 4, 21, 16); p('#e79bf2', 1, 4, 21, 1); p('#e79bf2', 1, 4, 1, 16);
+    p('#fbeedd', 4, 6, 15, 9); p('#f08a2c', 4, 6, 15, 2); p('#3a1242', 5, 9, 13, 5);
+    for (const k of [6, 13]) { p('#fbeedd', k, 9, 4, 5); p('#3a1242', k + 1, 10, 2, 3); p('#fbeedd', k + 1, 11, 1, 1); }
+    p('#7a2c8a', 6, 16, 11, 4); p('#3a1242', 8, 18); p('#3a1242', 14, 18);
+  },
+  [FAN](p, g) {
+    p('#0b4d5c', 2, 2, 21, 21); p('#17363f', 2, 2, 20, 20); p('#5bd8e8', 2, 2, 20, 1); p('#5bd8e8', 2, 2, 1, 20);
+    g.fillStyle = '#0c2228'; g.beginPath(); g.arc(12, 12, 9, 0, 7); g.fill();
+    p('#8df1fb', 10, 3, 5, 7); p('#36b9cd', 13, 4, 3, 6); p('#8df1fb', 14, 11, 7, 5); p('#36b9cd', 14, 14, 6, 3);
+    p('#8df1fb', 9, 14, 5, 7); p('#36b9cd', 8, 14, 3, 6); p('#8df1fb', 3, 8, 7, 5); p('#36b9cd', 4, 7, 6, 3);
+    p('#f6f1df', 9, 9, 6, 6); p('#36b9cd', 11, 11, 2, 2); for (const [a, b] of [[3, 3], [20, 3], [3, 20], [20, 20]]) p('#c9f6fb', a, b);
+  },
+  [BAT](p) {
+    p('#7a4a05', 5, 4, 15, 19); p('#8d9aa0', 9, 1, 6, 3); p('#e6ecee', 9, 1, 6, 1); p('#ffc928', 5, 4, 14, 18);
+    p('#fff0a3', 6, 4, 2, 18); p('#d9940f', 16, 4, 3, 18); p('#3b2a22', 5, 4, 14, 4); p('#6a5145', 6, 4, 2, 4);
+    p('#3b2a22', 12, 9, 3, 4); p('#3b2a22', 10, 12, 4, 2); p('#3b2a22', 9, 13, 7, 2); p('#3b2a22', 10, 15, 3, 4); p('#3b2a22', 9, 18, 2, 2);
+  },
+  [VIRUS](p) {
+    for (const [a, b] of [[11, 0], [11, 21], [0, 11], [21, 11], [3, 3], [18, 3], [3, 18], [18, 18]]) p('#7fbf1f', a, b, 3, 3);
+    p('#4d7d0c', 10, 2, 4, 20); p('#4d7d0c', 2, 10, 20, 4); p('#35590a', 6, 5, 13, 15); p('#a4e02e', 6, 5, 12, 13); p('#a4e02e', 5, 7, 14, 9);
+    p('#dcff7a', 7, 6, 4, 2); p('#1c2b06', 7, 9, 4, 5); p('#1c2b06', 13, 9, 4, 5); p('#ff4d3a', 9, 11, 2, 2); p('#ff4d3a', 13, 11, 2, 2);
+    p('#1c2b06', 8, 16, 8, 2); p('#f6f1df', 9, 16); p('#f6f1df', 12, 16); p('#f6f1df', 14, 16);
+  },
+  [MAGNET](p, g) {
+    g.lineWidth = 6; g.strokeStyle = '#6d0f1c'; g.beginPath(); g.arc(12.5, 13, 7, Math.PI, 0, true); g.stroke();
+    g.strokeStyle = '#e8394a'; g.beginPath(); g.arc(12, 12, 7, Math.PI, 0, true); g.stroke();
+    p('#e8394a', 2, 6, 6, 7); p('#e8394a', 16, 6, 6, 7); p('#ff9b98', 2, 6, 1, 8); p('#ff9b98', 16, 6, 1, 7);
+    p('#f4f7f8', 2, 1, 6, 6); p('#f4f7f8', 16, 1, 6, 6); p('#9fb0b8', 7, 1, 1, 6); p('#9fb0b8', 21, 1, 1, 6);
+  },
+};
+export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
+export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', lock: '#f6f1df' };
+export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries' };
+
+export const lock = sheet(PX, p => {
+  for (const k of [0, 21]) { p('#f6f1df', 0, k, PX, 2); p('#8b7f6a', 0, k + 2, PX, 1); p('#f6f1df', k, 0, 2, PX); }
+  p('#3b2a22', 13, 11, 11, 13); p('#8d9aa0', 15, 10, 2, 5); p('#8d9aa0', 20, 10, 2, 5); p('#8d9aa0', 15, 9, 7, 2); p('#ffc928', 14, 14, 9, 9); p('#3b2a22', 18, 17, 2, 4);
+});
+export const sector = [1, 2].map(n => sheet(26, p => {
+  p('#d9542f', 0, 0, 26, 26); p('#5a1d22', 1, 1, 24, 24);
+  for (let k = 0; k < 24; k += 6) for (let q = 0; q < 24; q++) p('#83302b', 1 + (k + q) % 24, 1 + q, 2, 1);
+  if (n === 2) { p('#ffb04a', 0, 0, 26, 2); p('#ffb04a', 0, 24, 26, 2); p('#ffb04a', 0, 0, 2, 26); p('#ffb04a', 24, 0, 2, 26); }
+}));
+export const tools = {
+  pick: sheet(PX, p => { for (let k = 0; k < 9; k++) { p('#e6ecee', 4 + k, 3 + k * 2, 3, 3); p('#8d9aa0', 17 - k, 3 + k * 2, 3, 3); } p('#e5432d', 3, 1, 6, 4); p('#e5432d', 15, 1, 6, 4); }),
+  solder: sheet(PX, p => { for (let k = 0; k < 9; k++) p(k < 4 ? '#e8394a' : '#8d9aa0', 18 - k * 1.5 | 0, 2 + k * 1.5 | 0, 5, 4); p('#ffd447', 4, 15, 3, 3); p('#fff2b0', 2, 18, 3, 3); p('#f08a2c', 7, 19, 2, 2); p('#f08a2c', 1, 14, 2, 2); }),
+  spray: sheet(PX, p => { p('#2a7f96', 9, 8, 11, 15); p('#5bd8e8', 9, 8, 9, 15); p('#c9f6fb', 10, 8, 2, 15); p('#f6f1df', 9, 13, 10, 5); p('#36b9cd', 12, 14, 3, 3); p('#c9d3e6', 11, 4, 6, 4); p('#e5432d', 12, 2, 4, 3); for (const [a, b] of [[6, 3], [3, 1], [3, 5], [0, 3], [1, 7]]) p('#c9f6fb', a, b, 2, 2); }),
+};
+
+// Bosses: random mirrored pattern from the seed, plus eyes and mouth.
+export function boss(seed, hurt = false) {
+  let h = seed | 1;
+  const r = () => ((h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D) + 0x9E37 | 0) >>> 0) / 2 ** 32;
+  const [dark, mid, light] = [['#5a1238', '#d43a7c', '#ff9cc4'], ['#143f52', '#2f9fb5', '#a5f0f5'], ['#5e2a08', '#ea7a24', '#ffc98a'], ['#35590a', '#8fcb25', '#dcff7a']][Math.floor(r() * 4)];
+  return sheet(PX, p => {
+    const on = [];
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 6; x++) {
+      const core = Math.hypot((5.5 - x) / 5, (y - 6) / 5);
+      if (core < 0.75 || r() > core * 0.72) on.push([x, y]);
+    }
+    const mirror = (c, x, y, w, hh) => { p(c, x, y, w, hh); p(c, PX - x - w, y, w, hh); };
+    for (const [x, y] of on) mirror(hurt ? '#ffffff' : dark, x * 2, y * 2, 2, 2);
+    if (hurt) return;
+    for (const [x, y] of on) if (x > 0 && y < 11) mirror(y < 4 ? light : mid, x * 2, y * 2, 2, r() < 0.8 ? 2 : 1);
+    mirror('#fff8e6', 5, 9, 5, 5); mirror('#1d1428', 7, 10, 3, 3); mirror(dark, 4, 8, 6, 1);
+    p('#1d1428', 7, 17, 10, 3); for (let k = 8; k < 16; k += 2) p('#fff8e6', k, 17, 1, 2);
+  });
+}
+
+// Mascot: the computer with a thermometer in its drive. Its face follows the heat (0-100).
+export function machine(heat) {
+  const hot = heat >= 70, warm = heat >= 40;
+  return sheet(48, p => {
+    p('#5f5646', 5, 3, 39, 29); p('#e0d5ba', 4, 2, 38, 28); p('#fbf3dc', 4, 2, 38, 2); p('#b8ab8c', 4, 27, 38, 3); p('#4b4336', 16, 31, 16, 3);
+    p('#5f5646', 2, 34, 45, 13); p('#e0d5ba', 1, 33, 45, 12); p('#fbf3dc', 1, 33, 45, 1); p('#b8ab8c', 1, 43, 45, 2);
+    p('#2a1720', 7, 5, 32, 21); p(hot ? '#e5432d' : warm ? '#f08a2c' : '#1f7f73', 8, 6, 30, 19); p(hot ? '#ff7a5c' : warm ? '#ffb04a' : '#36a596', 8, 6, 30, 2);
+    const e = '#fff8e6';
+    if (hot) for (const x of [13, 27]) { p(e, x, 10, 2, 2); p(e, x + 2, 12, 2, 2); p(e, x + 4, 10, 2, 2); p(e, x, 14, 2, 2); p(e, x + 4, 14, 2, 2); }
+    else for (const x of [14, 28]) { p(e, x, warm ? 11 : 10, 4, warm ? 4 : 5); p('#2a1720', x + 1, 12, 2, 2); }
+    if (warm) { p(e, 18, 20, 10, 1); p(e, 17, 21, 2, 1); p(e, 27, 21, 2, 1); p('#c9f6fb', 34, 9, 2, 4); } else { p(e, 18, 20, 10, 1); p(e, 17, 19, 2, 1); p(e, 27, 19, 2, 1); }
+    p('#2a1720', 22, 36, 20, 3); p('#8d9aa0', 38, 40, 4, 2); p('#e5432d', 4, 40, 3, 2); p('#7fbf1f', 9, 40, 3, 2);
+    p('#f4f7f8', 12, 36, 14, 3); p('#e5432d', 24 - Math.round(heat / 10), 37, 2 + Math.round(heat / 10), 1); p('#e5432d', 9, 35, 4, 5); p('#ff9b98', 10, 36);
+  });
+}
+const urls = new WeakMap();
+export function url(c) { if (!urls.has(c)) urls.set(c, c.toDataURL()); return urls.get(c); }

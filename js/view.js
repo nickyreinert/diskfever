@@ -1,0 +1,208 @@
+// Board canvas: tiles, animations, particles. Logical resolution 208×208.
+import { W, N, VIRUS, MAGNET, lanes } from './engine.js';
+import { tiles, lock, sector, COLOUR } from './sprites.js';
+const CELL = 26, SIZE = CELL * W;
+const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+export function createView(canvas, audio, opts) {
+  const g = canvas.getContext('2d');
+  const sprites = new Map();   // tile id -> display position
+  let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0;
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false };
+
+  const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
+  const ro = new ResizeObserver(fit);
+  ro.observe(canvas);
+  const speed = () => opts.turbo ? 0.5 : 1;
+  const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
+
+  function show(state) {   // adopt without animation
+    S = state; sprites.clear();
+    S.grid.forEach((c, i) => c && sprites.set(c.id, { x: px(i), y: py(i), z: 1 }));
+  }
+  function burst(i, t, n = 7) {
+    if (calm.matches) n = 2;
+    for (; n > 0; n--) {
+      const a = Math.random() * 6.3, v = 30 + Math.random() * 95;
+      parts.push({ x: px(i) + 13, y: py(i) + 13, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 45, s: 1 + Math.random() * 3 | 0, c: Math.random() < 0.3 ? '#fff8e6' : COLOUR[t], life: 0.35 + Math.random() * 0.4 });
+    }
+  }
+  const say = (text, x, y, c = '#fff8e6', size = 16) => floats.push({ text, x, y, c, size, life: 1 });
+
+  function tween(ms, ease, items) {
+    return new Promise(done => {
+      const from = items.map(({ sp }) => ({ x: sp.x, y: sp.y, z: sp.z })), t0 = performance.now(), len = Math.max(1, ms * speed());
+      const frame = now => {
+        const t = Math.min(1, Math.max(0, (now - t0) / len));
+        items.forEach(({ sp, to }, n) => { for (const key in to) sp[key] = from[n][key] + (to[key] - from[n][key]) * ease(t); });
+        t < 1 ? requestAnimationFrame(frame) : done();
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+  const smooth = t => t * t * (3 - 2 * t);
+  const drop = t => t < 0.8 ? (t / 0.8) ** 2 : 1 - Math.sin((t - 0.8) / 0.2 * Math.PI) * 0.035;
+
+  async function swapTween(a, b) {
+    const A = sprites.get(S.grid[a].id), B = sprites.get(S.grid[b].id);
+    await tween(120, smooth, [{ sp: A, to: { x: px(b), y: py(b) } }, { sp: B, to: { x: px(a), y: py(a) } }]);
+  }
+  const act = {
+    async swap({ a, b }) { audio.play('swap'); await swapTween(a, b); },
+    async clear(q, next) {
+      for (const b of q.blasts) {
+        audio.play({ row: 'line', col: 'line', cross: 'line', bomb: 'bomb', magnet: 'magnet' }[b.k]);
+        beams.push({ ...b, life: 1 });
+        if (!calm.matches) shake = Math.max(shake, b.k === 'bomb' ? 7 : 4);
+      }
+      audio.play('match', { chain: q.chain, size: q.gone.length });
+      if (q.made.length) audio.play('made');
+      if (q.cool > 0) audio.play('cool');
+      for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
+      if (q.gone.length) {
+        const m = q.gone[Math.floor(q.gone.length / 2)].i;
+        say(`+${q.pts}`, px(m) + 13, py(m) + 10);
+        if (q.chain > 1) say(`Chain ×${q.chain}`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
+        if (q.cool > 0) say(`−${q.cool}°`, px(m) + 13, py(m) + 26, '#8df1fb');
+      }
+      if (q.chain > 2 && !calm.matches) { shake = Math.max(shake, 3); flash = 0.25; }
+      const dying = q.gone.flatMap(({ i, t }) => t === 'lock' || !S.grid[i] ? [] : [{ sp: sprites.get(S.grid[i].id), to: { z: 0 } }]).filter(d => d.sp);
+      await tween(q.blasts.length ? 210 : 130, t => t < 0.3 ? -t * 0.7 : (t - 0.3) / 0.7 * 1.21 - 0.21, dying);
+      next.grid.forEach((c, i) => { if (c && !sprites.has(c.id)) sprites.set(c.id, { x: px(i), y: py(i), z: 1 }); });
+      S = next;
+      await wait(40);
+    },
+    async fall(q, next) {
+      const items = [];
+      for (const lane of lanes(next)) {
+        let k = 0;   // index of the new tile in this lane
+        for (const i of lane) {
+          const c = next.grid[i];
+          if (!sprites.has(c.id)) {
+            const x = px(i), y = py(i);
+            if (!next.back) k++;
+            sprites.set(c.id, next.back ? { x, y, z: 0.45 }
+              : { up: { x, y: SIZE + CELL * (k - 1), z: 1 }, left: { x: SIZE + CELL * (k - 1), y, z: 1 }, right: { x: -CELL * k, y, z: 1 } }[next.dir] || { x, y: -CELL * k, z: 1 });
+          }
+          const sp = sprites.get(c.id);
+          if (sp.y !== py(i) || sp.x !== px(i) || sp.z !== 1) items.push({ sp, to: { x: px(i), y: py(i), z: 1 } });
+        }
+      }
+      S = next;
+      const far = Math.max(0, ...items.map(({ sp, to }) => Math.abs(to.y - sp.y) + Math.abs(to.x - sp.x))) / CELL;
+      await tween(150 + 45 * far, drop, items);
+      audio.play('land');
+    },
+    async spread(q) { audio.play('spread'); burst(q.i, VIRUS, 12); await wait(260); },
+    async boss(q) {
+      audio.play('boss');
+      if (!calm.matches) shake = 8;
+      say({ virus: 'Viruses!', lock: 'Locked!', heat: 'Heat wave!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
+      for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
+      await wait(520);
+    },
+    async stagger() { audio.play('stagger'); say('Attack stopped!', SIZE / 2, SIZE / 2, '#8df1fb', 22); await wait(400); },
+    async ups() { audio.play('spray'); say('Backup power!', SIZE / 2, SIZE / 2, '#ffd447', 26); await wait(600); },
+    async shuffle(q, next) { audio.play('swap'); say('Shuffled', SIZE / 2, SIZE / 2, '#fff8e6', 22); await act.fall(q, next); },
+    async spray() { audio.play('spray'); flash = 0.4; say('−25°', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
+    async solder(q) { audio.play('made'); burst(q.i, MAGNET, 10); await wait(150); },
+    async end() {},
+  };
+  async function play(steps, onStep) {
+    for (const q of steps) {
+      onStep(q);
+      await act[q.k](q, q.S);
+      S = q.S;
+    }
+    const alive = new Set(S.grid.map(c => c.id));
+    for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
+  }
+  async function refuse(a, b) {
+    if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock) { audio.play('nope'); return; }
+    audio.play('swap');
+    await swapTween(a, b);
+    audio.play('nope');
+    const A = sprites.get(S.grid[a].id), B = sprites.get(S.grid[b].id);
+    await tween(120, smooth, [{ sp: A, to: { x: px(a), y: py(a) } }, { sp: B, to: { x: px(b), y: py(b) } }]);
+  }
+
+  function bracket(i, c, grow) {
+    const x = px(i) - grow + 1, y = py(i) - grow + 1, e = CELL - 2 + grow * 2;
+    g.fillStyle = c;
+    for (const [a, b, w, h] of [[0, 0, 7, 2], [0, 0, 2, 7], [e - 7, 0, 7, 2], [e - 2, 0, 2, 7], [0, e - 2, 7, 2], [0, e - 7, 2, 7], [e - 7, e - 2, 7, 2], [e - 2, e - 7, 2, 7]]) g.fillRect(x + a, y + b, w, h);
+  }
+  function special(c, x, y, now) {
+    const on = Math.floor(now / 140) % 4;
+    g.fillStyle = '#fff8e6';
+    if (c.s === 'row') for (const yy of [8, 15]) { g.fillRect(x, y + yy, 24, 2); g.fillStyle = '#ffd447'; g.fillRect(x + on * 6, y + yy, 6, 2); g.fillStyle = '#fff8e6'; }
+    if (c.s === 'col') for (const xx of [8, 15]) { g.fillRect(x + xx, y, 2, 24); g.fillStyle = '#ffd447'; g.fillRect(x + xx, y + on * 6, 2, 6); g.fillStyle = '#fff8e6'; }
+    if (c.s === 'bomb') {
+      g.fillStyle = on % 2 ? '#ffd447' : '#fff8e6';
+      g.fillRect(x - 1, y - 1, 26, 2); g.fillRect(x - 1, y + 23, 26, 2); g.fillRect(x - 1, y - 1, 2, 26); g.fillRect(x + 23, y - 1, 2, 26);
+      g.fillStyle = '#1d1428'; g.fillRect(x + 7, y + 6, 11, 13);
+      g.fillStyle = '#ffd447'; g.fillRect(x + 12, y + 7, 3, 4); g.fillRect(x + 9, y + 11, 7, 2); g.fillRect(x + 10, y + 13, 3, 5);
+    }
+  }
+  function draw(now) {
+    requestAnimationFrame(draw);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!S) return;
+    g.imageSmoothingEnabled = false;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.fillStyle = '#1d1428'; g.fillRect(0, 0, SIZE, SIZE);
+    if (shake > 0.3) { g.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake)); shake *= 0.86; } else shake = 0;
+    for (let i = 0; i < N; i++) {
+      g.fillStyle = (i + Math.floor(i / W)) % 2 ? '#2d2140' : '#352849'; g.fillRect(px(i), py(i), CELL, CELL);
+      if (S.floor[i]) g.drawImage(sector[S.floor[i] - 1], px(i), py(i));
+    }
+    S.back?.forEach((c, i) => {   // back layer: smaller, darker, shifted to the top right
+      g.drawImage(tiles[c.t], px(i) + 10, py(i) + 1, 15, 15);
+      g.fillStyle = 'rgba(29,20,40,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
+    });
+    S.grid.forEach((c, i) => {
+      const sp = c && sprites.get(c.id);
+      if (!sp || sp.z <= 0) return;
+      let x = Math.round(sp.x) + 1, y = Math.round(sp.y) + 1;
+      if (c.t === VIRUS && !calm.matches) y += Math.round(Math.sin(now / 220 + i));
+      if (ui.hint?.includes(i) && !calm.matches) y -= Math.abs(Math.round(Math.sin(now / 160) * 3));
+      const d = Math.round(PX_ * sp.z), o = (PX_ - d) / 2;
+      g.save();
+      g.translate(x, y);
+      if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
+      g.drawImage(tiles[c.t], o, o, d, d);
+      if (sp.z > 0.99) { special(c, 0, 0, now); if (c.lock) g.drawImage(lock, 0, 0); }
+      g.restore();
+      if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
+    });
+    if (ui.cursor >= 0) bracket(ui.cursor, ui.aim ? '#ff6b75' : '#8df1fb', 1);
+    if (ui.sel >= 0) bracket(ui.sel, '#fff8e6', Math.floor(now / 160) % 2);
+    for (const b of beams) {
+      g.globalAlpha = Math.max(0, b.life) * 0.75; g.fillStyle = b.k === 'magnet' ? '#ff9b98' : b.k === 'bomb' ? '#ffd447' : '#fff8e6';
+      const inset = Math.round((1 - b.life) * 13);
+      for (const i of b.cells) g.fillRect(px(i) + (b.k === 'row' ? 0 : inset), py(i) + (b.k === 'col' ? 0 : inset), CELL - (b.k === 'row' ? 0 : inset * 2), CELL - (b.k === 'col' ? 0 : inset * 2));
+      b.life -= dt * 3.5;
+    }
+    g.globalAlpha = 1;
+    beams = beams.filter(b => b.life > 0);
+    for (const p of parts) { p.vy += 330 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
+    parts = parts.filter(p => p.life > 0);
+    g.textAlign = 'center';
+    for (const f of floats) {
+      f.life -= dt * 1.1; f.y -= dt * 18;
+      g.font = `${f.size + 4}px "Jersey 10", monospace`; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#1d1428';
+      const half = g.measureText(f.text).width / 2 + 2, x = Math.max(half, Math.min(SIZE - half, f.x));
+      const y = Math.max(f.size, f.y);
+      g.strokeText(f.text, x, y); g.fillStyle = f.c; g.fillText(f.text, x, y);
+    }
+    floats = floats.filter(f => f.life > 0);
+    if (flash > 0) { g.fillStyle = `rgba(255,248,230,${flash})`; g.fillRect(0, 0, SIZE, SIZE); flash -= dt * 2; }
+  }
+  const PX_ = 24;
+  requestAnimationFrame(draw);
+  const cellAt = e => {
+    const r = canvas.getBoundingClientRect(), cx = Math.floor((e.clientX - r.left) / r.width * W), cy = Math.floor((e.clientY - r.top) / r.height * W);
+    return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
+  };
+  return { ui, show, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+}

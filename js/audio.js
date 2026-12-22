@@ -1,0 +1,121 @@
+// Sound chip: music and effects are generated live, no audio files.
+// Effects play in the key of the current music, so chain reactions sound like a run.
+const MINOR = [0, 2, 3, 5, 7, 8, 10];
+const PROGRESSIONS = [[0, 5, 2, 6], [0, 3, 5, 4], [0, 2, 3, 6], [0, 6, 5, 4], [0, 4, 5, 3]];
+
+export function createAudio(opts) {
+  let ctx, music, sfx, noise, pulse, fan, song, step = 0, when = 0, heat = 0, timer;
+
+  function start() {   // only allowed after user input
+    if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const comp = ctx.createDynamicsCompressor(), tone = ctx.createBiquadFilter();
+    comp.threshold.value = -14; comp.connect(ctx.destination);
+    tone.type = 'lowpass'; tone.frequency.value = 5200; tone.connect(comp);
+    music = ctx.createGain(); music.connect(tone);
+    sfx = ctx.createGain(); sfx.connect(comp);
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    pulse = [0.125, 0.25].map(w => {
+      const n = 24, re = new Float32Array(n), im = new Float32Array(n);
+      for (let k = 1; k < n; k++) re[k] = 2 / (k * Math.PI) * Math.sin(Math.PI * k * w);
+      return ctx.createPeriodicWave(re, im);
+    });
+    const hum = ctx.createBufferSource(), band = ctx.createBiquadFilter();   // fan noise, louder when hot
+    fan = ctx.createGain(); fan.gain.value = 0;
+    hum.buffer = noise; hum.loop = true; band.type = 'bandpass'; band.frequency.value = 340; band.Q.value = 1.4;
+    hum.connect(band).connect(fan).connect(sfx); hum.start();
+    apply();
+    when = ctx.currentTime + 0.1;
+    timer = setInterval(schedule, 40);
+  }
+  function apply() {
+    if (!ctx) return;
+    music.gain.setTargetAtTime(opts.music ? 0.3 : 0, ctx.currentTime, 0.05);
+    sfx.gain.setTargetAtTime(opts.sfx ? 0.75 : 0, ctx.currentTime, 0.05);
+  }
+  document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
+
+  const freq = (deg, oct = 0) => {
+    const o = Math.floor(deg / 7);
+    return 440 * 2 ** ((song.root + MINOR[deg - o * 7] + 12 * (o + oct)) / 12);
+  };
+  function tone(out, { f, to, t = 0, len = 0.1, vol = 0.2, wave = 'square', at = ctx.currentTime, attack = 0.002 }) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), s = at + t;
+    if (typeof wave === 'number') o.setPeriodicWave(pulse[wave]); else o.type = wave;
+    o.frequency.setValueAtTime(f, s);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, s + len);
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + attack); g.gain.exponentialRampToValueAtTime(0.0008, s + len);
+    o.connect(g).connect(out); o.start(s); o.stop(s + len + 0.02);
+  }
+  function hiss(out, { f = 2000, to, t = 0, len = 0.08, vol = 0.2, type = 'highpass', at = ctx.currentTime }) {
+    const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(), s = at + t;
+    n.buffer = noise; b.type = type; b.frequency.setValueAtTime(f, s);
+    if (to) b.frequency.exponentialRampToValueAtTime(to, s + len);
+    g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(0.0008, s + len);
+    n.connect(b).connect(g).connect(out); n.start(s, Math.random() * 0.5); n.stop(s + len + 0.02);
+  }
+
+  function compose(seed, boss) {
+    let h = seed | 1;
+    const r = n => { h = Math.imul(h ^ (h >>> 13), 0x5BD1E995) + 0x3039 | 0; return ((h >>> 8) & 0xffff) % n; };
+    const phrase = () => { let d = 7 + r(5); return Array.from({ length: 16 }, (_, i) => r(10) < (i % 4 === 0 ? 8 : i % 2 ? 2 : 5) ? (d = Math.max(4, Math.min(15, d + r(5) - 2))) : null); };
+    const A = phrase(), B = phrase();
+    song = { root: -12 + r(7), chords: PROGRESSIONS[r(PROGRESSIONS.length)], bpm: boss ? 138 : 104 + r(16), boss, lead: [A, B, A, phrase()], arp: [[0, 2, 4, 2], [0, 4, 2, 4], [0, 2, 4, 7]][r(3)] };
+    step = 0;
+  }
+  function schedule() {
+    if (!song || ctx.state !== 'running') return;
+    if (when < ctx.currentTime - 0.3) when = ctx.currentTime + 0.05;
+    while (when < ctx.currentTime + 0.15) {
+      if (opts.music) tick(when, step);
+      step++;
+      when += 15 / (song.bpm * (1 + Math.max(0, heat - 60) / 200));   // tempo picks up from 60°
+    }
+  }
+  function tick(at, n) {
+    const s = n % 16, bar = Math.floor(n / 16), chord = song.chords[bar % 4], part = Math.floor(bar / 4) % 4;
+    if (part !== 3 || s % 2 === 0) tone(music, { at, f: freq(chord + song.arp[s % 4], 0), len: 0.09, vol: 0.13, wave: 0 });
+    if (s % 4 === 0 || s === 6 || s === 14 || (song.boss && s % 2 === 0)) tone(music, { at, f: freq(chord, -2) * (s === 14 ? 2 : 1), len: 0.2, vol: 0.5, wave: 'triangle' });
+    const note = part ? song.lead[bar % 4][s] : null;
+    if (note !== null) { tone(music, { at, f: freq(note, 0), len: 0.26, vol: 0.17, wave: 1, attack: 0.008 }); tone(music, { at, t: 0.19, f: freq(note, 0), len: 0.2, vol: 0.05, wave: 1 }); }
+    if (s % 8 === 0 || (song.boss && s === 10)) tone(music, { at, f: 150, to: 42, len: 0.13, vol: 0.7, wave: 'triangle' });
+    if (s % 8 === 4) hiss(music, { at, f: 1500, len: 0.12, vol: 0.3 });
+    if (s % 2 === 0) hiss(music, { at, f: 7000, len: 0.03, vol: s % 4 === 2 ? 0.14 : 0.07 });
+  }
+
+  const FX = {
+    select: () => tone(sfx, { f: freq(7, 1), len: 0.04, vol: 0.1 }),
+    swap: () => { hiss(sfx, { f: 900, type: 'bandpass', len: 0.03, vol: 0.6 }); tone(sfx, { f: 190, to: 260, len: 0.05, vol: 0.18 }); hiss(sfx, { t: 0.06, f: 1300, type: 'bandpass', len: 0.03, vol: 0.5 }); },
+    nope: () => { tone(sfx, { f: 130, len: 0.09, vol: 0.2 }); tone(sfx, { t: 0.1, f: 98, len: 0.14, vol: 0.2 }); },
+    match: ({ chain, size }) => {   // click, bass thump and a chord that climbs with every chain
+      const base = (chain - 1) * 2;
+      hiss(sfx, { f: 3000, len: 0.05, vol: 0.3 });
+      tone(sfx, { f: 170, to: 55, len: 0.14, vol: 0.55, wave: 'triangle' });
+      for (let k = 0; k < Math.min(7, 2 + Math.ceil(size / 2)); k++) {
+        tone(sfx, { t: k * 0.042, f: freq(base + k * 2, 0), len: 0.17, vol: 0.17, wave: 1 });
+        tone(sfx, { t: k * 0.042, f: freq(base + k * 2, 1), len: 0.24, vol: 0.09, wave: 'sine' });
+      }
+    },
+    land: () => { tone(sfx, { f: 115, to: 70, len: 0.05, vol: 0.28, wave: 'triangle' }); hiss(sfx, { f: 600, type: 'lowpass', len: 0.03, vol: 0.3 }); },
+    line: () => { tone(sfx, { f: 2400, to: 160, len: 0.3, vol: 0.2, wave: 'sawtooth' }); hiss(sfx, { f: 6000, to: 700, type: 'bandpass', len: 0.3, vol: 0.5 }); },
+    bomb: () => { tone(sfx, { f: 120, to: 28, len: 0.5, vol: 0.9, wave: 'triangle' }); hiss(sfx, { f: 3500, to: 90, type: 'lowpass', len: 0.5, vol: 0.8 }); },
+    magnet: () => { for (let k = 0; k < 10; k++) tone(sfx, { t: k * 0.035, f: freq(k, 0), to: freq(k + 3, 1), len: 0.09, vol: 0.13 }); tone(sfx, { f: 60, to: 180, len: 0.4, vol: 0.4, wave: 'triangle' }); },
+    made: () => [0, 4, 7, 9].forEach((d, k) => tone(sfx, { t: 0.1 + k * 0.05, f: freq(d, 1), len: 0.13, vol: 0.13, wave: 0 })),
+    cool: () => hiss(sfx, { f: 5000, to: 900, type: 'bandpass', len: 0.35, vol: 0.22 }),
+    spray: () => { hiss(sfx, { f: 7000, to: 1800, len: 0.6, vol: 0.4 }); tone(sfx, { f: 1200, to: 200, len: 0.5, vol: 0.1, wave: 'sine' }); },
+    spread: () => { tone(sfx, { f: 110, to: 165, len: 0.25, vol: 0.2, wave: 'sawtooth' }); tone(sfx, { f: 117, to: 174, len: 0.25, vol: 0.2, wave: 'sawtooth' }); },
+    boss: () => [0, 1, 2].forEach(k => { tone(sfx, { t: k * 0.12, f: 92, to: 60, len: 0.12, vol: 0.32, wave: 'sawtooth' }); tone(sfx, { t: k * 0.12, f: 98, to: 63, len: 0.12, vol: 0.25 }); }),
+    stagger: () => { tone(sfx, { f: 900, to: 90, len: 0.35, vol: 0.2 }); hiss(sfx, { f: 2000, len: 0.1, vol: 0.4 }); },
+    win: () => [0, 2, 4, 7, 4, 7, 9, 14].forEach((d, k) => { tone(sfx, { t: k * 0.09, f: freq(d, 0), len: 0.22, vol: 0.2, wave: 1 }); tone(sfx, { t: k * 0.09, f: freq(d, -1), len: 0.2, vol: 0.25, wave: 'triangle' }); }),
+    crash: () => { for (let k = 0; k < 9; k++) tone(sfx, { t: k * 0.08, f: 520 - k * 50, to: 60, len: 0.12, vol: 0.18, wave: 'sawtooth' }); hiss(sfx, { t: 0.7, f: 1500, to: 60, type: 'lowpass', len: 0.9, vol: 0.7 }); },
+    card: () => { hiss(sfx, { f: 700, type: 'bandpass', len: 0.09, vol: 0.9 }); tone(sfx, { t: 0.09, f: 120, to: 60, len: 0.09, vol: 0.6, wave: 'triangle' }); [0, 4, 7].forEach((d, k) => tone(sfx, { t: 0.18 + k * 0.06, f: freq(d, 1), len: 0.18, vol: 0.14, wave: 1 })); },
+    boot: () => { tone(sfx, { f: 1000, len: 0.13, vol: 0.14 }); for (let k = 0; k < 7; k++) hiss(sfx, { t: 0.25 + k * 0.07 + (k % 3) * 0.02, f: 500 + (k * 7 % 5) * 160, type: 'bandpass', len: 0.045, vol: 0.7 }); },
+  };
+  return {
+    start, apply, compose,
+    play(name, arg = {}) { if (ctx?.state === 'running' && song && opts.sfx) FX[name](arg); },
+    setHeat(v) { heat = v; if (ctx) fan.gain.setTargetAtTime(0.03 + v / 100 * 0.16, ctx.currentTime, 0.3); },
+  };
+}
