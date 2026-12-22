@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf } from './cards.js';
-import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD } from './progress.js';
+import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
 import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, url, NAME } from './sprites.js';
 import { createAudio } from './audio.js';
 import { createView } from './view.js';
@@ -24,6 +24,7 @@ const S = () => save.game.run;
 const locked = () => busy || guide.open || !$('over').hidden || !S();
 
 // ---------- Display ----------
+const piece = p => `<span class="piece">${p.cells.map(([x, y], k) => `<img src="${url(tiles[p.t[k]])}" alt="" style="grid-area:${y + 1}/${x + 1}">`).join('')}</span>`;
 function hud(s, chain = 0) {
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
   $('face').src = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
@@ -38,13 +39,13 @@ function hud(s, chain = 0) {
     if (g.k === 'boss') {
       const b = s.boss;
       bossPics = bossPics.seed === b.face ? bossPics : { seed: b.face, img: bossArt(b.face) };
-      const what = { virus: 'Viruses', lock: 'Locks', heat: 'Heat wave' }[b.plan.act];
+      const what = { virus: 'Viruses', lock: 'Locks', heat: 'Heat wave', drain: 'Energy drain', turn: 'Gravity turn', fire: 'Fire' }[b.plan.act];
       return `<div class="boss ${done}">${pic(bossPics.img)}<div>${b.name}: ${num(n)}<div class="bar"><i style="width:${n / b.max * 100}%"></i></div></div><p>Weak to ${pic(tiles[b.weak])} ${NAME[b.weak]}. ${what} in ${b.plan.in} ${b.plan.in === 1 ? 'move' : 'moves'}; ${E.STAGGER} damage in one move stops it.</p></div>`;
     }
     const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
   }).join('');
-  if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><span><b>Turn</b>${s.stack.piece.map(t => pic(tiles[t])).join('')}</span></button><div><b>Next</b>${s.stack.next.map(t => pic(tiles[t])).join('')}</div><div><b>Modules left</b>${s.stack.left}</div>`;
+  if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><span><b>Turn</b>${piece(s.stack.piece)}</span></button><div><b>Next</b>${piece(s.stack.next)}</div><div><b>Modules left</b>${s.stack.left}</div>`;
   else $('tools').innerHTML = E.TOOLS.map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${t.text}" ${s.energy < E.toolCost(s, t) ? 'disabled' : ''}>${pic(toolArt[t.id])}<span><b>${t.name}</b>${num(s.energy)} / ${E.toolCost(s, t)}</span></button>`).join('');
   audio.setHeat(heat);
 }
@@ -84,14 +85,35 @@ function enter() {   // show the current level, new or loaded
   else if (s.stack) view.announce('Bonus game');
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
 }
-function next() { progress().choosing ? choose() : S() ? enter() : startLevel(); }
+function next() { DAILY && save.game.result ? dailyResult() : progress().choosing ? choose() : S() ? enter() : startLevel(); }
+
+// ---------- Daily level ----------
+const goTo = hash => { location.hash = hash; };
+function dailyTitle() {
+  screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>Daily level</h2><p>${save.game.day}. Everybody gets the same board and the same cards today. You have one try.</p>
+    <div class="row"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: next, leave: () => goTo('') });
+}
+function dailyResult() {
+  const { won, moves, heat, score } = save.game.result;
+  const bar = '\u25A0'.repeat(Math.round(Math.min(100, heat) / 10)).padEnd(10, '\u25A1');
+  const text = `Disk Fever ${save.game.day}\n${won ? `Cleared in ${moves} moves` : `Crashed after ${moves} moves`}, ${num(score)} points\nHeat ${bar} ${Math.round(heat)}°\nhttps://diskfever.nickyreinert.de/#daily`;
+  screen(`<h2>${won ? 'Daily level cleared' : 'Overheated'}</h2><p>${moves} moves, ${num(score)} points. A new level comes at midnight.</p><textarea id="code" readonly aria-label="Your result"></textarea>
+    <p id="result" role="status"></p><div class="row"><button class="go" data-do="copy">Copy result</button><button data-do="leave">Main game</button></div>`, { copy, leave: () => goTo('') });
+  $('code').value = text;
+}
+async function copy() {
+  $('code').select();
+  try { await navigator.clipboard.writeText($('code').value); $('result').textContent = 'Copied.'; }
+  catch { $('result').textContent = 'Copying is blocked here. The text is selected, so copy it by hand.'; }
+}
 
 function title() {
+  if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   const p = progress(), going = save.game.log.length || S();
   screen(`<img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))}, ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Best: level ${save.best.level}, ${num(save.best.score)} points.` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
-    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}<button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
-  { go: next, help: () => help(title), code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen('<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score stays.</p><div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>', { no: title, yes: () => { save.game = fresh(); store(save); startLevel(); } }) });
+    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}${p.level >= DAILY_FROM ? '<button data-do="daily">Daily level</button>' : ''}<button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
+  { go: next, help: () => help(title), code: saveCode, daily: () => goTo('daily'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen('<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score stays.</p><div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>', { no: title, yes: () => { save.game = fresh(); store(save); startLevel(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>
@@ -99,11 +121,7 @@ function saveCode() {
     <p id="result" role="status">Or paste a code. It replaces the game on this device.</p>
     <textarea id="paste" aria-label="Paste a save code" spellcheck="false"></textarea><div class="row"><button data-do="load">Load code</button><button data-do="back">Back</button></div>`, {
     back: title,
-    copy: async () => {
-      $('code').select();
-      try { await navigator.clipboard.writeText($('code').value); $('result').textContent = 'Copied.'; }
-      catch { $('result').textContent = 'Copying is blocked here. The code is selected, so copy it by hand.'; }
-    },
+    copy,
     load: () => {
       const got = fromCode($('paste').value);
       if (!got) { $('result').textContent = 'That is not a valid save code. Your game is unchanged.'; return; }
@@ -127,7 +145,7 @@ function help(back) {
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'Depending on the level, new tiles come from above, below, left, right or behind. From behind, you can already see the next tile.')}
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
-    ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: drop modules, clear enough tiles, win an extra card. You cannot crash there.')}
+    ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: turn and drop modules, clear enough tiles, win an extra card. You cannot crash there.')}
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `After every second level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}.`)}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you go back to the last save point. There is one every ${SAVE_POINT} levels, and it refills your backups.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to 3 for tools.</p><button class="go" data-do="back">Back</button>`, { back });
@@ -150,6 +168,13 @@ function choose() {
 }
 function finish() {
   const s = S();
+  if (DAILY) {
+    const won = E.won(s), score = s.score + (won ? Math.round((100 - s.heat) * 5 * s.level) : 0);
+    save.game.result = { won, moves: s.moves, heat: Math.round(s.heat), score };
+    save.game.run = null; store(save); audio.play(won ? 'win' : 'crash');
+    later = setTimeout(dailyResult, 1100);
+    return;
+  }
   save.game.run = null;
   if (E.won(s) || s.stack) {   // a bonus game never costs a backup
     const bonus = s.stack ? s.stack.left * 100 : Math.round((100 - s.heat) * 5 * s.level);
@@ -199,8 +224,11 @@ function tap(i) {
   if (sel >= 0 && E.adjacent(sel, i)) trySwap(sel, i);
   else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
 }
-function turnModule() { save.game.run = E.turnPiece(S()); store(save); view.show(S()); hud(S()); audio.play('select'); }
-const aimAt = i => Math.max(0, Math.min(E.W - 3, i % E.W - 1));
+function turnModule() {
+  save.game.run = E.turnPiece(S()); store(save);
+  if (view.ui.ghost >= 0) view.ui.ghost = Math.min(view.ui.ghost, E.W - E.width(S().stack.piece));
+  view.show(S()); hud(S()); audio.play('select'); }
+const aimAt = i => { const w = E.width(S().stack.piece); return Math.max(0, Math.min(E.W - w, i % E.W - (w >> 1))); };
 function release() {
   if (E.canDrop(S(), view.ui.ghost)) { const at = view.ui.ghost; view.ui.ghost = -1; run(E.drop(S(), at)); } else audio.play('nope');
 }
@@ -239,7 +267,7 @@ $('board').addEventListener('keydown', e => {
   if (S().stack) {
     const g = view.ui.ghost < 0 ? 2 : view.ui.ghost;
     if (step) e.preventDefault();
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') view.ui.ghost = Math.max(0, Math.min(E.W - 3, g + step));
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') view.ui.ghost = Math.max(0, Math.min(E.W - E.width(S().stack.piece), g + step));
     else if (e.key === 'ArrowUp') turnModule();
     else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); release(); }
     return;
@@ -270,7 +298,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; 
 if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
 
 // ---------- God mode ----------
-addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD) location.reload(); });
+addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY) location.reload(); });
 if (GOD) {
   const { createGod } = await import('./god.js');
   const ready = fn => () => { if (!busy && S()) { guide.close(); close(); fn(S()); } };

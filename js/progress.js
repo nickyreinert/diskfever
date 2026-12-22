@@ -1,9 +1,11 @@
 // Saved game as a log (stack of events). Level, cards, slots,
 // backups and a pending card choice are derived from it.
-import { SECTOR, picksCard } from './levels.js';
-import { card } from './cards.js';
+import { SECTOR, picksCard, hash } from './levels.js';
+import { card, offers } from './cards.js';
+import { pick, FROM } from './engine.js';
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
-const KEY = GOD ? 'diskfieber.god' : 'diskfieber.v1';
+export const DAILY = globalThis.location?.hash === '#daily';
+const MAIN = 'diskfieber.v1', KEY = GOD ? 'diskfieber.god' : DAILY ? 'diskfieber.daily' : MAIN;
 export const BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 
 export function derive(log) {
@@ -22,12 +24,35 @@ export function derive(log) {
 }
 export const fresh = () => ({ seed: Math.floor(Math.random() * 2 ** 31), log: [], run: null });
 
+// A believable history up to a level: every card pick a player would have had by then, chosen from the seed.
+export function history(level, withCards, seed) {
+  const log = [], S = { rng: seed };
+  for (let n = 1; n < level; n++) {
+    log.push({ win: 100 * n });
+    const p = derive(log);
+    if (!p.choosing) continue;
+    const own = new Set(p.cards);
+    const list = withCards ? offers(n, p.cards, S.rng + n).filter(c => own.has(c.id) || own.size < p.slots) : [];
+    log.push(list.length ? { card: pick(S, list).id } : { skip: 1 });
+  }
+  return log;
+}
+
+// Daily level: same board and cards for everybody on that date. It gets harder from Monday to Sunday.
+export const DAILY_FROM = FROM.side + 1;   // unlocks once every feature it can contain has been explained
+export function daily(date = new Date()) {
+  const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()], seed = Math.abs(hash(...day));
+  const level = [20, 14, 15, 16, 18, 19, 19][date.getDay()];
+  return { day: day.map(v => String(v).padStart(2, '0')).join('-'), seed, log: history(level, true, seed), run: null, result: null };
+}
+
+const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };   // blocked or broken storage: start over
 export function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    if (s?.game?.log) return s;
-  } catch { /* blocked or broken storage: start over */ }
-  return { game: fresh(), best: { level: 1, score: 0 }, opts: { music: true, sfx: true, turbo: false } };
+  const own = read(KEY), today = DAILY && daily();
+  const save = own?.game?.log && (!DAILY || own.game.day === today.day) ? own : { game: today || fresh(), best: { level: 1, score: 0 }, opts: { music: true, sfx: true, turbo: false } };
+  if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
+  if (Array.isArray(save.game.run?.stack?.piece)) save.game.run = null;   // bonus game from before bent modules existed
+  return save;
 }
 export function store(save) {
   try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode: the game runs without saving */ }

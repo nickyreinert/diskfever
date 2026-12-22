@@ -10,6 +10,10 @@ Plain JavaScript modules, no build step, no dependencies. The game is saved in t
 
 Then open http://localhost:8000. Opening `index.html` directly does not work, because browsers block modules on `file://`.
 
+## Daily level
+
+`#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
+
 ## God mode
 
 Add `#god` to the address to test: jump to any level or feature, win, crash, set heat and energy. It has its own saved game, so real progress is never touched.

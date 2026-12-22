@@ -26,8 +26,8 @@ const TOUR = {
     { text: 'Swap a special tile with any neighbour to set it off. Swap two special tiles for a bigger bang.', look: special },
   ],
   [FROM.bonus]: [
-    { text: 'Bonus game! No heat, no crash. You get modules of three tiles and drop them in from above.', point: 'tools' },
-    { text: 'Drag left or right to aim, let go to drop. Turn changes the order. Three of a kind in a line still clear.', point: 'tools' },
+    { text: 'Bonus game! No heat, no crash. You get modules of three tiles, some straight, some bent, and drop them in from above.', point: 'tools' },
+    { text: 'Drag left or right to aim, let go to drop. Turn rotates the module. Each tile falls until it lands. Three of a kind in a line still clear.', point: 'tools' },
     { text: 'Clear enough tiles before the modules run out and you win an extra card.', point: 'goals' },
   ],
   [FROM.tools]: [
@@ -58,7 +58,7 @@ export const tour = S => TOUR[S.level] || [];
 
 // A hint for the current board. Looks only at the first clear, so it never gives away tiles you cannot see yet.
 export function advice(S) {
-  if (S.stack) return { text: 'Aim so that two of a kind already lie next to the landing spot. Keep the columns level, a full column blocks you.' };
+  if (S.stack) return { text: 'Try turning the module first. Aim so that two of a kind already lie next to the landing spot. Keep the columns level, a full column blocks you.' };
   const spray = TOOLS.find(t => t.id === 'spray');
   if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
   const open = s => s.goals.reduce((a, g) => a + left(s, g), 0);

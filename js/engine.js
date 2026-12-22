@@ -80,6 +80,7 @@ const LANES = {
   down: LINE.map(a => REV.map(b => b * W + a)), up: LINE.map(a => LINE.map(b => b * W + a)),
   right: LINE.map(a => REV.map(b => a * W + b)), left: LINE.map(a => LINE.map(b => a * W + b)),
 };
+const TURN = { down: 'left', left: 'up', up: 'right', right: 'down' };
 export const lanes = S => LANES[S.dir] || LANES.down;
 
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
@@ -110,7 +111,9 @@ export function aimVirus(S) {
   const spots = S.grid.flatMap((c, i) => c?.t === VIRUS ? neighbours(i).filter(j => plain(S.grid[j])) : []);
   S.target = spots.length ? S.grid[pick(S, spots)].id : 0;
 }
-export const nextIntent = S => ({ act: pick(S, ['virus', 'lock', 'heat']), in: 3 });
+// Attacks a boss may know, with the level from which the player has seen the effect.
+export const ATTACKS = { heat: FROM.boss, drain: FROM.boss, virus: FROM.virus, lock: FROM.lock, turn: FROM.flip, fire: FROM.hot };
+export const nextIntent = (S, acts) => ({ act: pick(S, acts), in: 3 });
 
 function blastOf(S, i, c) {
   if (c.t === MAGNET) {
@@ -219,16 +222,18 @@ function bossTurn(S, turn) {
   if (turn.dealt >= STAGGER) { snap(S, turn, { k: 'stagger' }); return; }
   B.plan.in--;
   if (B.plan.in > 0) return;
-  const { act } = B.plan, cells = [];
+  const { act } = B.plan, cells = [], acts = B.acts || ['virus', 'lock', 'heat'];
   if (act === 'heat') S.heat += 10 + Math.min(12, B.rank * 2);
+  else if (act === 'drain') S.energy = Math.max(0, S.energy - 6);
+  else if (act === 'turn') S.dir = TURN[S.dir] || 'left';
   else for (let n = (act === 'virus' ? 1 : 3) + Math.min(3, Math.ceil(B.rank / 2)); n > 0; n--) {
     const free = S.grid.flatMap((c, i) => plain(c) ? [i] : []);
     const i = pick(S, free), c = S.grid[i];
-    S.grid[i] = act === 'virus' ? { id: c.id, t: VIRUS } : { ...c, lock: 1 };
+    S.grid[i] = act === 'virus' ? { id: c.id, t: VIRUS } : act === 'fire' ? { ...c, hot: 1 } : { ...c, lock: 1 };
     cells.push(i);
   }
   B.weak = pick(S, S.types.filter(t => t !== B.weak));
-  B.plan = nextIntent(S);
+  B.plan = nextIntent(S, acts);
   snap(S, turn, { k: 'boss', act, cells });
 }
 
@@ -282,7 +287,7 @@ export function move(from, a, b) {
   if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
   if (!won(S)) {
     bossTurn(S, turn); spread(S, turn);
-    if (S.flip && S.moves % FLIP === 0) { S.dir = { down: 'left', left: 'up', up: 'right', right: 'down' }[S.dir]; snap(S, turn, { k: 'flip' }); }
+    if (S.flip && S.moves % FLIP === 0) { S.dir = TURN[S.dir]; snap(S, turn, { k: 'flip' }); }
   }
   return finish(S, turn);
 }
@@ -300,20 +305,38 @@ export function use(from, tool, i) {   // tools cost energy but no move
   return finish(S, turn);
 }
 
-// Bonus game: no swaps, no heat. A module of three tiles drops into three neighbouring columns.
-export const newPiece = S => [0, 0, 0].map(() => pick(S, S.types));
-export const canDrop = (S, at) => at >= 0 && at <= W - 3 && [0, 1, 2].every(k => !S.grid[at + k]);
-export const landing = (S, at) => [0, 1, 2].map(k => LANES.down[at + k].find(i => !S.grid[i]) ?? -1);
-export const bonusOver = S => won(S) || S.stack.left === 0 || !LINE.some(at => canDrop(S, at));
+// Bonus game: no swaps, no heat. Modules of three tiles, straight or bent, drop in from above.
+// A piece is { cells: [[column, row], ...], t: [kind, ...] }. Every tile falls on its own until it lands.
+const FORMS = [[[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 1]]];
+const turned = p => {   // a quarter turn, shifted back to the top left corner
+  const c = p.cells.map(([a, b]) => [-b, a]), x0 = Math.min(...c.map(q => q[0])), y0 = Math.min(...c.map(q => q[1]));
+  return { cells: c.map(([a, b]) => [a - x0, b - y0]), t: p.t };
+};
+export const newPiece = S => {
+  let p = { cells: pick(S, FORMS), t: [0, 0, 0].map(() => pick(S, S.types)) };
+  for (let n = Math.floor(rnd(S) * 4); n > 0; n--) p = turned(p);
+  return p;
+};
+export const width = p => Math.max(...p.cells.map(c => c[0])) + 1;
+export const landing = (S, at) => {   // board index for each tile of the piece, -1 if the column is full
+  const { cells } = S.stack.piece;
+  return cells.map(([a, b]) => LANES.down[at + a].filter(i => !S.grid[i])[cells.filter(q => q[0] === a && q[1] > b).length] ?? -1);
+};
+export const canDrop = (S, at) => at >= 0 && at + width(S.stack.piece) <= W && !landing(S, at).includes(-1);
 export function turnPiece(from) {
-  const S = clone(from), [a, b, c] = S.stack.piece;
-  S.stack.piece = [c, a, b];
+  const S = clone(from);
+  S.stack.piece = turned(S.stack.piece);
   return S;
+}
+export function bonusOver(S) {
+  if (won(S) || S.stack.left === 0) return true;
+  for (let n = 0; n < 4; n++, S = turnPiece(S)) if (LINE.some(at => canDrop(S, at))) return false;
+  return true;
 }
 export function drop(from, at) {
   const S = clone(from), turn = newTurn();
   S.moves++; S.stack.left--;
-  landing(S, at).forEach((i, k) => { S.grid[i] = { id: S.next++, t: S.stack.piece[k] }; });
+  landing(S, at).forEach((i, k) => { S.grid[i] = { id: S.next++, t: S.stack.piece.t[k] }; });
   S.stack.piece = S.stack.next; S.stack.next = newPiece(S);
   snap(S, turn, { k: 'fall' });
   cascade(S, turn);

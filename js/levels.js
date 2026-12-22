@@ -1,5 +1,5 @@
 // Level generator: same number + same seed = same level.
-import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, newPiece, FROM } from './engine.js';
+import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, newPiece, FROM, ATTACKS } from './engine.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
@@ -23,7 +23,7 @@ export function build(n, seed, cards) {
   if (isBonus(n)) {
     S.dir = 'down'; S.heatStep = 0;
     S.stack = { left: 16, piece: newPiece(S), next: newPiece(S) };
-    S.goals.push({ k: 'clear', have: 0, need: 24 + block(n) });
+    S.goals.push({ k: 'clear', have: 0, need: Math.min(42, 24 + block(n) * 2) });
     do for (let i = N - 16; i < N; i++) S.grid[i] = newTile(S); while (groups(S.grid).length);
     return S;
   }
@@ -42,7 +42,10 @@ export function build(n, seed, cards) {
   if (isBoss(n)) {
     const rank = sectorOf(n);
     const hp = Math.round(110 + 58 * (rank - 1));
-    S.boss = { hp, max: hp, rank, weak: pick(S, S.types), name: pick(S, FRONT) + pick(S, BACK), face: hash(seed, n, 7), plan: nextIntent(S) };
+    // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
+    const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
+    while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(S) * known.length), 1));
+    S.boss = { acts, hp, max: hp, rank, weak: pick(S, S.types), name: pick(S, FRONT) + pick(S, BACK), face: hash(seed, n, 7), plan: nextIntent(S, acts) };
     S.goals.push({ k: 'boss' });
   } else {
     const kinds = ['collect', 'collect', ...(n >= FROM.sector ? ['sector', 'sector'] : []), ...(n >= FROM.virus ? ['virus', 'virus'] : [])];

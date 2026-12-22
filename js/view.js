@@ -99,7 +99,7 @@ export function createView(canvas, audio, opts) {
     async boss(q) {
       audio.play('boss');
       if (!calm.matches) shake = 8;
-      say({ virus: 'Viruses!', lock: 'Locked!', heat: 'Heat wave!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
+      say({ virus: 'Viruses!', lock: 'Locked!', heat: 'Heat wave!', drain: 'Energy drained!', turn: 'Gravity turns!', fire: 'Fire!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
       for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
       await wait(520);
     },
@@ -185,8 +185,8 @@ export function createView(canvas, audio, opts) {
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
     if (S.stack && canDrop(S, ui.ghost)) landing(S, ui.ghost).forEach((i, n) => {
-      g.fillStyle = 'rgba(255,248,230,.12)'; g.fillRect(px(ui.ghost + n), 0, CELL, SIZE);
-      g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;
+      g.fillStyle = 'rgba(255,248,230,.12)'; g.fillRect(px(i), 0, CELL, SIZE);
+      g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece.t[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;
       bracket(i, '#8df1fb', 0);
     });
     if (ui.look) {   // Atto points at tiles: dim everything else
