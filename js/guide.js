@@ -1,5 +1,5 @@
 // Atto, the helper: a monkey bent from a paper clip. Explains each feature in the level where it unlocks.
-import { FROM, FAN, BAT, VIRUS, MAGNET, TOOLS, STAGGER, moves, move, left, crashed, canUse, won } from './engine.js';
+import { FROM, FAN, BAT, VIRUS, MAGNET, TOOLS, STAGGER, FLIP, moves, move, left, crashed, canUse, won } from './engine.js';
 import { source } from './levels.js';
 import { NAME } from './sprites.js';
 
@@ -14,15 +14,21 @@ const TOUR = {
     { text: 'This is your goal. Collect that many and the level is done.', point: 'goals' },
     { text: 'Swap two neighbours to line up three of a kind. Start with these two!', look: S => moves(S)[0] },
   ],
+  2: [{ text: 'You are doing great. Watch for tiles that fall into place on their own: chains give more points.' }],
   [FROM.heat]: [
     { text: 'Phew, now it gets warm. Every move adds heat. At 100° the PC crashes.', point: 'heat' },
     { text: 'Fans are new. Match them to cool down, 2° per fan.', look: kind(FAN) },
-    { text: 'Your expansion cards sit here. You pick one after each level. Tap a card to read what it does.', point: 'slots' },
+    { text: 'Your expansion cards sit here. You pick a new one after every second level. Tap a card to read what it does.', point: 'slots' },
   ],
   [FROM.special]: [
     { text: 'Match four in a row and you get a read head. It clears a whole line. I left one here for you.', look: special },
     { text: 'An L or T shape makes a short circuit that clears 3×3. Five in a row make a magnet that pulls off one kind.' },
     { text: 'Swap a special tile with any neighbour to set it off. Swap two special tiles for a bigger bang.', look: special },
+  ],
+  [FROM.bonus]: [
+    { text: 'Bonus game! No heat, no crash. You get modules of three tiles and drop them in from above.', point: 'tools' },
+    { text: 'Drag left or right to aim, let go to drop. Turn changes the order. Three of a kind in a line still clear.', point: 'tools' },
+    { text: 'Clear enough tiles before the modules run out and you win an extra card.', point: 'goals' },
   ],
   [FROM.tools]: [
     { text: 'Batteries! Match them to charge energy.', look: kind(BAT) },
@@ -41,12 +47,18 @@ const TOUR = {
   ],
   [FROM.lock]: [{ text: 'These tiles are write-protected. You cannot move them, but a match removes the lock.', look: S => cells(S, c => c.lock) }],
   [FROM.depth]: [{ text: 'Look closely: behind each tile you can see the next one. Clear the front tile and it moves forward. Plan ahead!' }],
-  [FROM.mixed]: [{ text: 'That was everything I know! From now on, new tiles can come from any direction. Tap me whenever you want a hint.', point: 'help' }],
+  [FROM.mixed]: [{ text: 'From now on, new tiles can come from any direction. Always check before your first move.' }],
+  [FROM.flip]: [{ text: `Feeling dizzy? In this level gravity turns every ${FLIP} moves. The line down here tells you when.`, point: 'msg' }],
+  [FROM.hot]: [{ text: 'Fire! Each burning tile adds 1° to every move. Put them out by clearing them.', look: S => cells(S, c => c.hot) }],
+  [FROM.twin]: [{ text: 'A red mark means a double lock. These tiles need two matches.', look: S => cells(S, c => c.lock > 1) }],
+  100: [{ text: 'Level 100. The last big boss. I always knew you would make it here. Give it everything!', point: 'goals' }],
+  101: [{ text: 'You did it! The PC is saved. But if you like, it goes on forever from here.' }],
 };
 export const tour = S => TOUR[S.level] || [];
 
 // A hint for the current board. Looks only at the first clear, so it never gives away tiles you cannot see yet.
 export function advice(S) {
+  if (S.stack) return { text: 'Aim so that two of a kind already lie next to the landing spot. Keep the columns level, a full column blocks you.' };
   const spray = TOOLS.find(t => t.id === 'spray');
   if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
   const open = s => s.goals.reduce((a, g) => a + left(s, g), 0);
@@ -58,7 +70,7 @@ export function advice(S) {
   const more = S.boss ? ` ${NAME[S.boss.weak]} hurt the boss most.` : '';
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
 }
-export const upcoming = level => [['Heat', FROM.heat], ['Special tiles', FROM.special], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Depth', FROM.depth]].find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Depth', FROM.depth], ['Turning gravity', FROM.flip], ['Burning tiles', FROM.hot], ['Double locks', FROM.twin]].find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;

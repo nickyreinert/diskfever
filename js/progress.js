@@ -1,21 +1,22 @@
 // Saved game as a log (stack of events). Level, cards, slots,
 // backups and a pending card choice are derived from it.
-import { SECTOR } from './levels.js';
+import { SECTOR, picksCard } from './levels.js';
 import { card } from './cards.js';
 const KEY = 'diskfieber.v1';
-export const BACKUPS = 3, MAX_SLOTS = 8;
+export const BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
-  const boss = log.reduce((at, e, i) => 'win' in e && log.slice(0, i + 1).filter(q => 'win' in q).length % SECTOR === 0 ? i + 1 : at, 0);
+  const point = log.reduce((at, e, i) => 'win' in e && log.slice(0, i + 1).filter(q => 'win' in q).length % SAVE_POINT === 0 ? i + 1 : at, 0);
+  const last = log.filter(e => !e.crash).at(-1) || {};
   const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []);
-  const crashes = log.slice(boss).filter(e => e.crash).length;
+  const crashes = log.slice(point).filter(e => e.crash).length;
   return {
-    level: wins + 1, cards, checkpoint: boss, crashes,
+    level: wins + 1, cards, checkpoint: point, crashes,
     slots: Math.min(MAX_SLOTS, 3 + Math.floor(wins / SECTOR)),
     backups: BACKUPS - crashes,
     score: log.reduce((s, e) => s + (e.win || 0), 0),
-    choosing: 'win' in (log.filter(e => !e.crash).at(-1) || {}),
+    choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
   };
 }
 export const fresh = () => ({ seed: Math.floor(Math.random() * 2 ** 31), log: [], run: null });

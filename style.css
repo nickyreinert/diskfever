@@ -116,3 +116,7 @@ nav button { padding: 4px; }
   #slots button img { width: 44px; }
   nav { grid-template-columns: 1fr 1fr; }
 }
+
+#tools div, #tools [data-tool=turn] span { font-size: 18px; text-align: center; line-height: 1.2; }
+#tools div b { display: block; }
+#tools div img, #tools [data-tool=turn] img { width: 24px; height: 24px; }

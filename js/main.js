@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf } from './cards.js';
-import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS } from './progress.js';
+import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT } from './progress.js';
 import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, url, NAME } from './sprites.js';
 import { createAudio } from './audio.js';
 import { createView } from './view.js';
@@ -29,8 +29,8 @@ function hud(s, chain = 0) {
   $('face').src = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
   $('where').innerHTML = `Level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span> · ${num(p.score + s.score)} points`;
   $('mhz').innerHTML = `${CHAIN_MHZ[Math.min(chain, 8)]} <small>MHz</small>`;
-  $('heat').hidden = s.level < E.FROM.heat;
-  $('tools').hidden = s.level < E.FROM.tools;
+  $('heat').hidden = !s.heatStep;
+  $('tools').hidden = s.level < E.FROM.tools && !s.stack;
   $('heat').className = heat >= 70 ? 'hot' : '';
   $('heat').innerHTML = `<ol>${Array.from({ length: 20 }, (_, i) => `<li class="${heat > i * 5 ? 'on' : ''}" style="--c:${i < 8 ? '#4fc98a' : i < 14 ? '#ffc928' : '#ff4b2e'}"></li>`).join('')}</ol><b>${heat}°</b><span>+${E.heatPerMove(s)}° per move, crash at 100°</span>`;
   $('goals').innerHTML = s.goals.map(g => {
@@ -41,22 +41,23 @@ function hud(s, chain = 0) {
       const what = { virus: 'Viruses', lock: 'Locks', heat: 'Heat wave' }[b.plan.act];
       return `<div class="boss ${done}">${pic(bossPics.img)}<div>${b.name}: ${num(n)}<div class="bar"><i style="width:${n / b.max * 100}%"></i></div></div><p>Weak to ${pic(tiles[b.weak])} ${NAME[b.weak]}. ${what} in ${b.plan.in} ${b.plan.in === 1 ? 'move' : 'moves'}; ${E.STAGGER} damage in one move stops it.</p></div>`;
     }
-    const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'] }[g.k]();
+    const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
   }).join('');
-  $('tools').innerHTML = E.TOOLS.map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${t.text}" ${s.energy < E.toolCost(s, t) ? 'disabled' : ''}>${pic(toolArt[t.id])}<span><b>${t.name}</b>${num(s.energy)} / ${E.toolCost(s, t)}</span></button>`).join('');
+  if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><span><b>Turn</b>${s.stack.piece.map(t => pic(tiles[t])).join('')}</span></button><div><b>Next</b>${s.stack.next.map(t => pic(tiles[t])).join('')}</div><div><b>Modules left</b>${s.stack.left}</div>`;
+  else $('tools').innerHTML = E.TOOLS.map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${t.text}" ${s.energy < E.toolCost(s, t) ? 'disabled' : ''}>${pic(toolArt[t.id])}<span><b>${t.name}</b>${num(s.energy)} / ${E.toolCost(s, t)}</span></button>`).join('');
   audio.setHeat(heat);
 }
 function slots() {
   const p = progress(), have = [...new Set(p.cards)];
-  $('slots').hidden = p.level < 2;
-  $('slots').innerHTML = Array.from({ length: MAX_SLOTS }, (_, i) => have[i]
+  $('slots').hidden = p.level <= E.FROM.cards;
+  $('slots').innerHTML = Array.from({ length: Math.max(have.length, Math.min(MAX_SLOTS, p.slots + 1)) }, (_, i) => have[i]
     ? `<button data-card="${have[i]}" aria-label="${card(have[i]).name}">${pic(tiles[card(have[i]).icon])}<b>${levelOf(p.cards, have[i])}</b></button>`
     : `<i class="${i < p.slots ? '' : 'shut'}"></i>`).join('');
 }
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
-const defaultTip = s => s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
+const defaultTip = s => s.stack ? 'Drag to aim, let go to drop.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
 function toggles() { for (const id of ['turbo', 'music', 'sfx']) $(id).setAttribute('aria-pressed', opts[id]); }
 function screen(html, handlers) {
   const o = $('over');
@@ -75,11 +76,12 @@ function startLevel() {
 }
 function enter() {   // show the current level, new or loaded
   const s = S();
-  tool = null; view.ui.sel = -1;
-  audio.compose(hash(save.game.seed, sectorOf(s.level), isBoss(s.level) ? 1 : 0), isBoss(s.level));
+  tool = null; view.ui.sel = -1; view.ui.ghost = -1; view.ui.hint = null;
+  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level), s.level);
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); audio.play('boot'); rest();
   const intro = s.moves ? [] : tour(s);
   if (intro.length) guide.show(s, intro, spots => { if (s.level === 1 && spots.length) view.ui.hint = spots; rest(); $('board').focus({ preventScroll: true }); });
+  else if (s.stack) view.announce('Bonus game');
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
 }
 function next() { progress().choosing ? choose() : S() ? enter() : startLevel(); }
@@ -123,8 +125,11 @@ function help(back) {
     ${level < E.FROM.sector ? '' : li(sector[0], 'Repair bad sectors by making matches right on top of them.')}
     ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Write-protected tiles cannot be moved. A match removes the lock.')}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'Depending on the level, new tiles come from above, below, left, right or behind. From behind, you can already see the next tile.')}
-    ${li(tiles[E.CHIP], `After each level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}, and refills your backups.`)}
-    ${li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you go back to the last boss.`)}
+    ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
+    ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
+    ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: drop modules, clear enough tiles, win an extra card. You cannot crash there.')}
+    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `After every second level you install an expansion card. Every boss (each ${SECTOR} levels) adds a slot, up to ${MAX_SLOTS}.`)}
+    ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs one backup. When all ${BACKUPS} are gone, you go back to the last save point. There is one every ${SAVE_POINT} levels, and it refills your backups.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}. Atto will explain.</p>` : ''}<p>Keyboard: arrows and space, 1 to 3 for tools.</p><button class="go" data-do="back">Back</button>`, { back });
 }
 function choose() {
@@ -133,7 +138,7 @@ function choose() {
   const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); audio.play('card'); startLevel(); };
   const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(tiles[card(id).icon])}<b>${card(id).name}, rank ${n}</b><span>${card(id).text(n)}</span></button>`;
   slots();
-  screen(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2><p>${isBoss(p.level - 1) && p.slots < MAX_SLOTS + 1 ? 'Backups refilled. ' : ''}Pick an expansion card. ${have.length} of ${p.slots} slots used.</p>
+  screen(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2><p>${(p.level - 1) % SAVE_POINT === 0 ? 'Backups refilled. ' : ''}Pick an expansion card. ${have.length} of ${p.slots} slots used.</p>
     ${p.cards.length ? '' : note('Take one! Cards make your PC stronger for good. If you pick the same card again later, it ranks up.')}
     <div class="cards">${list.map(c => btn(c.id, 'take', levelOf(p.cards, c.id) + 1)).join('')}</div><button data-do="skip">Install nothing</button>`, {
     skip: () => { save.game.log.push({ skip: 1 }); startLevel(); },
@@ -146,14 +151,15 @@ function choose() {
 function finish() {
   const s = S();
   save.game.run = null;
-  if (E.won(s)) {
-    const bonus = Math.round((100 - s.heat) * 5 * s.level);
-    save.game.log.push({ win: s.score + bonus });
+  if (E.won(s) || s.stack) {   // a bonus game never costs a backup
+    const bonus = s.stack ? s.stack.left * 100 : Math.round((100 - s.heat) * 5 * s.level);
+    save.game.log.push({ win: s.score + bonus, ...(s.stack && E.won(s) && { prize: 1 }) });
     const p = progress();
     save.best = { level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
-    store(save); audio.play('win');
-    say(`Cooling bonus: ${num(bonus)} points.`);
-    setTimeout(choose, 1100);
+    store(save); audio.play(s.stack && !E.won(s) ? 'nope' : 'win');
+    say(s.stack ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : 'Out of modules. No extra card this time.' : s.heatStep ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
+    if (!p.choosing) view.announce(s.stack && !E.won(s) ? 'Game over' : `Level ${s.level} cleared`);
+    setTimeout(next, p.choosing ? 1100 : 1700);
     return;
   }
   save.game.log.push({ crash: 1 });
@@ -161,19 +167,19 @@ function finish() {
   if (back) save.game.log.length = p.checkpoint;
   store(save); audio.play('crash');
   const to = progress().level;
-  setTimeout(() => screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${back ? `No backups left. Back to level ${to}.` : `${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${to} restarts with a new board.`}</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every boss you beat refills them.`) : ''}<button class="go" data-do="go">Reboot</button>`, { go: next }), 1100);
+  setTimeout(() => screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${back ? `No backups left. Back to level ${to}.` : `${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Level ${to} restarts with a new board.`}</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`Don't worry, that happens. You have ${BACKUPS} backups, and every ${SAVE_POINT} levels they fill up again.`) : ''}<button class="go" data-do="go">Reboot</button>`, { go: next }), 1100);
 }
 async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   save.game.run = after; store(save);   // save at once, reloading does not undo a move
   await view.play(steps, q => hud(q.S, q.chain));
   hud(after); say(defaultTip(after));
-  if (E.won(after) || E.crashed(after)) finish(); else rest();
+  if (after.stack ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
   busy = false;
 }
 function rest() {   // hint at a move after 8 idle seconds
   clearTimeout(idle);
-  idle = setTimeout(() => { if (!locked()) view.ui.hint = E.moves(S())[0]; }, 8000);
+  idle = setTimeout(() => { if (!locked() && !S().stack) view.ui.hint = E.moves(S())[0]; }, 8000);
 }
 
 // ---------- Input ----------
@@ -192,7 +198,13 @@ function tap(i) {
   if (sel >= 0 && E.adjacent(sel, i)) trySwap(sel, i);
   else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
 }
+function turnModule() { save.game.run = E.turnPiece(S()); store(save); view.show(S()); hud(S()); audio.play('select'); }
+const aimAt = i => Math.max(0, Math.min(E.W - 3, i % E.W - 1));
+function release() {
+  if (E.canDrop(S(), view.ui.ghost)) { const at = view.ui.ghost; view.ui.ghost = -1; run(E.drop(S(), at)); } else audio.play('nope');
+}
 function arm(id) {
+  if (S()?.stack) { if (!locked() && id === 'turn') turnModule(); return; }
   const t = E.TOOLS.find(q => q.id === id);
   if (locked() || !E.canUse(S(), { ...t, aim: false })) return;
   if (!t.aim) return run(E.use(S(), t));
@@ -206,18 +218,31 @@ $('board').addEventListener('pointerdown', e => {
   rest(); view.ui.hint = null; view.ui.cursor = -1;
   down = view.cellAt(e);
   $('board').setPointerCapture(e.pointerId);
+  if (S().stack) { view.ui.ghost = down >= 0 ? aimAt(down) : -1; return; }
   if (down >= 0) tap(down);
 });
 $('board').addEventListener('pointermove', e => {
   if (down < 0 || locked() || tool) return;
   const i = view.cellAt(e);
+  if (S().stack) { if (i >= 0) view.ui.ghost = aimAt(i); return; }
   if (i >= 0 && i !== down && E.adjacent(down, i)) { const a = down; down = -1; trySwap(a, i); }
 });
-for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, () => { down = -1; });
+for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, () => {
+  if (t === 'pointerup' && down >= 0 && !locked() && S().stack) release();
+  down = -1;
+});
 $('board').addEventListener('keydown', e => {
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -E.W, ArrowDown: E.W }[e.key];
   if (locked()) return;
   audio.start();
+  if (S().stack) {
+    const g = view.ui.ghost < 0 ? 2 : view.ui.ghost;
+    if (step) e.preventDefault();
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') view.ui.ghost = Math.max(0, Math.min(E.W - 3, g + step));
+    else if (e.key === 'ArrowUp') turnModule();
+    else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); release(); }
+    return;
+  }
   if (step) {
     e.preventDefault();
     const c = Math.max(0, view.ui.cursor), n = c + step;
@@ -247,6 +272,6 @@ if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.regist
 {
   const p = progress(), s = S() || build(p.level, hash(save.game.seed, p.crashes, save.game.log.length), p.cards);
   toggles(); slots(); view.show(s); hud(s); say(defaultTip(s));
-  audio.compose(hash(save.game.seed, sectorOf(s.level), isBoss(s.level) ? 1 : 0), isBoss(s.level));
+  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level), s.level);
   title();
 }

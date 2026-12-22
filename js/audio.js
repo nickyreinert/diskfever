@@ -1,7 +1,23 @@
 // Sound chip: music and effects are generated live, no audio files.
 // Effects play in the key of the current music, so chain reactions sound like a run.
-const MINOR = [0, 2, 3, 5, 7, 8, 10];
-const PROGRESSIONS = [[0, 5, 2, 6], [0, 3, 5, 4], [0, 2, 3, 6], [0, 6, 5, 4], [0, 4, 5, 3]];
+// Musical styles after home computer games of the late 80s. All tunes are generated, none is taken from a game.
+// Patterns have 16 steps. bass: 0 root, 8 octave up, 5 fifth, . rest. Drums: x hit, . rest.
+// chords: scale degrees per bar. arp: fast = chord as one shimmering voice, run = single notes, stab = off-beat chords.
+const SCALE = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10], harmonic: [0, 2, 3, 5, 7, 8, 11], phrygian: [0, 1, 3, 5, 7, 8, 10] };
+const STYLES = [
+  { name: 'hop', scale: 'minor', bpm: 126, chords: [[0, 5, 2, 6], [0, 6, 5, 4]], bass: '0.8.0.8.0.8.0.8.', kick: 'x.......x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', arp: 'fast', wave: 1, busy: 7, vib: true },
+  { name: 'cavern', scale: 'dorian', bpm: 96, chords: [[0, 3, 0, 6], [0, 2, 3, 0]], bass: '0.....0...5...8.', kick: 'x.........x.....', snare: '........x.......', hat: '....x.......x.x.', arp: 'run', wave: 0, busy: 4, vib: true },
+  { name: 'sunny', scale: 'major', bpm: 138, chords: [[0, 4, 5, 3], [0, 3, 4, 0], [0, 5, 3, 4]], bass: '0...5...0...5.8.', kick: 'x.......x.......', snare: '....x.......x..x', hat: '..x...x...x...x.', arp: 'stab', wave: 1, busy: 8, vib: false, swing: 0.16 },
+  { name: 'chase', scale: 'harmonic', bpm: 148, chords: [[0, 0, 3, 4], [0, 5, 3, 4]], bass: '0080008000800080', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', arp: 'run', wave: 1, busy: 6, vib: true },
+  { name: 'funk', scale: 'mixo', bpm: 110, chords: [[0, 6, 3, 0], [0, 0, 3, 6]], bass: '0..0..8.0.5..08.', kick: 'x..x......x.....', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', arp: 'stab', wave: 0, busy: 6, vib: false, swing: 0.12 },
+  { name: 'night', scale: 'minor', bpm: 116, chords: [[0, 2, 6, 3], [5, 6, 0, 0], [0, 4, 5, 3]], bass: '00.0.00.00.0.08.', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...xx', arp: 'fast', wave: 'triangle', busy: 5, vib: true },
+];
+const BOSSES = [
+  { name: 'boss march', scale: 'phrygian', bpm: 140, chords: [[0, 1, 0, 6], [0, 0, 1, 1]], bass: '0000808000005080', kick: 'x..x..x.x..x..x.', snare: '....x.......x.xx', hat: 'x.x.x.x.x.x.x.x.', arp: 'fast', wave: 1, busy: 6, vib: true },
+  { name: 'boss rush', scale: 'harmonic', bpm: 156, chords: [[0, 5, 1, 4], [0, 3, 0, 4]], bass: '0.080.080.080.88', kick: 'x...x...x...x.x.', snare: '....x.......x...', hat: 'xxx.xxx.xxx.xxx.', arp: 'run', wave: 0, busy: 7, vib: false },
+];
+// Order of the parts, 4 bars each. Letters are tunes, - means no lead; the break drops the drums.
+const FORM = [{ lead: '-' }, { lead: 'A' }, { lead: 'A', echo: true }, { lead: 'B' }, { lead: '-', quiet: true }, { lead: 'B', echo: true }, { lead: 'A', high: true }];
 
 export function createAudio(opts) {
   let ctx, music, sfx, noise, pulse, fan, song, step = 0, when = 0, heat = 0, timer;
@@ -39,13 +55,19 @@ export function createAudio(opts) {
 
   const freq = (deg, oct = 0) => {
     const o = Math.floor(deg / 7);
-    return 440 * 2 ** ((song.root + MINOR[deg - o * 7] + 12 * (o + oct)) / 12);
+    return 440 * 2 ** ((song.root + SCALE[song.style.scale][deg - o * 7] + 12 * (o + oct)) / 12);
   };
-  function tone(out, { f, to, t = 0, len = 0.1, vol = 0.2, wave = 'square', at = ctx.currentTime, attack = 0.002 }) {
+  function tone(out, { f, to, t = 0, len = 0.1, vol = 0.2, wave = 'square', at = ctx.currentTime, attack = 0.002, notes, vib }) {
     const o = ctx.createOscillator(), g = ctx.createGain(), s = at + t;
     if (typeof wave === 'number') o.setPeriodicWave(pulse[wave]); else o.type = wave;
     o.frequency.setValueAtTime(f, s);
     if (to) o.frequency.exponentialRampToValueAtTime(to, s + len);
+    if (notes) for (let k = 1; k * 0.022 < len; k++) o.frequency.setValueAtTime(notes[k % notes.length], s + k * 0.022);   // chord as rapid arpeggio
+    if (vib) {
+      const l = ctx.createOscillator(), depth = ctx.createGain();
+      l.frequency.value = 6; depth.gain.setValueAtTime(0, s); depth.gain.linearRampToValueAtTime(f * 0.014, s + len * 0.7);
+      l.connect(depth).connect(o.frequency); l.start(s); l.stop(s + len + 0.02);
+    }
     g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + attack); g.gain.exponentialRampToValueAtTime(0.0008, s + len);
     o.connect(g).connect(out); o.start(s); o.stop(s + len + 0.02);
   }
@@ -57,12 +79,34 @@ export function createAudio(opts) {
     n.connect(b).connect(g).connect(out); n.start(s, Math.random() * 0.5); n.stop(s + len + 0.02);
   }
 
-  function compose(seed, boss) {
+  // Every level gets the next style, plus its own key, chords and tunes from the seed.
+  function compose(seed, boss, level) {
     let h = seed | 1;
     const r = n => { h = Math.imul(h ^ (h >>> 13), 0x5BD1E995) + 0x3039 | 0; return ((h >>> 8) & 0xffff) % n; };
-    const phrase = () => { let d = 7 + r(5); return Array.from({ length: 16 }, (_, i) => r(10) < (i % 4 === 0 ? 8 : i % 2 ? 2 : 5) ? (d = Math.max(4, Math.min(15, d + r(5) - 2))) : null); };
-    const A = phrase(), B = phrase();
-    song = { root: -12 + r(7), chords: PROGRESSIONS[r(PROGRESSIONS.length)], bpm: boss ? 138 : 104 + r(16), boss, lead: [A, B, A, phrase()], arp: [[0, 2, 4, 2], [0, 4, 2, 4], [0, 2, 4, 7]][r(3)] };
+    const list = boss ? BOSSES : STYLES, style = list[boss ? level / 10 % list.length | 0 : (level - 1) % list.length];
+    const chords = style.chords[r(style.chords.length)];
+    const rhythm = () => Array.from({ length: 16 }, (_, i) => r(10) < (i % 8 === 0 ? 9 : i % 4 === 0 ? style.busy : i % 2 ? style.busy - 6 : style.busy - 2));
+    // A tune: two rhythms in turn, chord notes on strong beats, steps in between, a held chord note at the end.
+    const tune = () => {
+      const beats = [rhythm(), rhythm()];
+      let d = 7 + r(4);
+      return chords.map((chord, bar) => {
+        const notes = beats[bar % 2].map((on, i) => {
+          if (!on || (bar === 3 && i > 8)) return null;
+          d += r(5) - 2;
+          const way = d > 10 ? -1 : 1;
+          if (i % 4 === 0) while (![0, 2, 4].includes((d - chord + 70) % 7)) d += way;
+          d = Math.max(4, Math.min(14, d));
+          return d;
+        });
+        return notes.map((n, i) => {   // length: up to the next note, half a bar at most
+          if (n === null) return null;
+          const next = notes.findIndex((q, k) => k > i && q !== null);
+          return { n, len: Math.min(8, (next < 0 ? 16 : next) - i) };
+        });
+      });
+    };
+    song = { root: -12 + r(7), style, chords, bpm: style.bpm + r(9) - 4, tunes: { A: tune(), B: tune() }, run: [[0, 2, 4, 7], [0, 4, 2, 4], [7, 4, 2, 4], [0, 2, 4, 2]][r(4)] };
     step = 0;
   }
   function schedule() {
@@ -75,14 +119,25 @@ export function createAudio(opts) {
     }
   }
   function tick(at, n) {
-    const s = n % 16, bar = Math.floor(n / 16), chord = song.chords[bar % 4], part = Math.floor(bar / 4) % 4;
-    if (part !== 3 || s % 2 === 0) tone(music, { at, f: freq(chord + song.arp[s % 4], 0), len: 0.09, vol: 0.13, wave: 0 });
-    if (s % 4 === 0 || s === 6 || s === 14 || (song.boss && s % 2 === 0)) tone(music, { at, f: freq(chord, -2) * (s === 14 ? 2 : 1), len: 0.2, vol: 0.5, wave: 'triangle' });
-    const note = part ? song.lead[bar % 4][s] : null;
-    if (note !== null) { tone(music, { at, f: freq(note, 0), len: 0.26, vol: 0.17, wave: 1, attack: 0.008 }); tone(music, { at, t: 0.19, f: freq(note, 0), len: 0.2, vol: 0.05, wave: 1 }); }
-    if (s % 8 === 0 || (song.boss && s === 10)) tone(music, { at, f: 150, to: 42, len: 0.13, vol: 0.7, wave: 'triangle' });
-    if (s % 8 === 4) hiss(music, { at, f: 1500, len: 0.12, vol: 0.3 });
-    if (s % 2 === 0) hiss(music, { at, f: 7000, len: 0.03, vol: s % 4 === 2 ? 0.14 : 0.07 });
+    const { style: y, chords, tunes, run } = song, beat = 15 / song.bpm;
+    const s = n % 16, bar = Math.floor(n / 16), chord = chords[bar % 4], part = FORM[Math.floor(bar / 4) % FORM.length], fill = bar % 4 === 3 && s >= 12;
+    if (y.swing && s % 2) at += beat * y.swing;
+    const triad = [0, 2, 4].map(d => freq(chord + d, 0));
+    if (y.arp === 'fast' && s % 8 === 0) tone(music, { at, f: triad[0], notes: triad, len: beat * 7, vol: 0.11, wave: 0 });
+    if (y.arp === 'stab' && s % 4 === 2) tone(music, { at, f: triad[0], notes: triad, len: beat * 1.4, vol: 0.15, wave: 0 });
+    if (y.arp === 'run' && (part.lead === '-' || s % 2 === 0)) tone(music, { at, f: freq(chord + run[(part.lead === '-' ? s : s / 2) % 4], 0), len: beat * 0.9, vol: 0.11, wave: 0 });
+    const b = { 0: [0, 1], 8: [0, 2], 5: [4, 1] }[y.bass[s]];
+    if (b) tone(music, { at, f: freq(chord + b[0], -2) * b[1], len: beat * 1.7, vol: 0.5, wave: 'triangle' });
+    const note = tunes[part.lead]?.[bar % 4][s];
+    if (note) {
+      const f = freq(note.n, part.high ? 1 : 0), len = beat * note.len * 0.95, vol = y.wave === 'triangle' ? 0.34 : part.high ? 0.12 : 0.17;
+      tone(music, { at, f, len: Math.max(0.12, len), vol, wave: y.wave, attack: 0.008, vib: y.vib && note.len >= 4 });
+      if (part.echo) tone(music, { at, t: beat * 3, f, len: Math.max(0.1, len * 0.7), vol: vol * 0.3, wave: y.wave });
+    }
+    if (part.quiet && !fill) return;
+    if (y.kick[s] === 'x') tone(music, { at, f: 150, to: 42, len: 0.13, vol: 0.7, wave: 'triangle' });
+    if (y.snare[s] === 'x' || fill) hiss(music, { at, f: 1500, len: 0.12, vol: fill ? 0.12 + (s - 12) * 0.06 : 0.3 });
+    if (y.hat[s] === 'x') hiss(music, { at, f: 7000, len: 0.03, vol: s % 4 === 2 ? 0.14 : 0.07 });
   }
 
   const FX = {

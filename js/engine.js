@@ -3,7 +3,8 @@
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm';
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
-export const FROM = { heat: 2, special: 3, tools: 4, boss: 5, sector: 6, side: 7, virus: 8, lock: 9, depth: 11, mixed: 12 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, depth: 31, mixed: 36, flip: 41, hot: 51, twin: 61 };
+export const FLIP = 4;   // gravity turns every so many moves
 export const TOOLS = [
   { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: 'Removes one tile.' },
   { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
@@ -12,7 +13,7 @@ export const TOOLS = [
 
 // Manual copy instead of structuredClone: called many times per move.
 export const clone = S => ({ ...S, grid: S.grid.map(c => c && { ...c }), floor: S.floor.slice(), back: S.back?.map(c => ({ ...c })), goals: S.goals.map(g => ({ ...g })),
-  boss: S.boss && { ...S.boss, plan: { ...S.boss.plan } } });
+  boss: S.boss && { ...S.boss, plan: { ...S.boss.plan } }, stack: S.stack && { ...S.stack } });
 
 export function rnd(S) {
   S.rng = (S.rng + 0x6D2B79F5) | 0;
@@ -33,18 +34,19 @@ const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) - y(j))
 const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
 const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
 
-export const heatPerMove = S => S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock'));
+export const heatPerMove = S => S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length;
 export const toolCost = (S, tool) => Math.max(2, tool.cost - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
   sector: () => S.floor.reduce((a, b) => a + b, 0),
   virus: () => S.grid.filter(c => c?.t === VIRUS).length,
   boss: () => Math.max(0, S.boss.hp),
+  clear: () => Math.max(0, g.need - g.have),
 })[g.k]();
 export const won = S => S.goals.every(g => left(S, g) === 0);
 export const crashed = S => S.heat >= 100 && !won(S);
 
-export function newTile(S) { return { id: S.next++, t: pick(S, S.types) }; }
+export function newTile(S) { return { id: S.next++, t: pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
 
 // Runs of 3 or more; crossing runs of the same kind become one group.
 export function groups(grid) {
@@ -123,6 +125,7 @@ function blastOf(S, i, c) {
 function removeTile(S, turn, i, c) {
   if (S.floor[i]) S.floor[i]--;
   if (c.t === VIRUS) { turn.killed++; return; }
+  for (const g of S.goals) if (g.k === 'clear') g.have++;
   const twice = rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1;
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
   if (c.t === FAN) S.heat = Math.max(0, S.heat - 2 - count(S, 'fan'));
@@ -143,7 +146,7 @@ function clear(S, turn, hits, made = [], start = []) {
     const c = S.grid[i];
     if (!c || done.has(i)) continue;
     done.add(i);
-    if (c.lock) { S.grid[i] = { id: c.id, t: c.t }; gone.push({ i, t: 'lock' }); continue; }
+    if (c.lock) { S.grid[i] = { ...c, lock: c.lock - 1 }; gone.push({ i, t: 'lock' }); continue; }
     gone.push({ i, t: c.t });
     if (c.s || c.t === MAGNET) {
       const cells = blastOf(S, i, c);
@@ -165,7 +168,7 @@ function clear(S, turn, hits, made = [], start = []) {
     for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = S.back[i]; S.back[i] = newTile(S); }
   } else for (const lane of lanes(S)) {
     const stack = lane.map(i => S.grid[i]).filter(Boolean);
-    for (const i of lane) S.grid[i] = stack.shift() || newTile(S);
+    for (const i of lane) S.grid[i] = stack.shift() || (S.stack ? null : newTile(S));
   }
   snap(S, turn, { k: 'fall' });
 }
@@ -178,7 +181,7 @@ function cascade(S, turn, hot = []) {
       hits.push(...g.cells);
       for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === VIRUS) hits.push(n);
       const at = g.cells.find(c => hot.includes(c)) ?? g.cells[Math.floor(g.cells.length / 2)];
-      if (S.level < FROM.special) { /* special tiles are not unlocked yet */ }
+      if (S.level < FROM.special || S.stack) { /* special tiles are not unlocked yet */ }
       else if (g.long >= 5) made.push({ i: at, t: MAGNET });
       else if (g.dirs.length > 1) made.push({ i: at, t: g.t, s: 'bomb' });
       else if (g.long === 4) made.push({ i: at, t: g.t, s: g.dirs[0] === 1 ? 'row' : 'col' });
@@ -217,8 +220,8 @@ function bossTurn(S, turn) {
   B.plan.in--;
   if (B.plan.in > 0) return;
   const { act } = B.plan, cells = [];
-  if (act === 'heat') S.heat += 10 + B.rank * 2;
-  else for (let n = (act === 'virus' ? 1 : 3) + Math.min(3, B.rank); n > 0; n--) {
+  if (act === 'heat') S.heat += 10 + Math.min(12, B.rank * 2);
+  else for (let n = (act === 'virus' ? 1 : 3) + Math.min(3, Math.ceil(B.rank / 2)); n > 0; n--) {
     const free = S.grid.flatMap((c, i) => plain(c) ? [i] : []);
     const i = pick(S, free), c = S.grid[i];
     S.grid[i] = act === 'virus' ? { id: c.id, t: VIRUS } : { ...c, lock: 1 };
@@ -277,7 +280,10 @@ export function move(from, a, b) {
   }
   cascade(S, turn, [a, b]);
   if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
-  if (!won(S)) { bossTurn(S, turn); spread(S, turn); }
+  if (!won(S)) {
+    bossTurn(S, turn); spread(S, turn);
+    if (S.flip && S.moves % FLIP === 0) { S.dir = { down: 'left', left: 'up', up: 'right', right: 'down' }[S.dir]; snap(S, turn, { k: 'flip' }); }
+  }
   return finish(S, turn);
 }
 
@@ -292,4 +298,25 @@ export function use(from, tool, i) {   // tools cost energy but no move
   if (tool.id === 'solder') { S.grid[i].s = 'bomb'; snap(S, turn, { k: 'solder', i }); }
   if (tool.id === 'pick') { turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); }
   return finish(S, turn);
+}
+
+// Bonus game: no swaps, no heat. A module of three tiles drops into three neighbouring columns.
+export const newPiece = S => [0, 0, 0].map(() => pick(S, S.types));
+export const canDrop = (S, at) => at >= 0 && at <= W - 3 && [0, 1, 2].every(k => !S.grid[at + k]);
+export const landing = (S, at) => [0, 1, 2].map(k => LANES.down[at + k].find(i => !S.grid[i]) ?? -1);
+export const bonusOver = S => won(S) || S.stack.left === 0 || !LINE.some(at => canDrop(S, at));
+export function turnPiece(from) {
+  const S = clone(from), [a, b, c] = S.stack.piece;
+  S.stack.piece = [c, a, b];
+  return S;
+}
+export function drop(from, at) {
+  const S = clone(from), turn = newTurn();
+  S.moves++; S.stack.left--;
+  landing(S, at).forEach((i, k) => { S.grid[i] = { id: S.next++, t: S.stack.piece[k] }; });
+  S.stack.piece = S.stack.next; S.stack.next = newPiece(S);
+  snap(S, turn, { k: 'fall' });
+  cascade(S, turn);
+  snap(S, turn, { k: 'end' });
+  return { S, steps: turn.steps };
 }

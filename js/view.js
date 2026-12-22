@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { W, N, VIRUS, MAGNET, lanes } from './engine.js';
+import { W, N, VIRUS, MAGNET, lanes, landing, canDrop } from './engine.js';
 import { tiles, lock, sector, COLOUR } from './sprites.js';
 const CELL = 26, SIZE = CELL * W;
 const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
@@ -9,7 +9,7 @@ export function createView(canvas, audio, opts) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0;
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null };
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1 };
 
   const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
   const ro = new ResizeObserver(fit);
@@ -79,6 +79,7 @@ export function createView(canvas, audio, opts) {
         let k = 0;   // index of the new tile in this lane
         for (const i of lane) {
           const c = next.grid[i];
+          if (!c) continue;
           if (!sprites.has(c.id)) {
             const x = px(i), y = py(i);
             if (!next.back) k++;
@@ -107,6 +108,7 @@ export function createView(canvas, audio, opts) {
     async shuffle(q, next) { audio.play('swap'); say('Shuffled', SIZE / 2, SIZE / 2, '#fff8e6', 22); await act.fall(q, next); },
     async spray() { audio.play('spray'); flash = 0.4; say('−25°', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
     async solder(q) { audio.play('made'); burst(q.i, MAGNET, 10); await wait(150); },
+    async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
   };
   async function play(steps, onStep) {
@@ -115,7 +117,7 @@ export function createView(canvas, audio, opts) {
       await act[q.k](q, q.S);
       S = q.S;
     }
-    const alive = new Set(S.grid.map(c => c.id));
+    const alive = new Set(S.grid.map(c => c?.id));
     for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
   }
   async function refuse(a, b) {
@@ -142,6 +144,13 @@ export function createView(canvas, audio, opts) {
       g.fillRect(x - 1, y - 1, 26, 2); g.fillRect(x - 1, y + 23, 26, 2); g.fillRect(x - 1, y - 1, 2, 26); g.fillRect(x + 23, y - 1, 2, 26);
       g.fillStyle = '#1d1428'; g.fillRect(x + 7, y + 6, 11, 13);
       g.fillStyle = '#ffd447'; g.fillRect(x + 12, y + 7, 3, 4); g.fillRect(x + 9, y + 11, 7, 2); g.fillRect(x + 10, y + 13, 3, 5);
+    }
+  }
+  function flame(now) {   // burning tile
+    const f = Math.floor(now / 120) % 3;
+    for (const [c, h] of [['#e5432d', 9], ['#ffb04a', 6], ['#fff2b0', 3]]) {
+      g.fillStyle = c;
+      for (let x = 1; x < 22; x += 4) { const t = h - (x / 4 + f | 0) % 3 * 2; if (t > 0) g.fillRect(x, 24 - t, 4, t); }
     }
   }
   function draw(now) {
@@ -171,9 +180,14 @@ export function createView(canvas, audio, opts) {
       g.translate(x, y);
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
       g.drawImage(tiles[c.t], o, o, d, d);
-      if (sp.z > 0.99) { special(c, 0, 0, now); if (c.lock) g.drawImage(lock, 0, 0); }
+      if (sp.z > 0.99) { special(c, 0, 0, now); if (c.lock) g.drawImage(lock, 0, 0); if (c.lock > 1) { g.fillStyle = '#e5432d'; g.fillRect(16, 19, 6, 3); } if (c.hot) flame(now + i * 90); }
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
+    });
+    if (S.stack && canDrop(S, ui.ghost)) landing(S, ui.ghost).forEach((i, n) => {
+      g.fillStyle = 'rgba(255,248,230,.12)'; g.fillRect(px(ui.ghost + n), 0, CELL, SIZE);
+      g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;
+      bracket(i, '#8df1fb', 0);
     });
     if (ui.look) {   // Atto points at tiles: dim everything else
       g.fillStyle = 'rgba(29,20,40,.72)';

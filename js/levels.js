@@ -1,7 +1,12 @@
 // Level generator: same number + same seed = same level.
-import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM } from './engine.js';
+import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, newPiece, FROM } from './engine.js';
 
-export const SECTOR = 5;
+export const SECTOR = 10;
+export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
+export const picksCard = n => n >= FROM.cards && n % 2 === 0;
+// Difficulty comes in waves: each block of ten starts easier than the last one ended, then climbs to the boss.
+const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
+const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10];
 export const isBoss = n => n % SECTOR === 0;
 export const sectorOf = n => Math.ceil(n / SECTOR);
 export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9), 0x5BD1E995) ^ (h >>> 13), 0x2F0B4C47) | 0;
@@ -12,45 +17,55 @@ const FRONT = ['Glitch', 'Buzz', 'Crackle', 'Flicker', 'Stutter', 'Static', 'Jam
 const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
 
 export function build(n, seed, cards) {
-  const S = { level: n, rng: hash(seed, n), next: 1, cards, types: [DISK, CHIP, JOY, ...(n < FROM.heat || n >= 6 ? [TAPE] : []), ...(n >= FROM.heat ? [FAN] : []), ...(n >= FROM.tools ? [BAT] : [])],
+  const S = { level: n, rng: hash(seed, n), next: 1, cards, types: [DISK, CHIP, JOY, TAPE, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [BAT] : [])],
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : 7 + Math.floor(Math.min(n, 30) / 3 + Math.max(0, n - 30) / 6) };
+    heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + wave(n) * (1 + block(n) * 0.12)) };
+  if (isBonus(n)) {
+    S.dir = 'down'; S.heatStep = 0;
+    S.stack = { left: 16, piece: newPiece(S), next: newPiece(S) };
+    S.goals.push({ k: 'clear', have: 0, need: 24 + block(n) });
+    do for (let i = N - 16; i < N; i++) S.grid[i] = newTile(S); while (groups(S.grid).length);
+    return S;
+  }
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
   // Where new tiles come from: sideways and from behind each have a first level, mixed after that
   const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.mixed ? 'down' : pick(S, ['down', 'up', 'left', 'right', 'back']));
-  if (dir === 'back') S.back = S.grid.map(() => newTile(S)); else S.dir = dir;
+  if (n >= FROM.flip && (n === FROM.flip || (dir !== 'back' && rnd(S) < 0.35))) S.flip = true;
+  if (n >= FROM.hot && (n === FROM.hot || rnd(S) < 0.5)) S.spark = Math.min(0.08, 0.03 + (n - FROM.hot) / 1000);
+  if (dir === 'back' && !S.flip) S.back = S.grid.map(() => newTile(S)); else S.dir = dir === 'back' ? 'down' : dir;
 
   const place = (amount, fn) => {
     for (; amount > 0; amount--) fn(pick(S, S.grid.flatMap((c, i) => typeof c.t === 'number' && !c.s && !c.lock ? [i] : [])));
   };
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(90 + 48 * (rank - 1) + rank * rank);
+    const hp = Math.round(110 + 58 * (rank - 1));
     S.boss = { hp, max: hp, rank, weak: pick(S, S.types), name: pick(S, FRONT) + pick(S, BACK), face: hash(seed, n, 7), plan: nextIntent(S) };
     S.goals.push({ k: 'boss' });
   } else {
     const kinds = ['collect', 'collect', ...(n >= FROM.sector ? ['sector', 'sector'] : []), ...(n >= FROM.virus ? ['virus', 'virus'] : [])];
     const fresh = { [FROM.sector]: 'sector', [FROM.virus]: 'virus' }[n];   // a new mechanic is guaranteed the first time
-    const want = Math.min(3, n < FROM.tools ? 1 : n < 16 ? 2 : 2 + Math.round(rnd(S)));
+    const want = Math.min(3, n < 12 ? 1 : n < 45 ? 2 : 2 + Math.round(rnd(S)));
     const colours = S.types.filter(t => t !== FAN && t !== BAT);
     for (let k = 0; k < want; k++) {
       const kind = k === 0 && fresh ? fresh : pick(S, kinds.filter(q => q === 'collect' || !S.goals.some(g => g.k === q)));
       if (kind === 'collect') {
         const t = pick(S, colours);
         colours.splice(colours.indexOf(t), 1);
-        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(Math.min(70, Math.max(18, 13 + n * 0.9)) / (want > 1 ? 1.25 : 1)) });
+        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(Math.min(75, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * 2) / (want > 1 ? 1.25 : 1)) });
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
         const free = [...Array(N).keys()];
-        for (let a = Math.min(36, 6 + Math.floor(n * 0.6)); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 12 && rnd(S) < 0.35 ? 2 : 1;
+        for (let a = Math.min(40, 6 + block(n) * 3 + wave(n) * 2); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < 0.35 ? 2 : 1;
       }
-      if (kind === 'virus') place(Math.min(9, 2 + Math.floor(n / 7)), i => { S.grid[i] = { id: S.grid[i].id, t: VIRUS }; });
+      if (kind === 'virus') place(Math.min(9, 1 + block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: VIRUS }; });
     }
-    if (n >= FROM.lock && (n === FROM.lock || rnd(S) < 0.5)) place(Math.min(14, 4 + Math.floor(n / 5)), i => { S.grid[i].lock = 1; });
+    if (n >= FROM.lock && (n === FROM.lock || n === FROM.twin || rnd(S) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
   }
   place(count(S, 'boot'), i => { S.grid[i].s = pick(S, ['row', 'col', 'bomb']); });
+  if (n === FROM.hot) place(4, i => { S.grid[i].hot = 1; });
   if (n === FROM.special) place(1, i => { S.grid[i].s = 'row'; });   // one to try out
   settle(S);
   aimVirus(S);
