@@ -1,4 +1,4 @@
-// Atto, the helper: a monkey whose tail curls into an @. Explains each feature in the level where it unlocks.
+// Atto, the helper: a monkey bent from a paper clip. Explains each feature in the level where it unlocks.
 import { FROM, FAN, BAT, VIRUS, MAGNET, TOOLS, STAGGER, moves, move, left, crashed, canUse, won } from './engine.js';
 import { source } from './levels.js';
 import { NAME } from './sprites.js';
@@ -10,7 +10,7 @@ const special = S => cells(S, c => c.s || c.t === MAGNET);
 // One step: text, plus what to point at (point = page element, look = board tiles).
 const TOUR = {
   1: [
-    { text: "Hi, I'm Atto! You've seen me in every e-mail address. I live in this PC, and I'll explain things one at a time." },
+    { text: "Hi, I'm Atto! Half monkey, half paper clip. Somebody dropped me into this PC, so I'll explain things one at a time." },
     { text: 'This is your goal. Collect that many and the level is done.', point: 'goals' },
     { text: 'Swap two neighbours to line up three of a kind. Start with these two!', look: S => moves(S)[0] },
   ],

@@ -110,27 +110,31 @@ export function machine(heat) {
     p('#f4f7f8', 12, 36, 14, 3); p('#e5432d', 24 - Math.round(heat / 10), 37, 2 + Math.round(heat / 10), 1); p('#e5432d', 9, 35, 4, 5); p('#ff9b98', 10, 36);
   });
 }
-// Atto: monkey face in the middle, tail curled around it like an @. Two frames side by side: quiet, talking.
+// Atto: a monkey bent from one red paper clip wire. The wire end becomes his tail. Two frames side by side: quiet, talking.
 export const atto = (() => {
-  const c = document.createElement('canvas');
-  c.width = 80; c.height = 40;
-  const g = c.getContext('2d');
+  const F = 48, c = document.createElement('canvas');
+  c.width = F * 2; c.height = F;
+  const g = c.getContext('2d'), wire = [], ears = [];
+  const line = (x, y0, y1) => { for (let y = y0; y0 < y1 ? y <= y1 : y >= y1; y += y0 < y1 ? 0.5 : -0.5) wire.push([x, y]); };
+  const arc = (to, x, y, r, a, b) => { for (let k = 0; k <= 60; k++) { const w = a + (b - a) * k / 60; to.push([x + r * Math.cos(w), y + r * Math.sin(w)]); } };
+  const P = Math.PI;
+  line(16, 27, 33); arc(wire, 20.5, 33, 4.5, P, 0); line(25, 33, 15);          // inner loop
+  arc(wire, 17, 15, 8, 0, -P); line(9, 15, 33); arc(wire, 20.5, 33, 11.5, P, 0); // head loop and outer loop
+  line(32, 33, 25); arc(wire, 37, 25, 5, P, P * 2.75);                          // tail
+  arc(ears, 5.5, 14, 3, 0, 7); arc(ears, 28.5, 14, 3, 0, 7);
   for (const talk of [0, 1]) {
-    const p = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x + talk * 40, y, w, h); };
-    const tail = (col, r) => {   // pixel ring, open at the bottom right, joined to the body on the right
-      for (let a = 0.95; a < 6.3; a += 0.02) p(col, Math.round(19 + 16 * Math.cos(a) - r), Math.round(19 + 16 * Math.sin(a) - r), r * 2, r * 2);
-      for (let y = 19; y < 27; y++) p(col, 35 - r, y - r, r * 2, r * 2);
-      for (let x = 28; x < 35; x++) p(col, x - r, 27 - r, r * 2, r * 2);
+    const p = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(Math.round(x) + talk * F, Math.round(y), w, h); };
+    const stroke = path => {
+      for (const [x, y] of path) p('#4d0f16', x - 2, y - 2, 5, 5);
+      for (const [x, y] of path) p('#d8361f', x - 1, y - 1, 3, 3);
+      for (const [x, y] of path) p('#ff9b85', x - 1, y - 1);
     };
-    tail('#4a2413', 3); tail('#c8702f', 2);
-    for (let a = 3.4; a < 5.6; a += 0.05) p('#f0a45c', Math.round(18 + 16 * Math.cos(a)), Math.round(18 + 16 * Math.sin(a)));
-    p('#4a2413', 7, 14, 24, 9); p('#c8702f', 8, 15, 22, 7); p('#ffd9a8', 9, 16, 3, 5); p('#ffd9a8', 26, 16, 3, 5);
-    p('#4a2413', 11, 9, 16, 20); p('#4a2413', 13, 8, 12, 22); p('#c8702f', 12, 10, 14, 18); p('#c8702f', 14, 9, 10, 20); p('#f0a45c', 14, 9, 8, 1);
-    p('#4a2413', 17, 6, 2, 3); p('#4a2413', 20, 5, 2, 4);
-    p('#ffd9a8', 13, 13, 5, 7); p('#ffd9a8', 20, 13, 5, 7); p('#ffd9a8', 13, 19, 12, 8); p('#ffd9a8', 15, 27, 8, 1);
-    p('#1d1428', 15, 14, 2, 4); p('#1d1428', 21, 14, 2, 4); p('#ffffff', 15, 14); p('#ffffff', 21, 14);
-    p('#4a2413', 18, 19); p('#4a2413', 20, 19);
-    if (talk) { p('#4a2413', 16, 22, 6, 4); p('#e8394a', 17, 24, 4, 2); } else { p('#4a2413', 15, 22); p('#4a2413', 16, 23, 6, 1); p('#4a2413', 22, 22); }
+    stroke(ears);
+    p('#ffd9a8', 11, 9, 13, 15); p('#ffd9a8', 13, 24, 9, 2); p('#c8702f', 11, 8, 13, 3); p('#c8702f', 16, 11, 3, 2);
+    stroke(wire);
+    p('#1d1428', 13, 13, 2, 4); p('#1d1428', 20, 13, 2, 4); p('#ffffff', 13, 13); p('#ffffff', 20, 13);
+    p('#b5602a', 16, 18); p('#b5602a', 18, 18);
+    if (talk) { p('#4d0f16', 14, 20, 7, 4); p('#ff6b75', 15, 22, 5, 2); } else { p('#4d0f16', 13, 20); p('#4d0f16', 14, 21, 7, 1); p('#4d0f16', 21, 20); }
   }
   return c;
 })();

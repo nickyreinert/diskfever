@@ -1,0 +1,27 @@
+// Offline mode: network first, so updates arrive at once; the cache answers when there is no connection.
+// New files that the game needs at start must be added to FILES.
+const CACHE = 'disk-fever-1';
+const FILES = ['./', 'style.css', 'manifest.json',
+  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'guide'].map(f => `js/${f}.js`),
+  'fonts/jersey-10-latin-400-normal.woff2', 'fonts/pixelify-sans-latin-700-normal.woff2', 'icons/favicon-32.png', 'icons/icon-192.png'];
+
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
+  .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys()
+  .then(keys => Promise.all(keys.filter(k => k.startsWith('disk-fever-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const { request } = e;
+  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const answer = await fetch(request, request.mode === 'navigate' ? {} : { cache: 'no-cache' });
+      if (answer.ok) e.waitUntil(cache.put(request, answer.clone()));
+      return answer;
+    } catch (error) {
+      const saved = await cache.match(request, { ignoreSearch: true });
+      if (saved) return saved;
+      throw error;
+    }
+  })());
+});

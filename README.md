@@ -1,0 +1,29 @@
+# Disk Fever
+
+A retro match-3 game inside an overheating PC from 1992. Play it at https://diskfever.nickyreinert.de/
+
+Plain JavaScript modules, no build step, no dependencies. The game is saved in the browser and works offline.
+
+## Run locally
+
+    python3 -m http.server
+
+Then open http://localhost:8000. Opening `index.html` directly does not work, because browsers block modules on `file://`.
+
+## Check the difficulty
+
+    sh test/curve.sh 30 0.4
+
+A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move.
+
+## Files
+
+- `js/engine.js`: rules. No display, no sound. `FROM` sets the level where each feature unlocks.
+- `js/levels.js`: level generator
+- `js/cards.js`: expansion cards (perks)
+- `js/progress.js`: saved game and save codes
+- `js/guide.js`: Atto, the helper
+- `js/view.js`, `js/sprites.js`, `js/audio.js`: board, pixel art, sound
+- `sw.js`: offline mode. Add new game files to its list.
+
+Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `fonts/`).

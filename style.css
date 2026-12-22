@@ -23,12 +23,12 @@ h1 { font: 700 30px/1 "Pixelify Sans", monospace; font-variant-ligatures: none; 
 #board:focus-visible { box-shadow: 0 0 0 3px #8f7aa8; }
 #over { position: absolute; inset: 8px; border-radius: 4px; background: var(--dark); color: var(--glow); padding: 14px; overflow-y: auto; display: grid; align-content: safe center; justify-items: center; gap: 10px; text-align: center; z-index: 2; }
 [hidden] { display: none !important; }
-.atto { display: block; flex: none; width: 80px; height: 80px; background: var(--atto) 0 0 / 200% 100%; image-rendering: pixelated; }
-#guide { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 1; display: flex; align-items: flex-end; gap: 12px; }
+.atto { display: block; flex: none; width: 96px; height: 96px; background: var(--atto) 0 0 / 200% 100%; image-rendering: pixelated; }
+#guide { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 1; display: flex; align-items: flex-end; gap: 8px; }
 #guide.top { bottom: auto; top: 14px; }
 #guide .atto { animation: talk .28s steps(1) 5; }
-#guide > div { flex: 1; position: relative; background: #fff3b8; color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; }
-#guide > div::before { content: ""; position: absolute; left: -11px; bottom: 26px; width: 8px; height: 14px; background: #fff3b8; border: 3px solid var(--ink); border-right: 0; }
+#guide > div { flex: 1; position: relative; background: #e4f5ee; color: var(--ink); border: 3px solid var(--ink); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; }
+#guide > div::before { content: ""; position: absolute; left: -11px; bottom: 26px; width: 8px; height: 14px; background: #e4f5ee; border: 3px solid var(--ink); border-right: 0; }
 #guide .row { justify-content: flex-start; }
 #guide button { min-height: 44px; }
 @keyframes talk { 50% { background-position: 100% 0; } }
@@ -39,7 +39,8 @@ h1 { font: 700 30px/1 "Pixelify Sans", monospace; font-variant-ligatures: none; 
 #help { padding: 0; min-height: 0; flex: none; }
 #help .atto { width: 48px; height: 48px; }
 .note { display: flex; align-items: center; gap: 10px; text-align: left; max-width: 440px; }
-.note .atto { width: 60px; height: 60px; }
+.note .atto { width: 48px; height: 48px; }
+#code, #paste { width: 100%; max-width: 440px; height: 72px; font: 16px/1.2 monospace; color: var(--ink); background: #e4f5ee; border: 3px solid var(--shade); border-radius: 4px; padding: 6px; resize: none; word-break: break-all; }
 #over h2 { font-size: 38px; line-height: 1; }
 #over .big { width: clamp(96px, calc(var(--board) * .28), 192px); height: auto; }
 #over ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; text-align: left; }

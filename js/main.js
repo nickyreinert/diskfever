@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf } from './cards.js';
-import { derive, fresh, load, store, MAX_SLOTS, BACKUPS } from './progress.js';
+import { derive, fresh, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS } from './progress.js';
 import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, url, NAME } from './sprites.js';
 import { createAudio } from './audio.js';
 import { createView } from './view.js';
@@ -17,7 +17,7 @@ const faces = [0, 20, 40, 55, 70, 90].map(machine);
 const CHAIN_MHZ = [16, 25, 33, 40, 50, 66, 80, 100, 133];
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
-let busy = false, tool = null, down = -1, idle, bossPics = {};
+let install = null, busy = false, tool = null, down = -1, idle, bossPics = {};
 
 const progress = () => derive(save.game.log);
 const S = () => save.game.run;
@@ -88,8 +88,27 @@ function title() {
   const p = progress(), going = save.game.log.length || S();
   screen(`<img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))}, ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Best: level ${save.best.level}, ${num(save.best.score)} points.` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
-    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}</div>`,
-  { go: next, help: () => help(title), reset: () => screen('<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score stays.</p><div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>', { no: title, yes: () => { save.game = fresh(); store(save); startLevel(); } }) });
+    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}<button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
+  { go: next, help: () => help(title), code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen('<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score stays.</p><div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>', { no: title, yes: () => { save.game = fresh(); store(save); startLevel(); } }) });
+}
+function saveCode() {
+  screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>
+    <textarea id="code" readonly aria-label="Your save code"></textarea><button class="go" data-do="copy">Copy code</button>
+    <p id="result" role="status">Or paste a code. It replaces the game on this device.</p>
+    <textarea id="paste" aria-label="Paste a save code" spellcheck="false"></textarea><div class="row"><button data-do="load">Load code</button><button data-do="back">Back</button></div>`, {
+    back: title,
+    copy: async () => {
+      $('code').select();
+      try { await navigator.clipboard.writeText($('code').value); $('result').textContent = 'Copied.'; }
+      catch { $('result').textContent = 'Copying is blocked here. The code is selected, so copy it by hand.'; }
+    },
+    load: () => {
+      const got = fromCode($('paste').value);
+      if (!got) { $('result').textContent = 'That is not a valid save code. Your game is unchanged.'; return; }
+      Object.assign(save, got); store(save); next();
+    },
+  });
+  $('code').value = toCode(save);
 }
 function help(back) {
   const { level } = progress(), soon = upcoming(level);
@@ -219,6 +238,10 @@ $('help').addEventListener('click', () => {
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
 });
 $('menu').addEventListener('click', () => { if (!busy && !guide.open && $('over').hidden) title(); });
+
+// ---------- App ----------
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });
+if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
 
 // ---------- Start ----------
 {
