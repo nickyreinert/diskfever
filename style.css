@@ -133,3 +133,8 @@ nav button { padding: 4px; }
 
 .piece { display: inline-grid; grid-template: repeat(3, 20px) / repeat(3, 20px); vertical-align: top; margin-top: 2px; }
 #tools .piece img { width: 20px; height: 20px; }
+
+.cards button[aria-pressed=true] { background: #1a8a60; border-color: #ffd447; }
+.cards .none { display: block; text-align: center; background: #3b2b50; border-color: #5d4a78 #1d1428 #1d1428 #5d4a78; }
+.cards .none[aria-pressed=true] { background: #5d4a78; border-color: #ffd447; }
+.confirm { position: sticky; bottom: -14px; width: 100%; padding: 8px 0; background: var(--dark); }

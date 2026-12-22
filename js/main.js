@@ -156,14 +156,23 @@ function choose() {
   const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); audio.play('card'); startLevel(); };
   const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(tiles[card(id).icon])}<b>${card(id).name}, rank ${n}</b><span>${card(id).text(n)}</span></button>`;
   slots();
-  screen(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2><p>${(p.level - 1) % SAVE_POINT === 0 ? 'Backups refilled. ' : ''}Pick an expansion card. ${have.length} of ${p.slots} slots used.</p>
-    ${p.cards.length ? '' : note('Take one! Cards make your PC stronger for good. If you pick the same card again later, it ranks up.')}
-    <div class="cards">${list.map(c => btn(c.id, 'take', levelOf(p.cards, c.id) + 1)).join('')}</div><button data-do="skip">Install nothing</button>`, {
-    skip: () => { save.game.log.push({ skip: 1 }); startLevel(); },
-    take: id => {
-      if (!full || have.includes(id)) return put(id);
-      screen(`<h2>All slots are full</h2><p>Which card makes room for ${card(id).name}?</p><div class="cards">${have.map(h => btn(h, 'swap', levelOf(p.cards, h))).join('')}</div><button data-do="back">Back</button>`, { back: choose, swap: out => put(id, out) });
-    },
+  // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
+  const select = (head, cards, more, done) => {
+    let marked;
+    const mark = id => {
+      marked = id;
+      for (const b of $('over').querySelectorAll('.cards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
+      $('confirm').disabled = false;
+      audio.play('select');
+    };
+    screen(`${head}<div class="cards">${cards}</div><div class="row confirm"><button id="confirm" class="go" data-do="ok" disabled>Confirm</button>${more}</div>`, { take: mark, swap: mark, back: choose, ok: () => done(marked) });
+  };
+  select(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2><p>${(p.level - 1) % SAVE_POINT === 0 ? 'Backups refilled. ' : ''}Pick an expansion card. ${have.length} of ${p.slots} slots used.</p>
+    ${p.cards.length ? '' : note('Take one! Cards make your PC stronger for good. If you pick the same card again later, it ranks up.')}`,
+  `${list.map(c => btn(c.id, 'take', levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Install nothing</button>`, '', id => {
+    if (!id) { save.game.log.push({ skip: 1 }); return startLevel(); }
+    if (!full || have.includes(id)) return put(id);
+    select(`<h2>All slots are full</h2><p>Which card makes room for ${card(id).name}?</p>`, have.map(h => btn(h, 'swap', levelOf(p.cards, h))).join(''), '<button data-do="back">Back</button>', out => put(id, out));
   });
 }
 function finish() {
