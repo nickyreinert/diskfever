@@ -11,9 +11,24 @@ import { moves as fitting } from '../js/chain.js';
 import { nextStage, affordable, robotMove, strong, MAX_CHIPS } from '../js/workshop.js';
 const ONLY = process.env.ONLY?.split(',').map(Number);   // play only these levels, count all others as won
 const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
-const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'tape', 'overclock'];
+const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'himem', 'tees', 'pad', 'tape', 'overclock'];
 const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, mail: 4, boss: 0.5 })[g.k], 0);
-const value = S => E.won(S) ? 1e6 : E.crashed(S) ? -1e6 : -need(S) - (S.heat / 100) ** 2 * 45 + S.energy * 0.2 + S.grid.filter(c => c.s || c.t === 'm').length * 2 + late(S);
+const value = S => E.won(S) ? 1e6 : E.crashed(S) ? -1e6 : -need(S) - (Math.max(0, S.heat - E.lasts(S, 'still') * S.heatStep) / 100) ** 2 * 45 + S.energy * 0.2 + S.grid.filter(c => c.s || c.t === 'm').length * 2 + late(S) + store(S);
+// Abilities in stock: free swaps, a doubled move, full hard disks, charged capacitors.
+const store = S => (S.free || 0) * 2 + E.lasts(S, 'twice') * 4 + S.grid.reduce((a, c) => a + (c.full ? 1.5 : 0) + (c.t === E.LASER ? (c.n || 0) * 0.15 : 0), 0);
+// A free swap is worth it when it sets up a line of five, or of four in a hot PC.
+function slide(S) {
+  let best = null, top = S.heat > 60 || S.free === E.MAX_FREE ? 3 : 4;
+  for (let a = 0; a < 64; a++) for (const b of [a + 1, a + 8]) if (b < 64 && E.canSlide(S, a, b)) {
+    const g = S.grid.slice(); [g[a], g[b]] = [g[b], g[a]];
+    for (const c of [a, b]) for (const d of [c - 1, c + 1, c - 8, c + 8]) if (d >= 0 && d < 64 && E.adjacent(c, d) && !g[c].lock && !g[d].lock) {
+      const h = g.slice(); [h[c], h[d]] = [h[d], h[c]];
+      const long = Math.max(0, ...E.groups(h).map(q => q.cells.length));
+      if (long > top) { top = long; best = [a, b]; }
+    }
+  }
+  return best && E.slide(S, ...best).S;
+}
 // Later rules: bring letters down, close ad windows, open the heat pipe, start a trial CD while no other one runs.
 const late = S => (S.mail ? E.lanes(S).reduce((a, lane) => a - lane.reduce((s, i, k) => s + (S.grid[i].t === E.MAIL ? k * 0.8 : 0), 0), 0) : 0) - (S.popups?.length || 0) * 3 + (S.pipe?.open.length || 0) * 1.5 + S.grid.filter(c => c.t === E.CD).length * 3 + E.trialLeft(S);
 
@@ -63,6 +78,8 @@ function play(S) {
     if (S.heat > 50 && E.canUse(S, E.ROBOT)) { S = robotMove(S).S; check(S); continue; }
     if (E.owns(S, 'silicon') && !S.grid.some(c => c.s) && Math.random() < USE && E.canUse(S, { ...E.TOOLS[1], aim: false }) && S.grid.some((c, i) => E.canUse(S, E.TOOLS[1], i))) { S = solder(S); continue; }
     if (S.heat > 60 && E.canUse(S, spray)) { S = E.use(S, spray).S; continue; }
+    const slid = S.free && Math.random() > SLOPPY && slide(S);
+    if (slid) { S = slid; check(S); continue; }
     const opts = E.moves(S);
     if (!opts.length) throw Error('No move possible');
     const lapse = Math.random() < SLOPPY;

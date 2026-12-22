@@ -7,10 +7,10 @@ import assert from 'node:assert';
 const on = k => ({ cards: E.PAIRS[k] });
 const board = (n, cards = []) => build(n, 5, cards);
 assert.deepEqual(Object.keys(COMBOS), Object.keys(E.PAIRS));
-assert.equal(new Set(Object.values(E.PAIRS).flat()).size, 18);
+assert.equal(new Set(Object.values(E.PAIRS).flat()).size, 22);
 for (const id of Object.values(E.PAIRS).flat()) assert(CARDS.some(c => c.id === id), id);
 for (const k in E.PAIRS) assert(!E.active([E.PAIRS[k][0]], k) && E.active(E.PAIRS[k], k), k);
-assert.equal(comboOf('ups', []), undefined);
+assert.equal(comboOf('gone', []), undefined);
 
 const S = board(12);
 assert.equal(E.heatPerMove({ ...S, ...on('water'), moves: 4 }), 0);
@@ -29,4 +29,9 @@ assert(total(12, E.PAIRS.mixtape, (B, m) => m.S.energy) > total(12, ['tape'], (B
 assert(total(12, E.PAIRS.drive, (B, m) => m.S.heat) < total(12, ['box'], (B, m) => m.S.heat), 'drive');
 const viruses = (B, m) => m.S.grid.filter(c => c.t === E.VIRUS).length;
 assert(total(21, E.PAIRS.quarantine, viruses) < total(21, ['wall'], viruses), 'quarantine');
+{   // drag and drop, bypass
+  const m = E.moves(board(60)).length && [...Array(63).keys()].map(i => [i, i + 1]), S = { ...board(60), heat: 50, free: 1 }, swap = m.find(q => E.canSlide(S, ...q));
+  assert.deepEqual([[], E.PAIRS.drag].map(cards => E.slide({ ...S, cards }, ...swap).S.heat), [50, 50 - E.DRAG_COOL], 'drag');
+  assert.deepEqual([['ups'], E.PAIRS.bypass].map(cards => E.slide({ ...S, cards, heat: 120 }, ...swap).S.heat), [60, 30], 'bypass');
+}
 console.log('All combos work.');

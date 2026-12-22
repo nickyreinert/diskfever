@@ -1,9 +1,9 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
-import { tiles, outline, attackArt, locked, grey, popup, sector, COLOUR } from './sprites.js';
+import { tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
 const CELL = 26, SIZE = CELL * W;
@@ -13,6 +13,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 // Short vibration on devices that can do it.
 export const canBuzz = 'vibrate' in navigator && matchMedia('(any-pointer: coarse)').matches;
 export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibrate(pattern);
+
+// Abilities of matched tiles: sound, and a short text where the tile leaves something behind.
+const SOUND = { [MOUSE]: 'click', [MONITOR]: 'tube', [MODEM]: 'dial', [RAM]: 'memory', [PRINTER]: 'print', [LASER]: 'laser', [PAGER]: 'beep', [TEE]: 'snap', [STAMP]: 'stamp' };
+const GIFT = { [MOUSE]: () => 'Free swap!', [RAM]: () => 'Next move ×2', [PAGER]: () => 'Next move: no heat', [LASER]: d => d.n && `+${d.n} energy` };
 
 export function createView(canvas, audio, opts) {
   const g = canvas.getContext('2d');
@@ -62,6 +66,7 @@ export function createView(canvas, audio, opts) {
     await tween(120, smooth, [{ sp: A, to: { x: px(b), y: py(b) } }, { sp: B, to: { x: px(a), y: py(a) } }]);
   }
   const act = {
+    async slide({ a, b }) { audio.play('click'); await swapTween(a, b); },
     async swap({ a, b }) { audio.play('swap'); await swapTween(a, b); },
     async clear(q, next) {
       const power = Math.min(6, q.blasts.length + q.gone.length / 12 + (q.chain - 1) / 2), from = q.blasts[0]?.i;
@@ -94,6 +99,13 @@ export function createView(canvas, audio, opts) {
       }
       if (q.cool > 0) audio.play('cool');
       if (q.gone.some(({ i, t }) => t === MAIL && tray(S).includes(i))) audio.play('mail');
+      for (const d of new Map((q.did || []).filter(d => d.t !== LASER || d.n).map(d => [d.t, d])).values()) audio.play(SOUND[d.t]);   // each sound once
+      for (const d of q.did || []) {
+        const text = GIFT[d.t]?.(d);
+        if (text) say(text, px(d.i) + 13, py(d.i) - 6, COLOUR[d.t], 18);
+        if (d.t === MODEM && d.cells.length) beams.push({ k: 'row', cells: d.cells, life: 1 });
+        if (d.t === PRINTER || d.t === STAMP) for (const i of d.cells) burst(i, d.t, 9);
+      }
       if (next.popups?.length < S.popups?.length) audio.play('close');
       if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Trial started!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
       if (next.isdn) { if (Math.min(...q.lines) >= CHANNEL && Math.min(...lines) < CHANNEL) audio.play('plug'); lines = q.lines; }
@@ -269,7 +281,7 @@ export function createView(canvas, audio, opts) {
       }
     }
     S.back?.forEach((c, i) => {   // back layer: smaller, darker, shifted to the top right
-      g.drawImage(tiles[c.t], px(i) + 10, py(i) + 1, 15, 15);
+      g.drawImage(face(c), px(i) + 10, py(i) + 1, 15, 15);
       g.fillStyle = 'rgba(29,20,40,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
     });
     const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
@@ -290,7 +302,7 @@ export function createView(canvas, audio, opts) {
         g.globalAlpha = calm.matches ? 0.9 : 0.6 + 0.4 * Math.sin(now / 230);
         g.drawImage(outline[c.t], -2, -2); g.globalAlpha = 1;
       }
-      g.drawImage(c.lock ? locked[c.t][c.lock - 1] : (shut ? grey : tiles)[c.t], o, o, d, d);
+      g.drawImage(c.lock ? locked[c.t][c.lock - 1] : shut ? grey[c.t] : face(c), o, o, d, d);
       if (sp.z > 0.99 && !shut) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);

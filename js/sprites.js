@@ -1,5 +1,5 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, STONE, OFF } from './engine.js';
+import { NEW, MAX_CHARGE, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
 export const PX = 24;
 
@@ -44,6 +44,48 @@ const ART = {
     p('#fff0a3', 6, 4, 2, 18); p('#d9940f', 16, 4, 3, 18); p('#3b2a22', 5, 4, 14, 4); p('#6a5145', 6, 4, 2, 4);
     p('#3b2a22', 12, 9, 3, 4); p('#3b2a22', 10, 12, 4, 2); p('#3b2a22', 9, 13, 7, 2); p('#3b2a22', 10, 15, 3, 4); p('#3b2a22', 9, 18, 2, 2);
   },
+  [MOUSE](p) {   // ball mouse from above, the cord leaves at the top
+    p('#8d9aa0', 11, 0, 2, 3); p('#8d9aa0', 13, 0, 5, 2);
+    for (const [c, d] of [['#5f5646', 1], ['#f6f1df', 0]]) { p(c, 6 + d, 4 + d, 12, 19 - d); p(c, 5 + d, 6 + d, 14, 14); p(c, 8 + d, 3 + d, 8, 20 - d * 2); }
+    p('#c9bfa2', 6, 20, 12, 1); p('#c9bfa2', 8, 21, 8, 1); p('#8f8367', 5, 11, 14, 1); p('#8f8367', 11, 3, 2, 8); p('#ffffff', 8, 4, 2, 5); p('#e5432d', 15, 5, 2, 4);
+  },
+  [MODEM](p) {   // orange handset lying on its coupler
+    p('#2b2433', 1, 14, 23, 9); p('#8d9aa0', 0, 13, 23, 9); p('#e6ecee', 0, 13, 23, 1); p('#4a5560', 0, 20, 23, 2); for (const x of [3, 7, 11]) p('#ff4b2e', x, 17, 2, 2); p('#6be39a', 18, 17, 2, 2);
+    p('#7a3a12', 1, 3, 23, 6); p('#7a3a12', 1, 5, 7, 9); p('#7a3a12', 17, 5, 7, 9);
+    p('#f08a2c', 2, 2, 20, 6); p('#f08a2c', 0, 4, 7, 9); p('#f08a2c', 16, 4, 7, 9); p('#ffc98a', 2, 2, 20, 1); p('#ffc98a', 0, 4, 1, 8); p('#7a3a12', 1, 12, 5, 1); p('#7a3a12', 17, 12, 5, 1);
+  },
+  [PRINTER](p) {   // endless paper with holes, coming out of a dark printer
+    p('#8f8367', 4, 0, 17, 14); p('#f4f7f8', 4, 0, 16, 14); for (const y of [2, 8]) p('#a5f0c5', 6, y, 12, 3); for (let y = 1; y < 13; y += 3) { p('#2b2433', 4, y); p('#2b2433', 19, y); } p('#5d5169', 7, 3, 8, 1); p('#5d5169', 7, 9, 6, 1);
+    p('#1c1626', 1, 14, 23, 9); p('#6a5a78', 0, 13, 23, 9); p('#a99bb8', 0, 13, 23, 1); p('#1c1626', 3, 13, 18, 2); p('#3b2b50', 0, 19, 23, 3); p('#ffd447', 17, 17, 3, 1);
+  },
+  [MONITOR](p) {   // tube monitor on its foot, dark until it is warm
+    p('#4b4336', 1, 1, 23, 18); p('#d8cba6', 0, 0, 23, 18); p('#fff8e6', 0, 0, 23, 1); p('#fff8e6', 0, 0, 1, 18); p('#8f8367', 0, 16, 23, 2);
+    p('#1d1428', 3, 3, 17, 12); p('#33406a', 4, 3, 15, 12); p('#33406a', 3, 4, 17, 10); p('#6f86c8', 5, 5, 5, 1); p('#6f86c8', 5, 6, 1, 3); p('#8f8367', 8, 18, 7, 2); p('#4b4336', 5, 20, 14, 3); p('#d8cba6', 5, 20, 13, 2);
+  },
+  [TEE](p) {   // coax T-piece, bare metal
+    for (const [c, d] of [['#2b2433', 1], ['#b9c6cc', 0]]) { p(c, d, 3 + d, 23, 8); p(c, 8 + d, 11 + d, 7, 12 - d); }
+    p('#f4f7f8', 0, 3, 23, 2); p('#6d7c84', 0, 9, 8, 2); p('#6d7c84', 15, 9, 8, 2); p('#f4f7f8', 8, 11, 2, 11); p('#6d7c84', 13, 11, 2, 12);
+    for (const x of [4, 17]) p('#3a4a52', x, 3, 2, 8); p('#3a4a52', 8, 17, 7, 2); p('#ffd447', 10, 6, 3, 3);
+  },
+  [PAGER](p) {   // small black box with a green display, beeping
+    p('#17202b', 2, 7, 19, 16); p('#4a5f7a', 1, 6, 19, 16); p('#a9c3e0', 1, 6, 19, 1); p('#a9c3e0', 1, 6, 1, 16); p('#2b3b50', 1, 20, 19, 2);
+    p('#1c2b06', 4, 9, 14, 7); p('#c5f04a', 4, 9, 13, 6); for (const [x, w] of [[5, 2], [8, 1], [10, 3], [14, 2]]) p('#35590a', x, 11, w, 2);
+    p('#e5432d', 4, 18, 4, 2); p('#a9b8c0', 11, 18, 2, 2); p('#a9b8c0', 15, 18, 2, 2); p('#ffd447', 15, 3, 3, 2); p('#ffd447', 19, 5, 2, 3); p('#fff2b0', 18, 0, 4, 2); p('#fff2b0', 22, 2, 2, 5);
+  },
+  [STAMP](p) {   // postage stamp with teeth all around and a small sailing boat
+    p('#fff8e6', 2, 1, 20, 22); for (let k = 0; k < 6; k++) { for (const y of [0, 22]) p('#fff8e6', 3 + k * 3, y, 2, 2); }
+    for (let k = 0; k < 6; k++) for (const x of [1, 21]) p('#fff8e6', x, 2 + k * 4 - (k > 2 ? 1 : 0), 2, 2);
+    p('#d43a7c', 4, 3, 16, 18); p('#ff9cc4', 4, 3, 16, 9); p('#7a1c48', 4, 16, 16, 5); p('#fff8e6', 11, 5, 2, 9); for (let k = 0; k < 5; k++) p('#fff8e6', 13, 6 + k, 1 + k, 1); p('#fff8e6', 6, 14, 12, 2); p('#fff8e6', 8, 16, 8, 1);
+  },
+  [LASER](p, g) {   // lens of the CD drive, three lamps show its charge
+    const disc = (c, r, x = 12, y = 10) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+    p('#17202b', 3, 17, 19, 7); p('#5b6672', 2, 16, 19, 7); p('#9fb0b8', 2, 16, 19, 1); disc('#17202b', 10.2, 12.5, 10.5); disc('#7f8fa8', 9.8); disc('#c9d3e6', 8); disc('#4b1f78', 6.5); disc('#8b3ff0', 4.8); disc('#ffffff', 1.6, 10, 8);
+    for (let k = 0; k < MAX_CHARGE; k++) p('#17202b', 4 + k * 6, 18, 4, 4);
+  },
+  [RAM](p) {   // memory module, lying slanted
+    for (let k = 0; k < 24; k++) { const y = 13 - (k >> 1); p('#07301f', k, y + 1, 1, 11); p('#2f9a50', k, y, 1, 10); p('#8df0a8', k, y, 1, 1); p(k % 3 ? '#ffd447' : '#7a4a05', k, y + 8, 1, 3); }
+    for (const x of [2, 9, 16]) for (let k = 0; k < 5; k++) { const y = 13 - (x + k >> 1); p('#1d1428', x + k, y + 2, 1, 5); p('#7a6f90', x + k, y + 2, 1, 1); }
+  },
   [VIRUS](p) {
     for (const [a, b] of [[11, 0], [11, 21], [0, 11], [21, 11], [3, 3], [18, 3], [3, 18], [18, 18]]) p('#7fbf1f', a, b, 3, 3);
     p('#4d7d0c', 10, 2, 4, 20); p('#4d7d0c', 2, 10, 20, 4); p('#35590a', 6, 5, 13, 15); p('#a4e02e', 6, 5, 12, 13); p('#a4e02e', 5, 7, 14, 9);
@@ -83,8 +125,12 @@ const ART = {
   },
 };
 export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [MAIL]: '#f6f1df', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
-export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [OFF]: 'Off switches' };
+// Tiles that show a state: a warm monitor, and lasers with one to three lamps on.
+export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[MONITOR], 0, 0); ['#ff6b75', '#ffd447', '#6be39a', '#8df1fb', '#a9b8ff'].forEach((c, k) => p(c, 4 + k * 3, 4, 3, 10)); p('#ffffff', 5, 5, 6, 1); });
+export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => sheet(PX, (p, g) => { g.drawImage(tiles[LASER], 0, 0); for (let k = 0; k < n; k++) { p('#ffc928', 4 + k * 6, 18, 4, 4); p('#fff2b0', 4 + k * 6, 18, 4, 1); } }));
+export const face = c => c.full ? warm : c.t === LASER ? charged[c.n || 0] : tiles[c.t];
+export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [MOUSE]: '#f6f1df', [MODEM]: '#ffb04a', [PRINTER]: '#a5f0c5', [MONITOR]: '#6f86c8', [TEE]: '#b9c6cc', [PAGER]: '#c5f04a', [STAMP]: '#ff9cc4', [LASER]: '#b98cff', [RAM]: '#6be39a', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [MAIL]: '#f6f1df', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
+export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [MOUSE]: 'Mice', [MODEM]: 'Modems', [PRINTER]: 'Printers', [MONITOR]: 'Monitors', [TEE]: 'T-pieces', [PAGER]: 'Pagers', [STAMP]: 'Stamps', [LASER]: 'Lasers', [RAM]: 'Memory', [OFF]: 'Off switches' };
 
 // Tiles the player cannot move are drawn in grey.
 export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (p, g) => {
@@ -94,7 +140,7 @@ export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (
   g.putImageData(pixels, 0, 0);
 })]));
 // Locked tiles get a small padlock, a double lock has two. No colour, no frame: they stay in the background.
-export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
+export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM, ...Object.values(NEW)].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
   g.drawImage(grey[t], 0, 0);
   for (const x of n > 1 ? [5, 14] : [14]) { p('#1d1428', x, 13, 9, 11); p('#c9d0d4', x + 2, 14, 5, 1); p('#c9d0d4', x + 2, 14, 1, 4); p('#c9d0d4', x + 6, 14, 1, 4); p('#f4f7f8', x + 1, 17, 7, 6); p('#1d1428', x + 4, 19, 1, 2); }
 }))]));
@@ -235,8 +281,14 @@ const CARD = {
   defrag(p) { box(p, 2, 2, 20, 20, '#fff8e6', '#ffffff', '#b8ab8c'); const rows = ['bbbbbb', 'bbbrrr', 'rryy..', '.y..r.', 'b..y.b', '......']; rows.forEach((r, y) => [...r].forEach((k, x) => k !== '.' && p({ b: '#3f6df0', r: '#e5432d', y: '#e0a010' }[k], 3 + x * 3, 3 + y * 3, 2, 2))); },
   psu(p) { p(O, 7, 1, 3, 7); p(O, 14, 1, 3, 7); p('#d9dfe2', 8, 2, 1, 6); p('#d9dfe2', 15, 2, 1, 6); box(p, 5, 8, 14, 7, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 7, 15, 10, 3); p('#8f8367', 8, 15, 8, 2); p(O, 10, 17, 4, 7); p('#c9d3d8', 11, 17, 2, 6); p('#e5432d', 11, 10, 2, 3); },
   overclock(p) { for (const [x, y, w, h] of [[7, 3, 10, 18], [4, 5, 16, 14], [2, 8, 20, 9]]) p(O, x, y, w, h); for (const [x, y, w, h] of [[8, 4, 8, 16], [5, 6, 14, 12], [3, 9, 18, 7]]) p('#fff8e6', x, y, w, h); for (const [x, y, c] of [[4, 11, '#36b9cd'], [6, 7, '#36b9cd'], [11, 5, '#ffc928'], [16, 7, '#e5432d'], [18, 11, '#e5432d']]) p(c, x, y, 2, 2); for (let k = 0; k < 5; k++) p('#e5432d', 11 + k, 13 - k, 2, 2); p(O, 10, 13, 3, 3); },
-  gfx(p) { box(p, 1, 3, 22, 15, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 3, 5, 18, 10); ['#e5432d', '#f08a2c', '#ffd447', '#36b9cd', '#3f6df0', '#b04ac4'].forEach((c, k) => p(c, 3 + k * 3, 5, 3, 10)); p(O, 8, 19, 8, 1); p('#8f8367', 6, 20, 12, 2); },
+  gfx(p, g) {   // painter's palette with a brush
+    for (const [r, c] of [[1, O], [0, '#e09a68']]) for (const [x, y, w, h] of [[5, 5, 13, 16], [3, 7, 18, 12], [2, 9, 20, 8]]) p(c, x - r, y - r, w + r * 2, h + r * 2);
+    p('#ffc98a', 5, 5, 13, 1); p(O, 13, 15, 4, 3); ['#e5432d', '#ffd447', '#1fa35a', '#3f6df0', '#b04ac4'].forEach((c, k) => p(c, [5, 9, 14, 4, 7][k], [8, 6, 8, 12, 16][k], 3, 3)); for (let k = 0; k < 7; k++) p(k > 4 ? '#e5432d' : '#fff8e6', 22 - k * 1.5 | 0, k * 1.5 | 0, 2, 2);
+  },
   board(p) { for (let k = 0; k < 10; k++) { p(O, 11 - k, 2 + k * 2, 3 + k * 2, 2); } p(O, 0, 20, 24, 3); for (let k = 1; k < 9; k++) p('#ffc928', 12 - k, 3 + k * 2, k * 2, 2); p('#ffc928', 2, 20, 20, 2); p(O, 12, 7, 3, 2); p(O, 10, 9, 4, 2); p(O, 9, 11, 7, 2); p(O, 12, 13, 3, 2); p(O, 11, 15, 3, 2); p(O, 10, 17, 2, 2); },
+  pad(p) { box(p, 1, 6, 22, 15, '#3f6df0', '#a9b8ff', '#142a72'); p('#ff9cc4', 3, 8, 7, 4); p('#ffd447', 14, 14, 6, 5); p('#6be39a', 4, 15, 5, 3); for (let k = 0; k < 9; k++) p(O, 9 + (k >> 1), 1 + k, 9 - k, 1); for (let k = 0; k < 9; k++) p('#fff8e6', 10, 2 + k, Math.max(1, 8 - k), 1); p(O, 12, 9, 4, 6); p('#fff8e6', 13, 8, 2, 6); },
+  himem(p) { box(p, 2, 3, 20, 18, '#4b2f8a', '#a98be8', '#24124a'); p('#24124a', 4, 6, 16, 12); p('#6be39a', 5, 7, 5, 4); p('#6be39a', 5, 13, 5, 4); for (const [x, y] of [[12, 8], [14, 8], [13, 9], [12, 10], [14, 10]]) p('#fff8e6', x, y + 2); p('#ffd447', 16, 9, 3, 1); p('#ffd447', 18, 10, 1, 2); p('#ffd447', 16, 12, 3, 1); p('#ffd447', 16, 13, 1, 2); p('#ffd447', 16, 15, 3, 1); },
+  tees(p) { box(p, 2, 11, 20, 11, '#c89a5c', '#f0cd94', '#7d5726'); p(O, 0, 7, 8, 5); p('#f0cd94', 1, 8, 6, 3); p(O, 16, 7, 8, 5); p('#f0cd94', 17, 8, 6, 3); p('#36b9cd', 9, 1, 2, 9); p('#36b9cd', 13, 3, 2, 7); p('#e5432d', 8, 0, 4, 3); p('#e5432d', 12, 2, 4, 3); p('#7d5726', 6, 15, 12, 4); p('#fff2d0', 7, 16, 10, 2); },
   ups(p) { p(O, 3, 2, 18, 12); p(O, 5, 14, 14, 3); p(O, 7, 17, 10, 3); p(O, 10, 20, 4, 2); p('#e5432d', 4, 3, 16, 10); p('#e5432d', 6, 13, 12, 3); p('#e5432d', 8, 16, 8, 3); p('#e5432d', 11, 19, 2, 2); p('#ff9b98', 4, 3, 16, 1); p('#ff9b98', 4, 3, 1, 10); p('#fff8e6', 10, 5, 4, 10); p('#fff8e6', 7, 8, 10, 4); },
 };
 export const cardArt = Object.fromEntries(Object.entries(CARD).map(([id, draw]) => [id, sheet(PX, draw)]));
@@ -274,7 +326,7 @@ export const attackArt = {
   turn: sheet(PX, p => { p('#1d1428', 2, 2, 20, 20); p('#ffd447', 5, 5, 12, 3); p('#ffd447', 14, 5, 3, 10); p('#ffd447', 11, 13, 9, 2); p('#ffd447', 13, 15, 5, 2); p('#ffd447', 15, 17, 1, 2); p('#ffd447', 5, 5, 3, 13); }),
   fire: sheet(PX, p => { p('#1d1428', 4, 8, 16, 15); p('#1d1428', 8, 2, 8, 8); p('#e5432d', 5, 10, 14, 12); p('#e5432d', 9, 4, 5, 8); p('#ffb04a', 8, 13, 8, 9); p('#ffb04a', 11, 9, 3, 6); p('#fff2b0', 10, 17, 4, 5); }),
 };
-export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT].map(t => [t, sheet(PX + 4, (p, g) => {
+export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, ...Object.values(NEW)].map(t => [t, sheet(PX + 4, (p, g) => {
   for (const [x, y] of [[0, 2], [4, 2], [2, 0], [2, 4], [1, 1], [3, 1], [1, 3], [3, 3]]) g.drawImage(tiles[t], x, y);
   g.globalCompositeOperation = 'source-in'; p('#ffffff', 0, 0, PX + 4, PX + 4);
 })]));

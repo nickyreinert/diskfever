@@ -11,7 +11,7 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, tour, workshopTour, partTour, advice, upcoming } from './guide.js';
+import { createGuide, TILE, strangers, meet, tour, workshopTour, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { STAGES, MAX_CHIPS, part, nextStage, affordable, solderText, typical, strong, robotMove } from './workshop.js';
 
@@ -77,6 +77,7 @@ function hud(s, chain = 0) {
   else if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><span><b>Turn</b>${piece(s.stack.piece)}</span></button><div><b>Next</b>${piece(s.stack.next)}</div><div><b>Modules left</b>${s.stack.left}</div>`;
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${(t === E.ROBOT ? s.robot : s.energy < E.toolCost(s, t)) ? 'disabled' : ''}>${pic(toolArt[t.id])}<span><b>${t.name}</b>${t === E.ROBOT ? s.robot ? 'Done' : 'Ready' : `${num(s.energy)} / ${E.toolCost(s, t)}`}</span></button>`).join('');
   $('tools').classList.toggle('four', toolsOf(s).length > 3);
+  $('held').innerHTML = held(s).map(([t, n, text]) => `<span title="${text}">${pic(tiles[t])}<b>${n}</b></span>`).join('');
   audio.setHeat(heat);
 }
 function slots() {
@@ -86,16 +87,27 @@ function slots() {
     ? `<button data-card="${have[i]}" class="${comboOf(have[i], p.cards)?.on ? 'combo' : ''}" aria-label="${card(have[i]).name}">${pic(cardArt[have[i]])}<b>${levelOf(p.cards, have[i])}</b></button>`
     : i < p.slots ? '<i></i>' : `<i class="shut">After boss ${sectorOf(p.level) * SECTOR}</i>`).join('');
 }
+// Cards for a tile also work with the later ones of its family. Named once the player knows them.
+const cardText = (id, n) => {
+  const also = Object.keys(E.NEW).filter(k => card(id).tile !== undefined && E.KIN[E.NEW[k]] === card(id).tile && progress().level >= E.FROM[k]).map(k => NAME[E.NEW[k]].toLowerCase());
+  return card(id).text(n) + (also.length ? ` Also for ${also.join(' and ')}.` : '');
+};
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
 const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. ${['left', 'right'].includes(s.dir) ? `Tiles slide to the ${s.dir}.` : 'Each swap must line up three.'}` : 'Dead end: it cannot be solved from here. Undo your last swap.';
+// Abilities waiting to be used: picture, amount, and what they do.
+const held = s => [
+  s.free > 0 && [E.MOUSE, s.free, 'Free swap: swap any two neighbours, even without a match.'],
+  E.lasts(s, 'twice') && [E.RAM, '×2', 'Your next move counts double.'],
+  E.lasts(s, 'still') && [E.PAGER, '0°', 'Time stands still: your next move adds no heat and nobody attacks.'],
+].filter(Boolean);
 const inMoves = (every, s) => { const n = every - s.moves % every; return `${n} ${n === 1 ? 'move' : 'moves'}`; };
 // The most urgent of the later rules, if one applies.
 const lateTip = s => E.trialLeft(s) ? `Trial CD: matches leave a read head for ${E.trialLeft(s)} more ${E.trialLeft(s) === 1 ? 'move' : 'moves'}.`
   : s.popups?.length ? s.popups.length < E.MAX_POPUPS ? `Next ad window in ${inMoves(E.POPUP, s)}. Clear a tile next to a window to close it.` : 'Clear a tile next to an ad window to close it.'
   : s.mail && s.grid.some(c => c.t === E.MAIL) ? `New tiles come ${source(s)}. A chain letter copies itself in ${inMoves(E.COPY, s)}.`
   : s.pipe ? `Heat pipe: ${s.pipe.open.length} of ${E.PIPE} pieces open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move to bundle the channels.` : '';
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || (s.boss ? `Clear glowing ${NAME[s.boss.weak]}: they hit the boss 3 times as hard.` : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`);
+const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : held(s).length ? held(s).at(-1)[2] : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || (s.boss ? `Clear glowing ${NAME[s.boss.weak]}: they hit the boss 3 times as hard.` : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`);
 function toggles() { for (const id of ['turbo', 'music', 'sfx']) $(id).setAttribute('aria-pressed', opts[id]); }
 function screen(html, handlers) {
   const o = $('over');
@@ -119,9 +131,11 @@ function enter() {   // show the current level, new or loaded
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening ? 'sector' : 'boot', opening || {});
-  const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s)];
+  const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
+  const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.map(meet)];
   const opens = !E.bonus(s) && !DAILY && progress().level >= E.FROM.workshop && !progress().built.length && (s.moves || !tour(s).length);   // one new thing at a time
   if (intro.length) guide.show(s, intro, spots => {
+    if (strange.length) { save.game.log.push(...strange.map(t => ({ met: t }))); store(save); }
     if (opens) return openWorkshop(s);
     if (s.level === 1 && spots.length) view.ui.hint = spots;
     rest(); $('board').focus({ preventScroll: true });
@@ -138,7 +152,7 @@ function openWorkshop(s) {
 }
 // Did the card installed last complete a combo? Read from the log, so nothing extra is stored.
 function newCombo() {
-  const { log } = save.game, at = log.findLastIndex(e => !e.build), last = log[at];
+  const { log } = save.game, at = log.findLastIndex(e => !e.build && !e.met), last = log[at];
   if (!last?.card) return [];
   const c = comboOf(last.card, progress().cards);
   if (!c?.on || derive(log.slice(0, at)).cards.includes(last.card)) return [];
@@ -319,6 +333,7 @@ function help(back) {
     ${level < E.FROM.special ? '' : li(tiles[E.MAGNET], '4 in a row: a read head clears a line. L or T: a short circuit clears 3×3. 5 in a row: a magnet pulls off one kind. Swapping two special tiles is stronger.')}
     ${level < E.FROM.virus ? '' : li(tiles[E.VIRUS], 'After each move a virus infects the marked tile, unless you delete a virus or clear that tile.')}
     ${level < E.FROM.sector ? '' : li(sector[0], 'Repair bad sectors by making matches right on top of them.')}
+    ${Object.keys(E.NEW).filter(k => level >= E.FROM[k]).map(k => li(tiles[E.NEW[k]], TILE[E.NEW[k]])).join('')}
     ${level < E.FROM.workshop ? '' : li(stages.sand, 'Workshop (in the menu): chips you clear become sand when you win. Sand builds stages from silicon to robot, and each one makes your tools stronger. A crash never destroys a stage.')}
     ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Grey tiles are write-protected and cannot be moved. A match removes the lock.')}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'Depending on the level, new tiles come from above, below, left, right or behind. From behind, you can already see the next tile.')}
@@ -380,7 +395,7 @@ function choose() {
     if (action === 'swap') return c.on ? `<em>Removing it ends ${c.name}.</em>` : '';
     return c.on ? `<em>Part of ${c.name}.</em>` : have.includes(c.partner) ? `<em class="hit">Combo with ${card(c.partner).name}! ${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>`;
   };
-  const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}, rank ${n}</b><span>${card(id).text(n)}</span>${pairing(id, action)}</button>`;
+  const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}, rank ${n}</b><span>${cardText(id, n)}</span>${pairing(id, action)}</button>`;
   slots();
   select(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2><p>${(p.level - 1) % SAVE_POINT === 0 ? 'Backups refilled. ' : ''}Pick an expansion card. ${have.length} of ${p.slots} slots used.</p>
     ${p.cards.length ? '' : note('Take one! Cards make your PC stronger for good. If you pick the same card again later, it ranks up.')}`,
@@ -450,6 +465,7 @@ const whyNot = (...two) => two.some(c => c?.t === E.STONE) ? 'Bolted blocks neve
 async function trySwap(a, b) {
   if (S().puzzle && E.legal(S(), a, b)) return run(E.solveMove(S(), a, b));
   if (E.legal(S(), a, b)) return run(E.move(S(), a, b));
+  if (E.canSlide(S(), a, b)) return run(E.slide(S(), a, b));
   busy = true; view.ui.sel = -1;
   await view.refuse(a, b);
   if (S().puzzle) say(S().puzzle.left ? whyNot(S().grid[a], S().grid[b]) : defaultTip(S()));
@@ -550,7 +566,7 @@ $('slots').addEventListener('click', e => {
   const b = e.target.closest('[data-card]');
   if (!b) return;
   const id = b.dataset.card, { cards } = progress(), c = comboOf(id, cards);
-  say(`${card(id).name}: ${card(id).text(levelOf(cards, id))}${c ? c.on ? ` ${c.name}: ${c.text}` : ` Pairs with ${card(c.partner).name}.` : ''}`);
+  say(`${card(id).name}: ${cardText(id, levelOf(cards, id))}${c ? c.on ? ` ${c.name}: ${c.text}` : ` Pairs with ${card(c.partner).name}.` : ''}`);
 });
 for (const id of ['turbo', 'music', 'sfx']) $(id).addEventListener('click', () => { opts[id] = !opts[id]; audio.start(); audio.apply(); toggles(); store(save); });
 $('help').addEventListener('click', () => {

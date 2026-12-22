@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { source, isBonus, bonusKind } from './levels.js';
 import { MINIS } from './minis.js';
@@ -104,6 +104,21 @@ const TOUR = {
   ],
   101: [{ text: "Back to work! There is no last level from here on. Let's find out how far we get." }],
 };
+// What Atto says about each later tile the first time the player meets it. The same words are in the rules.
+export const TILE = {
+  [MOUSE]: 'A mouse! Match three to earn a free swap: then you can swap any two neighbours once, even without a match.',
+  [MONITOR]: 'Monitors! A tube has to warm up: match three and a bright one stays. Use that one in a second match and it goes off like a short circuit.',
+  [MODEM]: 'Modems call the other side. A match also clears the tiles straight across the board, left to right.',
+  [RAM]: 'Memory! Match it and your next move counts double: goals, cooling, energy and damage.',
+  [PRINTER]: `Printers copy! Swap one with another tile to line up three, and ${PRINTS} tiles around them turn into that other tile.`,
+  [LASER]: 'The laser of the CD drive charges up whenever something next to it clears. Match full ones for lots of energy, empty ones give nothing.',
+  [PAGER]: 'Beep! Everybody stops to check the pager: after a match, your next move adds no heat and nobody attacks.',
+  [STAMP]: 'Stamps send trouble away. Each match removes one letter, virus, ad window, lock or fire.',
+  [TEE]: 'T-pieces join any line. One counts as whatever kind the line needs, so save it for a long one.',
+};
+// New tiles on this board that were not explained yet: at most two at once, the latest first, and none next to another new thing.
+export const strangers = (S, met) => tour(S).length ? [] : Object.values(NEW).reverse().filter(t => !met.includes(t) && S.grid.some(c => c?.t === t)).slice(0, 2);
+export const meet = t => ({ text: TILE[t], look: kind(t) });
 const kindOf = S => S.mini?.k || (S.puzzle ? 'puzzle' : 'bonus');
 // The last boss changes in the middle of the level.
 const PARTS = [[], [
@@ -140,7 +155,7 @@ export function advice(S, step = 1) {
   const spray = TOOLS.find(t => t.id === 'spray');
   if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
   const best = strong(S);
-  const why = best.gain > 0 ? S.boss ? `That deals ${best.gain} damage.` : 'That gets you closer to your goal.' : best.cool > 0 ? 'That cools the PC down.' : 'It does not help your goal, but it brings in new tiles.';
+  const why = best.gain > 0 ? S.boss ? `That deals ${best.gain} damage.` : 'That gets you closer to your goal.' : best.cool > 0 ? 'That cools the PC down.' : best.earns ? 'You can use what it gives you in your next move.' : 'It does not help your goal, but it brings in new tiles.';
   const more = S.boss ? ` ${NAME[S.boss.weak]} hurt the boss most.` : '';
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
 }
@@ -158,7 +173,7 @@ function miniAdvice(m) {
   if (m.k === 'defrag') { const c = diskCells(m)[next[0]]; return { text: `Move part ${String.fromCharCode(65 + c.f)}${c.p + 1} over to the empty spot. From there you can still make it.`, look: () => next }; }
   return { text: next < 0 ? 'Take a spare card now. That keeps the way open.' : 'Take this card. From there you can still clear the table.', look: () => [next] };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['The workshop', FROM.workshop], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Chain letters', FROM.mail], ['Trial CDs', FROM.trial], ['Ad windows', FROM.popup], ['ISDN channels', FROM.isdn], ['Double locks', FROM.twin], ['Heat pipes', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['The workshop', FROM.workshop], ['Mice', FROM.mouse], ['Modems', FROM.modem], ['Printers', FROM.printer], ['Monitors', FROM.monitor], ['T-pieces', FROM.tee], ['Pagers', FROM.pager], ['Stamps', FROM.stamp], ['Lasers', FROM.laser], ['Memory tiles', FROM.ram], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Chain letters', FROM.mail], ['Trial CDs', FROM.trial], ['Ad windows', FROM.popup], ['ISDN channels', FROM.isdn], ['Double locks', FROM.twin], ['Heat pipes', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;

@@ -1,26 +1,29 @@
-// Expansion cards (perks). from = first level they are offered, max = highest rank.
-import { PAIRS, active, rnd } from './engine.js';
+// Expansion cards (perks). from = first level they are offered, max = highest rank, tile = the kind they work with.
+import { DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, active, rnd } from './engine.js';
 
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', from: 4, max: 3, text: n => `Every move heats ${n}° less.` },
   { id: 'fan', name: 'Second fan', from: 4, max: 3, text: n => `Each fan cools ${2 + n}° instead of 2°.` },
-  { id: 'akku', name: 'Battery pack', from: 9, max: 2, text: n => `Each battery gives ${n === 1 ? '1.5' : '2'} energy instead of 1.` },
+  { id: 'akku', name: 'Battery pack', from: 9, max: 2, tile: BAT, text: n => `Each battery gives ${n === 1 ? '1.5' : '2'} energy instead of 1.` },
   { id: 'packer', name: 'Data packer', from: 1, max: 3, text: n => `${20 * n}% chance that a goal tile counts twice.` },
   { id: 'boot', name: 'Boot floppy', from: 1, max: 3, text: n => `Every level starts with ${n} special ${n === 1 ? 'tile' : 'tiles'}.` },
-  { id: 'cache', name: 'Write cache', from: 6, max: 2, text: n => n === 1 ? 'Moves that match chips heat only half as much.' : 'Moves that match chips do not heat at all.' },
+  { id: 'cache', name: 'Write cache', from: 6, max: 2, tile: CHIP, text: n => n === 1 ? 'Moves that match chips heat only half as much.' : 'Moves that match chips do not heat at all.' },
   { id: 'sound', name: 'Sound card', from: 6, max: 3, text: n => `From the 3rd chain reaction on, each one cools ${3 * n}°.` },
-  { id: 'joy', name: 'Autofire', from: 1, max: 3, text: n => `Joystick matches also shoot ${n} random ${n === 1 ? 'tile' : 'tiles'}.` },
-  { id: 'tape', name: 'Tape drive', from: 9, max: 3, text: n => `Tape matches give ${n} energy.` },
+  { id: 'joy', name: 'Autofire', from: 1, max: 3, tile: JOY, text: n => `Joystick matches also shoot ${n} random ${n === 1 ? 'tile' : 'tiles'}.` },
+  { id: 'tape', name: 'Tape drive', from: 9, max: 3, tile: TAPE, text: n => `Tape matches give ${n} energy.` },
   { id: 'turbo', name: 'Turbo module', from: 9, max: 3, text: n => `Matches of 4 or more give ${n} energy.` },
   { id: 'scan', name: 'Virus scanner', from: 20, max: 3, text: n => `Deletes a virus every ${6 - n} moves.` },
   { id: 'wall', name: 'Firewall', from: 20, max: 3, text: n => `${25 * n}% chance that a virus fails to spread.` },
-  { id: 'box', name: 'Floppy box', from: 6, max: 2, text: n => `Floppy matches of 4 or more cool ${6 * n}°.` },
+  { id: 'box', name: 'Floppy box', from: 6, max: 2, tile: DISK, text: n => `Floppy matches of 4 or more cool ${6 * n}°.` },
   { id: 'defrag', name: 'Defragmenter', from: 13, max: 3, text: n => `Every special tile you trigger repairs ${n} ${n === 1 ? 'sector' : 'sectors'}.` },
   { id: 'psu', name: 'Power supply', from: 10, max: 2, text: n => `Tools cost ${2 * n} less energy.` },
   { id: 'overclock', name: 'Overclocker', from: 9, max: 2, text: n => `${50 * n}% more boss damage, but ${n}° more heat per move.` },
   { id: 'gfx', name: 'Graphics card', from: 12, max: 1, text: () => 'Read heads clear three lines instead of one.' },
   { id: 'board', name: 'High-voltage board', from: 18, max: 1, text: () => 'Short circuits clear 5×5 instead of 3×3.' },
   { id: 'ups', name: 'Backup power', from: 16, max: 1, text: () => 'Once per level: prevents a crash and sets heat to 60°.' },
+  { id: 'pad', name: 'Mouse pad', from: FROM.mouse, max: 3, text: n => `Every level starts with ${n === 1 ? 'a free swap' : `${n} free swaps`}: any two neighbours, no match needed.` },
+  { id: 'himem', name: 'Memory manager', from: 36, max: 3, text: n => n === 1 ? 'The first move of every level counts double.' : `The first ${n} moves of every level count double.` },
+  { id: 'tees', name: 'Box of T-pieces', from: FROM.tee, max: 3, text: n => `Every level starts with ${n} ${n === 1 ? 'T-piece' : 'T-pieces'}. ${n === 1 ? 'It fits' : 'They fit'} into any line.` },
 ];
 export const COMBOS = {
   water: { name: 'Water cooling', text: 'Every 5th move adds no heat.' },
@@ -32,6 +35,8 @@ export const COMBOS = {
   sprint: { name: 'Sprint', text: 'The first two moves of a level add no heat.' },
   clean: { name: 'Clean install', text: 'Levels start with a third of the bad sectors repaired.' },
   drive: { name: 'Turbo drive', text: 'Matches of 5 or more cool 12°.' },
+  drag: { name: 'Drag and drop', text: `Every free swap cools ${DRAG_COOL}°.` },
+  bypass: { name: 'Bypass', text: 'Backup power sets heat to 30° instead of 60°.' },
 };
 // The combo a card belongs to: its name and text, the partner card, and whether it is active with these cards.
 export function comboOf(id, cards) {

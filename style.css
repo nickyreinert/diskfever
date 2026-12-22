@@ -37,6 +37,11 @@ h1 { font: 700 30px/1 "Pixelify Sans", monospace; font-variant-ligatures: none; 
 @media (prefers-reduced-motion: reduce) { #guide .atto, .look { animation: none; } }
 #support { display: flex; gap: 10px; align-items: center; }
 #help { padding: 0; min-height: 0; flex: none; }
+#msg { flex: 1; }
+#held { display: flex; gap: 6px; }
+#held:empty { display: none; }
+#held span { display: grid; justify-items: center; font-size: 18px; line-height: 1; }
+#held img { width: 28px; height: 28px; }
 #help .atto { width: 48px; height: 48px; }
 .note { display: flex; align-items: center; gap: 10px; text-align: left; max-width: 440px; }
 .note .atto { width: 48px; height: 48px; }

@@ -2,7 +2,7 @@
 // backups and a pending card choice are derived from it.
 import { SECTOR, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
-import { pick, FROM } from './engine.js';
+import { pick, FROM, NEW } from './engine.js';
 import { AWARDS } from './awards.js';
 import { shop, affordable, inOrder, part, MAX_CHIPS } from './workshop.js';
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
@@ -16,7 +16,7 @@ export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
   const point = log.reduce((at, e, i) => 'win' in e && log.slice(0, i + 1).filter(q => 'win' in q).length % SAVE_POINT === 0 ? i + 1 : at, 0);
-  const last = log.filter(e => !e.crash && !e.lost && !e.build).at(-1) || {};
+  const last = log.filter(e => !e.crash && !e.lost && !e.build && !e.met).at(-1) || {};
   const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []);
   const refill = Math.max(point, log.findLastIndex(e => e.buy) + 1);   // bought backups count like a save point
   const { built, mined, sand } = shop(log), lastWin = log.findLastIndex(e => 'win' in e);
@@ -30,6 +30,7 @@ export function derive(log) {
     price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
     choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
     built, mined, sand,
+    met: log.flatMap(e => e.met || []),   // tiles Atto has explained
     offer: built.length > 0 && affordable({ built, sand }) && !affordable(shop(log.slice(0, lastWin))) && !log.slice(lastWin).some(e => e.crash || e.lost || e.build),   // the last win paid for a new stage
     ending: wins === FINAL && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
   };
@@ -37,7 +38,7 @@ export function derive(log) {
 // All backups gone: forget everything since the save point, except how often it crashed, the stages built and the sand.
 export function fallBack(log) {
   const { checkpoint, allCrashes, mined } = derive(log), kept = log.slice(0, checkpoint), then = derive(kept);
-  return [...kept, ...log.slice(checkpoint).filter(e => e.build), { lost: allCrashes - then.allCrashes, chips: mined - then.mined }];
+  return [...kept, ...log.slice(checkpoint).filter(e => e.build || e.met), { lost: allCrashes - then.allCrashes, chips: mined - then.mined }];
 }
 export const fresh = () => ({ seed: Math.floor(Math.random() * 2 ** 31), log: [], run: null });
 
@@ -83,7 +84,7 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v);
-  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, build: v => !!part(v) }, extras = { prize: one, end: one, out: known, chips: whole };
+  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, build: v => !!part(v), met: v => Object.values(NEW).includes(v) }, extras = { prize: one, end: one, out: known, chips: whole };
   const valid = { ...kinds, ...extras };
   const sand = e => e.chips === undefined || 'lost' in e || ('win' in e && e.chips <= MAX_CHIPS);
   const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v)) && sand(e);

@@ -34,6 +34,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/combos.js` checks every card combo, `node test/cable.js` the coax cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
 
+`node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
+
 `node test/workshop.js` checks the workshop: sand, costs, every stage, old saves and save codes.
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
@@ -44,6 +46,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 - `js/engine.js`: rules. No display, no sound. `FROM` sets the level where each feature unlocks.
 - `js/levels.js`: level generator
+- `js/worlds.js`: the worlds: name of the place, its tiles, and which ones are new there. `js/themes.js` passes this table on.
 - `js/defrag.js`, `js/scan.js`, `js/chain.js`: rules, generators and solvers of the mini-games Defrag, Sector scan and Daisy Chain, collected in `js/minis.js`. `js/table.js` draws them, `js/minigame.js` handles input.
 - `js/puzzle.js`: builds and solves the boards of the puzzle bonus game and the puzzle book
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player

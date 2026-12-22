@@ -1,11 +1,11 @@
 // Checks the rules from level 61 on: chain letters, trial CDs, ad windows, ISDN, heat pipes, the last boss. Usage: node test/late.js
 import * as E from '../js/engine.js';
-import { build, isBonus, isBoss, bonusKind } from '../js/levels.js';
+import { build, newTileAt, isBonus, isBoss, bonusKind } from '../js/levels.js';
 import assert from 'node:assert';
 
 const { FROM, W, N, MAIL, CD } = E, PICK = E.TOOLS[0];
 const quiet = S => { S.grid = S.grid.map((c, i) => ({ id: c.id, t: i % 2 + (i / W | 0) % 2 * 2 })); return S; };   // board without matches
-const bare = (n, change = {}) => quiet({ ...build(n, 5, []), dir: 'down', back: undefined, flip: false, spark: 0, cable: undefined, mail: 0, popups: undefined, isdn: 0, pipe: undefined, floor: Array(N).fill(0), goals: [{ k: 'collect', t: 0, have: 0, need: 99 }], heat: 50, energy: 20, ...change });
+const bare = (n, change = {}) => quiet({ ...build(n, 5, []), dir: 'down', back: undefined, flip: false, spark: 0, wild: 0, cable: undefined, mail: 0, popups: undefined, isdn: 0, pipe: undefined, floor: Array(N).fill(0), goals: [{ k: 'collect', t: 0, have: 0, need: 99 }], heat: 50, energy: 20, ...change });
 const step = (turn, k) => turn.steps.find(q => q.k === k);
 const pair = [58, 59];   // swapping these two makes a match of three in the lowest row
 const ready = S => { for (const i of [56, 57, 59]) S.grid[i].t = E.BAT; S.grid[60].t = 0; return S; };
@@ -13,12 +13,12 @@ const ready = S => { for (const i of [56, 57, 59]) S.grid[i].t = E.BAT; S.grid[6
 // Calendar: every new thing comes alone, never more than two hazards and one helper
 const parts = S => ({ hazards: [S.flip, S.spark, S.grid.some(c => c?.lock), S.mail, S.popups].filter(Boolean).length, helpers: [S.cable, S.grid.some(c => c?.t === CD), S.isdn, S.pipe].filter(Boolean).length });
 for (let n = 1; n <= 140; n++) for (let seed = 0; seed < 30; seed++) {
-  const S = build(n, seed, []), { hazards, helpers } = parts(S), first = n >= FROM.mail && Object.values(FROM).includes(n);
+  const S = build(n, seed, []), { hazards, helpers } = parts(S), calm = !!newTileAt(n), first = n >= FROM.mail && Object.values(FROM).includes(n);
   for (const [k, on] of [['mail', S.mail], ['popup', S.popups], ['isdn', S.isdn], ['pipe', S.pipe], ['trial', S.grid.some(c => c?.t === CD)]]) {
     if (n < FROM[k]) assert(!on, `${k} too early in level ${n}`);
     if (n === FROM[k]) assert(on, `${k} missing in level ${n}`);
   }
-  if (n >= FROM.mail && !isBonus(n)) assert(hazards <= 2 && helpers <= 1 && (!first || hazards + helpers === 1), `level ${n} seed ${seed}: ${hazards} hazards, ${helpers} helpers`);
+  if (n >= FROM.mail && !isBonus(n)) assert(hazards <= 2 && helpers <= 1 && (!first || hazards + helpers === (calm ? 0 : 1)), `level ${n} seed ${seed}: ${hazards} hazards, ${helpers} helpers`);
   if (S.mail) assert(!S.flip && !S.back && !E.tray(S).some(i => S.grid[i].t === MAIL), 'letters start away from the tray');
   if (S.pipe) assert(new Set(S.pipe.cells).size === E.PIPE && S.pipe.cells.every((c, i, l) => !i || E.adjacent(c, l[i - 1])), 'pipe is one tube');
   if (!isBonus(n)) assert(E.moves(S).length && !E.won(S) && !E.groups(S.grid).length, 'playable');

@@ -1,6 +1,6 @@
 // The workshop: chips cleared in won levels are ground to sand, and sand builds one stage after the other, up to a robot.
 // Each stage makes the solder iron stronger. What the stages do on the board is in engine.js, stock and built stages are derived in progress.js.
-import { FROM, POCKET_COST, left, moves, move, won, crashed } from './engine.js';
+import { FROM, POCKET_COST, lasts, left, moves, move, won, crashed } from './engine.js';
 
 export const SWEEP = 18;       // chips count from this level on, so the first stage is within reach when the workshop opens
 export const TYPICAL = 28;     // chips of an average level, for levels won before chips were counted
@@ -43,12 +43,14 @@ export function typical(level) {
   return built;
 }
 
+// Abilities won with mice, memory and pagers.
+const stock = S => (S.free || 0) + lasts(S, 'twice') + lasts(S, 'still');
 // The best move as far as it can be seen: looks only at the first clear, so it never gives away tiles you cannot see yet.
 export function strong(S) {
   const open = s => s.goals.reduce((a, g) => a + left(s, g), 0);
   return moves(S).map(m => {
     const step = move(S, ...m).steps.find(q => q.k === 'clear'), after = step.S;
-    return { m, gain: open(S) - open(after), cool: S.heat - after.heat, v: (won(after) ? 1000 : crashed(after) ? -1000 : 0) + (open(S) - open(after)) * 2 + (S.heat - after.heat) * (S.heat / 40) + step.made.length };
+    return { m, gain: open(S) - open(after), earns: stock({ ...after, moves: S.moves + 1 }) > stock({ ...S, moves: S.moves + 1 }), cool: S.heat - after.heat, v: (won(after) ? 1000 : crashed(after) ? -1000 : 0) + (open(S) - open(after)) * 2 + (S.heat - after.heat) * (S.heat / 40) + step.made.length + (stock({ ...after, moves: S.moves + 1 }) - stock({ ...S, moves: S.moves + 1 })) * 2 };
   }).sort((a, b) => b.v - a.v)[0];
 }
 export function robotMove(S) {

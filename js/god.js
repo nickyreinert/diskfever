@@ -3,7 +3,7 @@ import { FROM, MAX_ENERGY } from './engine.js';
 import { history } from './progress.js';
 import { STAGES, part } from './workshop.js';
 
-const LABEL = { special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', workshop: 'Workshop', lock: 'Locks', puzzle: 'Puzzle', defrag: 'Defrag', scan: 'Sector scan', chain: 'Daisy Chain', depth: 'Depth', mixed: 'Mixed directions', flip: 'Turning gravity', cable: 'Coax cable', hot: 'Burning tiles', mail: 'Chain letters', trial: 'Trial CDs', popup: 'Ad windows', isdn: 'ISDN channels', twin: 'Double locks', pipe: 'Heat pipe', finale: 'Final boss' };
+const LABEL = { special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', mouse: 'Mouse', modem: 'Modem', printer: 'Printer', monitor: 'Monitor', tee: 'T-piece', pager: 'Pager', stamp: 'Stamp', laser: 'Laser', ram: 'Memory', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', workshop: 'Workshop', lock: 'Locks', puzzle: 'Puzzle', defrag: 'Defrag', scan: 'Sector scan', chain: 'Daisy Chain', depth: 'Depth', mixed: 'Mixed directions', flip: 'Turning gravity', cable: 'Coax cable', hot: 'Burning tiles', mail: 'Chain letters', trial: 'Trial CDs', popup: 'Ad windows', isdn: 'ISDN channels', twin: 'Double locks', pipe: 'Heat pipe', finale: 'Final boss' };
 
 // Every way through the workshop, one stage longer each time. The two boards lead to two versions of all later stages.
 const WAYS = [0, 1].flatMap(v => STAGES.map((_, i) => STAGES.slice(0, i + 1).map(q => (q[v] || q[0]).id).join())).filter((w, i, all) => all.indexOf(w) === i);
