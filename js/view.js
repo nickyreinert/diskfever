@@ -1,6 +1,8 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { W, N, VIRUS, MAGNET, lanes, landing, canDrop } from './engine.js';
+import { W, N, VIRUS, MAGNET, TERM, lanes, landing, canDrop, linkUp, cableCells } from './engine.js';
 import { tiles, lock, sector, COLOUR } from './sprites.js';
+import { theme } from './themes.js';
+import { sectorOf } from './levels.js';
 const CELL = 26, SIZE = CELL * W;
 const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -63,6 +65,11 @@ export function createView(canvas, audio, opts) {
       if (q.blasts.length || q.gone.length >= 8) buzz(opts, q.gone.length >= 20 ? 40 : 20);
       audio.play('match', { chain: q.chain, size: q.gone.length });
       if (q.made.length) audio.play('made');
+      if (S.cable && linkUp(S) !== linkUp(next)) {
+        const up = linkUp(next);
+        audio.play(up ? 'plug' : 'unplug');
+        say(up ? 'Network up!' : 'Network down!', SIZE / 2, SIZE / 2 + 30, up ? '#a5f0c5' : '#ff6b75', 22);
+      }
       if (q.cool > 0) audio.play('cool');
       for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
       if (q.gone.length) {
@@ -151,6 +158,17 @@ export function createView(canvas, audio, opts) {
       g.fillStyle = '#ffd447'; g.fillRect(x + 12, y + 7, 3, 4); g.fillRect(x + 9, y + 11, 7, 2); g.fillRect(x + 10, y + 13, 3, 5);
     }
   }
+  function cable(now) {   // jacket on both sides of the line, with data packets running along it while the network is up
+    const up = linkUp(S), flat = S.cable[1] - S.cable[0] < W, x = px(S.cable[0]), y = py(S.cable[0]);
+    const bar = (at, side, len, wide) => flat ? g.fillRect(at, y + side, len, wide) : g.fillRect(x + side, at, wide, len);
+    for (const side of [0, CELL - 3]) {
+      g.fillStyle = '#0c0812'; bar(0, side, SIZE, 3);
+      g.fillStyle = up ? '#36b9cd' : '#6a5a78';
+      for (let at = 0; at < SIZE; at += up ? SIZE : 8) bar(at, side + 1, up ? SIZE : 4, 1);
+      if (up) { g.fillStyle = '#c9f6fb'; for (let n = 0; n < 4; n++) bar(Math.floor(((calm.matches ? 0 : now / 14) + n * SIZE / 4) % SIZE), side, 6, 3); }
+    }
+    for (const i of S.cable) if (S.grid[i]?.t !== TERM) bracket(i, Math.floor(now / 250) % 2 ? '#ff6b75' : '#ffd447', 0);
+  }
   function flame(now) {   // burning tile
     const f = Math.floor(now / 120) % 3;
     for (const [c, h] of [['#e5432d', 9], ['#ffb04a', 6], ['#fff2b0', 3]]) {
@@ -165,9 +183,10 @@ export function createView(canvas, audio, opts) {
     g.imageSmoothingEnabled = false;
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = '#1d1428'; g.fillRect(0, 0, SIZE, SIZE);
+    const { cells } = theme(sectorOf(S.level));
     if (shake > 0.3) { g.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake)); shake *= 0.86; } else shake = 0;
     for (let i = 0; i < N; i++) {
-      g.fillStyle = (i + Math.floor(i / W)) % 2 ? '#2d2140' : '#352849'; g.fillRect(px(i), py(i), CELL, CELL);
+      g.drawImage(cells[1 - (i + Math.floor(i / W)) % 2], px(i), py(i));
       if (S.floor[i]) g.drawImage(sector[S.floor[i] - 1], px(i), py(i));
     }
     S.back?.forEach((c, i) => {   // back layer: smaller, darker, shifted to the top right
@@ -189,6 +208,7 @@ export function createView(canvas, audio, opts) {
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
+    if (S.cable) cable(now);
     if (S.stack && canDrop(S, ui.ghost)) landing(S, ui.ghost).forEach((i, n) => {
       g.fillStyle = 'rgba(255,248,230,.12)'; g.fillRect(px(i), 0, CELL, SIZE);
       g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece.t[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;

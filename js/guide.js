@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { FROM, FAN, BAT, VIRUS, MAGNET, TOOLS, STAGGER, FLIP, moves, move, left, crashed, canUse, won, undo } from './engine.js';
+import { FROM, FAN, BAT, VIRUS, MAGNET, TERM, LINK_COOL, LINK_HEAT, TOOLS, STAGGER, FLIP, cableCells, moves, move, left, crashed, canUse, won, undo } from './engine.js';
 import { source } from './levels.js';
 import { solve } from './puzzle.js';
 import { NAME } from './sprites.js';
@@ -55,6 +55,10 @@ const TOUR = {
   [FROM.depth]: [{ text: 'Look closely: behind each tile you can see the next one. Clear the front tile and it moves forward. Plan ahead!' }],
   [FROM.mixed]: [{ text: 'From now on, new tiles can come from any direction. Always check before your first move.' }],
   [FROM.flip]: [{ text: `Feeling dizzy? In this level gravity turns every ${FLIP} moves. The line down here tells you when.`, point: 'msg' }],
+  [FROM.cable]: [
+    { text: `An old coax network! While a terminator sits on both ends, every tile you clear on the cable cools ${LINK_COOL}°.`, look: cableCells },
+    { text: `Blasts knock terminators off. Then each move heats ${LINK_HEAT}° more, until you clear the tile on the open end.`, look: kind(TERM) },
+  ],
   [FROM.hot]: [{ text: 'Fire! Each burning tile adds 1° to every move. Put them out by clearing them.', look: S => cells(S, c => c.hot) }],
   [FROM.twin]: [{ text: 'A red mark means a double lock. These tiles need two matches.', look: S => cells(S, c => c.lock > 1) }],
   100: [{ text: 'Level 100. The last big boss. I always knew you would make it here. Give it everything!', point: 'goals' }],
@@ -83,7 +87,7 @@ export function advice(S) {
   const more = S.boss ? ` ${NAME[S.boss.weak]} hurt the boss most.` : '';
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Turning gravity', FROM.flip], ['Burning tiles', FROM.hot], ['Double locks', FROM.twin]].find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Burning tiles', FROM.hot], ['Double locks', FROM.twin]].find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;

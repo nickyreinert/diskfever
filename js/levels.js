@@ -1,5 +1,5 @@
 // Level generator: same number + same seed = same level.
-import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active } from './engine.js';
+import { N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active } from './engine.js';
 import { generate } from './puzzle.js';
 
 export const SECTOR = 10;
@@ -13,10 +13,14 @@ export const isBoss = n => n % SECTOR === 0;
 export const sectorOf = n => Math.ceil(n / SECTOR);
 export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9), 0x5BD1E995) ^ (h >>> 13), 0x2F0B4C47) | 0;
 
-const SECTORS = ['Boot sector', 'Cache', 'Print queue', 'Recycle bin', 'System core', 'Modem line', 'Video memory', 'Tape archive'];
-export const sectorName = s => SECTORS[(s - 1) % SECTORS.length] + (s > SECTORS.length ? ` ${Math.ceil(s / SECTORS.length)}` : '');
+const SECTORS = ['Boot sector', 'Cache', 'Print queue', 'Recycle bin', 'Coax network', 'Dial-up line', 'Mailbox', 'Trial CD', 'ISDN', 'System core'];
+export const sectorKind = s => SECTORS[(s - 1) % SECTORS.length];   // look and jingle of each kind: themes.js
+export const sectorName = s => sectorKind(s) + (s > SECTORS.length ? ` ${Math.ceil(s / SECTORS.length)}` : '');
 const FRONT = ['Glitch', 'Buzz', 'Crackle', 'Flicker', 'Stutter', 'Static', 'Jam', 'Fuzz'];
 const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
+
+// Coax cable: always in its first level, later in every third one. Not in boss levels or where something else is new.
+const hasCable = (n, seed) => n === FROM.cable || (n > FROM.cable && !isBoss(n) && !isBonus(n) && !Object.values(FROM).includes(n) && hash(seed, n, FROM.cable) % 3 === 0);
 
 export function build(n, seed, cards) {
   const S = { level: n, rng: hash(seed, n), next: 1, cards, types: [DISK, CHIP, JOY, TAPE, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [BAT] : [])],
@@ -46,6 +50,12 @@ export function build(n, seed, cards) {
   if (n >= FROM.hot && (n === FROM.hot || rnd(S) < 0.5)) S.spark = Math.min(0.08, 0.03 + (n - FROM.hot) / 1000);
   if (dir === 'back' && !S.flip) S.back = S.grid.map(() => newTile(S)); else S.dir = dir === 'back' ? 'down' : dir;
 
+  if (hasCable(n, seed)) {
+    const at = 2 + Math.floor(rnd(S) * 4);
+    S.cable = n === FROM.cable || rnd(S) < 0.5 ? [at * W, at * W + W - 1] : [at, N - W + at];
+    for (const i of S.cable) S.grid[i] = { id: S.grid[i].id, t: TERM };
+  }
+
   const place = (amount, fn) => {
     for (; amount > 0; amount--) fn(pick(S, S.grid.flatMap((c, i) => typeof c.t === 'number' && !c.s && !c.lock ? [i] : [])));
   };
@@ -70,7 +80,7 @@ export function build(n, seed, cards) {
         S.goals.push({ k: 'collect', t, have: 0, need: Math.round(Math.min(75, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * 2) / (want > 1 ? 1.25 : 1)) });
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
-        const free = [...Array(N).keys()];
+        const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i));
         for (let a = Math.min(40, 6 + block(n) * 3 + wave(n) * 2); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < 0.35 ? 2 : 1;
       }
       if (kind === 'virus') place(Math.min(9, 1 + block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: VIRUS }; });

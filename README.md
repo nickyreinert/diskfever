@@ -24,7 +24,7 @@ Add `#god` to the address to test: jump to any level or feature, win, crash, set
 
 A bot plays the generated levels and prints its success rate per level. The second number is how often it makes a random move.
 
-`node test/combos.js` checks every card combo.
+`node test/combos.js` checks every card combo, `node test/cable.js` the coax cable.
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
 
@@ -39,6 +39,7 @@ A bot plays the generated levels and prints its success rate per level. The seco
 - `js/progress.js`: saved game and save codes
 - `js/awards.js`: achievements
 - `js/guide.js`: Atto, the helper
+- `js/themes.js`: colours, border and jingle of each sector
 - `js/view.js`, `js/sprites.js`, `js/audio.js`: board, pixel art, sound
 - `sw.js`: offline mode. Add new game files to its list.
 

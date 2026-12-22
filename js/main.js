@@ -4,6 +4,7 @@ import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './lev
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
 import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, badge, cardArt, closing, url, NAME, swaps } from './sprites.js';
+import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { createGuide, tour, advice, upcoming } from './guide.js';
@@ -32,7 +33,9 @@ function hud(s, chain = 0) {
   const face = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
   if ($('face').src !== face) for (const icon of document.querySelectorAll('link[rel=icon]')) icon.href = face;   // the browser tab shows how hot it is
   $('face').src = face;
-  $('where').innerHTML = `Level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span> · ${num(p.score + s.score)} points`;
+  const look = theme(sectorOf(s.level));
+  $('screen').style.backgroundImage = `url(${look.frame})`;
+  $('where').innerHTML = `<img src="${look.badge}" alt="${sectorName(sectorOf(s.level))}">Level ${s.level}<span>, ${sectorName(sectorOf(s.level))}</span> · ${num(p.score + s.score)} points`;
   $('mhz').innerHTML = `${CHAIN_MHZ[Math.min(chain, 8)]} <small>MHz</small>`;
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = s.level < E.FROM.tools && !E.bonus(s);
@@ -64,7 +67,7 @@ function slots() {
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
 const puzzleTip = s => s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : E.moves(s).length ? 'Clear every tile. Each swap must line up three.' : 'No match possible any more. Undo or restart.';
-const defaultTip = s => s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
+const defaultTip = s => s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : `New tiles come ${source(s)}. Swap special tiles to set them off.`;
 function toggles() { for (const id of ['turbo', 'music', 'sfx']) $(id).setAttribute('aria-pressed', opts[id]); }
 function screen(html, handlers) {
   const o = $('over');
@@ -85,8 +88,10 @@ function enter() {   // show the current level, new or loaded
   const s = S();
   tool = null; view.ui.sel = -1; view.ui.ghost = -1; view.ui.hint = null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level), s.level);
-  view.show(s); hud(s); slots(); say(defaultTip(s)); close(); audio.play('boot'); rest();
-  const intro = s.moves ? [] : [...newCombo(), ...tour(s)];
+  view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
+  const opening = !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
+  audio.play(opening ? 'sector' : 'boot', opening || {});
+  const intro = s.moves ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s)];
   if (intro.length) guide.show(s, intro, spots => { if (s.level === 1 && spots.length) view.ui.hint = spots; rest(); $('board').focus({ preventScroll: true }); });
   else if (E.bonus(s)) view.announce(s.puzzle ? 'Puzzle' : 'Bonus game');
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
@@ -233,6 +238,7 @@ function help(back) {
     ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Write-protected tiles cannot be moved. A match removes the lock.')}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'Depending on the level, new tiles come from above, below, left, right or behind. From behind, you can already see the next tile.')}
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
+    ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `Coax cable: while a terminator sits on both ends, each tile cleared on the cable cools ${E.LINK_COOL}°. Blasts knock terminators off, and every move heats ${E.LINK_HEAT}° more until you clear the tile on the open end.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
     ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: turn and drop modules. Three or more touching tiles of a kind clear in any shape. Clear enough, win an extra card. You cannot crash there.')}
     ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with a fixed number of swaps to win an extra card. Each swap must line up three or more in a straight line. Undo and restart are free.')}

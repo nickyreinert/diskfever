@@ -1,10 +1,11 @@
 // Pure game logic: no DOM, no sound. State S is JSON, randomness lives in S.rng.
 // Win, crash and open goals are derived from S, not stored.
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
-export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm';
+export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't';
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, puzzle: 27, depth: 31, mixed: 36, flip: 41, hot: 51, twin: 61 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, sector: 13, side: 16, virus: 21, lock: 25, puzzle: 27, depth: 31, mixed: 36, flip: 41, cable: 45, hot: 51, twin: 61 };
 export const FLIP = 4;   // gravity turns every so many moves
+export const LINK_COOL = 2, LINK_HEAT = 3;   // coax cable: cooling per cleared tile while up, extra heat per move while down
 export const TOOLS = [
   { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: 'Removes one tile.' },
   { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
@@ -38,9 +39,15 @@ const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) - y(j))
 const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
 const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
 
+// Coax cable: S.cable holds its two end cells. The network is up while a terminator sits on both.
+// Terminators never move. A blast knocks them off; clearing the tile on an open end screws a new one on.
+export const linkUp = S => S.cable.every(i => S.grid[i]?.t === TERM);
+export const cableCells = S => S.cable ? (S.cable[1] - S.cable[0] < W ? row : col)(S.cable[0]) : [];
+const linkDown = S => !!S.cable && !linkUp(S);
+
 // Heat of the next move. Water cooling: every 5th move is free. Sprint: the first two moves are free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || (active(S.cards, 'sprint') && S.moves < 2);
-export const heatPerMove = S => freeMove(S) ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length;
+export const heatPerMove = S => freeMove(S) ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock')) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
 export const toolCost = (S, tool) => Math.max(2, tool.cost - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
@@ -107,7 +114,7 @@ export function clusters(grid) {
 }
 
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
-const movable = c => c && !c.lock && c.t !== VIRUS;
+const movable = c => c && !c.lock && c.t !== VIRUS && c.t !== TERM;
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B)) return false;
@@ -151,6 +158,7 @@ function blastOf(S, i, c) {
 function removeTile(S, turn, i, c) {
   if (S.floor[i]) S.floor[i]--;
   if (c.t === VIRUS) { turn.killed++; return; }
+  if (c.t === TERM) return;
   for (const g of S.goals) if (g.k === 'clear') g.have++;
   const twice = rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1;
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
@@ -167,10 +175,11 @@ function snap(S, turn, step) { turn.steps.push({ ...step, S: clone(S) }); }
 // Removes hits (including chained special tiles) and places new special tiles.
 function clear(S, turn, hits, made = [], start = []) {
   const queue = [...hits], done = new Set(), gone = [], blasts = [...start];
-  const heat = S.heat, score = S.score;
+  const heat = S.heat, score = S.score, cable = S.cable && linkUp(S) ? cableCells(S) : [];
   for (let i; (i = queue.shift()) !== undefined;) {
     const c = S.grid[i];
     if (!c || done.has(i)) continue;
+    if (c.t === TERM && !blasts.some(b => b.cells.includes(i))) continue;   // only a blast is strong enough
     done.add(i);
     if (c.lock) { S.grid[i] = { ...c, lock: c.lock - 1 }; gone.push({ i, t: 'lock' }); continue; }
     gone.push({ i, t: c.t });
@@ -184,7 +193,8 @@ function clear(S, turn, hits, made = [], start = []) {
       }
     }
     removeTile(S, turn, i, c);
-    S.grid[i] = null;
+    if (cable.includes(i) && c.t !== TERM) S.heat = Math.max(0, S.heat - LINK_COOL);
+    S.grid[i] = S.cable?.includes(i) && c.t !== TERM ? { id: S.next++, t: TERM } : null;
   }
   for (const m of made) if (!S.grid[m.i]) S.grid[m.i] = { id: S.next++, t: m.t, ...(m.s && { s: m.s }) };
   if (turn.chain >= 3) {
@@ -196,8 +206,8 @@ function clear(S, turn, hits, made = [], start = []) {
   if (S.back) {   // depth: the tile behind moves forward
     for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = S.back[i]; S.back[i] = newTile(S); }
   } else for (const lane of lanes(S)) {
-    const stack = lane.map(i => S.grid[i]).filter(Boolean);
-    for (const i of lane) S.grid[i] = stack.shift() || (bonus(S) ? null : newTile(S));
+    const free = lane.filter(i => S.grid[i]?.t !== TERM), stack = free.map(i => S.grid[i]).filter(Boolean);
+    for (const i of free) S.grid[i] = stack.shift() || (bonus(S) ? null : newTile(S));
   }
   snap(S, turn, { k: 'fall' });
 }
@@ -209,7 +219,8 @@ function cascade(S, turn, hot = []) {
     for (const g of found) {
       hits.push(...g.cells);
       for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === VIRUS) hits.push(n);
-      const at = g.cells.find(c => hot.includes(c)) ?? g.cells[Math.floor(g.cells.length / 2)];
+      const spots = g.cells.filter(c => !S.cable?.includes(c));   // the ends of a cable are for terminators
+      const at = spots.find(c => hot.includes(c)) ?? spots[Math.floor(spots.length / 2)];
       if (S.level < FROM.special || bonus(S)) { /* special tiles are not unlocked yet */ }
       else if (g.long >= 5) made.push({ i: at, t: MAGNET });
       else if (g.dirs.length > 1) made.push({ i: at, t: g.t, s: 'bomb' });
@@ -325,7 +336,7 @@ export function move(from, a, b) {
 
 export function canUse(S, tool, i) {
   if (S.energy < toolCost(S, tool)) return false;
-  return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] : plain(S.grid[i]));
+  return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && S.grid[i].t !== TERM : plain(S.grid[i]));
 }
 export function use(from, tool, i) {   // tools cost energy but no move
   const S = clone(from), turn = newTurn();

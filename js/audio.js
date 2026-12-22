@@ -20,7 +20,7 @@ const BOSSES = [
 const FORM = [{ lead: '-' }, { lead: 'A' }, { lead: 'A', echo: true }, { lead: 'B' }, { lead: '-', quiet: true }, { lead: 'B', echo: true }, { lead: 'A', high: true }];
 
 export function createAudio(opts) {
-  let ctx, music, sfx, noise, pulse, fan, song, step = 0, when = 0, heat = 0, timer;
+  let line, duck, ctx, music, sfx, noise, pulse, fan, song, step = 0, when = 0, heat = 0, timer;
 
   function start() {   // only allowed after user input
     if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
@@ -28,7 +28,8 @@ export function createAudio(opts) {
     const comp = ctx.createDynamicsCompressor(), tone = ctx.createBiquadFilter();
     comp.threshold.value = -14; comp.connect(ctx.destination);
     tone.type = 'lowpass'; tone.frequency.value = 5200; tone.connect(comp);
-    music = ctx.createGain(); music.connect(tone);
+    duck = ctx.createGain(); duck.connect(tone);   // steps back while the modem dials
+    music = ctx.createGain(); music.connect(duck);
     sfx = ctx.createGain(); sfx.connect(comp);
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0);
@@ -57,7 +58,7 @@ export function createAudio(opts) {
     const o = Math.floor(deg / 7);
     return 440 * 2 ** ((song.root + SCALE[song.style.scale][deg - o * 7] + 12 * (o + oct)) / 12);
   };
-  function tone(out, { f, to, t = 0, len = 0.1, vol = 0.2, wave = 'square', at = ctx.currentTime, attack = 0.002, notes, vib }) {
+  function tone(out, { f, to, t = 0, len = 0.1, vol = 0.2, wave = 'square', at = ctx.currentTime, attack = 0.002, notes, vib, flat }) {
     const o = ctx.createOscillator(), g = ctx.createGain(), s = at + t;
     if (typeof wave === 'number') o.setPeriodicWave(pulse[wave]); else o.type = wave;
     o.frequency.setValueAtTime(f, s);
@@ -68,15 +69,41 @@ export function createAudio(opts) {
       l.frequency.value = 6; depth.gain.setValueAtTime(0, s); depth.gain.linearRampToValueAtTime(f * 0.014, s + len * 0.7);
       l.connect(depth).connect(o.frequency); l.start(s); l.stop(s + len + 0.02);
     }
-    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + attack); g.gain.exponentialRampToValueAtTime(0.0008, s + len);
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + attack); if (flat) g.gain.setValueAtTime(vol, s + len * 0.92); g.gain.exponentialRampToValueAtTime(0.0008, s + len);
     o.connect(g).connect(out); o.start(s); o.stop(s + len + 0.02);
   }
-  function hiss(out, { f = 2000, to, t = 0, len = 0.08, vol = 0.2, type = 'highpass', at = ctx.currentTime }) {
+  function hiss(out, { f = 2000, to, t = 0, len = 0.08, vol = 0.2, type = 'highpass', at = ctx.currentTime, flat }) {
     const n = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(), s = at + t;
     n.buffer = noise; b.type = type; b.frequency.setValueAtTime(f, s);
     if (to) b.frequency.exponentialRampToValueAtTime(to, s + len);
-    g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(0.0008, s + len);
+    g.gain.setValueAtTime(vol, s); if (flat) g.gain.setValueAtTime(vol, s + len * 0.92); g.gain.exponentialRampToValueAtTime(0.0008, s + len);
     n.connect(b).connect(g).connect(out); n.start(s, Math.random() * 0.5); n.stop(s + len + 0.02);
+  }
+
+  // Invented modem call: dial tone, number, answer whistle, warble, scramble noise, two low bongs. Any input hangs up.
+  function modem() {
+    const band = ctx.createBiquadFilter(), LEN = 3.1;   // sounds like a small speaker
+    hush();
+    line = ctx.createGain(); band.type = 'bandpass'; band.frequency.value = 1500; band.Q.value = 0.5;
+    line.connect(band).connect(sfx);
+    const w = (t, len, f, to) => tone(line, { t, len, f, to, vol: 0.16, wave: 'sine', attack: 0.008, flat: true });
+    w(0, 0.4, 425);
+    for (let k = 0; k < 7; k++) { w(0.45 + k * 0.085, 0.06, [690, 770, 850, 940][Math.random() * 4 | 0]); w(0.45 + k * 0.085, 0.06, [1210, 1340, 1480][Math.random() * 3 | 0]); }
+    w(1.15, 0.3, 2080); w(1.45, 0.12, 1180, 1190); w(1.57, 0.14, 2240, 1650);
+    for (let k = 0; k < 8; k++) w(1.72 + k * 0.045, 0.043, k % 2 ? 1230 : 1890);
+    for (const [t, len, f] of [[2.08, 0.16, 1100], [2.24, 0.1, 2600], [2.34, 0.42, 1700]]) hiss(line, { t, len, f, vol: 0.5, type: 'bandpass', flat: true });
+    w(2.34, 0.42, 1800); w(2.34, 0.42, 610);
+    w(2.8, 0.11, 520, 390); w(2.93, 0.13, 390, 300);
+    duck.gain.setTargetAtTime(0.12, ctx.currentTime, 0.03);
+    duck.gain.setTargetAtTime(1, ctx.currentTime + LEN, 0.3);
+    for (const e of ['pointerdown', 'keydown']) addEventListener(e, hush, { capture: true, once: true });
+  }
+  function hush() {
+    for (const e of ['pointerdown', 'keydown']) removeEventListener(e, hush, { capture: true });
+    if (!line) return;
+    line.gain.setTargetAtTime(0, ctx.currentTime, 0.01);
+    duck.gain.cancelScheduledValues(ctx.currentTime); duck.gain.setTargetAtTime(1, ctx.currentTime, 0.1);
+    line = null;
   }
 
   // Every level gets the next style, plus its own key, chords and tunes from the seed.
@@ -141,6 +168,12 @@ export function createAudio(opts) {
   }
 
   const FX = {
+    // start of a new sector: its jingle, or one of the two connection sounds
+    sector: ({ jingle }) => { if (Array.isArray(jingle)) jingle.forEach((d, k) => { tone(sfx, { t: k * 0.1, f: freq(d, 0), len: k === jingle.length - 1 ? 0.5 : 0.14, vol: 0.17, wave: 1 }); tone(sfx, { t: k * 0.1, f: freq(d, -1), len: 0.16, vol: 0.2, wave: 'triangle' }); }); else FX[jingle](); },
+    modem,
+    digital: () => [[0, 0.09, 880], [0.13, 0.09, 880], [0.26, 0.4, 1320], [0.26, 0.4, 660]].forEach(([t, len, f]) => tone(sfx, { t, len, f, vol: 0.13, wave: 'sine', attack: 0.006, flat: true })),
+    plug: () => { hiss(sfx, { t: 0.1, f: 1800, type: 'bandpass', len: 0.04, vol: 0.7 }); [0, 4, 7].forEach((d, k) => tone(sfx, { t: 0.15 + k * 0.05, f: freq(d, 1), len: 0.14, vol: 0.12, wave: 'sine' })); },
+    unplug: () => { hiss(sfx, { t: 0.1, f: 900, type: 'bandpass', len: 0.05, vol: 0.7 }); [7, 3, 0].forEach((d, k) => tone(sfx, { t: 0.15 + k * 0.09, f: freq(d, -1), len: 0.13, vol: 0.16 })); },
     talk: ({ size }) => { for (let k = 0; k < Math.min(9, 3 + size / 16); k++) tone(sfx, { t: k * 0.07, f: freq([7, 9, 8, 11, 7, 10][(k * 5 + size | 0) % 6], 0), to: freq(8 + k % 3, 0), len: 0.055, vol: 0.12, wave: 0 }); },
     select: () => tone(sfx, { f: freq(7, 1), len: 0.04, vol: 0.1 }),
     swap: () => { hiss(sfx, { f: 900, type: 'bandpass', len: 0.03, vol: 0.6 }); tone(sfx, { f: 190, to: 260, len: 0.05, vol: 0.18 }); hiss(sfx, { t: 0.06, f: 1300, type: 'bandpass', len: 0.03, vol: 0.5 }); },

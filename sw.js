@@ -2,7 +2,7 @@
 // New files that the game needs at start must be added to FILES.
 const CACHE = 'disk-fever-1';
 const FILES = ['./', 'style.css', 'manifest.json',
-  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'guide', 'god', 'awards', 'puzzle'].map(f => `js/${f}.js`),
+  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'guide', 'god', 'awards', 'puzzle', 'themes'].map(f => `js/${f}.js`),
   'fonts/jersey-10-latin-400-normal.woff2', 'fonts/pixelify-sans-latin-700-normal.woff2', 'icons/favicon-32.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)

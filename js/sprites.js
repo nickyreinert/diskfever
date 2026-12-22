@@ -1,9 +1,9 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM } from './engine.js';
 import { AWARDS } from './awards.js';
 export const PX = 24;
 
-function sheet(size, draw, height = size) {
+export function sheet(size, draw, height = size) {
   const c = document.createElement('canvas');
   c.width = size; c.height = height;
   const g = c.getContext('2d');
@@ -56,9 +56,14 @@ const ART = {
     p('#e8394a', 2, 6, 6, 7); p('#e8394a', 16, 6, 6, 7); p('#ff9b98', 2, 6, 1, 8); p('#ff9b98', 16, 6, 1, 7);
     p('#f4f7f8', 2, 1, 6, 6); p('#f4f7f8', 16, 1, 6, 6); p('#9fb0b8', 7, 1, 1, 6); p('#9fb0b8', 21, 1, 1, 6);
   },
+  [TERM](p) {   // metal plug with a red cap
+    p('#2b2433', 0, 9, 24, 8); p('#5d5169', 0, 9, 24, 2); p('#17363f', 4, 3, 17, 20); p('#8d9aa0', 4, 3, 16, 18); p('#e6ecee', 4, 3, 16, 3);
+    p('#4b5a60', 4, 18, 16, 3); for (const k of [6, 10, 14]) p('#b9c6cc', k, 7, 2, 11);
+    p('#7d1522', 7, 7, 11, 11); p('#e8394a', 7, 7, 10, 10); p('#ffb3b0', 7, 7, 10, 2); p('#fff8e6', 11, 10, 2, 5);
+  },
 };
 export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', lock: '#f6f1df' };
+export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', lock: '#f6f1df' };
 export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries' };
 
 export const lock = sheet(PX, p => {

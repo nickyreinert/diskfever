@@ -2,7 +2,7 @@
 import { FROM, MAX_ENERGY } from './engine.js';
 import { history } from './progress.js';
 
-const LABEL = { special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', lock: 'Locks', puzzle: 'Puzzle', depth: 'Depth', mixed: 'Mixed directions', flip: 'Turning gravity', hot: 'Burning tiles', twin: 'Double locks' };
+const LABEL = { special: 'Special tiles', cards: 'First card', heat: 'Heat', bonus: 'Bonus game', tools: 'Tools', boss: 'First boss', sector: 'Bad sectors', side: 'Side gravity', virus: 'Viruses', lock: 'Locks', puzzle: 'Puzzle', depth: 'Depth', mixed: 'Mixed directions', flip: 'Turning gravity', cable: 'Coax cable', hot: 'Burning tiles', twin: 'Double locks' };
 
 // game: { level(), jump(log), change(fn), win(), crash() } supplied by main.js
 export function createGod(box, game) {
