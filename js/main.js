@@ -2,11 +2,12 @@
 import * as E from './engine.js';
 import { build, isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf } from './cards.js';
-import { derive, fresh, history, load, store, toCode, fromCode, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
-import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, url, NAME } from './sprites.js';
+import { derive, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM } from './progress.js';
+import { tiles, tools as toolArt, sector, boss as bossArt, machine, atto, badge, closing, url, NAME } from './sprites.js';
 import { createAudio } from './audio.js';
 import { createView } from './view.js';
 import { createGuide, tour, advice, upcoming } from './guide.js';
+import { AWARDS } from './awards.js';
 
 const $ = id => document.getElementById(id);
 const save = load(), { opts } = save;
@@ -93,7 +94,7 @@ function newCombo() {
   if (!c?.on || derive(log.slice(0, -1)).cards.includes(last.card)) return [];
   return [{ text: `Combo! ${card(last.card).name} and ${card(c.partner).name} work together now. ${c.name}: ${c.text}`, point: 'slots' }];
 }
-function next() { DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().choosing ? choose() : S() ? enter() : startLevel(); }
+function next() { DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : progress().choosing ? choose() : S() ? enter() : startLevel(); }
 
 // All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
 function outOfBackups() {
@@ -102,7 +103,7 @@ function outOfBackups() {
     <p>${rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}, or go back to level ${to}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}. You go back to level ${to}.`}</p>
     <div class="row">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="back">Back to level ${to}</button></div>`, {
     buy: () => { save.game.log.push({ buy: p.price }); audio.play('card'); startLevel(); },
-    back: () => { save.game.log.length = p.checkpoint; store(save); next(); },
+    back: () => { save.game.log = fallBack(save.game.log); store(save); next(); },
   });
 }
 
@@ -126,6 +127,64 @@ async function copy() {
   catch { $('result').textContent = 'Copying is blocked here. The text is selected, so copy it by hand.'; }
 }
 
+// ---------- Achievements ----------
+const notices = [];
+function notice() {   // one at a time, on top of everything, does not take clicks
+  const a = notices[0];
+  if (!a) return;
+  $('earned').innerHTML = `<div>${pic(badge[a.id])}<p><b>${a.name}</b><br>Achievement earned</p></div>`;
+  audio.play('award');
+  setTimeout(() => { $('earned').innerHTML = ''; notices.shift(); setTimeout(notice, 300); }, 3500);
+}
+// Stores new achievements at once and returns them, so that the notice can wait for the animation.
+function earn(s, steps = []) {
+  if (GOD || DAILY) return [];
+  const { log } = save.game, facts = { s, steps, won: !!s && E.won(s), p: progress(), log: played(log) };
+  const got = AWARDS.filter(a => !save.awards.includes(a.id) && a.test(facts));
+  if (got.length) { save.awards.push(...got.map(a => a.id)); store(save); }
+  return got;
+}
+function show(got, wait = 0) {
+  if (!got.length) return;
+  notices.push(...got);
+  if (notices.length === got.length) setTimeout(notice, wait);
+}
+function collection() {
+  const has = a => save.awards.includes(a.id);
+  screen(`<h2>Achievements</h2><p>${save.awards.length} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
+    <ul class="awards">${AWARDS.map(a => `<li class="${has(a) ? '' : 'open'}">${pic(badge[a.id])}<span><b>${a.name}</b>${has(a) ? '' : ' (open)'}<br>${a.text}</span></li>`).join('')}</ul><button class="go" data-do="back">Back</button>`, { back: title });
+}
+
+// ---------- Ending ----------
+function ending() {
+  const p = progress(), ranks = [...new Set(p.cards)].map(id => [id, levelOf(p.cards, id)]).sort((a, b) => b[1] - a[1]), top = ranks[0], scene = closing();
+  audio.compose(hash(save.game.seed, FINAL, 9), false, 3); audio.setHeat(0); audio.play('ending');
+  const stats = [['Levels cleared', num(p.level - 1)], ['Points', num(p.score)], ['Crashes', num(p.allCrashes)], ['Favourite card', top ? `${card(top[0]).name}, rank ${top[1]}` : 'None'], ['Achievements', `${save.awards.length} of ${AWARDS.length}`]];
+  const lines = ["Shh, it's asleep. Listen to that fan: calm as a cat.", 'I came as a lost paper clip. Now I hold this place together.', 'Well, you did most of it. Thank you! Stay if you like.'];
+  const talk = n => {
+    screen(`<img class="scene" src="${url(scene)}" alt="Night. The computer sleeps on its desk with a smile, Atto sits next to it."><h2>Fever's gone</h2>${note(lines[n])}<button class="go" data-do="on">Next</button>`, { on: () => lines[n + 1] ? talk(n + 1) : report() });
+    audio.play('talk', { size: lines[n].length });
+  };
+  const report = () => screen(`<h2>Final report</h2><dl>${stats.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><button class="go" data-do="go">Keep playing</button>`, {
+    go: () => { save.game.log.findLast(e => 'win' in e).end = 1; store(save); next(); },
+  });
+  talk(0);
+}
+
+// ---------- Settings ----------
+function settings() {
+  const row = (id, name) => `<label for="${id}Vol">${name}</label><input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}"><output for="${id}Vol">${opts[`${id}Vol`]}</output>`;
+  screen(`<h2>Settings</h2><div class="sliders">${row('music', 'Music volume')}${row('sfx', 'Effects volume')}</div><button class="go" data-do="back">Back</button>`, { back: title });
+  for (const id of ['music', 'sfx']) {
+    const el = $(`${id}Vol`);
+    el.addEventListener('input', () => {   // moving a slider also turns its sound on
+      opts[el.id] = +el.value; opts[id] = true; el.nextElementSibling.textContent = el.value;
+      audio.start(); audio.apply(); toggles();
+    });
+    el.addEventListener('change', () => { store(save); if (id === 'sfx') audio.play('made'); });
+  }
+}
+
 // Levels a new game may start from: 1 and the level after every save point reached so far.
 const starts = () => Array.from({ length: Math.floor((save.best.level - 1) / SAVE_POINT) + 1 }, (_, i) => i * SAVE_POINT + 1);
 function title() {
@@ -133,8 +192,8 @@ function title() {
   const p = progress(), going = save.game.log.length || S();
   screen(`<img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))}, ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. Best: level ${save.best.level}, ${num(save.best.score)} points.` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
-    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}${p.level >= DAILY_FROM ? '<button data-do="daily">Daily level</button>' : ''}<button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
-  { go: next, help: () => help(title), code: saveCode, daily: () => goTo('daily'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score stays.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards.</p>` : ''}<div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>`, { no: title, yes: () => { const game = fresh(); save.game = { ...game, log: history(+($('start')?.value || 1), true, game.seed) }; store(save); startLevel(); } }) });
+    <div class="row"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button><button data-do="help">How to play</button>${going ? '<button data-do="reset">New game</button>' : ''}${p.level >= DAILY_FROM ? '<button data-do="daily">Daily level</button>' : ''}<button data-do="awards">Achievements</button><button data-do="settings">Settings</button><button data-do="code">Save code</button>${install ? '<button data-do="install">Install app</button>' : ''}</div>`,
+  { go: next, help: () => help(title), awards: collection, settings, code: saveCode, daily: () => goTo('daily'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards.</p>` : ''}<div class="row"><button data-do="no">Keep</button><button class="go" data-do="yes">Erase</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); startLevel(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>
@@ -146,7 +205,8 @@ function saveCode() {
     load: () => {
       const got = fromCode($('paste').value);
       if (!got) { $('result').textContent = 'That is not a valid save code. Your game is unchanged.'; return; }
-      Object.assign(save, got); store(save); next();
+      const awards = [...new Set([...save.awards, ...got.awards])];   // achievements only ever add up
+      Object.assign(save, got, { awards }); store(save); show(earn()); next();
     },
   });
   $('code').value = toCode(save);
@@ -174,7 +234,7 @@ function help(back) {
 function choose() {
   const p = progress(), have = [...new Set(p.cards)], full = have.length >= p.slots;
   const list = offers(p.level - 1, p.cards, hash(save.game.seed, p.level, 99));
-  const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); audio.play('card'); startLevel(); };
+  const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); audio.play('card'); show(earn(), 900); startLevel(); };
   const pairing = (id, action) => {
     const c = comboOf(id, p.cards);
     if (!c) return '';
@@ -217,7 +277,7 @@ function finish() {
     save.game.log.push({ win: s.score + bonus, ...(s.stack && E.won(s) && { prize: 1 }) });
     const p = progress();
     save.best = { level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
-    store(save); audio.play(s.stack && !E.won(s) ? 'nope' : 'win');
+    store(save); show(earn(), 900); audio.play(s.stack && !E.won(s) ? 'nope' : 'win');
     say(s.stack ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : 'Out of modules. No extra card this time.' : s.heatStep ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
     if (!p.choosing) view.announce(s.stack && !E.won(s) ? 'Game over' : `Level ${s.level} cleared`);
     later = setTimeout(next, p.choosing ? 1100 : 1700);
@@ -232,9 +292,11 @@ async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
   save.game.run = after; store(save);   // save at once, reloading does not undo a move
+  const got = earn(after, steps);
   await view.play(steps, q => hud(q.S, q.chain));
   hud(after); say(defaultTip(after));
   if (after.stack ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
+  show(got, S() ? 0 : 900);
   busy = false;
 }
 function rest() {   // hint at a move after 8 idle seconds
@@ -352,5 +414,5 @@ if (GOD) {
   const p = progress(), s = S() || build(p.level, hash(save.game.seed, p.crashes, save.game.log.length), p.cards);
   toggles(); slots(); view.show(s); hud(s); say(defaultTip(s));
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level), s.level);
-  title();
+  title(); show(earn(), 900);
 }

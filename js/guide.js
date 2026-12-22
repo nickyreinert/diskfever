@@ -52,7 +52,7 @@ const TOUR = {
   [FROM.hot]: [{ text: 'Fire! Each burning tile adds 1° to every move. Put them out by clearing them.', look: S => cells(S, c => c.hot) }],
   [FROM.twin]: [{ text: 'A red mark means a double lock. These tiles need two matches.', look: S => cells(S, c => c.lock > 1) }],
   100: [{ text: 'Level 100. The last big boss. I always knew you would make it here. Give it everything!', point: 'goals' }],
-  101: [{ text: 'You did it! The PC is saved. But if you like, it goes on forever from here.' }],
+  101: [{ text: "Back to work! There is no last level from here on. Let's find out how far we get." }],
 };
 export const tour = S => TOUR[S.level] || [];
 

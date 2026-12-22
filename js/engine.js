@@ -328,7 +328,7 @@ export function canUse(S, tool, i) {
 }
 export function use(from, tool, i) {   // tools cost energy but no move
   const S = clone(from), turn = newTurn();
-  S.energy -= toolCost(S, tool);
+  S.energy -= toolCost(S, tool); S.used++;
   if (tool.id === 'spray') { S.heat = Math.max(0, S.heat - 25); snap(S, turn, { k: 'spray' }); }
   if (tool.id === 'solder') { S.grid[i].s = 'bomb'; snap(S, turn, { k: 'solder', i }); }
   if (tool.id === 'pick') { turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); }

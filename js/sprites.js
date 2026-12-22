@@ -1,10 +1,11 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
 import { DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET } from './engine.js';
+import { AWARDS } from './awards.js';
 export const PX = 24;
 
-function sheet(size, draw) {
+function sheet(size, draw, height = size) {
   const c = document.createElement('canvas');
-  c.width = c.height = size;
+  c.width = size; c.height = height;
   const g = c.getContext('2d');
   draw((col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, g);
   return c;
@@ -138,5 +139,49 @@ export const atto = (() => {
   }
   return c;
 })();
+
+// Achievement badges: a metal plate (bronze, silver, gold) with one symbol each, drawn inside x and y 4 to 19.
+const METAL = [['#5e2a08', '#c8702f', '#ffc98a'], ['#4a5560', '#9fb0b8', '#f4f7f8'], ['#7a4a05', '#ffc928', '#fff2b0']];
+const BADGE = {
+  spark(p) { p('#ffd447', 11, 4, 2, 16); p('#ffd447', 4, 11, 16, 2); for (const k of [7, 8, 9, 14, 15, 16]) { p('#f08a2c', k, k); p('#f08a2c', k, 23 - k); } p('#fff8e6', 10, 10, 4, 4); },
+  steps(p) { for (let k = 0; k < 4; k++) { p('#36b9cd', 4 + k * 4, 7 + k * 3, 4, 13 - k * 3); p('#c9f6fb', 4 + k * 4, 7 + k * 3, 4, 1); } p('#ff6b75', 13, 5, 4, 4); p('#ffb3b0', 13, 5, 2, 1); },
+  breeze(p) { for (const [y, w] of [[7, 11], [11, 14], [15, 9]]) { p('#8df1fb', 4, y, w, 2); p('#8df1fb', 3 + w, y - 2, 2, 3); p('#8df1fb', 1 + w, y - 3, 3, 1); } p('#fff8e6', 4, 7, 4, 1); p('#fff8e6', 4, 11, 6, 1); p('#fff8e6', 4, 15, 3, 1); },
+  stack(p) { for (const [c, l, x, y] of [['#3f6df0', '#7fa4ff', 4, 15], ['#1fa35a', '#6be39a', 9, 15], ['#b04ac4', '#e79bf2', 14, 15], ['#e8394a', '#ffb3b0', 4, 10], ['#ffc928', '#fff0a3', 9, 10], ['#36b9cd', '#c9f6fb', 4, 5]]) { p(c, x, y, 5, 5); p(l, x, y, 4, 1); p('#1d1428', x + 4, y, 1, 5); p('#1d1428', x, y + 4, 5, 1); } },
+  pair(p) { for (const [c, l, x, y] of [['#e8394a', '#ffb3b0', 4, 5], ['#3f6df0', '#7fa4ff', 11, 11]]) { p(c, x, y, 8, 8); p(l, x, y, 8, 1); p(l, x, y, 1, 8); } p('#ffd447', 14, 5, 5, 2); p('#ffd447', 17, 5, 2, 4); p('#ffd447', 5, 16, 5, 2); p('#ffd447', 5, 14, 2, 4); },
+  boss(p) { p('#7fbf1f', 6, 14, 12, 5); p('#dcff7a', 6, 14, 12, 1); for (const x of [4, 8, 14, 18]) p('#4d7d0c', x, 18, 2, 2); p('#1c2b06', 8, 16, 3, 1); p('#1c2b06', 13, 16, 3, 1); p('#e5432d', 5, 9, 14, 4); p('#ff9b98', 5, 9, 14, 1); p('#8d9aa0', 11, 4, 2, 5); },
+  close(p) { p('#f4f7f8', 9, 4, 6, 12); p('#f4f7f8', 7, 14, 10, 6); p('#e5432d', 11, 5, 2, 11); p('#e5432d', 9, 15, 6, 4); p('#ffb3b0', 9, 15, 2, 1); for (const y of [6, 9, 12]) p('#1d1428', 15, y, 3, 1); p('#ffb04a', 4, 5, 2, 4); p('#ffb04a', 5, 9, 1, 2); },
+  hands(p) { for (const [x, y, h] of [[7, 6, 8], [10, 4, 10], [13, 5, 9], [16, 8, 7]]) { p('#ffd9a8', x, y, 2, h); p('#fff2df', x, y, 1, 2); } p('#ffd9a8', 7, 12, 11, 7); p('#ffd9a8', 4, 11, 3, 2); p('#ffd9a8', 5, 13, 3, 3); p('#c8702f', 9, 15, 6, 1); p('#c8702f', 8, 19, 9, 1); },
+  steady(p) { p('#6be39a', 4, 12, 4, 2); p('#6be39a', 8, 8, 2, 6); p('#6be39a', 10, 5, 2, 4); p('#6be39a', 12, 5, 2, 13); p('#6be39a', 14, 16, 2, 3); p('#6be39a', 16, 12, 2, 5); p('#6be39a', 17, 12, 3, 2); p('#c8ffdc', 10, 5, 4, 1); },
+  virus(p) { p('#ff9cc4', 5, 12, 14, 7); p('#ffd6e7', 5, 12, 14, 2); p('#d43a7c', 5, 18, 14, 1); for (const [x, y, w] of [[6, 7, 4], [12, 5, 5], [10, 9, 3], [17, 9, 2]]) { p('#c9f6fb', x, y, w, w); p('#ffffff', x, y, 1, 1); p('#36b9cd', x + 1, y + w - 1, w - 1, 1); } },
+  sweep(p) { for (let k = 0; k < 8; k++) p('#c8702f', 17 - k, 4 + k, 3, 2); p('#e5432d', 8, 11, 5, 3); for (let k = 0; k < 5; k++) p(k % 2 ? '#d9940f' : '#ffc928', 4 + k * 2, 13 + k % 2, 2, 6); p('#fff8e6', 15, 16, 2, 2); p('#fff8e6', 18, 13, 1, 1); p('#fff8e6', 17, 19, 1, 1); },
+  slide(p) { for (let k = 0; k < 14; k += 2) p('#6d624c', 4, 6 + k, 3 + k, 2); p('#b8ab8c', 4, 6, 3, 1); for (const [x, y, w] of [[8, 4, 4], [13, 8, 5], [16, 15, 4]]) { p('#e0d5ba', x, y, w, w); p('#fff8e6', x, y, w - 1, 1); p('#8f8367', x + 1, y + w - 1, w - 1, 1); } },
+  dizzy(p) { p('#ffd447', 5, 5, 13, 2); p('#ffd447', 17, 5, 2, 13); p('#ffd447', 7, 17, 12, 2); p('#ffd447', 6, 9, 2, 10); p('#ffd447', 6, 9, 9, 2); p('#ffd447', 13, 9, 2, 6); p('#ffd447', 10, 13, 5, 2); p('#fff8e6', 5, 5, 4, 1); },
+  chill(p) { p('#c9f6fb', 11, 4, 2, 16); p('#c9f6fb', 4, 11, 16, 2); for (const k of [6, 7, 8, 9, 14, 15, 16, 17]) { p('#8df1fb', k, k); p('#8df1fb', k, 23 - k); } for (const [x, y] of [[9, 5], [14, 5], [9, 18], [14, 18], [5, 9], [5, 14], [18, 9], [18, 14]]) p('#ffffff', x, y); },
+  match(p) { p('#1fa35a', 4, 7, 7, 10); p('#6be39a', 4, 7, 7, 1); p('#1fa35a', 11, 10, 3, 4); p('#b04ac4', 13, 7, 7, 10); p('#e79bf2', 13, 7, 7, 1); p('#1d1428', 11, 7, 2, 3); p('#1d1428', 11, 14, 2, 3); p('#1fa35a', 11, 10, 4, 4); p('#c8ffdc', 11, 10, 4, 1); },
+  hundred(p) { p('#ff4b2e', 5, 7, 2, 10); p('#ff4b2e', 4, 8, 1, 1); for (const x of [9, 15]) { p('#ff4b2e', x, 7, 5, 10); p('#1a0d0b', x + 2, 9, 1, 6); p('#ffb3b0', x, 7, 5, 1); } p('#ffb3b0', 5, 7, 2, 1); },
+};
+export const badge = Object.fromEntries(AWARDS.map(({ id, metal }) => [id, sheet(PX, p => {
+  const [dark, mid, light] = METAL[metal];
+  p(dark, 1, 0, 22, 24); p(dark, 0, 1, 24, 22); p(mid, 1, 1, 22, 22); p(light, 1, 1, 21, 1); p(light, 1, 1, 1, 21);
+  p(dark, 3, 3, 18, 18); p('#1d1428', 4, 4, 16, 16);
+  BADGE[id](p);
+})]));
+
+// Closing scene: night at the desk, the PC sleeps off its fever, Atto sits next to it.
+export const closing = () => sheet(144, (p, g) => {
+  p('#2d2140', 0, 0, 144, 78); for (let x = 0; x < 144; x += 12) p('#352849', x, 0, 6, 62);
+  p('#1d1428', 8, 5, 42, 36); p('#8f8367', 6, 3, 46, 3); p('#8f8367', 6, 39, 46, 3); p('#8f8367', 6, 3, 3, 39); p('#8f8367', 49, 3, 3, 39);
+  p('#142a72', 9, 6, 40, 33); p('#1c3a8f', 9, 24, 40, 15); for (const [x, y, w, h] of [[35, 9, 4, 1], [37, 10, 4, 1], [38, 11, 4, 5], [37, 16, 5, 1], [35, 17, 6, 1], [33, 18, 7, 1], [34, 19, 4, 1]]) p('#fff2b0', x, y, w, h);
+  for (const [x, y] of [[14, 11], [22, 19], [18, 29], [44, 27], [27, 9], [38, 33], [12, 22]]) p('#f4f7f8', x, y);
+  p('#0c2228', 9, 34, 12, 5); p('#0c2228', 15, 31, 5, 4); p('#0c2228', 30, 35, 19, 4); p('#ffd447', 17, 33); p('#ffd447', 36, 37); p('#8f8367', 28, 6, 2, 33);
+  p('#e0d5ba', 116, 8, 20, 24); p('#d8361f', 116, 8, 20, 5); for (let y = 16; y < 30; y += 4) for (let x = 119; x < 133; x += 4) p(y > 26 && x > 126 ? '#e5432d' : '#8f8367', x, y, 2, 2);   // calendar
+  p('#5e2a08', 0, 62, 144, 16); p('#c8702f', 0, 61, 144, 4); p('#ffc98a', 0, 61, 144, 1); for (const [x, y, w] of [[8, 69, 30], [60, 72, 44], [112, 68, 22]]) p('#7a3a12', x, y, w, 1);
+  g.drawImage(machine(0), 50, 16);
+  p('#1f7f73', 62, 25, 26, 7); for (const x of [63, 77]) { p('#fff8e6', x, 28, 6, 1); p('#fff8e6', x, 27); p('#fff8e6', x + 5, 27); }   // eyes closed
+  p('#8df1fb', 98, 14, 6, 1); p('#8df1fb', 102, 15, 1, 1); p('#8df1fb', 101, 16); p('#8df1fb', 100, 17); p('#8df1fb', 98, 18, 6, 1);
+  p('#8df1fb', 106, 6, 5, 1); p('#8df1fb', 109, 7); p('#8df1fb', 108, 8); p('#8df1fb', 106, 9, 5, 1);
+  p('#3f6df0', 30, 52, 11, 11); p('#7fa4ff', 30, 52, 11, 1); p('#3f6df0', 41, 54, 3, 2); p('#3f6df0', 43, 56, 2, 3); p('#3f6df0', 41, 59, 3, 2); p('#c9f6fb', 33, 47, 1, 3); p('#c9f6fb', 34, 44, 1, 3); p('#c9f6fb', 37, 48, 1, 2); p('#c9f6fb', 38, 45, 1, 3);   // tea
+  g.drawImage(atto, 0, 0, 48, 48, 95, 17, 48, 48);
+}, 78);
 const urls = new WeakMap();
 export function url(c) { if (!urls.has(c)) urls.set(c, c.toDataURL()); return urls.get(c); }

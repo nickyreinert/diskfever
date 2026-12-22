@@ -142,3 +142,27 @@ nav button { padding: 4px; }
 .cards .none { display: block; text-align: center; background: #3b2b50; border-color: #5d4a78 #1d1428 #1d1428 #5d4a78; }
 .cards .none[aria-pressed=true] { background: #5d4a78; border-color: #ffd447; }
 .confirm { position: sticky; bottom: -14px; width: 100%; padding: 8px 0; background: var(--dark); }
+
+.sliders { display: grid; grid-template-columns: auto minmax(90px, 1fr) 2em; align-items: center; gap: 4px 12px; width: 100%; max-width: 440px; text-align: left; }
+.sliders output { text-align: right; }
+input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(#4a3860, #4a3860) center / 100% 12px no-repeat; cursor: pointer; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 40px; background: #ddd2b3; border: 3px solid; border-color: var(--lit) var(--shade) var(--shade) var(--lit); border-radius: 4px; }
+input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 40px; background: #ddd2b3; border: 3px solid; border-color: var(--lit) var(--shade) var(--shade) var(--lit); border-radius: 4px; }
+input[type=range]:focus-visible { outline: 3px solid #1f7f73; }
+
+#over .awards { width: 100%; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+#over .awards li { line-height: 1.1; font-size: 18px; }
+#over .awards b { font-size: 21px; }
+#over .awards img { width: 48px; height: 48px; }
+#over .awards .open img { filter: grayscale(1) brightness(.8); }
+#over .awards .open span { color: #b9adc8; }
+#earned { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 5; display: grid; justify-items: center; pointer-events: none; }
+#earned div { display: flex; align-items: center; gap: 12px; background: var(--dark); color: var(--glow); border: 3px solid #ffc928; border-radius: 4px; padding: 6px 16px 6px 8px; line-height: 1.05; animation: drop .25s steps(5); }
+#earned img { width: 48px; height: 48px; }
+#earned b { font-size: 24px; color: #ffd447; }
+@keyframes drop { from { transform: translateY(-80px); } }
+@media (prefers-reduced-motion: reduce) { #earned div { animation: none; } }
+
+#over .scene { width: calc(var(--board) * .66); height: auto; border-radius: 4px; }
+dl { display: grid; grid-template-columns: auto auto; gap: 6px 24px; margin: 0; text-align: left; font-size: 22px; }
+dd { margin: 0; text-align: right; color: #ffd447; }

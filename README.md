@@ -26,12 +26,15 @@ A bot plays the generated levels and prints its success rate per level. The seco
 
 `node test/combos.js` checks every card combo.
 
+`node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
+
 ## Files
 
 - `js/engine.js`: rules. No display, no sound. `FROM` sets the level where each feature unlocks.
 - `js/levels.js`: level generator
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
+- `js/awards.js`: achievements
 - `js/guide.js`: Atto, the helper
 - `js/view.js`, `js/sprites.js`, `js/audio.js`: board, pixel art, sound
 - `sw.js`: offline mode. Add new game files to its list.
