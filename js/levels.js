@@ -13,7 +13,9 @@ export const isPuzzle = n => bonusKind(n) === 'puzzle';
 export const picksCard = n => n >= FROM.cards && n % 2 === 0;
 // Difficulty comes in waves: each block of ten starts easier than the last one ended, then climbs to the boss.
 const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
-const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4);   // late: from level 51 on, extra heat and stronger bosses to match the workshop
+const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop
+// The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
+const hotter = n => n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
 export const isBoss = n => n % SECTOR === 0;
 export const sectorOf = n => Math.ceil(n / SECTOR);
 export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9), 0x5BD1E995) ^ (h >>> 13), 0x2F0B4C47) | 0;
@@ -23,7 +25,7 @@ export const sectorName = s => sectorKind(s) + (s > WORLDS.length ? ` ${Math.cei
 const FRONT = ['Glitch', 'Buzz', 'Crackle', 'Flicker', 'Stutter', 'Static', 'Jam', 'Fuzz'];
 const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
 
-const FINALE_HP = 1185;   // three parts of the same size
+const FINALE_HP = 1890;   // three parts of the same size, so it must divide by three
 const FAMILIES = [[DISK, MONITOR], [CHIP, RAM], [JOY, MOUSE, PRINTER, PAGER], [TAPE, MODEM, STAMP], [BAT, LASER]];
 const since = t => FROM[Object.keys(NEW).find(k => NEW[k] === t)] || 0;
 export const newTileAt = n => NEW[Object.keys(NEW).find(k => FROM[k] === n)];
@@ -52,7 +54,7 @@ function mix(S, n) {
 export function build(n, seed, cards, built = []) {
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, chips: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round(6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) };
+    heatStep: n < FROM.heat ? 0 : Math.round(hotter(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12))) };
   if (isPuzzle(n)) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
@@ -105,7 +107,7 @@ export function build(n, seed, cards, built = []) {
   if (has('pipe')) S.pipe = layPipe(S);
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(110 + 58 * (rank - 1) + late(n) * 45 + (rank > 8 ? 160 : 0));
+    const hp = Math.round(110 + 58 * (rank - 1) + late(n) * 45 + (rank > 10 ? 160 : rank > 8 ? 500 : 0));
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
@@ -127,7 +129,7 @@ export function build(n, seed, cards, built = []) {
       if (kind === 'collect') {
         const t = colours.includes(newTileAt(n)) ? newTileAt(n) : pick(S, colours);   // a new tile is wanted in its first level
         colours.splice(colours.indexOf(t), 1);
-        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1)) });
+        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(extra(n) * Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1)) });
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
         const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i));

@@ -130,7 +130,7 @@ export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[MONITOR], 0, 0); ['#
 export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => sheet(PX, (p, g) => { g.drawImage(tiles[LASER], 0, 0); for (let k = 0; k < n; k++) { p('#ffc928', 4 + k * 6, 18, 4, 4); p('#fff2b0', 4 + k * 6, 18, 4, 1); } }));
 export const face = c => c.full ? warm : c.t === LASER ? charged[c.n || 0] : tiles[c.t];
 export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [MOUSE]: '#f6f1df', [MODEM]: '#ffb04a', [PRINTER]: '#a5f0c5', [MONITOR]: '#6f86c8', [TEE]: '#b9c6cc', [PAGER]: '#c5f04a', [STAMP]: '#ff9cc4', [LASER]: '#b98cff', [RAM]: '#6be39a', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [MAIL]: '#f6f1df', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
-export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [MOUSE]: 'Mice', [MODEM]: 'Modems', [PRINTER]: 'Printers', [MONITOR]: 'Monitors', [TEE]: 'T-pieces', [PAGER]: 'Pagers', [STAMP]: 'Stamps', [LASER]: 'Lasers', [RAM]: 'Memory', [OFF]: 'Off switches' };
+export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [MOUSE]: 'Mice', [MODEM]: 'Modems', [PRINTER]: 'Printers', [MONITOR]: 'Monitors', [TEE]: 'T-pieces', [PAGER]: 'Pagers', [STAMP]: 'Stamps', [LASER]: 'Lasers', [RAM]: 'Memory sticks', [OFF]: 'Off switches' };
 
 // Tiles the player cannot move are drawn in grey.
 export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (p, g) => {

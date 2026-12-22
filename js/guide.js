@@ -109,7 +109,7 @@ export const TILE = {
   [MOUSE]: 'A mouse! Match three to earn a free swap: then you can swap any two neighbours once, even without a match.',
   [MONITOR]: 'Monitors! A tube has to warm up: match three and a bright one stays. Use that one in a second match and it goes off like a short circuit.',
   [MODEM]: 'Modems call the other side. A match also clears the tiles straight across the board, left to right.',
-  [RAM]: 'Memory! Match it and your next move counts double: goals, cooling, energy and damage.',
+  [RAM]: 'Memory sticks! Match them and your next move counts double: goals, cooling, energy and damage.',
   [PRINTER]: `Printers copy! Swap one with another tile to line up three, and ${PRINTS} tiles around them turn into that other tile.`,
   [LASER]: 'The laser of the CD drive charges up whenever something next to it clears. Match full ones for lots of energy, empty ones give nothing.',
   [PAGER]: 'Beep! Everybody stops to check the pager: after a match, your next move adds no heat and nobody attacks.',
@@ -173,7 +173,7 @@ function miniAdvice(m) {
   if (m.k === 'defrag') { const c = diskCells(m)[next[0]]; return { text: `Move part ${String.fromCharCode(65 + c.f)}${c.p + 1} over to the empty spot. From there you can still make it.`, look: () => next }; }
   return { text: next < 0 ? 'Take a spare card now. That keeps the way open.' : 'Take this card. From there you can still clear the table.', look: () => [next] };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['The workshop', FROM.workshop], ['Mice', FROM.mouse], ['Modems', FROM.modem], ['Printers', FROM.printer], ['Monitors', FROM.monitor], ['T-pieces', FROM.tee], ['Pagers', FROM.pager], ['Stamps', FROM.stamp], ['Lasers', FROM.laser], ['Memory tiles', FROM.ram], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Chain letters', FROM.mail], ['Trial CDs', FROM.trial], ['Ad windows', FROM.popup], ['ISDN channels', FROM.isdn], ['Double locks', FROM.twin], ['Heat pipes', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['The workshop', FROM.workshop], ['Mice', FROM.mouse], ['Modems', FROM.modem], ['Printers', FROM.printer], ['Monitors', FROM.monitor], ['T-pieces', FROM.tee], ['Pagers', FROM.pager], ['Stamps', FROM.stamp], ['Lasers', FROM.laser], ['Memory sticks', FROM.ram], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Chain letters', FROM.mail], ['Trial CDs', FROM.trial], ['Ad windows', FROM.popup], ['ISDN channels', FROM.isdn], ['Double locks', FROM.twin], ['Heat pipes', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;
