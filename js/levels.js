@@ -1,5 +1,5 @@
 // Level generator: same number + same seed = same level.
-import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, newPiece, FROM, ATTACKS } from './engine.js';
+import { N, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS } from './engine.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
@@ -23,8 +23,8 @@ export function build(n, seed, cards) {
   if (isBonus(n)) {
     S.dir = 'down'; S.heatStep = 0;
     S.stack = { left: 16, piece: newPiece(S), next: newPiece(S) };
-    S.goals.push({ k: 'clear', have: 0, need: Math.min(42, 24 + block(n) * 2) });
-    do for (let i = N - 16; i < N; i++) S.grid[i] = newTile(S); while (groups(S.grid).length);
+    S.goals.push({ k: 'clear', have: 0, need: Math.min(50, 24 + Math.round(block(n) * 2.5)) });
+    do for (let i = N - 16; i < N; i++) S.grid[i] = newTile(S); while (clusters(S.grid).length);
     return S;
   }
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);

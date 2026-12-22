@@ -26,8 +26,8 @@ const TOUR = {
     { text: 'Swap a special tile with any neighbour to set it off. Swap two special tiles for a bigger bang.', look: special },
   ],
   [FROM.bonus]: [
-    { text: 'Bonus game! No heat, no crash. You get modules of three tiles, some straight, some bent, and drop them in from above.', point: 'tools' },
-    { text: 'Drag left or right to aim, let go to drop. Turn rotates the module. Each tile falls until it lands. Three of a kind in a line still clear.', point: 'tools' },
+    { text: 'Bonus game! No heat, no crash. You get modules of three tiles and drop them in from above.', point: 'tools' },
+    { text: 'Drag left or right to aim, let go to drop. Turn rotates the module. Here, three or more of a kind clear in any shape: lines, corners, zigzags. They only have to touch.', point: 'tools' },
     { text: 'Clear enough tiles before the modules run out and you win an extra card.', point: 'goals' },
   ],
   [FROM.tools]: [

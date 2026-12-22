@@ -83,6 +83,19 @@ const LANES = {
 const TURN = { down: 'left', left: 'up', up: 'right', right: 'down' };
 export const lanes = S => LANES[S.dir] || LANES.down;
 
+// Bonus game rule: three or more of a kind that touch side by side count in any shape, corners included.
+export function clusters(grid) {
+  const seen = new Set(), out = [];
+  for (let i = 0; i < N; i++) {
+    if (!grid[i] || seen.has(i)) continue;
+    const cells = [i];
+    seen.add(i);
+    for (const c of cells) for (const n of neighbours(c)) if (!seen.has(n) && grid[n]?.t === grid[i].t) { seen.add(n); cells.push(n); }
+    if (cells.length >= 3) out.push({ t: grid[i].t, cells, dirs: [], long: 0 });
+  }
+  return out;
+}
+
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
 const movable = c => c && !c.lock && c.t !== VIRUS;
 export function legal(S, a, b) {
@@ -177,7 +190,7 @@ function clear(S, turn, hits, made = [], start = []) {
 }
 
 function cascade(S, turn, hot = []) {
-  for (let found; (found = groups(S.grid)).length && turn.chain < 40; hot = []) {
+  for (let found; (found = (S.stack ? clusters : groups)(S.grid)).length && turn.chain < 40; hot = []) {
     turn.chain++;
     const hits = [], made = [];
     for (const g of found) {
@@ -305,15 +318,14 @@ export function use(from, tool, i) {   // tools cost energy but no move
   return finish(S, turn);
 }
 
-// Bonus game: no swaps, no heat. Modules of three tiles, straight or bent, drop in from above.
+// Bonus game: no swaps, no heat. Straight modules of three tiles drop in from above.
 // A piece is { cells: [[column, row], ...], t: [kind, ...] }. Every tile falls on its own until it lands.
-const FORMS = [[[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [0, 1], [1, 1]]];
 const turned = p => {   // a quarter turn, shifted back to the top left corner
   const c = p.cells.map(([a, b]) => [-b, a]), x0 = Math.min(...c.map(q => q[0])), y0 = Math.min(...c.map(q => q[1]));
   return { cells: c.map(([a, b]) => [a - x0, b - y0]), t: p.t };
 };
 export const newPiece = S => {
-  let p = { cells: pick(S, FORMS), t: [0, 0, 0].map(() => pick(S, S.types)) };
+  let p = { cells: [[0, 0], [1, 0], [2, 0]], t: [0, 0, 0].map(() => pick(S, S.types)) };
   for (let n = Math.floor(rnd(S) * 4); n > 0; n--) p = turned(p);
   return p;
 };
