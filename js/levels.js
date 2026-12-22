@@ -65,7 +65,9 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, chips: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round((1 - RELIEF * Math.min(MAX_RELIEF, crashes)) * (hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt))) };
+    heatStep: n < FROM.heat ? 0 : Math.round((hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt))) };
+  const again = Math.min(MAX_RELIEF, crashes);
+  if (S.heatStep) S.heatStep = Math.max(2, S.heatStep - Math.max(again, Math.round(S.heatStep * RELIEF * again)));   // at least 1° for each crash
   if (isPuzzle(n)) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here

@@ -79,3 +79,10 @@ for (const met of ['robot', 'chain', '', 1, null, ['rewind'], { rewind: 1 }]) as
 assert.deepEqual(derive(load(ALL.map(build => ({ build }))).game.log).built, ALL);
 for (const ids of [[...ALL.slice(0, -2), 'mind'], [...ALL, 'mind'], ['mind']]) assert.equal(load(ids.map(build => ({ build }))), null);
 console.log(`Rewind (tape up to ${longest} characters) and all programs of the AI: ok`);
+
+// Relief: each crash in a level cools the next try by at least 1°, up to a limit. Winning resets it.
+{
+  const { begin } = await import('../js/replay.js'), { history } = await import('../js/progress.js'), log = history(34, false, 7);
+  const heat = [0, 1, 2, 5, 9].map(n => begin(7, [...log, ...Array(n).fill({ crash: 1 })]).heatStep);
+  if (!(heat[0] > heat[1] && heat[1] > heat[2] && heat[2] > heat[3] && heat[3] === heat[4])) throw Error(`relief: ${heat}`);
+}
