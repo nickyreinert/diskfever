@@ -567,9 +567,10 @@ function choose() {
 }
 function finish() {
   const s = S();
+  audio.stopFan();   // the level is over: no fan noise behind the screens that follow
   if (BOOK) {
     save.game.log.push({ solve: s.puzzle.n });
-    save.game.run = null; store(save); hud(s); audio.play('win');
+    save.game.run = null; store(save); hud(s); audio.stopFan(); audio.play('win');   // hud() sets the fan again
     soon(() => bookResult(s.puzzle.n), 1100);
     return;
   }

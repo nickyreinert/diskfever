@@ -259,5 +259,6 @@ export function createAudio(opts) {
     start, apply, compose,
     play(name, arg = {}) { if (ctx?.state === 'running' && song && opts.sfx) FX[name](arg); },
     setHeat(v) { heat = v; if (ctx) fan.gain.setTargetAtTime(0.03 + v / 100 * 0.16, ctx.currentTime, 0.3); },
+    stopFan() { if (ctx) fan.gain.setTargetAtTime(0, ctx.currentTime, 0.3); },
   };
 }
