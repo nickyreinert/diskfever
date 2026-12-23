@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, aimed, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -392,7 +392,8 @@ export function createView(canvas, audio, opts, covered) {
     if (S.mail) letterTray();
     if (S.isdn) channels();
     for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
-    if (S.stack && canDrop(S, ui.ghost)) landing(S, ui.ghost).forEach((i, n) => {
+    const aim = S.stack ? aimed(S, ui.ghost) : -1;
+    if (S.stack && canDrop(S, aim)) landing(S, aim).forEach((i, n) => {
       g.fillStyle = 'rgba(255,248,230,.12)'; g.fillRect(px(i), 0, CELL, SIZE);
       g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece.t[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;
       bracket(i, '#8df1fb', 0);

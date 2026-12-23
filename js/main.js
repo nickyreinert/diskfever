@@ -652,7 +652,8 @@ function turnModule() {
   view.show(S()); hud(S()); audio.play('select'); }
 const aimAt = i => { const w = E.width(S().stack.piece); return Math.max(0, Math.min(E.W - w, i % E.W - (w >> 1))); };
 function release() {
-  if (E.canDrop(S(), view.ui.ghost)) { const at = view.ui.ghost; view.ui.ghost = -1; run(E.drop(S(), at)); } else audio.play('nope');
+  const at = E.aimed(S(), view.ui.ghost);
+  if (E.canDrop(S(), at)) { view.ui.ghost = -1; run(E.drop(S(), at)); } else audio.play('nope');
 }
 function showPuzzle() {   // after undo or restart
   store(save);
@@ -725,7 +726,7 @@ $('board').addEventListener('keydown', e => {
   if (locked()) return;
   audio.start();
   if (S().stack) {
-    const g = view.ui.ghost < 0 ? 2 : view.ui.ghost;
+    const g = E.aimed(S(), view.ui.ghost);
     if (step) e.preventDefault();
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') view.ui.ghost = Math.max(0, Math.min(E.W - E.width(S().stack.piece), g + step));
     else if (e.key === 'ArrowUp') turnModule();

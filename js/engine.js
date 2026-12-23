@@ -581,6 +581,8 @@ export const landing = (S, at) => {   // board index for each tile of the piece,
   return cells.map(([a, b]) => LANES.down[at + a].filter(i => !S.grid[i])[cells.filter(q => q[0] === a && q[1] > b).length] ?? -1);
 };
 export const canDrop = (S, at) => at >= 0 && at + width(S.stack.piece) <= W && !landing(S, at).includes(-1);
+// The column the preview shows: the aimed one, and before any aim the free one closest to the middle.
+export const aimed = (S, at) => at >= 0 ? at : [...Array(W).keys()].sort((a, b) => Math.abs(2 * a + width(S.stack.piece) - W) - Math.abs(2 * b + width(S.stack.piece) - W)).find(x => canDrop(S, x)) ?? -1;
 export function turnPiece(from) {
   const S = clone(from);
   S.stack.piece = turned(S.stack.piece);
