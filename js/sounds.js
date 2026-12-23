@@ -43,7 +43,7 @@ export const MUSIC = {
   'musik-start': { len: 60, vol: 0.5, where: 'start' },
   'musik-wiese': { len: 90, vol: 0.45, worlds: [1, 2, 5] },
   'musik-boss': { len: 60, vol: 0.5, where: 'boss' },
-  'musik-zirkus': { len: 90, vol: 0.45, worlds: [3, 9, 10] },
+  'musik-fest': { len: 90, vol: 0.45, worlds: [3, 9, 10] },
   'musik-traum': { len: 90, vol: 0.45, worlds: [4, 6] },
   'musik-hof': { len: 90, vol: 0.45, worlds: [7, 8] },
   'musik-ende': { len: 45, vol: 0.5, where: 'end' },

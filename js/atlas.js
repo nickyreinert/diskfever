@@ -2,7 +2,8 @@
 import { FROM, heatPerMove, left, CHIP, TERM, CD, VIRUS, MAIL } from './engine.js';
 import { build, bonusKind, kinds, sectorOf, sectorName, source, hash, SECTOR } from './levels.js';
 import { area, stepAt, route, choices, ahead, reward, traits, trading, KINDS, MAP_FROM } from './map.js';
-import { nodes as nodeArt, places, sockets, layers, plug, token, tick, hatch, cartridge, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
+import { nodes as nodeArt, places, sockets, layers, token, tick, hatch, cartridge, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
+import { world, meadow, placeAt, levelAt, WORLD_W, WORLD_H, HOLLOW } from './world.js';
 import { derive } from './progress.js';
 import { before, resultKey, clean, resultText, CLEAN } from './replay.js';
 import { waiting, helped, options, TRAINER_FROM } from './trainer.js';
@@ -14,7 +15,7 @@ import { tiles, sector, boss as bossArt, attackArt, rules, popup, tiltArt, headA
 const PLACES = [
   'Hier geht die Reise los. Bello wartet schon am Tor.',
   'Überall Blumen! Kaninchen hüpfen durch das hohe Gras.',
-  'Manege frei! Hier zaubern Kaninchen im Hut.',
+  'Hier wachsen Möhren! Kaninchen buddeln und naschen.',
   'Das Heu ist weich. Ein paar Hunde schlafen noch.',
   'Hier toben alle Hunde. Der rote Ball rollt über das Gras.',
   'Hoch oben sitzen die Katzen und singen.',
@@ -114,27 +115,28 @@ export function createAtlas(over, game) {
   const here = n => { const { seed, log } = state(); return route(seed, log)[n - 1] ?? stepAt(seed, n).plain; };   // node index on level n
 
   // ---------- Drawing ----------
-  const at = (n, k) => { const m = layout.steps[(n - 1) % SECTOR].nodes.length; return [Math.round(layout.w * (m === 1 ? 0.55 : m === 2 ? [0.36, 0.74][k] : [0.25, 0.55, 0.85][k])), Math.round(layout.h - 24 - ((n - 1) % SECTOR + 0.5) * layout.pitch)]; };
-  const entry = () => [Math.round(layout.w * 0.55), layout.h - 12];
-  function line(g, [x, y], [u, v], colour, wide, edge = '#8a5a34') {   // pixel line with a dark edge
-    const n = Math.max(1, Math.max(Math.abs(u - x), Math.abs(v - y)) / 2);
-    for (const [c, r] of [[edge, wide + 2], [colour, wide]]) { g.fillStyle = c; for (let k = 0; k <= n; k++) g.fillRect(Math.round((x + (u - x) * k / n - r) / 2), Math.round((y + (v - y) * k / n - r) / 2), r, r); }
+  const at = (n, k) => { const m = layout.steps[(n - 1) % SECTOR].nodes.length; return [Math.round(layout.w * (m === 1 ? 0.55 + 0.24 * Math.sin(n * 1.9) : (m === 2 ? [0.36, 0.74][k] : [0.25, 0.55, 0.85][k]) + (m === 2 ? 0.09 : 0.03) * Math.sin(n * 2.3))), Math.round(layout.h - 24 - ((n - 1) % SECTOR + 0.5) * layout.pitch)]; };
+  const entry = () => [Math.round(layout.w * 0.55), layout.h - 12], bend = t => t * t * (3 - 2 * t);
+  function line(g, [x, y], [u, v], colour, wide, edge = '#8a5a34', curve = t => t) {   // pixel line with a dark edge. curve: how it goes to the side on its way up
+    const n = Math.max(1, Math.max(Math.abs(u - x), Math.abs(v - y)));
+    for (const [c, r] of [[edge, wide + 2], [colour, wide]]) { g.fillStyle = c; for (let k = 0; k <= n; k++) g.fillRect(Math.round((x + (u - x) * curve(k / n) - r) / 2), Math.round((y + (v - y) * k / n - r) / 2), r, r); }
   }
-  function ground(w, h, { floor }, seed) {   // quiet meadow with tufts of grass
-    const c = $('canvas'), g = c.getContext('2d');
+  function canvas(w, h) {
+    const c = $('canvas');
     c.width = w / 2; c.height = h / 2; c.style.width = `${w}px`; c.style.height = `${h}px`;
-    g.fillStyle = floor[0]; g.fillRect(0, 0, w, h);
-    for (let k = 0; k < 40; k++) { const v = hash(seed, k) >>> 0, x = v % w / 2 | 0, y = (v >> 8) % h / 2 | 0; g.fillStyle = k % 5 ? floor[1] : ['#ffffff', '#ff9cc4', '#ffd23f'][k % 3]; if (k % 5) { g.fillRect(x, y, 2, 6); g.fillRect(x - 3, y + 2, 2, 4); g.fillRect(x + 3, y + 1, 2, 5); } else { g.fillRect(x, y, 4, 4); } }
-    return g;
+    return c.getContext('2d');
   }
   function drawArea() {
-    const { p, seed, log, settled } = state(), { steps, w, h } = layout, way = route(seed, log), first = steps[0].n, g = ground(w, h, theme(page), page * 7), look = theme(page);
+    const { p, seed, log, settled } = state(), { steps, w, h } = layout, way = route(seed, log), first = steps[0].n, g = canvas(w, h), look = theme(page);
     const lines = steps[0].nodes.map((_, k) => ({ from: entry(), to: at(first, k), rank: way[first - 1] === k && first < p.level + settled ? 2 : reachable(first).includes(k) && (!marked || marked.n !== first || marked.k === k) ? 1 : 0 }));
     steps.slice(0, -1).forEach(s => s.links.forEach(([a, b]) => {
       const done = way[s.n - 1] === a && way[s.n] === b && s.n + 1 < p.level + settled, from = s.n + 1 === p.level ? here(s.n) === a : reachable(s.n).includes(a) && (s.n > p.level || settled || marked?.n !== p.level || marked.k === a);
       lines.push({ from: at(s.n, a), to: at(s.n + 1, b), rank: done ? 2 : from && reachable(s.n + 1).includes(b) ? 1 : 0 });
     }));
-    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, from, to, [look.line, '#f2cf96', '#ffffff'][rank], rank ? 3 : 2, rank ? undefined : look.floor[0]);
+    const near = (x, y, r) => x * 2 > 44 + r * 2 && !steps.some(s => s.nodes.some((_, k) => { const [u, v] = at(s.n, k); return Math.abs(u / 2 - x) < r + 15 && Math.abs(v / 2 - y) < r + 11; }))
+      && !lines.some(({ from: [a, b], to: [u, v] }) => [0.15, 0.3, 0.5, 0.7, 0.85].some(t => Math.abs((a + (u - a) * bend(t)) / 2 - x) < r + 4 && Math.abs((b + (v - b) * t) / 2 - y) < r + 4));
+    meadow(g, w / 2, h / 2, placeOf(page), page * 7, near);
+    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, from, to, [look.line, '#f2cf96', '#ffffff'][rank], rank ? 3 : 2, rank ? undefined : look.floor[0], bend);
     for (const b of all('.node')) {
       const n = +b.dataset.n, k = +b.dataset.k, [x, y] = at(n, k), done = n < p.level + settled && here(n) === k, next = n === p.level && !settled && reachable(n).includes(k), shut = !done && !next && !reachable(n).includes(k);
       g.globalAlpha = shut ? 0.35 : 1; g.drawImage(sockets[placeOf(page)], Math.round((x - SOCKET_W) / 2), Math.round((y - SOCKET_H) / 2)); g.globalAlpha = 1;
@@ -143,19 +145,20 @@ export function createAtlas(over, game) {
       b.style.left = `${x}px`; b.style.top = `${y}px`;
     }
   }
-  // The way between the places: colour of a part that is reached, its width, and how many run side by side.
-  const CABLES = Array.from({ length: SECTOR - 1 }, () => ['#ffffff', 7, 1]);
+  // The whole world: every level is a stone on the way, and where the way splits there is more than one.
   function drawPC(w, room) {
-    const now = sectorOf(state().p.level) - 1 - round * SECTOR, cols = w > 640 ? 5 : 2, rows = SECTOR / cols, roof = $('.attic') ? 40 : 0, h = Math.max(room, rows * 80 + 36 + roof) & ~1, g = ground(w, h, theme(1), 3);
-    const spot = i => { const r = Math.floor(i / cols), c = r % 2 ? cols - 1 - i % cols : i % cols; return [Math.round((c + 0.5) * w / cols), Math.round(h - 36 - (r + 0.5) * (h - 36 - roof) / rows)]; };
-    const foot = [spot(0)[0], h - 4];
-    line(g, foot, spot(0), '#ffffff', 7); g.drawImage(plug, Math.round(foot[0] / 2) - 12, h / 2 - 24);
-    CABLES.forEach(([colour, wide, amount], i) => {
-      const [a, b] = [spot(i), spot(i + 1)], flat = a[1] === b[1];
-      for (let k = 0; k < amount; k++) { const off = (k - (amount - 1) / 2) * (wide * 2 + 4), shift = ([x, y]) => flat ? [x, y + off] : [x + off, y]; line(g, shift(a), shift(b), i < now ? colour : '#dcb888', wide); }
-    });
-    all('.place').forEach((b, i) => { const [x, y] = spot(i); b.style.left = `${x}px`; b.style.top = `${y}px`; });
-    $('.board').scrollTop = spot(now < SECTOR ? now : 0)[1] - room / 2;
+    const { p, seed, log, settled } = state(), way = route(seed, log), g = canvas(WORLD_W * 2, WORLD_H * 2), twice = ([x, y]) => [x * 2, y * 2], done = (n, k) => n < p.level + settled && here(n) === k;
+    g.drawImage(world(), 0, 0);
+    const steps = places.flatMap((_, i) => area(seed, round * SECTOR + i + 1)), spot = (s, k) => twice(levelAt(sectorOf(s.n) - 1 - round * SECTOR, (s.n - 1) % SECTOR, k, s.nodes.length));
+    const lines = steps.slice(1).flatMap((s, i) => (s.n % SECTOR === 1 ? s.nodes.map((_, k) => [0, k]) : steps[i].links).map(([a, b]) => ({ from: spot(steps[i], a), to: spot(s, b), gone: done(s.n - 1, a) && done(s.n, b) })));
+    for (const { from, to, gone } of lines.sort((a, b) => a.gone - b.gone)) line(g, from, to, gone ? '#ffffff' : '#ecc88e', gone ? 5 : 3);
+    for (const s of steps) s.nodes.forEach((_, k) => { const [x, y] = spot(s, k).map(v => v / 2), r = s.n % SECTOR ? 3 : 4; for (const [c, q] of [['#8a5a34', r + 1], [done(s.n, k) ? '#ffc928' : '#fff6df', r]]) { g.fillStyle = c; g.fillRect(x - q | 0, y - q + 1 | 0, q * 2, q * 2 - 2); g.fillRect(x - q + 1 | 0, y - q | 0, q * 2 - 2, q * 2); } });
+    const put = (b, [x, y]) => { b.style.left = `${x}px`; b.style.top = `${y}px`; };
+    all('.place').forEach((b, i) => put(b, twice(placeAt(i))));
+    if ($('.attic')) put($('.attic'), twice(HOLLOW));
+    const last = steps.find(s => s.n === p.level), to = last ? spot(last, settled ? way[p.level - 1] ?? last.plain : last.plain) : twice(placeAt(0));
+    if (last) put($('.token'), to); else $('.token').hidden = true;
+    $('.board').scrollTo(to[0] - w / 2, to[1] - room / 2);
   }
   function place() {   // measures the free space and puts everything where it belongs
     const box = $('.board'), w = box.clientWidth, room = box.clientHeight, { p, seed, settled } = state();
@@ -176,9 +179,9 @@ export function createAtlas(over, game) {
 
   // A new part of the PC: the token arrives through the cable. Short, and any tap or key ends it.
   function arrive() {
-    const [colour] = CABLES[(placeOf(page) || SECTOR) - 1], box = document.createElement('button');
+    const box = document.createElement('button');
     box.className = 'arrive'; box.dataset.do = 'none';
-    box.innerHTML = `${pic(places[placeOf(page)])}<span class="wire" style="--c:${colour}">${pic(token)}</span><b>${sectorName(page)}</b><span class="news">${newsList(page)}</span>`;
+    box.innerHTML = `${pic(places[placeOf(page)])}<span class="wire">${pic(token)}</span><b>${sectorName(page)}</b><span class="news">${newsList(page)}</span>`;
     const end = () => { box.remove(); (marked ? $('[data-do=ok]') : $('.node.open'))?.focus({ preventScroll: true }); };
     box.onclick = e => { e.stopPropagation(); end(); };
     over.append(box); box.focus({ preventScroll: true });
@@ -208,9 +211,9 @@ export function createAtlas(over, game) {
     const mine = page === now, ways = choices(seed, log, p.level), used = helped(log), steps = page ? area(seed, page) : [];
     if (mine && (settled || ways.length === 1)) marked = { n: p.level, k: settled ? here(p.level) : ways[0] };
     const node = (s, q, k) => `<button class="node${page > now && q.kind === 'boss' ? ' veiled' : ''}" data-do="mark" data-id="${s.n},${k}" data-n="${s.n}" data-k="${k}" aria-label="Level ${s.n}, ${nameOf(q, s.n)}${won(s.n, k) ? `, geschafft${!clean(result(s.n, k)) && used.has(s.n) ? ', mit Wunschstein' : ''}` : missed(s.n, k) ? ', ausgelassen' : ''}${result(s.n, k) ? `, Rekord ${resultText(result(s.n, k))}` : ''}${clean(result(s.n, k)) ? ', ganz ruhig' : ''}">${clean(result(s.n, k)) ? pic(tick, 'class="tick"') : won(s.n, k) && used.has(s.n) ? pic(cartridge, 'class="tick"') : ''}${q.kind === 'boss' ? pic(bossArt(build(s.n, 1, [], [], q).boss.face), 'class="face"') : pic(nodeArt[q.kind])}</button>`;
-    game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'Der Weg zum Fest'}</h2>${page ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Frechdachs an diesem Ort">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}${page ? '<button data-do="page" data-id="0">Ganzer Weg</button>' : now > SECTOR ? `<button data-do="round">Level ${round ? '1 bis 100' : 'ab 101'}</button>` : ''}</div>
+    game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'Unsere große Welt'}</h2>${page ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Frechdachs an diesem Ort">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}${page ? '<button data-do="page" data-id="0">Große Welt</button>' : now > SECTOR ? `<button data-do="round">Level ${round ? '1 bis 100' : 'ab 101'}</button>` : ''}</div>
       ${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : '<p></p>'}
-      <div class="board"><canvas aria-hidden="true"></canvas>${page ? steps.map(s => `<i class="num" aria-hidden="true">${s.n}</i>${s.nodes.map((q, k) => node(s, q, k)).join('')}`).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="Eine Baumhöhle">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(token, 'class="token"') : ''}</div>
+      <div class="board"><canvas aria-hidden="true"></canvas>${page ? steps.map(s => `<i class="num" aria-hidden="true">${s.n}</i>${s.nodes.map((q, k) => node(s, q, k)).join('')}`).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="Eine Baumhöhle">${pic(hatch(waiting(log).length))}</button>` : '')}${mine || !page ? pic(token, 'class="token"') : ''}</div>
       <div class="side"><div class="info" aria-live="polite"></div><div class="bar"><button data-do="menu">${look ? 'Zurück' : 'Menü'}</button>${page ? '<button class="go" data-do="again" hidden>Noch mal</button><button data-do="trainer" hidden>Wunschstein</button>' : '<span class="inside"></span>'}${game.shopButton(true)}${!look && mine && trading(seed, log) ? '<button data-do="deal">Tauschmaus</button>' : ''}${look ? '' : mine ? '<button class="go" data-do="ok" disabled>Los!</button>' : `<button class="go" data-do="page" data-id="${now}">Zu Level ${p.level}</button>`}</div></div>`, {
       menu: leave, deal: game.deal, shop: () => game.shop(() => open(page, look, round)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(sectorOf(m.n), look); marked = m; drawArea(); details(); }); }, round: () => { game.audio.play('select'); open(0, look, round ? 0 : Math.floor((now - 1) / SECTOR)); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside
@@ -234,6 +237,11 @@ export function createAtlas(over, game) {
     going = moved = false;
     game.start(choices(seed, log, p.level).length > 1 ? k : undefined);
   }
+  // The world is larger than the screen. Fingers push it anyway, a mouse has to be told. A push is not a tap.
+  let grab;
+  over.addEventListener('pointerdown', e => { const b = e.target.closest('.board'); grab = b && !page && e.pointerType === 'mouse' && { b, x: e.clientX + b.scrollLeft, y: e.clientY + b.scrollTop, from: [e.clientX, e.clientY] }; });
+  addEventListener('pointermove', e => { if (!grab || !e.buttons) return; grab.far ||= Math.hypot(e.clientX - grab.from[0], e.clientY - grab.from[1]) > 6; if (grab.far) grab.b.scrollTo(grab.x - e.clientX, grab.y - e.clientY); });
+  over.addEventListener('click', e => { if (grab?.far) { e.stopPropagation(); e.preventDefault(); } grab = null; }, true);
   addEventListener('resize', () => { if (!over.hidden && over.classList.contains('map')) place(); });
   addEventListener('keydown', e => {   // M and Escape close the map when it was opened to look around
     if (over.hidden || !over.classList.contains('map') || !look || !(e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey || e.key === 'Escape')) return;

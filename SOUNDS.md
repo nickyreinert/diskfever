@@ -65,13 +65,13 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 | `lachen-3.mp3` | wie oben, andere Fassung | 0,9 s | nein | 0,7 | Goose, short funny laughing honk, soft |
 | `bauen.mp3` | Ein Haus auf dem Bauplatz ist fertig. | 2,2 s | nein | 0,9 | Three wooden hammer knocks, a small saw, then a proud bright chime and a happy bark |
 | `abzeichen.mp3` | Ein Abzeichen, oder ein neuer Ort beginnt. | 1,5 s | nein | 0,8 | Bright small glockenspiel flourish going up with soft sparkles |
-| `huepfer-1.mp3` | Ein Kaninchen hüpft oder zaubert. | 0,5 s | nein | 0,7 | Springy soft boing of a hopping rabbit, small and cute |
-| `huepfer-2.mp3` | wie oben, andere Fassung | 0,5 s | nein | 0,7 | Two quick bouncy hops with a tiny magic twinkle |
+| `huepfer-1.mp3` | Ein Kaninchen hüpft oder buddelt. | 0,5 s | nein | 0,7 | Springy soft boing of a hopping rabbit, small and cute |
+| `huepfer-2.mp3` | wie oben, andere Fassung | 0,5 s | nein | 0,7 | Two quick bouncy hops with a bit of soft digging in soil |
 | `miau-1.mp3` | Eine Katze ruft oder putzt. | 0,7 s | nein | 0,7 | Kitten, one short friendly meow |
 | `miau-2.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Cat, soft happy trill |
 | `miau-3.mp3` | wie oben, andere Fassung | 0,7 s | nein | 0,7 | Cat, short purr with a tiny meow |
 | `musik-boss.mp3` | Ein Frechdachs sitzt auf dem Weg. Lustig schleichend, nicht bedrohlich. | 60 s | ja | 0,5 | Playful sneaky instrumental, pizzicato strings, bassoon, wood block, mischievous and funny, never threatening, 110 bpm |
-| `musik-zirkus.mp3` | Zirkuszelt, Spielplatz und Festhügel. | 90 s | ja | 0,45 | Happy fairground instrumental, small accordion, tuba, light snare, bouncy, not too fast, 108 bpm |
+| `musik-fest.mp3` | Möhrengarten, Spielplatz und Festhügel. | 90 s | ja | 0,45 | Happy village garden party instrumental, small accordion, ukulele, whistling, light snare, bouncy, not too fast, 108 bpm |
 
 ## Paket 3: Besondere Orte und Helfer
 

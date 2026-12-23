@@ -125,7 +125,7 @@ export const TILE = {
   [MONITOR]: 'Schlafmützen! Drei machen einen wach. Mit ihm in der Reihe wirbeln alle ringsum los.',
   [MODEM]: 'Miaukatzen rufen quer über die Wiese. Gegenüber laufen auch alle los.',
   [RAM]: 'Bauhunde! Danach zählt dein nächster Zug doppelt.',
-  [PRINTER]: `Zauberkaninchen! Sie zaubern ${PRINTS} Felder um.`,
+  [PRINTER]: `Kaninchen im Topf! Sie buddeln ${PRINTS} Felder um.`,
   [LASER]: 'Näpfe füllen sich, wenn daneben etwas losläuft. Volle Näpfe geben viele Knochen.',
   [PAGER]: 'Lauschkaninchen! Danach macht dein nächster Zug keinen Trubel.',
   [STAMP]: 'Putzkatzen! Drei davon räumen etwas Störendes weg.',

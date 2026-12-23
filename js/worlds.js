@@ -7,7 +7,7 @@ const now = (key, t) => ({ t, first: FROM[key] });
 export const WORLDS = [
   { name: 'Gartentor', tiles: [DISK, CHIP, JOY, TAPE, BAT], news: [now('heat', FAN), now('tools', BAT)] },
   { name: 'Blumenwiese', tiles: [DISK, CHIP, MOUSE, TAPE, BAT], news: [now('mouse', MOUSE)] },
-  { name: 'Zirkuszelt', tiles: [DISK, CHIP, PRINTER, TAPE, BAT], news: [now('printer', PRINTER)] },
+  { name: 'Möhrengarten', tiles: [DISK, CHIP, PRINTER, TAPE, BAT], news: [now('printer', PRINTER)] },
   { name: 'Heuboden', tiles: [MONITOR, CHIP, MOUSE, TAPE, BAT], news: [now('monitor', MONITOR)] },
   { name: 'Hundewiese', tiles: [MONITOR, CHIP, PRINTER, TAPE, BAT, TEE], news: [now('tee', TEE)] },
   { name: 'Dächer', tiles: [DISK, CHIP, PAGER, MODEM, BAT], news: [now('pager', PAGER), now('modem', MODEM)] },

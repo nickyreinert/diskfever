@@ -29,7 +29,7 @@ Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche
 | Chip | Holz | Aus Holz baut man Häuser. |
 | Monitor: erst warm, dann Kurzschluss | Schlafmütze: ein Hund, der erst aufwacht und dann losstürmt | Wer schläft, muss erst wach werden. |
 | Maus: freier Tausch | Hüpfkaninchen: ein freier Hüpfer | Es hüpft einfach auf den Platz daneben. |
-| Drucker: kopiert | Zauberkaninchen im Hut | Es zaubert drei Felder um. |
+| Drucker: kopiert | Kaninchen im Blumentopf | Es buddelt drei Felder um. |
 | Pager: Zeit steht still | Lauschkaninchen | Alle lauschen, also ist es kurz ganz still. |
 | Modem: räumt gegenüber | Miaukatze | Sie ruft quer über die Wiese, und drüben laufen auch alle los. |
 | Briefmarke: schickt Ärger weg | Putzkatze | Sie räumt eine Störung weg. |
@@ -64,7 +64,7 @@ Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche
 | Eisspray | Schlaflied | Ein Lied macht ruhig. |
 | Zurückspulen | Krebs | Der Krebs läuft rückwärts. |
 | Werkstatt | Bauplatz | Gesammeltes Holz wird zu Häusern. Wer dort einzieht, kitzelt mit. |
-| Platine, Prozessor, Grafikkarte | Hütte, Hundehütte, Kaninchenstall | Jedes Haus ist größer als das davor. |
+| Platine, Prozessor, Grafikkarte | Hütte, Hundehütte, Kaninchenhaus | Jedes Haus ist größer als das davor. |
 | Server oder Mini-Server | Hüpfbahn oder Baumhaus | Lang für eine ganze Reihe, oder klein und sparsam. |
 | Rechenzentrum | Hundehof | Hier haben alle Platz. |
 | Assistent | Spürnase | Der Spürhund findet einen guten Zug. |
@@ -81,10 +81,10 @@ Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche
 
 | Hauptspiel | Pfotentrubel | Neu dort |
 | --- | --- | --- |
-| Karte des PCs | Der Weg zum Tierfest | |
+| Karte des PCs | Eine große Welt mit dem Weg zum Tierfest. Ohne Zirkus, Zoo und Käfige. | |
 | 1 Bootsektor | Gartentor | Kissen, Knochen |
 | 2 Serielle Schnittstelle | Blumenwiese | Hüpfkaninchen, Pfützen, Bauplatz |
-| 3 Druckerwarteschlange | Zirkuszelt | Wind, Zauberkaninchen, Körbe |
+| 3 Druckerwarteschlange | Möhrengarten | Wind, Buddler, Körbe |
 | 4 Grafikkarte | Heuboden | Versteckspiel, Schlafmützen |
 | 5 Koaxnetz | Hundewiese | Ball, Leine, Kletten |
 | 6 Einwahlleitung | Dächer | Lauschkaninchen, Miaukatzen |
