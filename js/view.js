@@ -395,7 +395,7 @@ export function createView(canvas, audio, opts, covered) {
       bracket(i, '#8df1fb', 0);
     });
     if (ui.look) {   // Bello points at tiles: dim everything else
-      g.fillStyle = 'rgba(58,36,24,.5)';
+      g.fillStyle = 'rgba(58,36,24,.66)';
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
       for (const i of ui.look) bracket(i, '#ffd447', Math.floor(now / 600) % 2);
     }

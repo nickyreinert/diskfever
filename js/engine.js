@@ -42,6 +42,7 @@ export function rnd(S) {
 }
 export const pick = (S, list) => list[Math.floor(rnd(S) * list.length)];
 export const count = (S, id) => S.cards.filter(c => c === id).length;
+const helped = (S, turn, id) => { if (S.cards.includes(id)) turn.helped.add(id); };   // remembers which cards did something in this move, only for the display
 
 // Two cards that work together. A combo is active while both are installed. Names and texts are in cards.js.
 export const PAIRS = { water: ['sink', 'fan'], volley: ['packer', 'joy'], plant: ['akku', 'psu'], quarantine: ['scan', 'wall'], overkill: ['gfx', 'board'], mixtape: ['sound', 'tape'], sprint: ['cache', 'overclock'], clean: ['defrag', 'boot'], drive: ['turbo', 'box'], drag: ['pad', 'himem'], bypass: ['ups', 'tees'] };
@@ -274,13 +275,17 @@ function removeTile(S, turn, i, c) {
   if (kin(c.t) === CHIP) S.chips = (S.chips || 0) + 1;
   for (const g of S.goals) if (g.k === 'clear') g.have++;
   const m = turn.twice ? 2 : 1, twice = m * (rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1);
+  if (twice > m && S.goals.some(g => g.k === 'collect' && g.t === c.t && g.have < g.need)) helped(S, turn, 'packer');
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
+  if (c.t === FAN) helped(S, turn, 'fan');
+  if (c.t === BAT) helped(S, turn, 'akku');
   if (c.t === FAN) S.heat = Math.max(0, S.heat - m * (2 + count(S, 'fan')));
   if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + m * (1 + 0.5 * count(S, 'akku')));
   if (c.t === LASER && c.n) S.energy = Math.min(MAX_ENERGY, S.energy + m * (c.n + 0.5 * count(S, 'akku')));
   if (S.boss) {
     const dmg = m * (c.t === S.boss.weak ? 3 : 1) * (1 + 0.5 * count(S, 'overclock')) * (turn.soft ? 0.5 : 1);   // soft: a program of the AI
     hurt(S, turn, dmg);
+    helped(S, turn, 'overclock');
   }
 }
 
@@ -303,6 +308,8 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
       const cells = blastOf(S, i, c);
       blasts.push({ k: c.s || 'magnet', i, cells });
       queue.push(...cells);
+      if (c.s) helped(S, turn, c.s === 'bomb' ? 'board' : 'gfx');
+      if (S.floor.some(Boolean)) helped(S, turn, 'defrag');
       for (let n = count(S, 'defrag'); n > 0; n--) {
         const bad = S.floor.flatMap((f, j) => f ? [j] : []);
         if (bad.length) S.floor[pick(S, bad)]--;
@@ -320,6 +327,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
   const open = S.pipe?.cells.filter(i => S.pipe.open.includes(i) || hit.includes(i)), flushed = open?.length === PIPE;
   if (open) S.pipe = { cells: S.pipe.cells, open };
   if (turn.chain >= 3) {
+    helped(S, turn, 'sound');
     S.heat = Math.max(0, S.heat - 3 * count(S, 'sound'));
     if (active(S.cards, 'mixtape')) S.energy = Math.min(MAX_ENERGY, S.energy + 2);
   }
@@ -367,6 +375,7 @@ export function cascade(S, turn, hot = []) {
       }
       if (g.t === STAMP) sendOff(S, turn, hits, did, at);
       if (g.t === PRINTER && hot.length) did.push({ t: PRINTER, i: at, g });
+      for (const [id, on] of [['turbo', g.cells.length >= 4], ['tape', kin(g.t) === TAPE], ['box', kin(g.t) === DISK && g.cells.length >= 4], ['cache', kin(g.t) === CHIP], ['joy', kin(g.t) === JOY]]) if (on) helped(S, turn, id);
       if (g.cells.length >= 4) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'turbo'));
       if (kin(g.t) === TAPE) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'tape'));
       if (kin(g.t) === DISK && g.cells.length >= 4) S.heat = Math.max(0, S.heat - 6 * count(S, 'box'));
@@ -476,7 +485,7 @@ function spread(S, turn) {
     cascade(S, turn);
   }
   if (count(S, 'scan') && S.moves % (6 - count(S, 'scan')) === 0 && viruses().length) {
-    turn.chain ||= 1;
+    turn.chain ||= 1; helped(S, turn, 'scan');
     clear(S, turn, [pick(S, viruses())], [], []);
     cascade(S, turn);
   }
@@ -496,17 +505,18 @@ export function finish(S, turn) {
     snap(S, turn, { k: 'bundle' });
   }
   if (!won(S) && S.heat >= 100 && count(S, 'ups') && !S.upsUsed) {
+    helped(S, turn, 'ups');
     S.upsUsed = true; S.heat = active(S.cards, 'bypass') ? 30 : 60; snap(S, turn, { k: 'ups' });
   }
   if (!won(S) && !moves(S).length) { settle(S); snap(S, turn, { k: 'shuffle' }); }
-  snap(S, turn, { k: 'end' });
+  snap(S, turn, { k: 'end', helped: [...turn.helped] });
   return { S, steps: turn.steps };
 }
 function setOff(S, turn, a, b) {   // a special tile that was swapped but is not part of a match
   const loose = [a, b].filter(i => (S.grid[i].s || S.grid[i].t === CD) && !groups(S.grid).some(g => g.cells.includes(i)));
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
 }
-export const newTurn = S => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per ISDN channel
+export const newTurn = S => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S), helped: new Set() });   // lines: tiles cleared per ISDN channel
 
 export function move(from, a, b, free = false) {
   const S = clone(from), turn = newTurn(from);
@@ -514,6 +524,7 @@ export function move(from, a, b, free = false) {
   turn.twice = lasts(S, 'twice') > 0; turn.still = lasts(S, 'still') > 0;
   S.moves++;
   S.heat += cost;
+  if (cost) helped(S, turn, 'sink');
   perform(S, turn, a, b);
   if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
   answer(S, turn);
@@ -558,6 +569,7 @@ export function canUse(S, tool, i) {
 export function use(from, tool, i) {   // tools cost energy but no move
   const S = clone(from), turn = newTurn(from);
   S.energy -= toolCost(S, tool); S.used++;
+  if (tool.cost) helped(S, turn, 'psu');
   if (tool.id === 'spray') { S.heat = Math.max(0, S.heat - 25); snap(S, turn, { k: 'spray' }); }
   if (tool.id === 'solder') { const cells = reach(S, i); for (const j of cells) S.grid[j].s = 'bomb'; S.soldered = 1; snap(S, turn, { k: 'solder', cells }); }
   if (tool.id === 'pick') { S.picked = (S.picked || 0) + 1; turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); change(S, turn); }

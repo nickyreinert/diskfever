@@ -1,5 +1,5 @@
 // Bello, the helper: a small dog with a red scarf. In the code he is called atto, like the helper on main. Explains each feature in the level where it unlocks.
-import { NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { DISK, JOY, TAPE, CHIP, NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -9,48 +9,55 @@ import { solve as provable } from './scan.js';
 import { moves as fitting } from './chain.js';
 import { solve } from './puzzle.js';
 import { bookTour } from './book.js';
-import { NAME } from './sprites.js';
+import { NAME, tiles, headArt, heart, pointer, stages, cardArt, tools as toolArt, url } from './sprites.js';
 
 const cells = (S, test) => S.grid.flatMap((c, i) => test(c, i) ? [i] : []);
 const kind = t => S => cells(S, c => c.t === t);
 const special = S => cells(S, c => c.s || c.t === MAGNET);
 
 // One step: text, plus what to point at (point = page element, look = board tiles).
+// art: large pictures above the text.
 const TOUR = {
   1: [
-    { text: 'Wuff! Ich bin Bello. Heute ist Tierfest!' },
-    { text: 'Diese Tiere wollen mit. Sammle sie ein!', point: 'goals' },
-    { text: 'Tausche diese zwei. Dann sind es drei Gleiche!', look: S => moves(S)[0] },
+    { text: 'Wuff! Ich bin Bello.' },
+    { text: 'Heute ist Tierfest! Alle Tiere wollen mit.', art: [tiles[DISK], tiles[TAPE], tiles[JOY]] },
+    { text: 'Hier steht, wen du suchst.', point: 'goals' },
+    { text: 'Bring drei Gleiche in eine Reihe!', art: [tiles[DISK], tiles[DISK], tiles[DISK]] },
+    { text: 'Tausche diese zwei. Jetzt du!', look: S => moves(S)[0] },
   ],
-  2: [{ text: 'Super! Manchmal purzeln noch mehr zusammen. Das ist eine Kette.' }],
+  2: [{ text: 'Super! Oft fallen gleich noch mehr zusammen. Das ist eine Kette.' }],
   [FROM.heat]: [
-    { text: 'Oh, hier ist viel Trubel! Jeder Zug macht mehr.', point: 'heat' },
-    { text: 'Bei 100 brauchen alle eine Pause.', point: 'heat' },
-    { text: 'Kissen machen alle ruhig. Sammle sie!', look: kind(FAN) },
-    { text: 'Hier sind deine Sticker. Bald bekommst du mehr.', point: 'slots' },
+    { text: 'Hier klebt dein Sticker. Er hilft dir ganz von allein!', point: 'slots' },
+    { text: 'Neu: Das ist der Trubel.', point: 'heat' },
+    { text: 'Jeder Zug macht mehr Trubel.', point: 'heat' },
+    { text: 'Ist alles voll? Dann verlierst du ein Herz.', point: 'heat', art: [heart] },
+    { text: 'Kissen machen alle wieder ruhig. Sammle sie!', look: kind(FAN), art: [tiles[FAN]] },
   ],
   [FROM.special]: [
-    { text: 'Das ist ein Flitzer. Er rennt durch die ganze Reihe!', look: special },
-    { text: 'Tausche ihn mit einem Nachbarn. Dann rennt er los!', look: special },
-    { text: 'Vier Gleiche in einer Reihe machen einen Flitzer.' },
-    { text: 'Fünf Gleiche sind noch besser. Probier es aus!' },
+    { text: 'Vier Gleiche in einer Reihe! Daraus wird ein Flitzer.', art: [tiles[DISK], tiles[DISK], tiles[DISK], tiles[DISK]] },
+    { text: 'Das ist ein Flitzer.', look: special, art: [headArt] },
+    { text: 'Tausche ihn. Dann rennt er durch die ganze Reihe!', look: special },
   ],
   [FROM.bonus]: [
-    { text: 'Pausenspiel! Hier gibt es keinen Trubel.', point: 'tools' },
-    { text: 'Schiebe links oder rechts. Lass los, dann purzeln drei.', point: 'tools' },
-    { text: 'Drei Gleiche müssen sich nur berühren.' },
+    { text: 'Pausenspiel! Hier kann nichts schiefgehen.' },
+    { text: 'Schiebe links oder rechts. Dann lass los!' },
+    { text: 'Drei Gleiche müssen sich nur berühren.', art: [tiles[TAPE], tiles[TAPE], tiles[TAPE]] },
     { text: 'Räume viele weg. Dann bekommst du einen Sticker!', point: 'goals' },
   ],
   [FROM.tools]: [
-    { text: 'Mmh, Knochen! Sammle sie für deine Helfer.', look: kind(BAT) },
-    { text: 'Hier sind die Helfer. Die Zahl sagt, was sie kosten.', point: 'tools' },
-    { text: 'Zu viel Trubel? Dann nimm das Schlaflied.', point: 'tools' },
+    { text: 'Neu: Knochen! Sammle sie.', look: kind(BAT), art: [tiles[BAT]] },
+    { text: 'Mit Knochen rufst du diese drei Helfer.', point: 'tools' },
+    { text: 'Die Zahl sagt, wie viele Knochen er kostet.', point: 'tools' },
+    { text: 'Die Schubkarre fährt ein Feld weg.', point: 'tools [data-tool=pick]', art: [toolArt.pick] },
+    { text: 'Die Kitzelfeder lässt ein Tier wirbeln.', point: 'tools [data-tool=solder]', art: [toolArt.solder] },
+    { text: 'Das Schlaflied macht alle ruhig.', point: 'tools [data-tool=spray]', art: [toolArt.spray] },
+    { text: 'Tippe einen Helfer an, wenn du ihn brauchst.', point: 'tools' },
   ],
   [FROM.boss]: [
     { text: 'Oh, ein Frechdachs! Er hat schlechte Laune.', point: 'goals' },
-    { text: 'Muntere ihn auf! Jedes Tier hilft dabei.', point: 'goals' },
+    { text: 'Bring ihn zum Lachen! Jedes Tier hilft dabei.', point: 'goals .life' },
     { text: 'Diese hier mag er am liebsten. Sie zählen dreifach!', look: S => kind(S.boss?.weak)(S) },
-    { text: 'Er spielt dir Streiche. Hier siehst du, wann.', point: 'goals' },
+    { text: 'Hier siehst du, wann er dir einen Streich spielt.', point: 'goals .foe' },
   ],
   [FROM.sector]: [{ text: 'Pfützen! Mach darauf eine Dreierreihe. Dann sind sie trocken.', look: S => cells(S, (c, i) => S.floor[i]) }],
   [FROM.side]: [{ text: 'Hui, der Wind! Jetzt kommen alle von links.' }],
@@ -138,7 +145,10 @@ export const HELPER = {
   mind: { text: 'Der Festplatz ist offen! Sammle Holz. Dann tippe ihn an.', point: 'tools' },
 };
 export const strangers = (S, met) => tour(S).length ? [] : Object.values(NEW).reverse().filter(t => !met.includes(t) && S.grid.some(c => c?.t === t)).slice(0, 2);
-export const meet = t => ({ text: TILE[t], look: kind(t) });
+export const meet = t => {   // short bites: at most two sentences per step
+  const said = TILE[t].match(/[^.!?]+[.!?]+/g);
+  return Array.from({ length: Math.ceil(said.length / 2) }, (_, k) => ({ text: said.slice(k * 2, k * 2 + 2).join('').trim(), look: kind(t), art: [tiles[t]] }));
+};
 const kindOf = S => S.mini?.k || (S.puzzle ? 'puzzle' : 'bonus');
 // The last boss changes in the middle of the level.
 const PARTS = [[], [
@@ -151,9 +161,16 @@ export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(
 
 // Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
 export const WORKSHOP = [
-  { text: 'Überraschung! Aus deinem Holz habe ich eine Hütte gebaut.' },
-  { text: 'Sammle weiter Holz. Dann bauen wir einen Hundehof!' },
-  { text: 'Jedes Haus hilft dir. Schau ins Menü!', point: 'menu' },
+  { text: 'Du hast viel Holz gesammelt!', art: [tiles[CHIP], tiles[CHIP], tiles[CHIP]] },
+  { text: 'Daraus baue ich Häuser. Das erste ist schon fertig!', art: [stages.sand] },
+  { text: 'Neue Häuser machen deine Helfer stärker.', art: [stages.silicon, toolArt.solder] },
+  { text: 'Den Bauplatz findest du im Menü.', point: 'menu' },
+];
+// The story before the very first sticker is chosen.
+export const STICKERS = [
+  { text: 'Du bekommst einen Sticker!', art: [cardArt.fan, cardArt.joy, cardArt.boot] },
+  { text: 'Er hilft dir in jedem Level. Ganz von allein!', art: [cardArt.joy, tiles[JOY], tiles[JOY]] },
+  { text: 'Such dir einen aus!', art: [pointer] },
 ];
 
 // A hint for the current board.
@@ -195,20 +212,51 @@ function miniAdvice(m) {
 }
 export const upcoming = level => [['Besondere Tiere', FROM.special], ['Trubel und Kissen', FROM.heat], ['Pausenspiele', FROM.bonus], ['Helfer', FROM.tools], ['Ein Frechdachs', FROM.boss], ['Pfützen', FROM.sector], ['Wind', FROM.side], ['Kletten', FROM.virus], ['Der Bauplatz', FROM.workshop], ...Object.keys(NEW).map(k => [NAME[NEW[k]], FROM[k]]), ['Körbe', FROM.lock], ['Rätsel', FROM.puzzle], ['Verstecken', FROM.depth], ['Dackelsalat', FROM.defrag], ['Drehwind', FROM.flip], ['Die Leine', FROM.cable], ['Maulwürfe', FROM.scan], ['Der Krebs', REWIND_FROM], ['Ameisen', FROM.hot], ['Kartenkette', FROM.chain], ['Küken', FROM.mail], ['Windräder', FROM.trial], ['Regenwolken', FROM.popup], ['Die Wippe', FROM.isdn], ['Zwei Schleifen', FROM.twin], ['Der Kaninchenbau', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
 
+const pictures = art => art ? `<div class="art">${art.map(c => `<img src="${url(c)}" alt="">`).join('')}</div>` : '';
+export const dots = (n, all) => all > 1 ? `<i class="dots" aria-hidden="true">${Array.from({ length: all }, (_, k) => `<i${k === n ? ' class="on"' : ''}></i>`).join('')}</i>` : '';
+export const page = (q, n, all) => `${pictures(q.art)}<p>${q.text}</p>${dots(n, all)}`;
+
+// Everything gets dark but the thing Bello talks about, and a paw points at it. veil: the hole in the dark, see style.css.
 export function createGuide(box, view, audio) {
-  let look = null;
-  const aim = el => { look?.classList.remove('look'); look = el; el?.classList.add('look'); el?.scrollIntoView({ block: 'nearest' }); };
-  function close() { box.hidden = true; view.ui.look = null; aim(null); }
+  const veil = document.createElement('i'), hand = document.createElement('img'), board = document.getElementById('board');
+  let place = () => {};   // puts hole and paw where they belong, again after the window has changed
+  veil.id = 'veil'; hand.id = 'paw'; hand.src = url(pointer); hand.alt = '';
+  veil.hidden = hand.hidden = true;
+  box.before(veil, hand);
+  addEventListener('resize', () => { if (!box.hidden) place(); });
+  function aim(el, spots, mini) {
+    el?.scrollIntoView({ block: 'nearest' });
+    place = () => {
+      const home = box.parentElement.getBoundingClientRect(), edge = box.parentElement.clientLeft, r = (el || board).getBoundingClientRect(), all = el || spots.length, low = el && r.top + r.height / 2 > innerHeight * 0.55;
+      const at = (node, x, y) => { node.style.left = `${x - home.left - edge}px`; node.style.top = `${y - home.top - edge}px`; };
+      at(veil, all ? r.left - 5 : r.left + r.width / 2, all ? r.top - 5 : r.top + r.height / 2);
+      veil.style.width = all ? `${r.width + 10}px` : 0; veil.style.height = all ? `${r.height + 10}px` : 0;
+      veil.hidden = false;
+      veil.classList.toggle('none', !all);
+      hand.hidden = !all || !el && mini;
+      const cell = r.width / 8, spot = i => [r.left + (i % 8 + 0.5) * cell, r.top + (Math.floor(i / 8) + 0.85) * cell], [a, b] = spots.map(spot);
+      hand.className = el ? low ? 'down' : '' : spots.length === 2 ? 'slide' : '';
+      if (el) at(hand, r.left + r.width / 2, low ? r.top - 8 : r.bottom + 6);
+      else if (a) at(hand, ...a);
+      if (b) { hand.style.setProperty('--x', `${b[0] - a[0]}px`); hand.style.setProperty('--y', `${b[1] - a[1]}px`); }
+      return low;
+    };
+    return place();
+  }
+  function close() { box.hidden = veil.hidden = hand.hidden = true; view.ui.look = null; }
   // buttons: extra [label, action] shown on the last step
   function show(S, steps, done, extra) {
     const step = n => {
       const q = steps[n], last = n === steps.length - 1, spots = q.look?.(S) || [];
       view.ui.look = spots.length ? spots : null;
-      box.className = (S.puzzle && !spots.length) || spots.filter(i => S.mini ? S.mini.k === 'chain' ? i < 0 : i >= S.mini.w * (S.mini.h || S.mini.disk.length / S.mini.w) / 2 : i >= 32).length > spots.length / 2 ? 'top' : '';
-      box.innerHTML = `<i class="atto"></i><div><p></p><div class="row"><button class="go" data-go="next">${last ? 'Alles klar!' : 'Weiter'}</button>${last ? extra ? `<button data-go="extra">${extra[0]}</button>` : '' : '<button data-go="skip">Fertig</button>'}</div></div>`;
-      box.querySelector('p').textContent = q.text;
+      const under = spots.filter(i => S.mini ? S.mini.k === 'chain' ? i < 0 : i >= S.mini.w * (S.mini.h || S.mini.disk.length / S.mini.w) / 2 : i >= 32).length > spots.length / 2;
+      box.innerHTML = `<i class="atto"></i><div>${page(q, n, steps.length)}<div class="row"><button class="go" data-go="next">${last ? 'Alles klar!' : 'Weiter'}</button>${last && extra ? `<button data-go="extra">${extra[0]}</button>` : ''}</div></div>`;
       box.hidden = false;
-      aim(q.point ? document.getElementById(q.point) : null);
+      const el = q.point ? document.querySelector(`#${q.point}`) : null, low = aim(el, spots, !!S.mini);
+      box.className = low || under ? 'top' : el || spots.length ? '' : 'mid';
+      box.style.transform = '';
+      const { bottom } = box.getBoundingClientRect(), { top } = box.firstChild.getBoundingClientRect();   // never leaves the window
+      box.style.transform = `translateY(${bottom > innerHeight - 6 ? innerHeight - 6 - bottom : Math.max(0, 4 - top)}px)`;
       audio.play('talk', { size: q.text.length });
       box.onclick = e => {
         const go = e.target.closest('button')?.dataset.go;

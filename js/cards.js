@@ -26,6 +26,16 @@ export const CARDS = [
   { id: 'himem', name: 'Goldmedaille', from: 36, max: 3, text: n => n === 1 ? 'Dein erster Zug zählt doppelt.' : `Deine ersten ${n} Züge zählen doppelt.` },
   { id: 'tees', name: 'Ballnetz', from: FROM.tee, max: 3, text: n => `Du startest mit ${n === 1 ? 'einem Ball' : `${n} Bällen`}.` },
 ];
+// What a card is good for, in a few words. The same group has the same colour and picture everywhere.
+export const GROUPS = {
+  calm: { name: 'Weniger Trubel', ids: ['sink', 'fan', 'cache', 'sound', 'box', 'ups'] },
+  goal: { name: 'Schneller am Ziel', ids: ['packer', 'joy', 'overclock'] },
+  bone: { name: 'Mehr Knochen', ids: ['akku', 'tape', 'turbo', 'psu'] },
+  begin: { name: 'Guter Start', ids: ['boot', 'pad', 'himem', 'tees'] },
+  power: { name: 'Mehr Wirbel', ids: ['gfx', 'board'] },
+  clean: { name: 'Räumt auf', ids: ['scan', 'wall', 'defrag'] },
+};
+export const groupOf = id => Object.keys(GROUPS).find(k => GROUPS[k].ids.includes(id));
 export const COMBOS = {
   water: { name: 'Kuschelteam', text: 'Jeder 5. Zug macht keinen Trubel.' },
   volley: { name: 'Möhrenfest', text: 'Kaninchen holen 3 Freunde mehr.' },

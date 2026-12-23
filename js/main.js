@@ -1,7 +1,7 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
 import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
-import { card, offers, levelOf, comboOf } from './cards.js';
+import { GROUPS, groupOf, card, offers, levelOf, comboOf } from './cards.js';
 import { derive, aside, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK } from './progress.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, team, heart, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
@@ -11,7 +11,7 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, TILE, HELPER, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
+import { createGuide, TILE, HELPER, strangers, meet, tour, WORKSHOP, STICKERS, page, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
@@ -103,8 +103,8 @@ function hud(s, chain = 0) {
 const slots = () => { $('slots').hidden = progress().level <= E.FROM.cards; };
 function hand() {   // the installed cards, only to read
   const { cards, slots: room, level } = progress(), have = [...new Set(cards)];
-  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, Stufe ${levelOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Passt zu: ${card(c.partner).name}.</em>` : ''}</li>`; };
-  screen(`<h2>Deine Sticker</h2><p>${have.length} von ${room} Plätzen sind voll.${room < MAX_SLOTS ? ` In Level ${sectorOf(level) * SECTOR} gibt es noch einen.` : ''}</p><ul class="cards">${have.map(li).join('')}</ul>
+  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, Stufe ${levelOf(cards, id)}</b>${goodFor(id)}<span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Passt zu: ${card(c.partner).name}.</em>` : ''}</li>`; };
+  screen(`<h2>Deine Sticker</h2><p>Sie helfen dir immer, ganz von allein.</p><p>${have.length} von ${room} Plätzen sind voll.${room < MAX_SLOTS ? ` In Level ${sectorOf(level) * SECTOR} gibt es noch einen.` : ''}</p><ul class="cards">${have.map(li).join('')}</ul>
     <div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back: () => { close(); rest(); } });
 }
 // Cards for a tile also work with the later ones of its family. Named once the player knows them.
@@ -195,13 +195,14 @@ function enter(mapped) {   // show the current level, new or loaded
   const s = S();
   reading = null; tool = null; view.ui.sel = -1; view.ui.ghost = -1; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null;
   audio.compose(isBoss(s.level) && !BOOK, s.level);
+  thanked.clear(); $('helped').hidden = true;
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
   banner();
   if (save.game.replay) { audio.play('boot'); return view.announce(s.cheat ? `${cheatName(s.cheat)}!` : save.game.replay.k === undefined ? 'Noch mal!' : 'Üben!'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
-  const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.map(meet)];
+  const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.flatMap(meet)];
   const helper = DAILY || intro.length ? undefined : toolsOf(s).map(t => t.id).find(id => HELPER[id] && !progress().met.includes(id));   // also in a level that is already running
   if (helper) { intro.push(HELPER[helper]); strange.push(helper); }
   const opens = !E.bonus(s) && !DAILY && progress().level >= E.FROM.workshop && !progress().built.length && (s.moves || !tour(s).length);   // one new thing at a time
@@ -449,7 +450,8 @@ function saveCode() {
 function help(back) {
   const { level } = progress(), soon = upcoming(level);
   const li = (img, text) => `<li>${pic(img)}<span>${text}</span></li>`;
-  screen(`<h2>So geht es</h2><ul>
+  const way = (img, name, text) => `<li>${pic(img)}<b>${name}</b><span>${text}</span></li>`;
+  screen(`<h2>So geht es</h2>${level <= E.FROM.cards ? '' : `<h3>Wer hilft dir?</h3><ul class="ways">${way(cardArt.joy, 'Sticker', 'Helfen immer, ganz von allein.')}${level < E.FROM.tools ? '' : way(toolArt.spray, 'Helfer', 'Kosten Knochen. Tippe sie an.')}${progress().built.length ? way(stages.silicon, 'Häuser', 'Baust du aus Holz. Sie machen Helfer stärker.') : ''}</ul>`}<ul>
     ${li(tiles[E.DISK], 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe.')}
     ${level < E.FROM.special ? '' : li(headArt, 'Vier in einer Reihe: ein Flitzer. Er rennt durch die ganze Reihe.') + li(tiles[E.TAPE], 'Eine Ecke aus fünf: ein Wirbler. Er wirbelt alle ringsum auf.') + li(tiles[E.MAGNET], 'Fünf in einer Reihe: eine Pfeife. Sie ruft alle einer Sorte.')}
     ${level < E.FROM.heat ? '' : li(machine(100), 'Jeder Zug macht Trubel. Bei 100 machen alle eine Pause.') + li(tiles[E.FAN], 'Kissen machen alle ruhiger.') + li(heart, `Eine Pause kostet ein Herz. Alle ${SAVE_POINT} Level sind die Herzen wieder voll.`)}
@@ -481,6 +483,23 @@ function help(back) {
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Auf der Karte suchst du dir deinen Weg aus.')}
     </ul>${soon ? `<p>Neu in Level ${soon[1]}: ${soon[0]}.</p>` : ''}<div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back });
 }
+// A short story in pictures over the whole screen, one thought per page.
+function story(pages, then, n = 0) {
+  audio.play('talk', { size: pages[n].text.length });
+  screen(`<i class="atto"></i>${page(pages[n], n, pages.length)}<div class="bar"><button class="go" data-do="go">Weiter</button></div>`, { go: () => n + 1 < pages.length ? story(pages, then, n + 1) : then() }, 'story');
+}
+const GROUP_ART = { calm: tiles[E.FAN], goal: tiles[E.DISK], bone: tiles[E.BAT], begin: cardArt.boot, power: headArt, clean: tiles[E.VIRUS] };
+const goodFor = id => { const k = groupOf(id); return `<i class="group ${k}">${pic(GROUP_ART[k])}${GROUPS[k].name}</i>`; };
+// Shows that a sticker has just done something, each one once per level.
+const thanked = new Set();
+function thank(ids) {
+  const id = ids.find(q => !thanked.has(q));
+  if (!id) return;
+  thanked.add(id);
+  $('helped').innerHTML = `${pic(cardArt[id])}<span><b>${card(id).name}</b> hilft!</span>`;
+  $('helped').hidden = true; void $('helped').offsetWidth; $('helped').hidden = false;   // starts the animation again
+}
+$('helped').addEventListener('animationend', () => { $('helped').hidden = true; });
 // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
 function select(head, cards, more, done, back = choose) {
   let marked;
@@ -536,22 +555,23 @@ function flow(chips) {
   setTimeout(() => { box.querySelector('.life i').style.width = `${to * 100}%`; audio.play('tick', { size: 8 }); }, 450);
   setTimeout(() => box.remove(), 2200);
 }
-function choose() {
+function choose(told) {
+  if (told !== true && !save.game.log.some(e => 'card' in e || e.skip)) return story(STICKERS, () => choose(true));
   const p = progress(), have = [...new Set(p.cards)], full = have.length >= p.slots;
   const list = offers(p.level - 1, p.cards, hash(save.game.seed, p.level, 99), reward(nodeAt(save.game.seed, save.game.log, p.level - 1), p.level - 1, p).cards || 3, new Set(p.cards).size >= p.slots);
   const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); audio.play('card'); show(earn(), 900); next(); };
   const pairing = (id, action) => {
     const c = comboOf(id, p.cards);
-    if (!c) return '';
+    if (!c || !p.cards.length) return '';   // the first choice stays simple
     if (action === 'swap') return c.on ? `<em>Gehört zum Team „${c.name}“.</em>` : '';
     return c.on ? `<em>Im Team „${c.name}“.</em>` : have.includes(c.partner) ? `<em class="hit">Team mit ${card(c.partner).name}! ${c.text}</em>` : `<em>Passt zu: ${card(c.partner).name}.</em>`;
   };
   // What taking it means is on every offer: a better card you own, a new one, or one that needs the place of another.
   const tag = (id, n) => have.includes(id) ? `<i class="tag up">Wird besser: Stufe ${n}</i>` : full ? '<i class="tag swap">Tauschen</i>' : '<i class="tag">Neu</i>';
-  const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}${action === 'take' ? tag(id, n) : `, Stufe ${n}`}</b><span>${cardText(id, n)}</span>${pairing(id, action)}</button>`;
+  const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}${action === 'take' ? tag(id, n) : `, Stufe ${n}`}</b>${goodFor(id)}<span>${cardText(id, n)}</span>${pairing(id, action)}</button>`;
   slots();
-  select(`<h2>${isBoss(p.level - 1) ? 'Er lacht wieder!' : `Level ${p.level - 1} geschafft!`}</h2>${shopButton()}<p>${(p.level - 1) % SAVE_POINT === 0 ? 'Deine Herzen sind wieder voll. ' : ''}Such dir einen Sticker aus!${full ? ' Alle Plätze sind voll.' : ''}</p>
-    ${p.cards.length ? '' : note('Sticker helfen dir für immer. Tippe einen an. Dann tippe auf Nehmen.')}`,
+  select(`<h2>${isBoss(p.level - 1) ? 'Er lacht wieder!' : `Level ${p.level - 1} geschafft!`}</h2>${shopButton()}<p>${(p.level - 1) % SAVE_POINT === 0 ? 'Deine Herzen sind wieder voll. ' : ''}Such dir einen Sticker aus!${full ? ' Alle Plätze sind voll. Ein neuer ersetzt einen alten.' : ''}</p>
+    ${p.cards.length ? '' : note('Tippe einen an. Dann tippe auf Nehmen.')}`,
   `${list.map(c => btn(c.id, 'take', levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Kein Sticker</button>`, '', id => {
     if (!id) { save.game.log.push({ skip: 1 }); return next(); }
     if (!full || have.includes(id)) return put(id);
@@ -599,6 +619,7 @@ async function run({ S: after, steps }) {
   slot().run = after = onTape(S(), after); store(save);   // save at once, reloading does not undo a move
   const got = earn(after, steps[0].k === 'mind' ? [] : steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
+  thank(steps.at(-1).helped || []);
   hud(after); say(steps.some(q => q.k === 'boss') && !E.won(after) ? `Jetzt mag er am liebsten: ${NAME[after.boss.weak]}.` : defaultTip(after));
   if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
   show(got, S() ? 0 : 900);

@@ -190,6 +190,8 @@ export const swaps = sheet(PX, p => {   // two arrows, one each way
 // Two steps of a running ant.
 export const ant = [0, 1].map(n => inked(13, p => { oval(p, '#a8321c', 3, 5, 2, 2); oval(p, '#a8321c', 6.5, 5, 1.4, 1.4); oval(p, '#a8321c', 10, 4.5, 2, 2); for (const x of [4, 6, 8]) p('#a8321c', x + (n && x % 4 ? 1 : 0), 7, 1, 2); p('#a8321c', 11, 1, 1, 2); p('#ffffff', 10, 4); }, 10));
 
+// A paw that points up at things.
+export const pointer = inked(PX, p => { p('#fff6ec', 7, 10, 10, 13); p('#e9d3b4', 15, 12, 2, 11); oval(p, '#fff6ec', 12, 8, 8, 6); for (const x of [6, 12, 18]) oval(p, '#fff6ec', x, 5, 3, 4); for (const x of [6, 12, 18]) oval(p, '#ff9fb6', x, 4.6, 1.4, 1.8); oval(p, '#ff9fb6', 12, 10, 4, 2.6); });
 export const heart = inked(PX, p => { both(p, '#ff4f6d', 4, 4, 7, 6); p('#ff4f6d', 3, 6, 18, 6); for (let k = 0; k < 8; k++) p('#ff4f6d', 4 + k, 12 + k, 16 - k * 2, 1); p('#ffc0cc', 5, 6, 4, 2); });
 // Buttons that are always there: album, map, menu.
 export const icons = {
