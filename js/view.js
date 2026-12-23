@@ -71,23 +71,62 @@ export function createView(canvas, audio, opts, covered) {
   }
   const q3 = i => [i - W, i - 1, i, i + 1, i + W].filter(j => j >= 0 && j < N);
   const NAMES = Object.fromEntries(PROGRAMS.map(p => [p.id, p.name]));
+  // Runners: each one hops on the spot, runs to the near edge, turns around and runs to the other end. A tile goes when a runner gets there, and a special tile on the way starts at that moment.
+  const READY = 320, STEP = 90, GONE = 160;   // ms: hop before the start, one cell, a tile that goes
+  let runners = [];
+  async function race(q) {
+    const at = new Map(), reach = (i, t) => { if (!(at.get(i) <= t)) at.set(i, t); }, runs = [], starts = new Map();
+    for (const b of q.blasts) {
+      const t0 = at.get(b.i) || 0;
+      starts.set(b, t0);
+      for (const flat of { row: [true], col: [false], cross: [true, false] }[b.k] || []) {
+        const pos = i => flat ? i % W : Math.floor(i / W), here = pos(b.i), way = here < W / 2 ? -1 : 1, near = way < 0 ? here : W - 1 - here, back = t0 + READY + near * STEP * 1.5;
+        const when = i => { const d = (pos(i) - here) * way; return d >= 0 ? t0 + READY + d * STEP : back - d * STEP; };
+        for (const i of b.cells) if (b.k !== 'cross' || Math.abs((flat ? Math.floor(i / W) : i % W) - (flat ? Math.floor(b.i / W) : b.i % W)) <= 1) reach(i, when(i));
+        runs.push({ b, art: face(S.grid[b.i]), t0, end: back + (W - near + 0.5) * STEP, where: t => {
+          const run = t - t0 - READY, d = run < 0 ? 0 : run < near * STEP ? run / STEP : t < back ? near - (run - near * STEP) / STEP * 2 : -(t - back) / STEP;
+          return [px(b.i) + 13 + (flat ? d * way * CELL : 0), py(b.i) + 13 + (flat ? 0 : d * way * CELL)];
+        } });
+      }
+      if (b.k === 'bomb' || b.k === 'magnet') for (const i of b.cells) reach(i, t0 + READY);
+    }
+    const own = new Set(runs.map(({ b }) => b.i)), full = Math.max(...runs.map(o => o.end), ...at.values()) + GONE, len = Math.min(full, 2600) * speed(), begun = performance.now(), left = new Set(q.gone), burstAt = new Set();
+    await new Promise(done => {
+      const frame = now => {
+        const t = Math.max(0, now - begun) / len * full;
+        for (const [b, t0] of starts) if (t >= t0) { starts.delete(b); beams.push({ ...b, life: 1 }); audio.play(b.k === 'bomb' || b.k === 'magnet' ? b.k : 'line', { power: 1 }); }
+        runners = runs.filter(o => t >= o.t0 && t < o.end).map(o => ({ art: o.art, at: o.where(t), hop: Math.abs(Math.sin((t - o.t0) / (t - o.t0 < READY ? READY : 180) * Math.PI)) * (t - o.t0 < READY ? 8 : 4) }));
+        for (const c of left) {
+          const gone = own.has(c.i) ? runs.find(o => o.b.i === c.i).t0 : at.get(c.i) || 0, sp = sprites.get(S.grid[c.i]?.id);
+          if (t < gone) continue;
+          if (c.t !== 'lock' && sp) sp.z = own.has(c.i) ? 0 : Math.max(0, 1 - (t - gone) / GONE);
+          if (!burstAt.has(c)) { burstAt.add(c); burst(c.i, c.t, q.gone.length > 24 ? 4 : 7); }
+          if (t >= gone + GONE) left.delete(c);
+        }
+        t < full ? requestAnimationFrame(frame) : done();
+      };
+      requestAnimationFrame(frame);
+    });
+    runners = [];
+  }
   const act = {
     async slide({ a, b }) { audio.play('click'); await swapTween(a, b); },
     async swap({ a, b }) { audio.play('swap'); await swapTween(a, b); },
     async clear(q, next) {
-      const power = Math.min(6, q.blasts.length + q.gone.length / 12 + (q.chain - 1) / 2) + (prog && q.blasts.length ? prog.n * 0.7 : 0), from = q.blasts[0]?.i;
-      q.blasts.forEach((b, n) => {
+      const power = Math.min(6, q.blasts.length + q.gone.length / 12 + (q.chain - 1) / 2) + (prog && q.blasts.length ? prog.n * 0.7 : 0), from = q.blasts[0]?.i, raced = !prog && !calm.matches && q.blasts.some(b => ['row', 'col', 'cross'].includes(b.k));
+      if (raced) await race(q);
+      if (!raced) q.blasts.forEach((b, n) => {
         const late = Math.min(0.35, n * 0.07);
         audio.play({ row: 'line', col: 'line', cross: 'line', bomb: 'bomb', magnet: 'magnet' }[b.k], { power, late });
         beams.push({ ...b, life: 1 });
         booms.add(b, power, late);
       });
-      booms.run(q.gone);
+      if (!raced) booms.run(q.gone);
       if (q.blasts.length) {
-        nudge(5 + power * 1.5);
+        if (!raced) nudge(5 + power * 1.5);
         if (power > 2) { if (!prog) say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
         const hit = new Set(q.gone.map(c => c.i));
-        S.grid.forEach((c, i) => { if (c && !hit.has(i) && sprites.has(c.id)) booms.kick(sprites.get(c.id), i, from, power); });
+        if (!raced) S.grid.forEach((c, i) => { if (c && !hit.has(i) && sprites.has(c.id)) booms.kick(sprites.get(c.id), i, from, power); });
       }
       const damage = S.boss && S.boss.hp - next.boss.hp;
       if (damage > 0) {
@@ -118,15 +157,15 @@ export function createView(canvas, audio, opts, covered) {
       if (next.popups?.length < S.popups?.length) audio.play('close');
       if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Das Windrad dreht sich!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
       if (next.isdn) { if (Math.min(...q.lines) >= CHANNEL && Math.min(...lines) < CHANNEL) audio.play('plug'); lines = q.lines; }
-      for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
+      if (!raced) for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
       if (q.gone.length && !prog) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
         say(`+${q.pts}`, px(m) + 13, py(m) + 10);
         if (q.chain > 1) say(`Kette ${q.chain}!`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
         if (q.cool > 0) say(`${q.cool} ruhiger`, px(m) + 13, py(m) + 26, '#8df1fb');
       }
-      const dying = q.gone.flatMap(({ i, t }) => t === 'lock' || !S.grid[i] ? [] : [{ sp: sprites.get(S.grid[i].id), to: { z: 0 } }]).filter(d => d.sp);
-      await tween(q.blasts.length ? 340 + power * 20 : 190, t => t < 0.3 ? -t * 0.7 : (t - 0.3) / 0.7 * 1.21 - 0.21, dying);
+      const dying = q.gone.flatMap(({ i, t }) => t === 'lock' || !S.grid[i] ? [] : [{ sp: sprites.get(S.grid[i].id), to: { z: 0 } }]).filter(d => d.sp && d.sp.z > 0);
+      await tween(raced ? 60 : q.blasts.length ? 340 + power * 20 : 190, t => t < 0.3 ? -t * 0.7 : (t - 0.3) / 0.7 * 1.21 - 0.21, dying);
       next.grid.forEach((c, i) => { if (c && !sprites.has(c.id)) sprites.set(c.id, { x: px(i), y: py(i), z: 1 }); });
       S = next;
       await wait(40);
@@ -413,6 +452,7 @@ export function createView(canvas, audio, opts, covered) {
     for (const [i, v] of glow) { g.globalAlpha = v * 0.2; g.fillRect(px(i), py(i), CELL, CELL); }
     g.globalAlpha = 1;
     beams = beams.filter(b => b.life > 0);
+    for (const { art, at: [x, y], hop } of runners) g.drawImage(art, Math.round(x - 16), Math.round(y - 18 - hop), 32, 32);
     booms.draw(dt);
     for (const p of parts) { p.vy += 330 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
     parts = parts.filter(p => p.life > 0);
