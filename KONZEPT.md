@@ -1,0 +1,131 @@
+# Pfotentrubel: Konzept
+
+Ein Match-3-Spiel für Kinder von etwa 6 bis 10 Jahren. Gleiche Regeln und gleiche Tiefe wie das Hauptspiel auf `main`, aber eine eigene Welt.
+
+**Geschichte:** Heute Abend ist Tierfest auf dem Festhügel. Hunde, Katzen und Kaninchen wollen hin. Der Weg führt durch zehn Orte, und überall ist Trubel. Unterwegs sitzen Griesgrame auf dem Weg. Wer sie aufmuntert, darf vorbei. Am Ende wartet Rabatz, der Waschbär. Er macht so viel Krach, weil er dachte, dass er nicht eingeladen ist.
+
+**Name:** Pfotentrubel. Trubel ist auch der Name der Anzeige, auf die man achten muss.
+
+**Helfer:** Pieks, ein kleiner Igel. Er erklärt immer nur eine Sache.
+
+## Grundsätze
+
+- Niemandem passiert etwas. Tiere laufen fröhlich los, statt zu verschwinden. Statt Explosionen gibt es Konfetti, Pfoten und Blätter.
+- Hunde, Katzen und Kaninchen sind in jedem Level dabei. Spätere Tiere derselben Familie sind wieder ein Hund, eine Katze oder ein Kaninchen, nur mit einem Talent.
+- Jedes Bild erklärt seine Regel: Kissen beruhigen, Kletten kleben, geschlossene Körbe muss man öffnen.
+- Verlieren heißt: kurze Pause, dann noch mal. Nach jeder Pause wird das Level leichter.
+- Kein Laden, keine Werbung, keine Links nach draußen, keine Daten.
+
+## Spielfeld
+
+| Hauptspiel | Pfotentrubel | Warum das ein Kind versteht |
+| --- | --- | --- |
+| Hitze, Absturz bei 100° | Trubel, Pause bei 100 | Wenn alle durcheinander toben, brauchen alle eine Pause. |
+| Lüfter kühlt | Kissen | Kuscheln macht ruhig. |
+| Batterie, Energie | Leckerli | Helfer bekommen ein Leckerli, dann helfen sie. |
+| Diskette | Hund | Star Nummer 1 |
+| Joystick | Kaninchen | Star Nummer 2 |
+| Kassette | Katze | Star Nummer 3 |
+| Chip | Holz | Aus Holz baut man Häuser. |
+| Monitor: erst warm, dann Kurzschluss | Schlafmütze: ein Hund, der erst aufwacht und dann losstürmt | Wer schläft, muss erst wach werden. |
+| Maus: freier Tausch | Hüpfkaninchen: ein freier Hüpfer | Es hüpft einfach auf den Platz daneben. |
+| Drucker: kopiert | Zauberkaninchen im Hut | Es zaubert drei Felder um. |
+| Pager: Zeit steht still | Lauschkaninchen | Alle lauschen, also ist es kurz ganz still. |
+| Modem: räumt gegenüber | Miaukatze | Sie ruft quer über die Wiese, und drüben laufen auch alle los. |
+| Briefmarke: schickt Ärger weg | Putzkatze | Sie räumt eine Störung weg. |
+| Speicherriegel: Zug zählt doppelt | Hammer | Mit Werkzeug schafft man das Doppelte. |
+| Laser: lädt sich auf | Futternapf | Er füllt sich, und volle Näpfe geben viele Leckerlis. |
+| T-Stück: Joker | Ball | Mit dem Ball wollen alle spielen, er passt in jede Reihe. |
+| Lesekopf: ganze Linie | Flitzer | Er flitzt durch die ganze Reihe. |
+| Kurzschluss: 3×3 | Wirbler | Er wirbelt alle ringsum auf. |
+| Magnet: alle einer Sorte | Pfeife | Ein Pfiff, und alle einer Sorte kommen. |
+| Virus | Klette | Kletten kleben am Fell und bleiben am Nachbarn hängen. |
+| Defekter Sektor | Pfütze | Wer darüber läuft, trocknet sie. |
+| Schreibschutz, doppelter Schutz | Zugebundener Korb mit einer oder zwei Schleifen | Erst die Schleife auf, dann kann das Tier heraus. |
+| Brennendes Feld | Ameisen | Sie kitzeln, das macht mehr Trubel. |
+| Gekippte Schwerkraft | Wind | Alle kommen aus der Richtung, aus der der Wind weht. |
+| Drehende Schwerkraft | Der Wind dreht sich | Der Wind wechselt die Seite. |
+| Tiefe: zwei Schichten | Versteckspiel | Hinter jedem steht schon der Nächste. |
+| Koaxkabel, Abschlusswiderstand | Leine zwischen zwei Pfosten | An der Leine geht es ruhig zu. Fällt ein Pfosten um, laufen alle durcheinander. |
+| Kettenbrief, Ablage | Küken, Nest | Küken wollen nach unten ins Nest. Wer allein ist, ruft ein Geschwisterchen. |
+| Probe-CD | Windrad | Rückenwind für fünf Züge. |
+| Werbefenster | Regenwolke | Im Regen will keiner tauschen. Bewegung daneben schiebt die Wolke weg. |
+| ISDN-Kanäle | Wippe | Auf beiden Seiten müssen genug mitmachen. |
+| Heatpipe | Kaninchenbau | Ist der ganze Gang offen, können sich alle darin ausruhen. |
+| Verschraubter Block | Stein | Steine bleiben liegen. |
+| Ausschalter | Schnecke | Schnecken kommen zuletzt. |
+
+## Helfer, Bauen, Karten
+
+| Hauptspiel | Pfotentrubel | Warum das ein Kind versteht |
+| --- | --- | --- |
+| Pinzette, wird teurer | Schubkarre | Sie fährt ein Feld weg und wird dabei immer schwerer. |
+| Lötkolben | Kitzelfeder | Wer gekitzelt wird, wirbelt herum. |
+| Eisspray | Schlaflied | Ein Lied macht ruhig. |
+| Zurückspulen | Krebs | Der Krebs läuft rückwärts. |
+| Werkstatt | Tierhaus bauen | Gesammeltes Holz wird zu Häusern. Wer dort einzieht, kitzelt mit. |
+| Platine, Prozessor, Grafikkarte | Hütte, Hundehütte, Kaninchenstall | Jedes Haus ist größer als das davor. |
+| Server oder Mini-Server | Katzenbrücke oder kleines Baumhaus | Lang für eine ganze Reihe, oder klein und sparsam. |
+| Rechenzentrum | Tierhof | Hier haben alle Platz. |
+| Assistent | Eulennest | Die Eule sieht alles und zeigt einen guten Zug. |
+| Roboter | Eichhörnchen Nuss | Es macht einen guten Zug für dich. |
+| KI mit drei Programmen | Festplatz mit drei Spielen | Wettrennen, Aufräumen oder Basteln. |
+| Erweiterungskarten, Rang, Steckplatz | Karten, Stufe, Platz im Album | Karten sammeln kennt jedes Kind. |
+| Kombo | Team | Zwei Karten, die sich helfen. |
+| Sicherungskopie | Herz | Herzen kennt jedes Kind. Es sind fünf statt drei. |
+| Speicherpunkt | Rastplatz | Hier füllen sich die Herzen. |
+| Punkte | Sterne | |
+| Trainermodul auf dem Dachboden | Wunschstein in der Baumhöhle | Ein Wunsch für ein Level. |
+
+## Weg
+
+| Hauptspiel | Pfotentrubel | Neu dort |
+| --- | --- | --- |
+| Karte des PCs | Der Weg zum Tierfest | |
+| 1 Bootsektor | Gartentor | Kissen, Leckerlis |
+| 2 Serielle Schnittstelle | Blumenwiese | Hüpfkaninchen, Pfützen, Tierhaus |
+| 3 Druckerwarteschlange | Zirkuszelt | Wind, Zauberkaninchen, Körbe |
+| 4 Grafikkarte | Heuboden | Versteckspiel, Schlafmützen |
+| 5 Koaxnetz | Hundewiese | Ball, Leine, Kletten |
+| 6 Einwahlleitung | Dächer | Lauschkaninchen, Miaukatzen |
+| 7 Briefkasten | Hühnerhof | Küken, Putzkatzen, Ameisen |
+| 8 CD-Laufwerk | Windmühle | Windräder, Näpfe, Wolken |
+| 9 ISDN | Spielplatz | Wippe, zwei Schleifen, drehender Wind |
+| 10 Systemkern | Festhügel | Kaninchenbau, Hammer, Rabatz |
+| Übertakteter Knoten | Steiler Weg | Schwerer, dafür gibt es mehr. |
+| Kühle Spur | Schattenweg | Leichter, dafür gibt es weniger. |
+| Reparaturwerkstatt | Kuschelecke | Ein Herz kommt zurück. |
+| Händler | Tauschmaus | Sie tauscht Sterne gegen Sachen. |
+| Rätselknoten | Überraschung | |
+
+## Griesgrame
+
+Der Boss hat keine Lebenspunkte, sondern schlechte Laune. Alles, was losläuft, muntert ihn auf. Sein Lieblingsding zählt dreifach. Alle paar Züge spielt er einen Streich. Wer ihn in einem Zug stark zum Lachen bringt, lenkt ihn vom Streich ab.
+
+| Hauptspiel | Pfotentrubel |
+| --- | --- |
+| Zufällige Monster | Acht Tiere: Dachs, Bock, Frosch, Hahn, Biber, Bär, Gans, Fuchs |
+| Das Fieber in drei Teilen: Spam, Werbesturm, Kernschmelze | Rabatz, der Waschbär: Kükenchaos, Regenwetter, Ameisenparty |
+
+## Pausenspiele
+
+| Hauptspiel | Pfotentrubel | Warum das ein Kind versteht |
+| --- | --- | --- |
+| Modulabwurf | Purzelspiel | Immer drei purzeln von oben. |
+| Puzzle, Puzzlebuch | Rätsel, Rätselbuch | |
+| Defrag | Raupensalat | Eine Raupe braucht Kopf, Bauch und Schwanz in der richtigen Reihenfolge. |
+| Sektorsuche | Psst, Maulwürfe! | Die Zahl sagt, wie viele Maulwürfe ringsum schlafen. |
+| Daisy Chain | Blumenkette | Karte an Karte, wie Blume an Blume. |
+| Tageslevel | Level des Tages | |
+
+## Schwierigkeit
+
+Ausgangspunkt sind die Zahlen von `main`. Hier wird in `js/levels.js` weniger Trubel verteilt (`GENTLE`), und jede Pause hilft stärker (`RELIEF`). Es gibt fünf Herzen statt drei. Kletten kommen später dazu, damit nicht Schlag auf Schlag etwas Neues kommt.
+
+`node test/human.js` misst zwei Spieler: den normalen und ein jüngeres Kind, das nur zwei Möglichkeiten pro Zug sieht und selten an Helfer denkt. Ziel: die ersten 20 Level fast immer beim ersten Mal, später im Schnitt höchstens 2 Versuche, bei Griesgramen höchstens 2,5.
+
+## Pflege
+
+Regeln, Dateinamen, ids und die Schlüssel in `FROM` sind dieselben wie auf `main`. Regelkorrekturen lassen sich darum mit `git merge main` übernehmen. Anders sind nur Texte, Bilder, Klänge, Farben und Zahlen für die Schwierigkeit. `test/deutsch.js` sammelt alle Texte aus den Modulen und meldet englische Wörter und Computerwörter.
+
+Eigene Speicherplätze (`pfotentrubel.*`), eigener Cache (`pfotentrubel-*`) und eigene Spielstand-Codes (`PFOTEN1.`): Die beiden Spiele können sich nie überschreiben.
