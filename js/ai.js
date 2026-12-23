@@ -5,12 +5,12 @@
 import { W, N, FAN, VIRUS, MAGNET, MAIL, area, row, col, plain, clone, newTurn, snap, clear, cascade, perform, answer, finish, deliver, settle, pick, moves, lasts, blocked, adjacent, won, left, phase, owns, bonus } from './engine.js';
 import { strong } from './workshop.js';
 
-export const AI = { id: 'mind', name: 'AI', cost: 0, aim: false, text: 'Runs one of three programs. Chips you clear charge it. Once per level.' };
+export const AI = { id: 'mind', name: 'Festplatz', cost: 0, aim: false, text: 'Sammle Holz, dann spielt der Festplatz mit. Einmal pro Level.' };
 export const FULL = 30;   // chips to clear in the level
 export const PROGRAMS = [
-  { id: 'chain', name: 'Chain reaction', text: 'Five moves, bigger and bigger blasts. Good when it gets hot.' },
-  { id: 'clean', name: 'Clean-up', text: 'Removes locks, fire, viruses, letters and ads. Then four moves.' },
-  { id: 'build', name: 'Builder', text: 'Two special pairs for you to swap. Good against bosses.' },
+  { id: 'chain', name: 'Wettrennen', text: 'Fünf Züge. Sie werden immer größer!' },
+  { id: 'clean', name: 'Großputz', text: 'Räumt alles auf. Dann vier Züge.' },
+  { id: 'build', name: 'Basteln', text: 'Zwei besondere Paare für dich. Du tauschst sie.' },
 ];
 export const hasAI = S => owns(S, AI.id) && !bonus(S);
 export const charge = S => Math.min(FULL, S.chips || 0);

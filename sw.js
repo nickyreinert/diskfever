@@ -1,14 +1,18 @@
 // Offline mode: network first, so updates arrive at once; the cache answers when there is no connection.
 // New files that the game needs at start must be added to FILES.
-const CACHE = 'disk-fever-1';
+const CACHE = 'pfotentrubel-1';
 const FILES = ['./', 'style.css', 'manifest.json',
-  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'themes', 'worlds', 'minis', 'defrag', 'scan', 'chain', 'table', 'minigame', 'map', 'mapart', 'atlas', 'replay'].map(f => `js/${f}.js`),
-  'fonts/jersey-10-latin-400-normal.woff2', 'fonts/pixelify-sans-latin-700-normal.woff2', 'icons/favicon-32.png', 'icons/icon-192.png'];
+  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'sounds', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'themes', 'worlds', 'minis', 'defrag', 'scan', 'chain', 'table', 'minigame', 'map', 'mapart', 'atlas', 'replay'].map(f => `js/${f}.js`),
+  'fonts/fredoka-latin-500-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2', 'icons/favicon-32.png', 'icons/icon-192.png', 'audio/liste.json'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
-  .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+  .then(async c => {
+    await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
+    const sounds = await (await c.match('audio/liste.json')).json();   // one by one: a missing sound must not stop the rest
+    await Promise.all(sounds.map(f => c.add(`audio/${f}`).catch(() => { /* the game has a stand-in */ })));
+  }).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
-  .then(keys => Promise.all(keys.filter(k => k.startsWith('disk-fever-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+  .then(keys => Promise.all(keys.filter(k => k.startsWith('pfotentrubel-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const { request } = e;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;

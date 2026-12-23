@@ -1,4 +1,4 @@
-// Boss fight made visible: cleared tiles fly from the board to the boss, its attacks fly from the boss to the board.
+// Cheering up a boss made visible: cleared tiles fly from the board to the boss, its pranks fly from the boss to the board.
 import { W } from './engine.js';
 import { url } from './sprites.js';
 
@@ -32,11 +32,11 @@ export function createDuel(board, goals, calm, speed) {
     if (!face) return;
     const to = middle(face.getBoundingClientRect());
     await Promise.all(shots.slice(0, 9).map(({ art, i }, n) => fly(art, cell(i), to, 380, n * 28, 30)));
-    pop(`−${damage}`, weak);
+    pop(`+${damage}`, weak);
     const now = portrait(), d = weak ? 7 : 3;
-    if (now) move(now, [0, -d, d, -d, d, 0].map(x => ({ transform: `translateX(${x}px)`, filter: x && weak ? 'brightness(2.2)' : 'none' })), 260);
+    if (now) move(now, [0, -d, 0, -d, 0].map((y, k) => ({ transform: `translateY(${y}px) rotate(${y && weak ? k % 4 === 1 ? 9 : -9 : 0}deg)` })), 260);
   }
-  // The boss jumps, then its attack flies to the cells, or to the part of the machine it is aimed at.
+  // The boss jumps, then its prank flies to the cells, or to the part of the screen it is aimed at.
   async function strike(art, cells, aim) {
     const face = portrait();
     if (!face) return;

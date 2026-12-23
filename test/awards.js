@@ -4,7 +4,7 @@ import { AWARDS } from '../js/awards.js';
 import { card } from '../js/cards.js';
 import { build } from '../js/levels.js';
 import { FROM, use, move, moves, won, TOOLS, PAIRS } from '../js/engine.js';
-import { derive, fallBack, history, played, toCode, fromCode, FINAL } from '../js/progress.js';
+import { BACKUPS, derive, fallBack, history, played, toCode, fromCode, FINAL } from '../js/progress.js';
 
 const wins = n => Array.from({ length: n }, () => ({ win: 10 }));
 const got = (s, steps = [], log = []) => AWARDS.filter(a => a.test({ s, steps, won: !!s && won(s), p: derive(log), log })).map(a => a.id);
@@ -67,11 +67,11 @@ for (const ids of Object.values(PAIRS)) {
 
 // Falling back to the save point keeps the number of crashes
 {
-  const crash = { crash: 1 };
-  let log = fallBack([...wins(5), { skip: 1 }, ...wins(1), crash, crash, crash]);
-  assert.deepEqual([derive(log).level, derive(log).backups, derive(log).allCrashes, derive(log).choosing], [6, 3, 3, false]);
-  log = fallBack([...log, crash, crash, crash]);
-  assert.deepEqual([derive(log).level, derive(log).allCrashes, log.length], [6, 6, 6]);
+  const crash = { crash: 1 }, lost = Array(BACKUPS).fill(crash);
+  let log = fallBack([...wins(5), { skip: 1 }, ...wins(1), ...lost]);
+  assert.deepEqual([derive(log).level, derive(log).backups, derive(log).allCrashes, derive(log).choosing], [6, BACKUPS, BACKUPS, false]);
+  log = fallBack([...log, ...lost]);
+  assert.deepEqual([derive(log).level, derive(log).allCrashes, log.length], [6, 2 * BACKUPS, 6]);
   assert.equal(derive(fallBack([...wins(10), { card: 'fan' }, crash])).choosing, true);
 }
 
@@ -88,7 +88,7 @@ for (const ids of Object.values(PAIRS)) {
 
 // Save codes
 {
-  const code = v => 'DISKFEVER1.' + btoa(JSON.stringify(v)), log = [{ win: 5, prize: 1, end: 1 }, { card: 'fan', out: 'sink' }, { skip: 1 }, { crash: 1 }, { lost: 3 }, { buy: 900 }];
+  const code = v => 'PFOTEN1.' + btoa(JSON.stringify(v)), log = [{ win: 5, prize: 1, end: 1 }, { card: 'fan', out: 'sink' }, { skip: 1 }, { crash: 1 }, { lost: 3 }, { buy: 900 }];
   const save = { game: { seed: 7, log, run: null }, best: { level: 2, score: 5 }, awards: ['spark', 'boss'] };
   assert.deepEqual(fromCode(toCode(save)), save);
   assert.deepEqual(fromCode(code([7, log, 2, 5])).awards, []);   // code from before achievements

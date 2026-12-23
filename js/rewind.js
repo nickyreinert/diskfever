@@ -5,7 +5,7 @@ import { bonus } from './engine.js';
 
 export const REWIND_FROM = 48;   // not in FROM of the engine: it changes no board and no step on the map
 export const LENGTH = 3;   // moves on the tape
-export const REWIND = { id: 'rewind', name: 'Rewind', cost: 0, aim: false, text: `Takes back your last ${LENGTH} moves with everything they did. Once per level.` };
+export const REWIND = { id: 'rewind', name: 'Krebs', cost: 0, aim: false, text: `Läuft ${LENGTH} Züge zurück. Einmal pro Level.` };
 export const hasRewind = S => S.level >= REWIND_FROM && !bonus(S);
 export const taped = S => S.rewound ? 0 : S.tape?.length || 0;   // moves that can be taken back
 

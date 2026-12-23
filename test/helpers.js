@@ -73,7 +73,7 @@ for (const { id } of PROGRAMS) for (const n of [82, 86, 88, 90, 92, 94, 96, 99, 
 }
 
 // ---------- Save codes ----------
-const load = log => fromCode('DISKFEVER1.' + btoa(JSON.stringify([7, log, 2, 5, []])));
+const load = log => fromCode('PFOTEN1.' + btoa(JSON.stringify([7, log, 2, 5, []])));
 for (const met of ['rewind', 'mind']) assert.deepEqual(load([{ win: 1 }, { met }]).game.log, [{ win: 1 }, { met }]);
 for (const met of ['robot', 'chain', '', 1, null, ['rewind'], { rewind: 1 }]) assert.equal(load([{ win: 1 }, { met }]), null);
 assert.deepEqual(derive(load(ALL.map(build => ({ build }))).game.log).built, ALL);

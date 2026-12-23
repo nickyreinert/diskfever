@@ -1,18 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Disk Fever</title>
-<meta name="claude:search" content="Disk Fever is a match-3 puzzle game styled as a 1992 PC. Swap floppies, chips, joysticks and tapes, keep the machine cool, fight viruses and bosses, and install expansion cards as perks. Generated levels get harder, and tiles can also arrive from the side or from behind. A paper clip named Atto explains each new feature. Chiptune music. Similar to: tile-matching, jewel game, roguelite.">
+<title>Pfotentrubel</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A retro match-3 game inside an overheating PC from 1992.">
-<meta name="theme-color" content="#cbbf9f">
+<meta name="description" content="Ein Knobelspiel mit Hunden, Katzen und Kaninchen. Für Kinder ab etwa 7 Jahren.">
+<meta name="theme-color" content="#a9d67c">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Disk Fever">
-<meta property="og:description" content="A retro match-3 game inside an overheating PC from 1992. Keep it cool, delete the viruses, beat the bosses.">
-<meta property="og:url" content="https://diskfever.nickyreinert.de/">
-<meta property="og:image" content="https://diskfever.nickyreinert.de/icons/preview.png">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Pfotentrubel">
+<meta property="og:description" content="Bring Hunde, Katzen und Kaninchen zum Tierfest!">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -22,7 +18,7 @@
 <body>
 <main id="case">
   <header>
-    <h1>Disk Fever</h1>
+    <h1>Pfotentrubel</h1>
     <img id="face" alt="" width="44" height="44">
     <p id="where"></p>
     <p id="mhz" class="clock idle" aria-hidden="true"></p>
@@ -30,26 +26,26 @@
     <div id="replay" role="status" hidden></div>
   </header>
 
-  <section id="goals" aria-label="Goals"></section>
-  <section id="heat" aria-label="Heat"></section>
+  <section id="goals" aria-label="Ziele"></section>
+  <section id="heat" aria-label="Trubel"></section>
 
   <section id="screen">
-    <canvas id="board" tabindex="0" aria-label="Board, eight by eight tiles. Arrow keys move, space selects."></canvas>
-    <div id="guide" role="dialog" aria-label="Atto explains" hidden></div>
+    <canvas id="board" tabindex="0" aria-label="Spielfeld mit acht mal acht Feldern. Die Pfeiltasten bewegen, die Leertaste wählt aus."></canvas>
+    <div id="guide" role="dialog" aria-label="Bello erklärt" hidden></div>
   </section>
 
   <div id="support"><div id="held"></div><p id="msg" role="status"></p></div>
-  <section id="tools" aria-label="Tools"></section>
+  <section id="tools" aria-label="Helfer"></section>
   <nav>
-    <button id="help" aria-label="Hint from Atto"><i class="atto"></i>Hint</button>
-    <button id="slots">Cards</button>
-    <button id="map" aria-keyshortcuts="m">Map</button>
-    <button id="menu">Menu</button>
+    <button id="help" aria-label="Tipp von Bello"><i class="atto"></i>Tipp</button>
+    <button id="slots">Karten</button>
+    <button id="map" aria-keyshortcuts="m">Karte</button>
+    <button id="menu">Menü</button>
   </nav>
 
   <div id="over" hidden></div>
 </main>
-<section id="god" aria-label="God mode" hidden></section>
+<section id="god" aria-label="Testmodus" hidden></section>
 <div id="earned" role="status"></div>
 <script type="module" src="js/main.js"></script>
 </body>

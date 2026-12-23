@@ -5,14 +5,14 @@ import { FROM, DISK, CHIP, JOY, TAPE, BAT, FAN, MOUSE, MONITOR, MODEM, RAM, PRIN
 
 const now = (key, t) => ({ t, first: FROM[key] });
 export const WORLDS = [
-  { name: 'Boot sector', tiles: [DISK, CHIP, JOY, TAPE, BAT], news: [now('heat', FAN), now('tools', BAT)] },
-  { name: 'Serial port', tiles: [DISK, CHIP, MOUSE, TAPE, BAT], news: [now('mouse', MOUSE)] },
-  { name: 'Print queue', tiles: [DISK, CHIP, PRINTER, TAPE, BAT], news: [now('printer', PRINTER)] },
-  { name: 'Graphics card', tiles: [MONITOR, CHIP, MOUSE, TAPE, BAT], news: [now('monitor', MONITOR)] },
-  { name: 'Coax network', tiles: [MONITOR, CHIP, PRINTER, TAPE, BAT, TEE], news: [now('tee', TEE)] },
-  { name: 'Dial-up line', tiles: [DISK, CHIP, PAGER, MODEM, BAT], news: [now('pager', PAGER), now('modem', MODEM)] },
-  { name: 'Mailbox', tiles: [DISK, CHIP, MOUSE, STAMP, BAT], news: [now('stamp', STAMP)] },
-  { name: 'CD drive', tiles: [MONITOR, CHIP, JOY, TAPE, LASER], news: [now('laser', LASER)] },
-  { name: 'ISDN', tiles: [DISK, CHIP, PAGER, STAMP, LASER, TEE], news: [] },
-  { name: 'System core', tiles: [MONITOR, RAM, PRINTER, MODEM, BAT, TEE], news: [now('ram', RAM)] },
+  { name: 'Gartentor', tiles: [DISK, CHIP, JOY, TAPE, BAT], news: [now('heat', FAN), now('tools', BAT)] },
+  { name: 'Blumenwiese', tiles: [DISK, CHIP, MOUSE, TAPE, BAT], news: [now('mouse', MOUSE)] },
+  { name: 'Zirkuszelt', tiles: [DISK, CHIP, PRINTER, TAPE, BAT], news: [now('printer', PRINTER)] },
+  { name: 'Heuboden', tiles: [MONITOR, CHIP, MOUSE, TAPE, BAT], news: [now('monitor', MONITOR)] },
+  { name: 'Hundewiese', tiles: [MONITOR, CHIP, PRINTER, TAPE, BAT, TEE], news: [now('tee', TEE)] },
+  { name: 'Dächer', tiles: [DISK, CHIP, PAGER, MODEM, BAT], news: [now('pager', PAGER), now('modem', MODEM)] },
+  { name: 'Hühnerhof', tiles: [DISK, CHIP, MOUSE, STAMP, BAT], news: [now('stamp', STAMP)] },
+  { name: 'Windmühle', tiles: [MONITOR, CHIP, JOY, TAPE, LASER], news: [now('laser', LASER)] },
+  { name: 'Spielplatz', tiles: [DISK, CHIP, PAGER, STAMP, LASER, TEE], news: [] },
+  { name: 'Festhügel', tiles: [MONITOR, RAM, PRINTER, MODEM, BAT, TEE], news: [now('ram', RAM)] },
 ];

@@ -101,7 +101,7 @@ assert.deepEqual(derive(daily().log).built, []);
 
 // Save codes: old ones load, new fields are checked
 {
-  const code = v => 'DISKFEVER1.' + btoa(JSON.stringify(v)), ok = log => fromCode(code([7, log, 2, 5, []]));
+  const code = v => 'PFOTEN1.' + btoa(JSON.stringify(v)), ok = log => fromCode(code([7, log, 2, 5, []]));
   const log = [...wins(3, 12), { win: 5, chips: MAX_CHIPS, prize: 1 }, ...builds(POCKET), { lost: 3, chips: 480 }];
   const save = { game: { seed: 7, log, run: null }, best: { level: 2, score: 5 }, awards: ['robot'] };
   assert.deepEqual(fromCode(toCode(save)), save);

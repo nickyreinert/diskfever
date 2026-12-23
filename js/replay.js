@@ -37,4 +37,4 @@ export function record(game, S) {
   game.results[key] = [Math.min(moves, S.moves), Math.min(heat, bonus(S) ? 0 : Math.max(0, Math.floor(S.heat)))];
 }
 export const clean = result => !!result && result[1] < CLEAN;
-export const resultText = ([moves, heat], S) => `${moves} ${moves === 1 ? 'move' : 'moves'}${S && !S.heatStep ? '' : `, ${heat}°`}`;
+export const resultText = ([moves, heat], S) => `${moves} ${moves === 1 ? 'Zug' : 'Züge'}${S && !S.heatStep ? '' : `, Trubel ${heat}`}`;

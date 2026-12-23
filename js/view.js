@@ -17,7 +17,7 @@ export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibr
 
 // Abilities of matched tiles: sound, and a short text where the tile leaves something behind.
 const SOUND = { [MOUSE]: 'click', [MONITOR]: 'tube', [MODEM]: 'dial', [RAM]: 'memory', [PRINTER]: 'print', [LASER]: 'laser', [PAGER]: 'beep', [TEE]: 'snap', [STAMP]: 'stamp' };
-const GIFT = { [MOUSE]: () => 'Free swap!', [RAM]: () => 'Next move ×2', [PAGER]: () => 'Next move: no heat', [LASER]: d => d.n && `+${d.n} energy` };
+const GIFT = { [MOUSE]: () => 'Freier Hüpfer!', [RAM]: () => 'Doppelt!', [PAGER]: () => 'Psst!', [LASER]: d => d.n && `+${d.n} Knochen` };
 
 // covered: a full screen menu hides the board, so there is nothing to draw.
 export function createView(canvas, audio, opts, covered) {
@@ -34,7 +34,7 @@ export function createView(canvas, audio, opts, covered) {
   const ro = new ResizeObserver(fit);
   ro.observe(canvas);
   // While the AI runs: prog = { n: step, pace, damage, cool, shots, skipped }. Its steps are squeezed into a fixed time, and one sum is shown at the end instead of a number for each match.
-  let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the scan line, tape: stripes while rewinding
+  let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the line that looks at it, tape: arrows while going back
   const speed = () => (opts.turbo ? 0.5 : 1) * (prog?.pace ?? 1);
   const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
 
@@ -82,10 +82,10 @@ export function createView(canvas, audio, opts, covered) {
         beams.push({ ...b, life: 1 });
         booms.add(b, power, late);
       });
+      booms.run(q.gone);
       if (q.blasts.length) {
         if (!calm.matches) shake = Math.min(13, 5 + power * 1.5);
         if (power > 2) { blink(0.3); if (!prog) say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
-        booms.shatter(q.gone, from);
         const hit = new Set(q.gone.map(c => c.i));
         S.grid.forEach((c, i) => { if (c && !hit.has(i) && sprites.has(c.id)) booms.kick(sprites.get(c.id), i, from, power); });
       }
@@ -104,7 +104,7 @@ export function createView(canvas, audio, opts, covered) {
       if (S.cable && linkUp(S) !== linkUp(next)) {
         const up = linkUp(next);
         audio.play(up ? 'plug' : 'unplug');
-        say(up ? 'Network up!' : 'Network down!', SIZE / 2, SIZE / 2 + 30, up ? '#a5f0c5' : '#ff6b75', 22);
+        say(up ? 'Leine fest!' : 'Leine los!', SIZE / 2, SIZE / 2 + 30, up ? '#a5f0c5' : '#ff6b75', 22);
       }
       if (prog) prog.cool += q.cool; else if (q.cool > 0) audio.play('cool');
       if (q.gone.some(({ i, t }) => t === MAIL && tray(S).includes(i))) audio.play('mail');
@@ -116,14 +116,14 @@ export function createView(canvas, audio, opts, covered) {
         if (d.t === PRINTER || d.t === STAMP) for (const i of d.cells) burst(i, d.t, 9);
       }
       if (next.popups?.length < S.popups?.length) audio.play('close');
-      if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Trial started!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
+      if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Das Windrad dreht sich!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
       if (next.isdn) { if (Math.min(...q.lines) >= CHANNEL && Math.min(...lines) < CHANNEL) audio.play('plug'); lines = q.lines; }
       for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
       if (q.gone.length && !prog) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
         say(`+${q.pts}`, px(m) + 13, py(m) + 10);
-        if (q.chain > 1) say(`Chain ×${q.chain}`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
-        if (q.cool > 0) say(`−${q.cool}°`, px(m) + 13, py(m) + 26, '#8df1fb');
+        if (q.chain > 1) say(`Kette ${q.chain}!`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
+        if (q.cool > 0) say(`${q.cool} ruhiger`, px(m) + 13, py(m) + 26, '#8df1fb');
       }
       if (q.chain > 2 && !calm.matches) { shake = Math.max(shake, 3); blink(0.25); }
       const dying = q.gone.flatMap(({ i, t }) => t === 'lock' || !S.grid[i] ? [] : [{ sp: sprites.get(S.grid[i].id), to: { z: 0 } }]).filter(d => d.sp);
@@ -158,11 +158,11 @@ export function createView(canvas, audio, opts, covered) {
     async boss(q, next) {
       audio.play('boss'); buzz(opts, [40, 50, 40]);
       const n = q.cells.length;
-      say(`${next.boss.name} attacks!`, SIZE / 2, 40, '#ff6b75', 22);
+      say(`${next.boss.name}: Hihi!`, SIZE / 2, 40, '#ff6b75', 22);
       await duel.strike(attackArt[q.act], q.cells, { heat: 'heat', drain: 'tools' }[q.act]);
       S = next;
       if (!calm.matches) shake = 8;
-      say({ virus: `${n} ${n === 1 ? 'virus' : 'viruses'}!`, lock: `${n} tiles locked!`, heat: `+${force(next, 'heat')}° heat!`, drain: `−${force(next, 'drain')} energy!`, turn: 'Gravity turns!', fire: `${n} tiles on fire!`, mail: 'Chain letters!', popup: 'Ad windows!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
+      say({ virus: 'Kletten!', lock: 'Körbe zu!', heat: `Krach! +${force(next, 'heat')}`, drain: `−${force(next, 'drain')} Knochen!`, turn: 'Der Wind dreht sich!', fire: 'Ameisen!', mail: 'Küken!', popup: 'Regen!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
       for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
       await wait(650);
     },
@@ -172,10 +172,10 @@ export function createView(canvas, audio, opts, covered) {
       audio.play('flush'); buzz(opts, 30);
       booms.add({ k: 'cross', i: next.pipe.cells.at(-1), cells: next.pipe.cells }, 3, 0);
       for (const i of next.pipe.cells) burst(i, FAN, 8);
-      say(`Heat pipe −${PIPE_COOL}°`, SIZE / 2, SIZE / 2, '#8df1fb', 26);
+      say(`Ausgeruht! −${PIPE_COOL}`, SIZE / 2, SIZE / 2, '#8df1fb', 26);
       S = next; await wait(420);
     },
-    async bundle() { audio.play('digital'); say(`Bundled! −${BUNDLE_COOL}°`, SIZE / 2, SIZE / 2 - 20, '#a5f0c5', 24); await wait(350); },
+    async bundle() { audio.play('digital'); say(`Hui! −${BUNDLE_COOL}`, SIZE / 2, SIZE / 2 - 20, '#a5f0c5', 24); await wait(350); },
     async phase(q, next) {
       audio.play('phase'); buzz(opts, [60, 40, 120]);
       if (!calm.matches) shake = 12;
@@ -184,16 +184,16 @@ export function createView(canvas, audio, opts, covered) {
       [[27, 6, 0], [9, 4, 0.18], [54, 5, 0.34]].forEach(([i, power, late]) => { booms.add({ k: 'bomb', i, cells: all }, power, late); audio.play('bomb', { power, late }); });
       show(next);
       all.forEach(i => booms.kick(sprites.get(next.grid[i].id), i, 27, 6));
-      say(`Part ${q.n + 1}: ${FINALE[q.n].name}`, SIZE / 2, SIZE / 2, '#ffd447', 30);
+      say(`${q.n + 1}: ${FINALE[q.n].name}`, SIZE / 2, SIZE / 2, '#ffd447', 30);
       for (let i = 0; i < N; i += 5) burst(i, MAGNET, 3);
       await wait(1100);
     },
-    async stagger() { audio.play('stagger'); say('Attack stopped!', SIZE / 2, SIZE / 2, '#8df1fb', 22); await wait(400); },
-    async ups() { audio.play('spray'); say('Backup power!', SIZE / 2, SIZE / 2, '#ffd447', 26); await wait(600); },
-    async shuffle(q, next) { audio.play('swap'); say('Shuffled', SIZE / 2, SIZE / 2, '#fff8e6', 22); await act.fall(q, next); },
-    async spray() { audio.play('spray'); flash = 0.4; say('−25°', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
-    async solder(q) { audio.play('made'); for (const i of q.cells) burst(i, MAGNET, q.cells.length > 4 ? 5 : 10); await wait(150); },
-    async robot(q) { audio.play('robot'); ui.best = q.cells; say('Robot!', SIZE / 2, SIZE / 2, '#8df1fb', 26); await wait(550); ui.best = null; },
+    async stagger() { audio.play('stagger'); say('Er muss lachen!', SIZE / 2, SIZE / 2, '#8df1fb', 22); await wait(400); },
+    async ups() { audio.play('spray'); say('Ab in die Hängematte!', SIZE / 2, SIZE / 2, '#ffd447', 26); await wait(600); },
+    async shuffle(q, next) { audio.play('swap'); say('Alle durcheinander!', SIZE / 2, SIZE / 2, '#fff8e6', 22); await act.fall(q, next); },
+    async spray() { audio.play('spray'); flash = 0.4; say('Psst … −25', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
+    async solder(q) { audio.play('solder'); for (const i of q.cells) burst(i, MAGNET, q.cells.length > 4 ? 5 : 10); await wait(150); },
+    async robot(q) { audio.play('robot'); ui.best = q.cells; say('Flitz hilft!', SIZE / 2, SIZE / 2, '#8df1fb', 26); await wait(550); ui.best = null; },
     async rewind(q, next) {   // tiles run back to where they were
       audio.play('rewind'); tape = 1;
       const alive = new Set(next.grid.map(c => c.id)), items = [];
@@ -227,7 +227,7 @@ export function createView(canvas, audio, opts, covered) {
         veil = 0; blink(0.45); booms.nova(9); buzz(opts, [60, 30, 160]);
         for (const late of [0, 0.16, 0.32]) audio.play('bomb', { power: 6, late });
         if (!calm.matches) shake = 18;
-        say('KA-BOOM!', SIZE / 2, SIZE / 2, '#ffd447', 44);
+        say('HURRA!', SIZE / 2, SIZE / 2, '#ffd447', 44);
         return;
       }
       ui.best = cells;
@@ -241,7 +241,7 @@ export function createView(canvas, audio, opts, covered) {
       S = next; await wait(120);
     },
     async build({ cells }, next) { audio.play('made'); S = next; show(next); for (const i of cells) burst(i, MAGNET, 12); await wait(420); },
-    async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
+    async flip() { audio.play('flip'); say('Der Wind dreht sich!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
   };
   // How long a step of the AI takes on its own, and how long the AI may take for all steps up to the next one: about 5 seconds in total.
@@ -256,7 +256,7 @@ export function createView(canvas, audio, opts, covered) {
     prog = null; veil = 0; scan = -1; ui.best = ui.look = null;
     if (skipped) { show(S); booms.nova(6); audio.play('bomb', { power: 5 }); }
     if (damage > 0) { duel.hit(shots, Math.round(damage), true); audio.play('hurt'); }
-    if (cool > 0) { say(`−${Math.round(cool)}°`, SIZE / 2, SIZE - 30, '#8df1fb', 30); audio.play('cool'); }
+    if (cool > 0) { say(`−${Math.round(cool)}`, SIZE / 2, SIZE - 30, '#8df1fb', 30); audio.play('cool'); }
   }
   async function play(steps, onStep) {
     lines = [0, 0];
@@ -272,7 +272,7 @@ export function createView(canvas, audio, opts, covered) {
       S = q.S;
     }
     for (const e of ['pointerdown', 'keydown']) removeEventListener(e, skip);
-    if (S.trial && S.moves === S.trial && steps.some(q => q.k === 'swap')) { audio.play('expire'); say('Trial over', SIZE / 2, SIZE / 2, '#c9d3d8', 22); }
+    if (S.trial && S.moves === S.trial && steps.some(q => q.k === 'swap')) { audio.play('expire'); say('Windrad steht still', SIZE / 2, SIZE / 2, '#c9d3d8', 22); }
     const alive = new Set(S.grid.map(c => c?.id));
     for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
   }
@@ -287,57 +287,63 @@ export function createView(canvas, audio, opts, covered) {
 
   function bracket(i, c, grow) {
     const x = px(i) - grow + 1, y = py(i) - grow + 1, e = CELL - 2 + grow * 2;
-    g.fillStyle = c;
-    for (const [a, b, w, h] of [[0, 0, 7, 2], [0, 0, 2, 7], [e - 7, 0, 7, 2], [e - 2, 0, 2, 7], [0, e - 2, 7, 2], [0, e - 7, 2, 7], [e - 7, e - 2, 7, 2], [e - 2, e - 7, 2, 7]]) g.fillRect(x + a, y + b, w, h);
-  }
-  function special(c, x, y, now, quiet) {   // quiet: no frame, when the solder iron has filled whole lines
-    const on = Math.floor(now / 140) % 4;
-    g.fillStyle = '#fff8e6';
-    if (c.s === 'row') for (const yy of [8, 15]) { g.fillRect(x, y + yy, 24, 2); g.fillStyle = '#ffd447'; g.fillRect(x + on * 6, y + yy, 6, 2); g.fillStyle = '#fff8e6'; }
-    if (c.s === 'col') for (const xx of [8, 15]) { g.fillRect(x + xx, y, 2, 24); g.fillStyle = '#ffd447'; g.fillRect(x + xx, y + on * 6, 2, 6); g.fillStyle = '#fff8e6'; }
-    if (c.s === 'bomb') {
-      g.fillStyle = on % 2 ? '#ffd447' : '#fff8e6';
-      if (!quiet) { g.fillRect(x - 1, y - 1, 26, 2); g.fillRect(x - 1, y + 23, 26, 2); g.fillRect(x - 1, y - 1, 2, 26); g.fillRect(x + 23, y - 1, 2, 26); }
-      g.fillStyle = '#1d1428'; g.fillRect(x + 7, y + 6, 11, 13);
-      g.fillStyle = '#ffd447'; g.fillRect(x + 12, y + 7, 3, 4); g.fillRect(x + 9, y + 11, 7, 2); g.fillRect(x + 10, y + 13, 3, 5);
+    for (const [col, o] of [['#3a2418', 1], [c, 0]]) {   // dark edge: the ground is light
+      g.fillStyle = col;
+      for (const [a, b, w, h] of [[0, 0, 7, 2], [0, 0, 2, 7], [e - 7, 0, 7, 2], [e - 2, 0, 2, 7], [0, e - 2, 7, 2], [0, e - 7, 2, 7], [e - 7, e - 2, 7, 2], [e - 2, e - 7, 2, 7]]) g.fillRect(x + a - o, y + b - o, w + o * 2, h + o * 2);
     }
   }
-  function cable(now) {   // jacket on both sides of the line, with data packets running along it while the network is up
+  // Special animals: arrows on both sides for a runner, a ring of stars for a whirler. quiet: no ring, when whole lines were tickled.
+  function special(c, x, y, now, quiet) {
+    const on = Math.floor(now / 140) % 4, out = on > 1 && !calm.matches ? 1 : 0;
+    if (c.s === 'row' || c.s === 'col') for (const way of [-1, 1]) for (const [col, o] of [['#ffffff', 1], ['#e8394a', 0]]) {
+      g.fillStyle = col;
+      for (let k = 0; k < 5; k++) {
+        const far = 12 + way * (12 + out - k), half = k + 1 + o, thick = 1 + o;
+        c.s === 'row' ? g.fillRect(x + far - (way > 0 ? thick : 0), y + 12 - half, thick, half * 2) : g.fillRect(x + 12 - half, y + far - (way > 0 ? thick : 0), half * 2, thick);
+      }
+    }
+    if (c.s === 'bomb' && !quiet) for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4 + (calm.matches ? 0 : now / 900), u = Math.round(x + 12 + Math.cos(a) * 12), v = Math.round(y + 12 + Math.sin(a) * 12);
+      g.fillStyle = '#3a2418'; g.fillRect(u - 3, v - 2, 6, 4); g.fillRect(u - 2, v - 3, 4, 6);
+      g.fillStyle = k % 2 ? '#ffd23f' : '#ff7ab0'; g.fillRect(u - 2, v - 1, 4, 2); g.fillRect(u - 1, v - 2, 2, 4);
+    }
+  }
+  function cable(now) {   // a lead on both sides of the line, with small steps running along it while both posts stand
     const up = linkUp(S), flat = S.cable[1] - S.cable[0] < W, x = px(S.cable[0]), y = py(S.cable[0]);
     const bar = (at, side, len, wide) => flat ? g.fillRect(at, y + side, len, wide) : g.fillRect(x + side, at, wide, len);
     for (const side of [0, CELL - 3]) {
-      g.fillStyle = '#0c0812'; bar(0, side, SIZE, 3);
-      g.fillStyle = up ? '#36b9cd' : '#6a5a78';
+      g.fillStyle = '#7a1522'; bar(0, side, SIZE, 3);
+      g.fillStyle = up ? '#e8394a' : '#c9a090';
       for (let at = 0; at < SIZE; at += up ? SIZE : 8) bar(at, side + 1, up ? SIZE : 4, 1);
-      if (up) { g.fillStyle = '#c9f6fb'; for (let n = 0; n < 4; n++) bar(Math.floor(((calm.matches ? 0 : now / 14) + n * SIZE / 4) % SIZE), side, 6, 3); }
+      if (up) { g.fillStyle = '#ffffff'; for (let n = 0; n < 4; n++) bar(Math.floor(((calm.matches ? 0 : now / 14) + n * SIZE / 4) % SIZE), side, 6, 3); }
     }
     for (const i of S.cable) if (S.grid[i]?.t !== TERM) bracket(i, Math.floor(now / 250) % 2 ? '#ff6b75' : '#ffd447', 0);
   }
-  function heatPipe({ cells, open }) {   // walls along the tube: grey while clogged, bright where a piece is open
+  function heatPipe({ cells, open }) {   // walls of the burrow: earth while closed, white where a piece is open
     cells.forEach((i, n) => {
       const joined = [cells[n - 1], cells[n + 1]], x = px(i), y = py(i);
-      g.fillStyle = open.includes(i) ? '#36b9cd' : '#857b8c';
+      g.fillStyle = open.includes(i) ? '#ffffff' : '#8a5a34';
       for (const [j, a, b, w, h] of [[i - W, 0, 0, CELL, 2], [i + W, 0, CELL - 2, CELL, 2], [i - 1, 0, 0, 2, CELL], [i + 1, CELL - 2, 0, 2, CELL]]) if (!joined.includes(j)) g.fillRect(x + a, y + b, w, h);
     });
   }
-  function letterTray() {   // one slot per lane, lit where a letter is on its way
+  function letterTray() {   // the nest: one place per lane, bright where a chick is on its way
     const flat = !['left', 'right'].includes(S.dir);
     lanes(S).forEach(lane => {
       const i = lane[0], far = ['up', 'left'].includes(S.dir) ? 0 : CELL - 2;
-      g.fillStyle = lane.some(j => S.grid[j]?.t === MAIL) ? '#5bd8e8' : '#4b5a70';
+      g.fillStyle = lane.some(j => S.grid[j]?.t === MAIL) ? '#e8394a' : '#c98443';
       if (flat) g.fillRect(px(i) + 3, py(i) + far, CELL - 6, 2); else g.fillRect(px(i) + far, py(i) + 3, 2, CELL - 6);
     });
   }
   function channels() {   // a seam between the halves and four lamps for each
-    g.fillStyle = '#5b6672';
+    g.fillStyle = '#a8642e';
     for (let y = 0; y < SIZE; y += 8) g.fillRect(SIZE / 2 - 1, y, 2, 4);
-    for (const n of [0, 1]) for (let k = 0; k < CHANNEL; k++) { g.fillStyle = '#1d1428'; g.fillRect(n * SIZE / 2 + 32 + k * 10, 0, 9, 5); g.fillStyle = k < lines[n] ? '#6be39a' : '#4a5560'; g.fillRect(n * SIZE / 2 + 33 + k * 10, 1, 7, 3); }
+    for (const n of [0, 1]) for (let k = 0; k < CHANNEL; k++) { g.fillStyle = '#3a2418'; g.fillRect(n * SIZE / 2 + 32 + k * 10, 0, 9, 5); g.fillStyle = k < lines[n] ? '#ffd23f' : '#fffaf0'; g.fillRect(n * SIZE / 2 + 33 + k * 10, 1, 7, 3); }
   }
-  function flame(now) {   // burning tile
-    const f = Math.floor(now / 120) % 3;
-    for (const [c, h] of [['#e5432d', 9], ['#ffb04a', 6], ['#fff2b0', 3]]) {
-      g.fillStyle = c;
-      for (let x = 1; x < 22; x += 4) { const t = h - (x / 4 + f | 0) % 3 * 2; if (t > 0) g.fillRect(x, 24 - t, 4, t); }
+  function flame(now) {   // ants that run along the lower edge of a tile
+    for (let n = 0; n < 3; n++) {
+      const x = Math.floor((calm.matches ? 0 : now / 70) + n * 8) % 24 - 2, leg = Math.floor(now / 120 + n) % 2;
+      g.fillStyle = '#ffffff'; g.fillRect(x - 1, 18, 9, 6);
+      g.fillStyle = '#5a1408'; g.fillRect(x, 20, 2, 2); g.fillRect(x + 3, 20, 1, 2); g.fillRect(x + 5, 19, 2, 3); g.fillRect(x + 1 + leg, 22, 1, 1); g.fillRect(x + 4 + leg, 22, 1, 1);
     }
   }
   function draw(now) {
@@ -347,20 +353,20 @@ export function createView(canvas, audio, opts, covered) {
     if (!S) return;
     g.imageSmoothingEnabled = false;
     g.setTransform(k, 0, 0, k, 0, 0);
-    g.fillStyle = '#1d1428'; g.fillRect(0, 0, SIZE, SIZE);
+    g.fillStyle = '#3a2418'; g.fillRect(0, 0, SIZE, SIZE);
     const { cells } = theme(sectorOf(S.level));
     if (shake > 0.3) { g.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake)); shake *= 0.86; } else shake = 0;
     for (let i = 0; i < N; i++) {
       g.drawImage(cells[1 - (i + Math.floor(i / W)) % 2], px(i), py(i));
       if (S.floor[i]) g.drawImage(sector[S.floor[i] - 1], px(i), py(i));
       if (S.puzzle && ['left', 'right'].includes(S.dir) && !S.grid[i] && (i + Math.floor(i / W)) % 2) {   // small arrow: tiles slide this way
-        g.fillStyle = 'rgba(255,248,230,.16)';
+        g.fillStyle = 'rgba(58,36,24,.35)';
         for (let n = 0; n < 4; n++) g.fillRect(px(i) + (S.dir === 'left' ? 11 + n : 14 - n), py(i) + 12 - n, 2, 1 + n * 2);
       }
     }
     S.back?.forEach((c, i) => {   // back layer: smaller, darker, shifted to the top right
       g.drawImage(face(c), px(i) + 10, py(i) + 1, 15, 15);
-      g.fillStyle = 'rgba(29,20,40,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
+      g.fillStyle = 'rgba(58,36,24,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
     });
     const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
     S.grid.forEach((c, i) => {
@@ -385,29 +391,29 @@ export function createView(canvas, audio, opts, covered) {
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
-    if (veil > 0) { g.fillStyle = `rgba(13,8,28,${veil})`; g.fillRect(0, 0, SIZE, SIZE); }
+    if (veil > 0) { g.fillStyle = `rgba(58,36,24,${veil * 0.7})`; g.fillRect(0, 0, SIZE, SIZE); }
     if (S.cable) cable(now);
     if (S.pipe) heatPipe(S.pipe);
     if (S.mail) letterTray();
     if (S.isdn) channels();
     for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
     if (S.stack && canDrop(S, ui.ghost)) landing(S, ui.ghost).forEach((i, n) => {
-      g.fillStyle = 'rgba(255,248,230,.12)'; g.fillRect(px(i), 0, CELL, SIZE);
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(px(i), 0, CELL, SIZE);
       g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece.t[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;
       bracket(i, '#8df1fb', 0);
     });
-    if (ui.look) {   // Atto points at tiles: dim everything else
-      g.fillStyle = 'rgba(29,20,40,.72)';
+    if (ui.look) {   // Bello points at tiles: dim everything else
+      g.fillStyle = 'rgba(58,36,24,.5)';
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
       for (const i of ui.look) bracket(i, '#ffd447', Math.floor(now / 250) % 2);
     }
     if (ui.best) {   // move chosen by the AI or the robot: one small link between the two tiles
       const [x, y] = [px, py].map(f => (f(ui.best[0]) + f(ui.best[1])) / 2 + 13), flat = px(ui.best[0]) !== px(ui.best[1]), [w, h] = flat ? [10, 4] : [4, 10];
-      g.fillStyle = '#1d1428'; g.fillRect(x - w / 2 - 1, y - h / 2 - 1, w + 2, h + 2);
+      g.fillStyle = '#3a2418'; g.fillRect(x - w / 2 - 1, y - h / 2 - 1, w + 2, h + 2);
       g.fillStyle = '#8df1fb'; g.fillRect(x - w / 2, y - h / 2, w, h);
     }
-    if (ui.cursor >= 0) bracket(ui.cursor, ui.aim ? '#ff6b75' : '#8df1fb', 1);
-    if (ui.sel >= 0) bracket(ui.sel, '#fff8e6', Math.floor(now / 160) % 2);
+    if (ui.cursor >= 0) bracket(ui.cursor, ui.aim ? '#ff6b75' : '#3fa8e0', 1);
+    if (ui.sel >= 0) bracket(ui.sel, '#ff5f9c', Math.floor(now / 160) % 2);
     if (S.mini) table.draw(S.mini, now, dt);
     for (const b of beams) {
       g.globalAlpha = Math.max(0, b.life) * 0.75; g.fillStyle = b.k === 'magnet' ? '#ff9b98' : b.k === 'bomb' ? '#ffd447' : '#fff8e6';
@@ -423,16 +429,15 @@ export function createView(canvas, audio, opts, covered) {
     g.textAlign = 'center';
     for (const f of floats) {
       f.life -= dt * 1.1; f.y -= dt * 18;
-      g.font = `${f.size + 4}px "Jersey 10", monospace`; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#1d1428';
+      g.font = `${f.size + 4}px Fredoka, sans-serif`; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#3a2418';
       const half = g.measureText(f.text).width / 2 + 2, x = Math.max(half, Math.min(SIZE - half, f.x));
       const y = Math.max(f.size, f.y);
       g.strokeText(f.text, x, y); g.fillStyle = f.c; g.fillText(f.text, x, y);
     }
     floats = floats.filter(f => f.life > 0);
-    if (scan >= 0) { g.fillStyle = 'rgba(91,216,232,.25)'; g.fillRect(0, scan - 18, SIZE, 18); g.fillStyle = '#8df1fb'; g.fillRect(0, scan, SIZE, 2); }
-    if (tape > 0) {   // rewinding: torn stripes like on an old tape
+    if (scan >= 0) { g.fillStyle = 'rgba(255,210,63,.35)'; g.fillRect(0, scan - 18, SIZE, 18); g.fillStyle = '#ff8a1f'; g.fillRect(0, scan, SIZE, 2); }
+    if (tape > 0) {   // going back: two arrows
       tape -= dt * 3;
-      for (let n = 0; n < 5; n++) { const y = calm.matches ? n * 44 + 14 : Math.random() * SIZE; g.fillStyle = n % 2 ? 'rgba(255,248,230,.22)' : 'rgba(29,20,40,.5)'; g.fillRect(0, y, SIZE, 2 + n % 3 * 2); }
       for (const x of [SIZE / 2 - 30, SIZE / 2]) for (let k = 0; k < 15; k++) { g.fillStyle = '#ffd447'; g.fillRect(x + k * 2, SIZE / 2 - k, 2, k * 2 + 2); }
     }
     if (flash > 0) { g.fillStyle = `rgba(255,248,230,${flash})`; g.fillRect(0, 0, SIZE, SIZE); flash -= dt * 2; }

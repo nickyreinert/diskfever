@@ -10,382 +10,345 @@ export function sheet(size, draw, height = size) {
   draw((col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, g);
   return c;
 }
+export const O = '#3a2418';   // outline: dark brown
+// The same with a dark line around everything drawn, so shapes stand out on any ground. Leave one pixel free at the edge.
+export function inked(size, draw, height = size) {
+  const art = sheet(size, draw, height), edge = sheet(size, (p, g) => { g.drawImage(art, 0, 0); g.globalCompositeOperation = 'source-in'; p(O, 0, 0, size, height); }, height);
+  return sheet(size, (p, g) => { for (const [x, y] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) g.drawImage(edge, x, y); g.drawImage(art, 0, 0); }, height);
+}
+// Round shapes without soft edges: middle and radius.
+export const oval = (p, c, x, y, rx, ry = rx) => { for (let v = Math.ceil(y - ry); v < y + ry; v++) { const d = rx * Math.sqrt(Math.max(0, 1 - ((v + 0.5 - y) / ry) ** 2)), a = Math.round(x - d), b = Math.round(x + d); if (b > a) p(c, a, v, b - a, 1); } };
+const star = (p, c, x, y) => { p(c, x, y - 2, 1, 5); p(c, x - 2, y, 5, 1); };
+const both = (p, c, x, y, w = 1, h = 1) => { p(c, x, y, w, h); p(c, PX - x - w, y, w, h); };   // the same on the other side
+const ear = (p, c, x, y, n) => { for (let k = 0; k < n; k++) both(p, c, x, y + k, 1 + k * 0.8 | 0, 1); };   // pointed, for cats
+
+// The three friends. mood: 0 awake, 1 asleep, 2 wild.
+const eyes = (p, y, x, mood, c = O) => {
+  if (mood === 1) { both(p, c, x, y + 2, 4, 1); both(p, c, x - 1, y + 1); both(p, c, x + 4, y + 1); return; }
+  if (mood === 2) { both(p, '#fffaf0', x - 1, y - 1, 5, 5); both(p, c, x, y, 3, 3); both(p, '#fffaf0', x + 1, y + 1); return; }
+  both(p, c, x, y, 3, 4); p('#fffaf0', x, y, 1, 2); p('#fffaf0', PX - x - 3, y, 1, 2);
+};
+const dog = (p, mood = 0) => {
+  oval(p, '#f4a340', 12, 12, 8.5, 9); p('#ffc676', 8, 4, 8, 1); oval(p, '#fff0d8', 12, 17, 5.6, 4.6);
+  oval(p, '#8a4a22', 4.2, 11, 3.2, 7.5); oval(p, '#8a4a22', 19.8, 11, 3.2, 7.5); p('#a9632f', 3, 6, 2, 6); p('#a9632f', 18, 6, 2, 6);
+  eyes(p, 9, 7, mood); p(O, 10, 14, 4, 2); p(O, 11, 16, 2, 2);
+  if (mood !== 1) { p('#f0566a', 10, 18, 4, 4); p('#c93a50', 12, 18, 1, 3); }
+};
+// More breeds: a shaggy grey one with a beard, a long brown one with a yellow helmet, a white one with a patch.
+const shaggy = (p, mood = 0) => {
+  oval(p, '#7f8b9c', 12, 12, 9, 9); for (let k = 0; k < 6; k++) both(p, '#7f8b9c', 2 + (k & 1), 7 + k * 2, 3, 1); both(p, '#5d6878', 2, 5, 4, 7); both(p, '#5d6878', 3, 3, 3, 3);
+  oval(p, '#dfe6ee', 12, 17, 7, 5); for (const x of [6, 9, 12, 15]) p('#dfe6ee', x, 20, 2, 3); both(p, '#dfe6ee', 5, 7, 5, 2); eyes(p, 9, 6, mood); p(O, 10, 14, 4, 2);
+};
+const digger = p => {
+  oval(p, '#a8582c', 12, 14, 7.4, 8); oval(p, '#7a3b1a', 4, 15, 2.8, 6.4); oval(p, '#7a3b1a', 20, 15, 2.8, 6.4); oval(p, '#f0b878', 12, 18.5, 4.4, 3.6); both(p, '#f0b878', 7, 9, 3, 1); eyes(p, 11, 7, 0); p(O, 10, 16, 4, 2); p('#f0566a', 11, 20, 2, 2);
+  oval(p, '#ffd23f', 12, 6, 8, 5); p('#ffd23f', 3, 7, 18, 3); p('#d9930f', 3, 9, 18, 1); p('#fff0a8', 8, 2, 3, 5); p('#d9930f', 13, 1, 1, 6);
+};
+const cat = (p, mood = 0, [col, light, dark, eye] = ['#8f88d0', '#b9b3ee', '#655da8', '#e8f06a']) => {
+  ear(p, col, 2, 1, 11); ear(p, '#ffb3c4', 3, 4, 6); oval(p, col, 12, 14, 10.4, 8);
+  p(dark, 11, 6, 2, 4); both(p, dark, 7, 7, 2, 3); p(light, 7, 18, 10, 3); p(light, 8, 17, 8, 1);
+  if (mood) eyes(p, 11, 5, mood); else { both(p, eye, 5, 11, 4, 4); both(p, O, 7, 11, 1, 4); }
+  p('#f0566a', 11, 16, 2, 1); p(O, 11, 17, 2, 1); both(p, O, 9, 18, 2, 1); both(p, '#fffaf0', 1, 15, 4, 1); both(p, '#fffaf0', 2, 18, 3, 1);
+};
+const rabbit = (p, mood = 0, [col, inner] = ['#fff6ec', '#ff9fb6']) => {
+  oval(p, col, 7.5, 7, 3, 6.5); oval(p, col, 16.5, 7, 3, 6.5); both(p, inner, 7, 3, 2, 8);
+  oval(p, col, 12, 16, 8.6, 6.8); both(p, inner, 5, 17, 2, 2); eyes(p, 13, 7, mood); p('#f0566a', 11, 17, 2, 1); p(O, 11, 18, 2, 1); p('#ffffff', 10, 19, 4, 3); p('#d9c4b4', 12, 19, 1, 3);
+};
 const ART = {
-  [DISK](p) {
-    p('#142a72', 2, 2, 20, 21); p('#3f6df0', 2, 2, 19, 20); p('#7fa4ff', 2, 2, 19, 1); p('#7fa4ff', 2, 2, 1, 20);
-    p('#142a72', 20, 2, 2, 2); p('#c9d3e6', 7, 2, 10, 7); p('#8b98b8', 7, 8, 10, 1); p('#142a72', 13, 3, 3, 5);
-    p('#f6f1df', 5, 12, 13, 10); p('#e5432d', 5, 12, 13, 2); p('#8b98b8', 7, 16, 9, 1); p('#8b98b8', 7, 19, 6, 1);
+  [DISK]: p => dog(p), [JOY]: p => rabbit(p), [TAPE]: p => cat(p),
+  [CHIP](p) {   // three logs
+    for (const [x, y] of [[7, 17], [17, 17], [12, 8]]) { oval(p, '#7d4420', x, y, 5, 5); oval(p, '#f2c078', x, y, 3.8, 3.8); oval(p, '#c98443', x, y, 2.4, 2.4); oval(p, '#f2c078', x, y, 1.4, 1.4); }
   },
-  [CHIP](p) {
-    for (const k of [4, 8, 12, 16]) { p('#d9dfe2', k + 1, 1, 2, 22); p('#8d9aa0', k + 1, 21, 2, 2); p('#d9dfe2', 1, k + 1, 22, 2); p('#8d9aa0', 21, k + 1, 2, 2); }
-    p('#0c4a2c', 4, 4, 17, 17); p('#1fa35a', 4, 4, 16, 16); p('#6be39a', 4, 4, 16, 1); p('#6be39a', 4, 4, 1, 16);
-    p('#0f6b3b', 8, 8, 8, 8); p('#0a3d23', 9, 9, 7, 7); p('#f2c53a', 10, 10, 4, 4); p('#fff2b0', 10, 10, 2, 1); p('#c8ffdc', 6, 6);
+  [FAN](p) {   // pillow with a heart
+    p('#1f9aa3', 4, 4, 17, 17); p('#35c4c8', 4, 4, 16, 15); p('#8be9e6', 5, 4, 14, 1); for (const [x, y] of [[2, 2], [18, 2], [2, 18], [18, 18]]) p('#35c4c8', x, y, 4, 4); p('#1f9aa3', 18, 21, 4, 1); p('#1f9aa3', 2, 21, 4, 1);
+    p('#fffaf0', 8, 9, 3, 4); p('#fffaf0', 13, 9, 3, 4); p('#fffaf0', 9, 10, 6, 4); p('#fffaf0', 10, 14, 4, 1); p('#fffaf0', 11, 15, 2, 1);
   },
-  [JOY](p) {
-    p('#4d0f16', 3, 15, 19, 8); p('#c22436', 3, 14, 18, 8); p('#f0616b', 3, 14, 18, 1); p('#7d1522', 3, 20, 18, 2);
-    p('#2b2433', 10, 7, 4, 9); p('#5d5169', 10, 7, 1, 9); p('#4d0f16', 7, 2, 10, 7); p('#e8394a', 8, 1, 8, 8); p('#e8394a', 7, 2, 10, 6);
-    p('#ffb3b0', 9, 2, 3, 2); p('#ffd447', 5, 16, 4, 3); p('#fff2b0', 5, 16, 4, 1); p('#2b2433', 7, 13, 10, 2);
+  [BAT](p) {   // biscuit in the shape of a bone
+    for (const [x, y] of [[5, 8], [5, 15], [19, 8], [19, 15]]) { oval(p, '#d9930f', x, y + 0.6, 4, 4); oval(p, '#ffd23f', x, y, 3.8, 3.8); } p('#d9930f', 5, 9, 14, 7); p('#ffd23f', 5, 8, 14, 6); p('#fff0a8', 4, 5, 3, 1); p('#fff0a8', 8, 8, 8, 1); for (const x of [8, 12, 16]) p('#b5760a', x, 11);
   },
-  [TAPE](p) {
-    p('#4b1654', 1, 5, 22, 16); p('#b04ac4', 1, 4, 21, 16); p('#e79bf2', 1, 4, 21, 1); p('#e79bf2', 1, 4, 1, 16);
-    p('#fbeedd', 4, 6, 15, 9); p('#f08a2c', 4, 6, 15, 2); p('#3a1242', 5, 9, 13, 5);
-    for (const k of [6, 13]) { p('#fbeedd', k, 9, 4, 5); p('#3a1242', k + 1, 10, 2, 3); p('#fbeedd', k + 1, 11, 1, 1); }
-    p('#7a2c8a', 6, 16, 11, 4); p('#3a1242', 8, 18); p('#3a1242', 14, 18);
+  [MOUSE](p) {   // rabbit in the middle of a jump
+    oval(p, '#e9b98c', 10, 15, 7.5, 5); oval(p, '#e9b98c', 17.5, 10, 4.2, 4.2); oval(p, '#e9b98c', 12, 4.6, 5, 2); oval(p, '#e9b98c', 14.5, 7, 4, 1.8); p('#ff9fb6', 9, 4, 6, 1); oval(p, '#fffaf0', 3.5, 12, 2.6, 2.6);
+    p('#c98f5e', 2, 19, 7, 3); p('#c98f5e', 16, 17, 6, 2); p('#fffaf0', 9, 17, 6, 2); p(O, 18, 8, 2, 3); p('#fffaf0', 18, 8); p('#f0566a', 21, 11);
   },
-  [FAN](p, g) {
-    p('#0b4d5c', 2, 2, 21, 21); p('#17363f', 2, 2, 20, 20); p('#5bd8e8', 2, 2, 20, 1); p('#5bd8e8', 2, 2, 1, 20);
-    g.fillStyle = '#0c2228'; g.beginPath(); g.arc(12, 12, 9, 0, 7); g.fill();
-    p('#8df1fb', 10, 3, 5, 7); p('#36b9cd', 13, 4, 3, 6); p('#8df1fb', 14, 11, 7, 5); p('#36b9cd', 14, 14, 6, 3);
-    p('#8df1fb', 9, 14, 5, 7); p('#36b9cd', 8, 14, 3, 6); p('#8df1fb', 3, 8, 7, 5); p('#36b9cd', 4, 7, 6, 3);
-    p('#f6f1df', 9, 9, 6, 6); p('#36b9cd', 11, 11, 2, 2); for (const [a, b] of [[3, 3], [20, 3], [3, 20], [20, 20]]) p('#c9f6fb', a, b);
+  [PRINTER](p) {   // rabbit in a magic hat
+    oval(p, '#fff6ec', 8, 6, 2.6, 5); oval(p, '#fff6ec', 16, 6, 2.6, 5); both(p, '#ff9fb6', 7, 3, 2, 6); oval(p, '#fff6ec', 12, 12, 6.5, 4); both(p, O, 8, 10, 2, 3);
+    p('#4b3f8f', 4, 14, 16, 8); p('#6f62c0', 5, 14, 2, 8); p('#4b3f8f', 1, 13, 22, 3); p('#6f62c0', 1, 13, 22, 1); p('#e8394a', 4, 16, 16, 2); star(p, '#ffd23f', 13, 20);
   },
-  [BAT](p) {
-    p('#7a4a05', 5, 4, 15, 19); p('#8d9aa0', 9, 1, 6, 3); p('#e6ecee', 9, 1, 6, 1); p('#ffc928', 5, 4, 14, 18);
-    p('#fff0a3', 6, 4, 2, 18); p('#d9940f', 16, 4, 3, 18); p('#3b2a22', 5, 4, 14, 4); p('#6a5145', 6, 4, 2, 4);
-    p('#3b2a22', 12, 9, 3, 4); p('#3b2a22', 10, 12, 4, 2); p('#3b2a22', 9, 13, 7, 2); p('#3b2a22', 10, 15, 3, 4); p('#3b2a22', 9, 18, 2, 2);
+  [PAGER](p) {   // grey rabbit, one ear up, one ear bent, listening
+    oval(p, '#7f9dbb', 8, 7, 3, 6.6); p('#ff9fb6', 7, 3, 2, 8); oval(p, '#7f9dbb', 16, 8, 3, 4); oval(p, '#7f9dbb', 19.5, 6, 3.4, 2.4); p('#ff9fb6', 17, 5, 4, 2);
+    oval(p, '#7f9dbb', 11.5, 16, 8.4, 6.8); both(p, O, 7, 13, 3, 4); p('#fffaf0', 7, 13, 1, 2); p('#fffaf0', 14, 13, 1, 2); oval(p, '#e4eef6', 12, 19, 4, 2.6); p('#f0566a', 11, 17, 2, 1);
+    p('#e06a00', 2, 3, 2, 7); p('#e06a00', 3, 1, 1, 2); p('#e06a00', 3, 10, 1, 2);
   },
-  [MOUSE](p) {   // ball mouse from above, the cord leaves at the top
-    p('#8d9aa0', 11, 0, 2, 3); p('#8d9aa0', 13, 0, 5, 2);
-    for (const [c, d] of [['#5f5646', 1], ['#f6f1df', 0]]) { p(c, 6 + d, 4 + d, 12, 19 - d); p(c, 5 + d, 6 + d, 14, 14); p(c, 8 + d, 3 + d, 8, 20 - d * 2); }
-    p('#c9bfa2', 6, 20, 12, 1); p('#c9bfa2', 8, 21, 8, 1); p('#8f8367', 5, 11, 14, 1); p('#8f8367', 11, 3, 2, 8); p('#ffffff', 8, 4, 2, 5); p('#e5432d', 15, 5, 2, 4);
+  [MONITOR](p) {   // shaggy dog in a nightcap
+    shaggy(p, 1); for (let k = 0; k < 8; k++) p(k > 5 ? '#fffaf0' : k % 3 === 2 ? '#8fb6ff' : '#3f6fd8', 11 - k, 1 + k, 6 + k * 1.2 | 0, 1); p('#3f6fd8', 15, 2, 5, 3); p('#3f6fd8', 18, 4, 3, 3); oval(p, '#fffaf0', 20.5, 8, 2, 2);
   },
-  [MODEM](p) {   // orange handset lying on its coupler
-    p('#2b2433', 1, 14, 23, 9); p('#8d9aa0', 0, 13, 23, 9); p('#e6ecee', 0, 13, 23, 1); p('#4a5560', 0, 20, 23, 2); for (const x of [3, 7, 11]) p('#ff4b2e', x, 17, 2, 2); p('#6be39a', 18, 17, 2, 2);
-    p('#7a3a12', 1, 3, 23, 6); p('#7a3a12', 1, 5, 7, 9); p('#7a3a12', 17, 5, 7, 9);
-    p('#f08a2c', 2, 2, 20, 6); p('#f08a2c', 0, 4, 7, 9); p('#f08a2c', 16, 4, 7, 9); p('#ffc98a', 2, 2, 20, 1); p('#ffc98a', 0, 4, 1, 8); p('#7a3a12', 1, 12, 5, 1); p('#7a3a12', 17, 12, 5, 1);
+  [MODEM](p) {   // black cat that calls
+    cat(p, 1, ['#4a4263', '#6d6390', '#332c49']); p('#fffaf0', 7, 16, 10, 1); oval(p, '#a81f3c', 12, 18.5, 4, 3.6); p('#ff8fa3', 10, 20, 4, 2); p('#fffaf0', 9, 16); p('#fffaf0', 14, 16);
   },
-  [PRINTER](p) {   // endless paper with holes, coming out of a dark printer
-    p('#8f8367', 4, 0, 17, 14); p('#f4f7f8', 4, 0, 16, 14); for (const y of [2, 8]) p('#a5f0c5', 6, y, 12, 3); for (let y = 1; y < 13; y += 3) { p('#2b2433', 4, y); p('#2b2433', 19, y); } p('#5d5169', 7, 3, 8, 1); p('#5d5169', 7, 9, 6, 1);
-    p('#1c1626', 1, 14, 23, 9); p('#6a5a78', 0, 13, 23, 9); p('#a99bb8', 0, 13, 23, 1); p('#1c1626', 3, 13, 18, 2); p('#3b2b50', 0, 19, 23, 3); p('#ffd447', 17, 17, 3, 1);
+  [STAMP](p) {   // cream cat with a headscarf and soap bubbles
+    cat(p, 0, ['#f6dfb4', '#fffaf0', '#e0b878', '#7fd0f0']); p('#e8394a', 4, 6, 16, 4); p('#e8394a', 6, 5, 12, 1); for (const x of [5, 9, 13, 17]) p('#fffaf0', x, 7, 2, 2); oval(p, '#c5f1ff', 19, 19, 3, 3); p('#ffffff', 18, 17, 1, 1); oval(p, '#c5f1ff', 4, 20, 2, 2);
   },
-  [MONITOR](p) {   // tube monitor on its foot, dark until it is warm
-    p('#4b4336', 1, 1, 23, 18); p('#d8cba6', 0, 0, 23, 18); p('#fff8e6', 0, 0, 23, 1); p('#fff8e6', 0, 0, 1, 18); p('#8f8367', 0, 16, 23, 2);
-    p('#1d1428', 3, 3, 17, 12); p('#33406a', 4, 3, 15, 12); p('#33406a', 3, 4, 17, 10); p('#6f86c8', 5, 5, 5, 1); p('#6f86c8', 5, 6, 1, 3); p('#8f8367', 8, 18, 7, 2); p('#4b4336', 5, 20, 14, 3); p('#d8cba6', 5, 20, 13, 2);
+  [RAM]: digger,
+  [LASER](p) {   // bowl: three paw marks show how full it is
+    p('#c22436', 3, 12, 18, 9); p('#e8394a', 3, 11, 18, 8); p('#e8394a', 2, 14, 20, 7); p('#ff8f8f', 3, 11, 18, 1); oval(p, '#7a1522', 12, 11, 9, 2.4); for (const x of [4, 10, 16]) p('#7a1522', x, 15, 4, 4);
   },
-  [TEE](p) {   // coax T-piece, bare metal
-    for (const [c, d] of [['#2b2433', 1], ['#b9c6cc', 0]]) { p(c, d, 3 + d, 23, 8); p(c, 8 + d, 11 + d, 7, 12 - d); }
-    p('#f4f7f8', 0, 3, 23, 2); p('#6d7c84', 0, 9, 8, 2); p('#6d7c84', 15, 9, 8, 2); p('#f4f7f8', 8, 11, 2, 11); p('#6d7c84', 13, 11, 2, 12);
-    for (const x of [4, 17]) p('#3a4a52', x, 3, 2, 8); p('#3a4a52', 8, 17, 7, 2); p('#ffd447', 10, 6, 3, 3);
+  [TEE](p) {   // beach ball: joins any line
+    oval(p, '#fffaf0', 12, 12, 10.5); for (let y = 2; y < 22; y++) { const d = Math.sqrt(Math.max(0, 110 - (y + 0.5 - 12) ** 2)); p('#e8394a', Math.round(12 - d), y, Math.round(d * 0.62), 1); p('#2f7fe0', Math.round(12 + d * 0.38), y, Math.round(d * 0.62), 1); } p('#ffd23f', 10, 9, 4, 6); p('#ffd23f', 9, 10, 6, 4); p('#ffffff', 6, 5, 3, 2);
   },
-  [PAGER](p) {   // small black box with a green display, beeping
-    p('#17202b', 2, 7, 19, 16); p('#4a5f7a', 1, 6, 19, 16); p('#a9c3e0', 1, 6, 19, 1); p('#a9c3e0', 1, 6, 1, 16); p('#2b3b50', 1, 20, 19, 2);
-    p('#1c2b06', 4, 9, 14, 7); p('#c5f04a', 4, 9, 13, 6); for (const [x, w] of [[5, 2], [8, 1], [10, 3], [14, 2]]) p('#35590a', x, 11, w, 2);
-    p('#e5432d', 4, 18, 4, 2); p('#a9b8c0', 11, 18, 2, 2); p('#a9b8c0', 15, 18, 2, 2); p('#ffd447', 15, 3, 3, 2); p('#ffd447', 19, 5, 2, 3); p('#fff2b0', 18, 0, 4, 2); p('#fff2b0', 22, 2, 2, 5);
+  [VIRUS](p) {   // burr with hooks and a sleepy face
+    for (const [x, y] of [[11, 0], [11, 21], [0, 11], [21, 11], [3, 3], [18, 3], [3, 18], [18, 18]]) p('#7c8a2a', x + 0, y, 3, 3); p('#7c8a2a', 10, 2, 5, 20); p('#7c8a2a', 2, 10, 20, 5); oval(p, '#a8b545', 12.5, 12.5, 7.6); oval(p, '#c8d46a', 11.5, 10.5, 5, 4);
+    p(O, 8, 11, 3, 1); p(O, 14, 11, 3, 1); p(O, 9, 12, 2, 2); p(O, 14, 12, 2, 2); p(O, 11, 16, 3, 1); p('#f0a0a0', 7, 15, 2, 1); p('#f0a0a0', 16, 15, 2, 1);
   },
-  [STAMP](p) {   // postage stamp with teeth all around and a small sailing boat
-    p('#fff8e6', 2, 1, 20, 22); for (let k = 0; k < 6; k++) { for (const y of [0, 22]) p('#fff8e6', 3 + k * 3, y, 2, 2); }
-    for (let k = 0; k < 6; k++) for (const x of [1, 21]) p('#fff8e6', x, 2 + k * 4 - (k > 2 ? 1 : 0), 2, 2);
-    p('#d43a7c', 4, 3, 16, 18); p('#ff9cc4', 4, 3, 16, 9); p('#7a1c48', 4, 16, 16, 5); p('#fff8e6', 11, 5, 2, 9); for (let k = 0; k < 5; k++) p('#fff8e6', 13, 6 + k, 1 + k, 1); p('#fff8e6', 6, 14, 12, 2); p('#fff8e6', 8, 16, 8, 1);
+  [MAGNET](p) {   // whistle
+    p('#e0408a', 8, 8, 14, 6); p('#ff8fc0', 8, 8, 14, 1); oval(p, '#e0408a', 9, 14, 7, 7); oval(p, '#ff8fc0', 8, 12, 3, 2.4); oval(p, O, 10, 15, 2.6); p('#fffaf0', 9, 14); p(O, 14, 8, 2, 3); for (const [x, y] of [[4, 2], [9, 1], [14, 3]]) p('#ffb200', x, y, 2, 4);
   },
-  [LASER](p, g) {   // lens of the CD drive, three lamps show its charge
-    const disc = (c, r, x = 12, y = 10) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-    p('#17202b', 3, 17, 19, 7); p('#5b6672', 2, 16, 19, 7); p('#9fb0b8', 2, 16, 19, 1); disc('#17202b', 10.2, 12.5, 10.5); disc('#7f8fa8', 9.8); disc('#c9d3e6', 8); disc('#4b1f78', 6.5); disc('#8b3ff0', 4.8); disc('#ffffff', 1.6, 10, 8);
-    for (let k = 0; k < MAX_CHARGE; k++) p('#17202b', 4 + k * 6, 18, 4, 4);
+  [TERM](p) {   // post with the lead around it
+    p('#a8642e', 7, 2, 10, 20); p('#d08c4c', 7, 2, 3, 20); p('#f2c078', 7, 2, 10, 2); p('#e8394a', 1, 11, 22, 4); p('#ff8f8f', 1, 11, 22, 1); p('#c22436', 6, 10, 12, 6); p('#e8394a', 6, 10, 12, 4);
   },
-  [RAM](p) {   // memory module, lying slanted
-    for (let k = 0; k < 24; k++) { const y = 13 - (k >> 1); p('#07301f', k, y + 1, 1, 11); p('#2f9a50', k, y, 1, 10); p('#8df0a8', k, y, 1, 1); p(k % 3 ? '#ffd447' : '#7a4a05', k, y + 8, 1, 3); }
-    for (const x of [2, 9, 16]) for (let k = 0; k < 5; k++) { const y = 13 - (x + k >> 1); p('#1d1428', x + k, y + 2, 1, 5); p('#7a6f90', x + k, y + 2, 1, 1); }
+  [MAIL](p) {   // chick in half an egg
+    oval(p, '#ffe04a', 12, 11, 8, 9); p('#ffe04a', 11, 1, 2, 2); p('#fff4a8', 7, 6, 4, 2); both(p, O, 7, 9, 3, 3); p('#fffaf0', 7, 9); p('#fffaf0', 14, 9); p('#f08020', 10, 12, 4, 3); p('#d06010', 10, 14, 4, 1);
+    oval(p, '#fffaf0', 12, 17, 9, 5.5); for (let x = 3; x < 21; x += 6) { p('#ffe04a', x, 13, 3, 3); p('#fffaf0', x + 3, 14, 3, 3); } p('#e2d3bd', 5, 20, 14, 1);
   },
-  [VIRUS](p) {
-    for (const [a, b] of [[11, 0], [11, 21], [0, 11], [21, 11], [3, 3], [18, 3], [3, 18], [18, 18]]) p('#7fbf1f', a, b, 3, 3);
-    p('#4d7d0c', 10, 2, 4, 20); p('#4d7d0c', 2, 10, 20, 4); p('#35590a', 6, 5, 13, 15); p('#a4e02e', 6, 5, 12, 13); p('#a4e02e', 5, 7, 14, 9);
-    p('#dcff7a', 7, 6, 4, 2); p('#1c2b06', 7, 9, 4, 5); p('#1c2b06', 13, 9, 4, 5); p('#ff4d3a', 9, 11, 2, 2); p('#ff4d3a', 13, 11, 2, 2);
-    p('#1c2b06', 8, 16, 8, 2); p('#f6f1df', 9, 16); p('#f6f1df', 12, 16); p('#f6f1df', 14, 16);
+  [CD](p) {   // pinwheel
+    for (const [c, l, f] of [['#e8394a', '#ff8f8f', (a, b) => [12 + a, 11 - b]], ['#2f7fe0', '#8fc0ff', (a, b) => [12 + b, 12 + a]], ['#f0a000', '#ffe08a', (a, b) => [11 - a, 12 + b]], ['#2fa84a', '#9be8a8', (a, b) => [11 - b, 11 - a]]]) for (let b = 0; b < 10; b++) for (let a = 0; a < 10 - b * 0.6; a++) if (a >= b * 0.35 - 1) p(a > 7 - b * 0.6 ? l : c, ...f(a, b));
+    oval(p, '#fffaf0', 12, 12, 2.4);
   },
-  [MAGNET](p, g) {
-    g.lineWidth = 6; g.strokeStyle = '#6d0f1c'; g.beginPath(); g.arc(12.5, 13, 7, Math.PI, 0, true); g.stroke();
-    g.strokeStyle = '#e8394a'; g.beginPath(); g.arc(12, 12, 7, Math.PI, 0, true); g.stroke();
-    p('#e8394a', 2, 6, 6, 7); p('#e8394a', 16, 6, 6, 7); p('#ff9b98', 2, 6, 1, 8); p('#ff9b98', 16, 6, 1, 7);
-    p('#f4f7f8', 2, 1, 6, 6); p('#f4f7f8', 16, 1, 6, 6); p('#9fb0b8', 7, 1, 1, 6); p('#9fb0b8', 21, 1, 1, 6);
-  },
-  [TERM](p) {   // metal plug with a red cap
-    p('#2b2433', 0, 9, 24, 8); p('#5d5169', 0, 9, 24, 2); p('#17363f', 4, 3, 17, 20); p('#8d9aa0', 4, 3, 16, 18); p('#e6ecee', 4, 3, 16, 3);
-    p('#4b5a60', 4, 18, 16, 3); for (const k of [6, 10, 14]) p('#b9c6cc', k, 7, 2, 11);
-    p('#7d1522', 7, 7, 11, 11); p('#e8394a', 7, 7, 10, 10); p('#ffb3b0', 7, 7, 10, 2); p('#fff8e6', 11, 10, 2, 5);
-  },
-  [MAIL](p) {   // envelope with a round seal
-    p('#5f5646', 2, 5, 21, 16); p('#f6f1df', 2, 4, 20, 16); p('#ffffff', 2, 4, 20, 1); p('#c9bfa2', 2, 19, 20, 1);
-    for (let k = 0; k < 9; k++) { p('#8f8367', 3 + k, 5 + k, 1, 2); p('#8f8367', 20 - k, 5 + k, 1, 2); }
-    p('#b8402a', 9, 10, 6, 6); p('#e5432d', 9, 10, 5, 5); p('#ff9b98', 10, 11, 2, 1);
-  },
-  [CD](p, g) {
-    const disc = (c, r, a = 0, b = 6.3) => { g.fillStyle = c; g.beginPath(); g.moveTo(12, 12); g.arc(12, 12, r, a, b); g.fill(); };
-    disc('#4a5560', 11.5); disc('#c9d3d8', 10.5); ['#8df1fb', '#e79bf2', '#fff0a3'].forEach((c, k) => { disc(c, 10.5, k * 0.35 - 0.9, k * 0.35 - 0.5); disc(c, 10.5, k * 0.35 + 2.24, k * 0.35 + 2.64); });
-    disc('#f4f7f8', 4.5); disc('#1d1428', 2);
-  },
-  [STONE](p) {   // the same bolted block as in Defrag
-    p('#4b4336', 0, 0, 24, 24); p('#8f8367', 0, 0, 23, 23); p('#cbbf9f', 0, 0, 23, 1);
-    for (const [a, b] of [[3, 3], [17, 3], [3, 17], [17, 17]]) { p('#4b4336', a, b, 3, 3); p('#efe5c9', a, b); }
-    for (let k = 0; k < 3; k++) p('#6d624c', 7, 8 + k * 4, 10, 2);
-  },
-  [OFF](p) {   // power switch: cream plate, dark sign
-    p('#8f8367', 2, 2, 21, 21); p('#efe5c9', 2, 2, 20, 20); p('#fff8e6', 2, 2, 20, 1); p('#fff8e6', 2, 2, 1, 20);
-    for (const [x, y, w, h] of [[7, 7, 3, 2], [14, 7, 3, 2], [5, 9, 3, 7], [16, 9, 3, 7], [7, 15, 3, 3], [14, 15, 3, 3], [9, 17, 6, 2]]) p('#2b2433', x, y, w, h);
-    p('#2b2433', 11, 4, 2, 9);
+  [STONE](p) { oval(p, '#7b8791', 12, 14, 10.5, 8); oval(p, '#a7b3bc', 11, 12, 9, 6.5); p('#d3dce3', 6, 7, 7, 2); p('#7b8791', 14, 11, 4, 1); p('#7b8791', 6, 14, 3, 1); p('#5fae3c', 2, 19, 4, 2); p('#5fae3c', 17, 20, 5, 1); },
+  [OFF](p) {   // snail: always comes last
+    p('#f2c078', 2, 18, 20, 3); p('#f2c078', 18, 9, 4, 11); both(p, '#f2c078', 21, 5, 1, 4); p('#f2c078', 18, 5, 1, 4); p('#d99a50', 2, 20, 20, 1); p(O, 20, 11, 1, 2); oval(p, '#b0559c', 10, 12, 8, 8); oval(p, '#dc8cc8', 10, 12, 6, 6); oval(p, '#b0559c', 10, 12, 4, 4); oval(p, '#dc8cc8', 10, 12, 2, 2);
   },
 };
-export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
-// Tiles that show a state: a warm monitor, and lasers with one to three lamps on.
-export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[MONITOR], 0, 0); ['#ff6b75', '#ffd447', '#6be39a', '#8df1fb', '#a9b8ff'].forEach((c, k) => p(c, 4 + k * 3, 4, 3, 10)); p('#ffffff', 5, 5, 6, 1); });
-export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => sheet(PX, (p, g) => { g.drawImage(tiles[LASER], 0, 0); for (let k = 0; k < n; k++) { p('#ffc928', 4 + k * 6, 18, 4, 4); p('#fff2b0', 4 + k * 6, 18, 4, 1); } }));
+export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, inked(PX, draw)]));
+// Tiles that show a state: a dog that has woken up, and bowls with one to three portions.
+export const warm = inked(PX, p => { shaggy(p, 2); for (const [x, y] of [[4, 3], [20, 3], [12, 2]]) star(p, '#ffe04a', x, y); });
+export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => inked(PX, (p, g) => { if (n) { oval(p, '#a8642e', 12, 11, 8, 2 + n * 2); for (let k = 0; k < n * 3; k++) p('#e0a050', 6 + k * 5 % 12, 10 - k % (n * 2), 2, 1); p('#e8394a', 3, 12, 18, 9); } g.drawImage(sheet(PX, q => { ART[LASER](q); if (n) q('#e8394a', 3, 12, 18, 2); }), 0, n ? 12 : 0, 24, 12, 0, n ? 12 : 0, 24, 12); if (!n) g.drawImage(tiles[LASER], 0, 0); for (let k = 0; k < n; k++) { p('#ffd23f', 4 + k * 6, 15, 4, 4); p('#fff0a8', 4 + k * 6, 15, 4, 1); } }));
 export const face = c => c.full ? warm : c.t === LASER ? charged[c.n || 0] : tiles[c.t];
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [MOUSE]: '#f6f1df', [MODEM]: '#ffb04a', [PRINTER]: '#a5f0c5', [MONITOR]: '#6f86c8', [TEE]: '#b9c6cc', [PAGER]: '#c5f04a', [STAMP]: '#ff9cc4', [LASER]: '#b98cff', [RAM]: '#6be39a', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [MAIL]: '#f6f1df', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
-export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [MOUSE]: 'Mice', [MODEM]: 'Modems', [PRINTER]: 'Printers', [MONITOR]: 'Monitors', [TEE]: 'T-pieces', [PAGER]: 'Pagers', [STAMP]: 'Stamps', [LASER]: 'Lasers', [RAM]: 'Memory sticks', [OFF]: 'Off switches' };
+export const COLOUR = { [DISK]: '#ffb550', [CHIP]: '#d99a5a', [JOY]: '#ffd9e2', [TAPE]: '#b9b3ee', [FAN]: '#5fe0e0', [BAT]: '#ffd23f', [MOUSE]: '#f2c8a0', [MODEM]: '#a79ccc', [PRINTER]: '#b8a8ff', [MONITOR]: '#b9c6d8', [TEE]: '#ff8f8f', [PAGER]: '#c0d8ee', [STAMP]: '#ffe6bc', [LASER]: '#ff9b98', [RAM]: '#f0b070', [VIRUS]: '#c8d46a', [MAGNET]: '#ff8fc0', [TERM]: '#f2c078', [MAIL]: '#ffe04a', [CD]: '#8fc0ff', [OFF]: '#dc8cc8', lock: '#ffe0a8' };
+export const NAME = { [DISK]: 'Hunde', [CHIP]: 'Holz', [JOY]: 'Kaninchen', [TAPE]: 'Katzen', [FAN]: 'Kissen', [BAT]: 'Knochen', [MOUSE]: 'Hüpfer', [MODEM]: 'Miaukatzen', [PRINTER]: 'Zauberhüte', [MONITOR]: 'Schlafmützen', [TEE]: 'Bälle', [PAGER]: 'Lauscher', [STAMP]: 'Putzkatzen', [LASER]: 'Näpfe', [RAM]: 'Bauhunde', [OFF]: 'Schnecken' };
 
 // Tiles the player cannot move are drawn in grey.
 export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (p, g) => {
   g.drawImage(tiles[t], 0, 0);
   const pixels = g.getImageData(0, 0, PX, PX), d = pixels.data;
-  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 22 + (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.6;
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = 70 + (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) * 0.55;
   g.putImageData(pixels, 0, 0);
 })]));
-// Locked tiles get a small padlock, a double lock has two. No colour, no frame: they stay in the background.
+// Locked tiles sit in a closed basket. One bow means one match, two bows mean two.
+const bow = (p, x) => { p(O, x - 1, 14, 9, 7); p('#e8394a', x, 15, 3, 5); p('#e8394a', x + 4, 15, 3, 5); p('#ffd23f', x + 2, 16, 3, 3); };
 export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM, ...Object.values(NEW)].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
   g.drawImage(grey[t], 0, 0);
-  for (const x of n > 1 ? [5, 14] : [14]) { p('#1d1428', x, 13, 9, 11); p('#c9d0d4', x + 2, 14, 5, 1); p('#c9d0d4', x + 2, 14, 1, 4); p('#c9d0d4', x + 6, 14, 1, 4); p('#f4f7f8', x + 1, 17, 7, 6); p('#1d1428', x + 4, 19, 1, 2); }
+  p(O, 0, 11, 24, 13); p('#d9a45c', 1, 12, 22, 11); for (let y = 0; y < 4; y++) for (let x = y % 2 * 3; x < 22; x += 6) p('#a8703a', 1 + x, 13 + y * 3, Math.min(3, 22 - x), 1); p('#f2cf96', 1, 12, 22, 1);
+  for (const x of n > 1 ? [3, 14] : [8]) bow(p, x);
 }))]));
-export const headArt = sheet(PX, (p, g) => { g.drawImage(tiles[CHIP], 0, 0); p('#fff8e6', 0, 7, 24, 2); p('#fff8e6', 0, 14, 24, 2); });   // tile with a read head, for the rules
-export const tiltArt = sheet(PX, p => { for (const x of [3, 9, 15]) for (let k = 0; k < 7; k++) p(x > 9 ? '#fff8e6' : '#8f7aa8', x + k, 5 + k, 1, 14 - k * 2); });   // tiles slide sideways
+export const headArt = sheet(PX, (p, g) => { g.drawImage(tiles[DISK], 0, 0); for (const [c, o] of [['#ffffff', 1], ['#e8394a', 0]]) for (let k = 0; k < 5; k++) for (const x of [k, 23 - k]) p(c, x, 11 - k - o, 1 + o, k * 2 + 2 + o * 2); });   // animal that runs along its line, for the rules
+export const tiltArt = inked(PX, p => { for (const [y, w] of [[6, 13], [11, 18], [16, 11]]) { p('#5fb8e8', 2, y, w, 2); p('#5fb8e8', 1 + w, y - 3, 2, 4); p('#5fb8e8', w - 1, y - 4, 3, 2); } });   // wind
+// Puddles: a shallow one, and a deep one that needs two matches.
 export const sector = [1, 2].map(n => sheet(26, p => {
-  p(n === 2 ? '#c07a3a' : '#8a3a2c', 0, 0, 26, 26); p('#5a1d22', 1, 1, 24, 24);
-  for (let k = 0; k < 24; k += 6) for (let q = 0; q < 24; q++) p('#83302b', 1 + (k + q) % 24, 1 + q, 2, 1);
+  oval(p, n === 2 ? '#1d5f9c' : '#4a9fd4', 13, 13, 12.6, 12); oval(p, n === 2 ? '#2f7fc0' : '#86cdf0', 13, 12.5, 11, 10.4); if (n === 2) oval(p, '#1d5f9c', 13, 13, 8, 7);
+  p('#e4f7ff', 5, 6, 5, 1); p('#e4f7ff', 3, 9, 2, 1); p('#e4f7ff', 18, 20, 4, 1);
 }));
-// Ad window: a frame over four tiles with a title bar. Only the cross has a colour.
+// Rain cloud over four tiles.
 export const popup = sheet(52, p => {
-  p('rgba(29,20,40,.35)', 1, 1, 50, 50); p('#5b6672', 0, 0, 52, 1); p('#5b6672', 0, 0, 1, 52); p('#2a333b', 51, 0, 1, 52); p('#2a333b', 0, 51, 52, 1);
-  p('#5b6672', 1, 1, 50, 9); p('#9fb0b8', 1, 1, 50, 1);
-  for (const [x, w] of [[4, 5], [11, 9], [22, 4]]) p('#c9d3d8', x, 5, w, 2);
-  p('#b8402a', 42, 2, 8, 7); for (let k = 0; k < 4; k++) { p('#fff8e6', 44 + k, 4 + k); p('#fff8e6', 47 - k, 4 + k); }
+  for (let k = 0; k < 14; k++) { const x = 4 + k * 13 % 46, y = 26 + k * 7 % 20; p('#2f7fc0', x, y, 2, 5); }
+  for (const [c, d] of [[O, 1], ['#e6eef4', 0]]) { oval(p, c, 14, 16, 12 + d, 9 + d); oval(p, c, 28, 12, 13 + d, 11 + d); oval(p, c, 40, 17, 10 + d, 8 + d); p(c, 6 - d, 16, 40 + d * 2, 9 + d); }
+  p('#b9c9d6', 6, 22, 40, 3); p('#ffffff', 21, 4, 12, 2); for (const x of [20, 31]) { p(O, x, 13, 2, 3); p('#f0a0b0', x - 2 + (x > 25 ? 4 : 0), 17, 2, 1); } p(O, 24, 18, 5, 1);
 });
-// Pictures for the rules: two channels, a bent heat pipe.
+// Pictures for the rules: a seesaw, a bent burrow.
 export const rules = {
-  isdn: sheet(PX, p => { for (const [x, n] of [[2, 4], [13, 3]]) { p('#8d9aa0', x, 4, 9, 16); p('#1d2831', x + 1, 5, 7, 14); for (let k = 0; k < 4; k++) p(k < n ? '#6be39a' : '#4a5560', x + 2, 16 - k * 3, 5, 2); } }),
-  pipe: sheet(PX, p => { p('#36b9cd', 0, 4, 17, 9); p('#36b9cd', 8, 4, 9, 20); p('#17363f', 0, 6, 15, 5); p('#17363f', 10, 6, 5, 18); for (const [x, y] of [[2, 8], [7, 8], [12, 12], [12, 18]]) p('#c9f6fb', x, y, 2, 2); }),
+  isdn: inked(PX, p => { for (let k = 0; k < 5; k++) p('#e8394a', 12 - k, 13 + k * 2, k * 2 + 1, 2); p('#ffb200', 1, 11, 22, 3); p('#ffe08a', 1, 11, 22, 1); oval(p, '#f4a340', 4, 8, 3); oval(p, '#8f88d0', 20, 8, 3); }),
+  pipe: inked(PX, p => { p('#a8642e', 1, 4, 17, 9); p('#a8642e', 9, 4, 9, 19); p('#5a3018', 1, 6, 15, 5); p('#5a3018', 11, 6, 5, 17); oval(p, '#fff6ec', 13.5, 17, 2.4); p('#fff6ec', 12, 12, 1, 3); p('#fff6ec', 14, 12, 1, 3); }),
 };
-// Icons of the mini-games: file parts, closed sector, warning label, two linked cards, back of a card.
+// Icons of the mini-games: dachshund, closed molehill, mole, flag, two linked cards, back of a card.
 export const minis = {
-  defrag: sheet(PX, p => { [['#3f6df0', '#8fb0ff', 1, 3], ['#3f6df0', '#8fb0ff', 9, 3], ['#f08a2c', '#ffc98a', 1, 13], ['#1fa35a', '#7deba8', 16, 13]].forEach(([c, l, x, y]) => { p('#1d1428', x, y, 8, 9); p(c, x, y, 7, 8); p(l, x, y, 7, 1); }); p('#8d9aa0', 17, 6, 6, 2); }),
-  plate: sheet(PX, p => { p('#0b3a38', 1, 1, 22, 22); p('#1f7f73', 2, 2, 20, 19); p('#4cb8a6', 2, 2, 20, 1); p('#4cb8a6', 2, 2, 1, 19); p('#196a60', 5, 9, 14, 1); p('#196a60', 5, 14, 14, 1); }),
-  scan: sheet(PX, p => { for (let k = 0; k < 10; k++) p('#7a4a05', 11 - k, 2 + k * 2, k * 2 + 2, 2); for (let k = 1; k < 9; k++) p('#ffd447', 12 - k, 2 + k * 2, k * 2, 2); p('#1d1428', 11, 8, 2, 6); p('#1d1428', 11, 16, 2, 2); }),
-  chain: sheet(PX, p => { p('#8d9aa0', 0, 11, 24, 3); for (const [x, y, c] of [[2, 2, '#6be39a'], [11, 5, '#7fa4ff']]) { p('#1d1428', x, y, 12, 17); p('#fbf3dc', x + 1, y + 1, 10, 15); p(c, x + 1, y + 1, 10, 5); p(c, x + 4, y + 9, 4, 4); } }),
-  spare: sheet(PX, p => { p('#1d1428', 4, 2, 16, 21); p('#d8361f', 5, 3, 14, 19); for (const [a, b, w, h] of [[8, 6, 8, 2], [8, 6, 2, 12], [8, 16, 6, 2], [12, 9, 2, 9]]) p('#ffd9a8', a, b, w, h); }),
+  defrag: inked(PX, p => { oval(p, '#a8582c', 7, 9, 5); p('#a8582c', 2, 9, 5, 4); oval(p, '#7a3b1a', 9, 11, 2, 5); p(O, 1, 10, 2, 2); p(O, 5, 7, 1, 2); p('#2f7fe0', 11, 10, 7, 7); p('#a8582c', 9, 12, 13, 6); p('#2f7fe0', 11, 11, 6, 7); for (const x of [9, 18]) p('#7a3b1a', x, 18, 3, 4); p('#a8582c', 21, 7, 1, 6); }),
+  plate: inked(PX, p => { oval(p, '#8a5a34', 12, 19, 10, 10); p('#a87444', 6, 13, 6, 2); p('#a87444', 12, 17, 5, 1); p('#6ec04a', 1, 19, 22, 4); p('#9be070', 1, 19, 22, 1); }),
+  mole: inked(PX, p => { oval(p, '#5b5470', 12, 13, 9, 9); oval(p, '#ffb3c4', 12, 14, 3, 2); both(p, O, 6, 10, 4, 1); both(p, '#ffb3c4', 2, 18, 5, 4); p(O, 10, 18, 4, 1); }),
+  scan: inked(PX, p => { p('#d08c4c', 6, 2, 2, 20); p('#e8394a', 8, 3, 12, 9); p('#ff8f8f', 8, 3, 12, 1); p('#fffaf0', 12, 6, 4, 3); }),
+  chain: sheet(PX, p => { p('#5fae3c', 0, 11, 24, 3); for (const [x, y, c] of [[2, 2, '#ffb550'], [11, 5, '#b9b3ee']]) { p(O, x, y, 12, 17); p('#fffaf0', x + 1, y + 1, 10, 15); p(c, x + 1, y + 1, 10, 5); p('#e0408a', x + 4, y + 9, 4, 4); p('#ffd23f', x + 5, y + 10, 2, 2); } }),
+  spare: sheet(PX, p => { p(O, 4, 2, 16, 21); p('#e0408a', 5, 3, 14, 19); for (const [x, y] of [[12, 8], [12, 17]]) { star(p, '#fffaf0', x, y); p('#ffd23f', x, y); } }),
 };
 export const tools = {
-  pick: sheet(PX, p => { for (let k = 0; k < 9; k++) { p('#e6ecee', 4 + k, 3 + k * 2, 3, 3); p('#8d9aa0', 17 - k, 3 + k * 2, 3, 3); } p('#e5432d', 3, 1, 6, 4); p('#e5432d', 15, 1, 6, 4); }),
-  solder: sheet(PX, p => { for (let k = 0; k < 9; k++) p(k < 4 ? '#e8394a' : '#8d9aa0', 18 - k * 1.5 | 0, 2 + k * 1.5 | 0, 5, 4); p('#ffd447', 4, 15, 3, 3); p('#fff2b0', 2, 18, 3, 3); p('#f08a2c', 7, 19, 2, 2); p('#f08a2c', 1, 14, 2, 2); }),
-  spray: sheet(PX, p => { p('#2a7f96', 9, 8, 11, 15); p('#5bd8e8', 9, 8, 9, 15); p('#c9f6fb', 10, 8, 2, 15); p('#f6f1df', 9, 13, 10, 5); p('#36b9cd', 12, 14, 3, 3); p('#c9d3e6', 11, 4, 6, 4); p('#e5432d', 12, 2, 4, 3); for (const [a, b] of [[6, 3], [3, 1], [3, 5], [0, 3], [1, 7]]) p('#c9f6fb', a, b, 2, 2); }),
+  pick: inked(PX, p => { p('#a8642e', 14, 9, 9, 2); p('#a8642e', 13, 17, 2, 5); p('#2fa84a', 2, 6, 14, 3); p('#2fa84a', 3, 9, 12, 4); p('#2fa84a', 5, 13, 9, 3); p('#8be08a', 2, 6, 14, 1); oval(p, O, 6, 18, 4); oval(p, '#ffd23f', 6, 18, 2); oval(p, '#f2c078', 7, 5, 3, 2); oval(p, '#c98443', 11, 5, 3, 2); }),
+  solder: inked(PX, p => { for (let k = 0; k < 15; k++) { const w = k < 3 ? 2 + k * 2 : k > 11 ? 6 - (k - 11) : 8; p(k % 4 === 3 ? '#ffb3d1' : '#ff7ab0', 19 - k - (w >> 1), 3 + k, w, 1); } for (let k = 0; k < 19; k++) p('#fffaf0', 20 - k, 3 + k, 1, 1); p('#fffaf0', 2, 20, 2, 2); }),
+  spray: inked(PX, p => { oval(p, '#ffd23f', 9, 12, 8, 9); g2(p); }),
 };
-tools.rewind = sheet(PX, p => {   // tape drive seen from above: lid with two reels, and one big key
-  p('#1d1428', 1, 1, 22, 22); p('#d9ceb0', 2, 2, 20, 20); p('#fff8e6', 2, 2, 20, 1); p('#8f8367', 2, 21, 20, 1); p('#1d1428', 4, 4, 16, 7);
-  for (const x of [6, 14]) { p('#8d9aa0', x, 5, 4, 5); p('#1d1428', x + 1, 7, 2, 1); }
-  p('#d8361f', 4, 13, 16, 7); for (const x of [6, 12]) for (let k = 0; k < 4; k++) p('#fff8e6', x + k, 16 - k, 1, 1 + k * 2);
+function g2(p) { p('#8f6fe0', 14, 3, 7, 2); p('#8f6fe0', 14, 3, 2, 10); p('#8f6fe0', 20, 3, 2, 8); oval(p, '#8f6fe0', 13, 14, 2.6, 2); oval(p, '#8f6fe0', 19, 12, 2.6, 2); p(O, 4, 11, 4, 1); p(O, 3, 10); p(O, 8, 10); p(O, 5, 15, 3, 1); p('#ff9f6a', 3, 13, 2, 1); }
+tools.rewind = inked(PX, p => {   // crab: walks backwards
+  oval(p, '#f06a3c', 12, 14, 7.5, 5.5); p('#ff9f78', 8, 9, 8, 1); both(p, '#f06a3c', 9, 6, 1, 4); both(p, '#fffaf0', 8, 4, 3, 3); both(p, O, 9, 5); both(p, '#f06a3c', 2, 11, 4, 2); both(p, '#f06a3c', 1, 5, 2, 7); both(p, '#f06a3c', 4, 4, 2, 5); both(p, '#f06a3c', 1, 8, 5, 2);
+  for (const y of [17, 20]) both(p, '#c94820', 2 + (y > 18), y, 4, 1); p(O, 10, 15, 4, 1); p(O, 9, 14); p(O, 14, 14);
 });
-// Programs of the AI: a blast that grows, a broom, a wrench that leaves a short circuit.
+// Games at the fair: a race, a broom, coloured paper with a star.
 export const programs = {
-  chain: sheet(PX, p => { for (const [x, y, r] of [[3, 19, 2], [8, 15, 3], [16, 8, 6]]) for (const [c, q] of [['#e5432d', r + 1], ['#ffb04a', r - 1], ['#fff2b0', r - 3]]) if (q > 0) { p(c, x - q, y - q + 1, q * 2, q * 2 - 2); p(c, x - q + 1, y - q, q * 2 - 2, q * 2); } }),
-  clean: sheet(PX, p => { for (let k = 0; k < 11; k++) p('#c8702f', 20 - k, 1 + k, 3, 2); p('#e5432d', 7, 11, 6, 3); for (let k = 0; k < 7; k++) { p('#7a4a05', 5 - k * 0.6 | 0, 14 + k, 11, 1); p('#ffd447', 6 - k * 0.6 | 0, 14 + k, 9, 1); } for (const x of [5, 8, 11]) p('#a87828', x, 16, 1, 5); for (const [x, y] of [[17, 17], [20, 14], [19, 20]]) p('#c9f6fb', x, y, 2, 2); }),
-  build: sheet(PX, p => { p('#1d1428', 9, 9, 14, 14); p('#ffd447', 10, 10, 12, 12); p('#1d1428', 12, 12, 8, 8); p('#ffd447', 16, 13, 2, 2); p('#ffd447', 14, 15, 4, 1); p('#ffd447', 14, 16, 2, 3); for (let k = 0; k < 9; k++) p('#e6ecee', 3 + k, 3 + k, 4, 3); p('#e6ecee', 0, 1, 3, 5); p('#e6ecee', 2, 0, 5, 3); p('#8d9aa0', 6, 8, 5, 1); }),
+  chain: inked(PX, p => { p('#a8642e', 3, 2, 2, 21); for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) p((x + y) % 2 ? O : '#fffaf0', 5 + x * 3, 3 + y * 3, 3, 3); }),
+  clean: inked(PX, p => { for (let k = 0; k < 11; k++) p('#d08c4c', 20 - k, 1 + k, 3, 2); p('#e8394a', 7, 11, 6, 3); for (let k = 0; k < 7; k++) p('#ffd23f', 6 - k * 0.6 | 0, 14 + k, 9, 1); for (const x of [6, 9, 12]) p('#d9930f', x, 16, 1, 5); for (const [x, y] of [[17, 17], [20, 13]]) p('#7fd0f0', x, y, 2, 2); }),
+  build: inked(PX, p => { p('#2f7fe0', 2, 10, 13, 12); p('#ff7ab0', 6, 6, 13, 12); p('#fffaf0', 6, 6, 13, 1); for (const [x, y, w, h] of [[12, 8, 2, 8], [9, 11, 8, 2], [10, 9, 6, 6]]) p('#ffd23f', x, y, w, h); }),
 };
 export const swaps = sheet(PX, p => {   // two arrows, one each way
-  for (const [c, d] of [['#8f7aa8', 1], ['#fff8e6', 0]]) { p(c, 3 + d, 7 + d, 13, 3); p(c, 8 + d, 15 + d, 13, 3); for (let k = 0; k < 5; k++) { p(c, 16 + k + d, 4 + k + d, 1, 9 - k * 2); p(c, 7 - k + d, 12 + k + d, 1, 9 - k * 2); } }
+  for (const [c, d] of [[O, 1], ['#ff8a1f', 0]]) { p(c, 3 + d, 7 + d, 13, 3); p(c, 8 + d, 15 + d, 13, 3); for (let k = 0; k < 5; k++) { p(c, 16 + k + d, 4 + k + d, 1, 9 - k * 2); p(c, 7 - k + d, 12 + k + d, 1, 9 - k * 2); } }
 });
 
-// Buttons that are always there: cards, map, menu.
+export const heart = inked(PX, p => { both(p, '#ff4f6d', 4, 4, 7, 6); p('#ff4f6d', 3, 6, 18, 6); for (let k = 0; k < 8; k++) p('#ff4f6d', 4 + k, 12 + k, 16 - k * 2, 1); p('#ffc0cc', 5, 6, 4, 2); });
+// Buttons that are always there: album, map, menu.
 export const icons = {
-  slots: sheet(PX, p => { for (const [x, y] of [[7, 2], [2, 7]]) { p('#07301f', x, y, 15, 14); p('#1a8a60', x + 1, y + 1, 13, 10); p('#6be39a', x + 1, y + 1, 13, 1); for (let k = 0; k < 5; k++) p('#ffd447', x + 2 + k * 2, y + 11, 1, 3); } p('#07301f', 6, 11, 5, 4); }),
-  map: sheet(PX, p => { p('#2a1f1a', 5, 5, 3, 14); p('#2a1f1a', 5, 10, 14, 3); p('#2a1f1a', 16, 5, 3, 8); for (const [x, y, c] of [[2, 1, '#3f6df0'], [13, 1, '#d8361f'], [2, 15, '#1b7065']]) { p('#2a1f1a', x, y, 9, 8); p(c, x + 1, y + 1, 7, 6); } }),
-  menu: sheet(PX, p => { for (const y of [4, 10, 16]) { p('#2a1f1a', 3, y, 18, 4); p('#6d624c', 3, y + 3, 18, 1); } }),
+  slots: inked(PX, p => { p('#2f7fe0', 3, 3, 17, 18); p('#8fc0ff', 3, 3, 17, 1); p('#1d4f9c', 3, 3, 3, 18); p('#fffaf0', 8, 6, 9, 9); oval(p, '#ffb550', 12.5, 10.5, 3); p('#fffaf0', 9, 17, 7, 2); }),
+  map: inked(PX, p => { p('#9be070', 2, 4, 7, 16); p('#6ec04a', 9, 3, 6, 18); p('#9be070', 15, 4, 7, 16); for (const [x, y] of [[4, 16], [7, 14], [10, 12], [13, 11], [16, 9]]) p('#fffaf0', x, y, 2, 2); p('#e8394a', 17, 5, 3, 3); }),
+  menu: inked(PX, p => { for (const [y, c] of [[4, '#e8394a'], [10, '#ffb200'], [16, '#2f7fe0']]) p(c, 3, y, 18, 4); }),
 };
 
-// Bosses: random mirrored pattern from the seed, plus eyes and mouth.
-export function boss(seed, hurt = false) {
-  let h = seed | 1;
-  const r = () => ((h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D) + 0x9E37 | 0) >>> 0) / 2 ** 32;
-  const [dark, mid, light] = [['#5a1238', '#d43a7c', '#ff9cc4'], ['#143f52', '#2f9fb5', '#a5f0f5'], ['#5e2a08', '#ea7a24', '#ffc98a'], ['#35590a', '#8fcb25', '#dcff7a']][Math.floor(r() * 4)];
-  return sheet(PX, p => {
-    const on = [];
-    for (let y = 0; y < 12; y++) for (let x = 0; x < 6; x++) {
-      const core = Math.hypot((5.5 - x) / 5, (y - 6) / 5);
-      if (core < 0.75 || r() > core * 0.72) on.push([x, y]);
+// Grumpy animals on the way. The last three bits of the seed pick the animal (see BACK in levels.js), the rest its colours and what it wears. RABATZ is the raccoon at the end.
+export const RABATZ = 2 ** 30;
+const brows = (p, y, c = O) => { for (let k = 0; k < 4; k++) both(p, c, 5 + k, y + (k >> 1), 1, 2); };
+const look = (p, y) => { both(p, '#fffaf0', 6, y, 4, 4); both(p, O, 8, y + 1, 2, 3); };
+const pout = (p, y) => { p(O, 10, y, 4, 1); p(O, 9, y + 1); p(O, 14, y + 1); };
+const BEASTS = [
+  (p, c) => { both(p, '#4a4550', 4, 3, 4, 4); oval(p, '#fffaf0', 12, 13, 9, 9); both(p, '#4a4550', 6, 5, 4, 15); both(p, '#4a4550', 5, 8, 6, 8); look(p, 10); brows(p, 7, '#fffaf0'); p(O, 10, 16, 4, 3); pout(p, 20); },   // badger
+  (p, c) => { both(p, O, 3, 3, 5, 5); oval(p, '#e8c890', 12, 12, 9.6, 8.8); oval(p, '#4a3a3a', 12, 16, 6.4, 5); both(p, '#c9a468', 9, 4, 2, 2); p('#c9a468', 10, 6, 4, 1); look(p, 8); brows(p, 5); p(O, 10, 12, 4, 2); pout(p, 17); p(c, 6, 21, 12, 2); p('#ffd23f', 11, 21, 2, 2); },   // pug
+  (p, c) => { oval(p, '#5fae3c', 6.5, 6, 4.4); oval(p, '#5fae3c', 17.5, 6, 4.4); oval(p, '#5fae3c', 12, 14, 10.5, 7.5); oval(p, '#c5ec9a', 12, 18, 7, 3.6); look(p, 5); brows(p, 2); p(O, 5, 14, 14, 1); p(O, 4, 15); p(O, 19, 15); },   // frog
+  (p, c) => { for (const x of [7, 11, 15]) oval(p, '#e8394a', x + 1, 4, 2.4, 3); oval(p, '#fff6ec', 12, 13, 8, 8.6); oval(p, c, 12, 20, 9, 3); look(p, 9); brows(p, 6); p('#ffb200', 9, 14, 6, 3); p('#d9930f', 9, 16, 6, 1); p('#e8394a', 10, 17, 4, 4); },   // rooster
+  (p, c) => { oval(p, '#8a5a34', 5, 6, 3); oval(p, '#8a5a34', 19, 6, 3); oval(p, '#a87444', 12, 12.5, 9, 8.5); oval(p, '#d9a878', 12, 16, 6, 3.6); look(p, 8); brows(p, 5); p(O, 10, 13, 4, 2); p('#ffffff', 9, 18, 6, 5); p(O, 12, 18, 1, 4); },   // beaver
+  (p, c) => { oval(p, '#7a4a2a', 4.6, 5.4, 3.8); oval(p, '#7a4a2a', 19.4, 5.4, 3.8); oval(p, '#94603a', 12, 13, 10, 9); oval(p, '#e8c49a', 12, 17, 5.6, 4.4); look(p, 9); brows(p, 6); p(O, 9, 14, 6, 3); pout(p, 19); },   // bear
+  (p, c) => { oval(p, '#fffaf0', 12, 10, 7, 8.4); p('#fffaf0', 8, 15, 8, 8); p(c, 7, 19, 10, 3); look(p, 7); brows(p, 4); p('#ff8a1f', 7, 12, 10, 4); p('#d9661a', 7, 14, 10, 1); p('#ffb86a', 7, 12, 10, 1); },   // goose
+  (p, c) => { ear(p, '#e8702a', 2, 1, 10); ear(p, '#4a3020', 2, 1, 4); oval(p, '#e8702a', 12, 12.5, 9.5, 8); both(p, '#fffaf0', 3, 14, 7, 4); oval(p, '#fffaf0', 12, 18, 5, 4.4); look(p, 9); brows(p, 6); p(O, 10, 18, 4, 3); },   // fox
+];
+const raccoon = p => {
+  oval(p, '#7f8a96', 4.6, 6, 3.4); oval(p, '#7f8a96', 19.4, 6, 3.4); oval(p, '#a9b5c0', 12, 13, 10, 8.6); both(p, '#3f4652', 3, 9, 8, 6); both(p, '#fffaf0', 4, 7, 7, 2); look(p, 10); oval(p, '#fffaf0', 12, 18, 4.6, 3.4); p(O, 10, 15, 4, 2);
+};
+export function boss(seed) {
+  const n = seed >>> 3, last = seed >= RABATZ, c = ['#e0408a', '#2f7fe0', '#f0a000', '#8f6fe0'][n % 4], wear = (n >> 2) % 4;
+  return inked(PX, p => {
+    if (last) {   // a crown and another face in each part
+      raccoon(p); p('#ffd23f', 7, 3, 10, 3); for (const x of [7, 11, 15]) p('#ffd23f', x, 1, 2, 2); p('#e8394a', 11, 4, 2, 1);
+      [() => { brows(p, 7); pout(p, 20); }, () => { p('#7fd0f0', 5, 15, 2, 4); pout(p, 20); }, () => { p('#a81f3c', 9, 19, 6, 3); p('#fffaf0', 9, 19, 6, 1); }][Math.min(2, Math.floor((seed - RABATZ) / 104729))]();
+      return;
     }
-    const mirror = (c, x, y, w, hh) => { p(c, x, y, w, hh); p(c, PX - x - w, y, w, hh); };
-    for (const [x, y] of on) mirror(hurt ? '#ffffff' : dark, x * 2, y * 2, 2, 2);
-    if (hurt) return;
-    for (const [x, y] of on) if (x > 0 && y < 11) mirror(y < 4 ? light : mid, x * 2, y * 2, 2, r() < 0.8 ? 2 : 1);
-    mirror('#fff8e6', 5, 9, 5, 5); mirror('#1d1428', 7, 10, 3, 3); mirror(dark, 4, 8, 6, 1);
-    p('#1d1428', 7, 17, 10, 3); for (let k = 8; k < 16; k += 2) p('#fff8e6', k, 17, 1, 2);
+    BEASTS[seed & 7](p, c);
+    if (wear === 1) { p(c, 6, 1, 12, 3); p('#fffaf0', 6, 3, 12, 1); p(c, 10, 0, 4, 1); } else if (wear === 2) { p(c, 9, 21, 6, 2); p(c, 6, 20, 4, 3); p(c, 14, 20, 4, 3); } else if (wear === 3) { p('#5fae3c', 15, 1, 1, 4); oval(p, c, 15.5, 2, 2); p('#ffd23f', 15, 1, 1, 1); }
   });
 }
 
-// Mascot: the computer with a thermometer in its drive. Its face follows the heat (0-100).
-export function machine(heat) {
-  const hot = heat >= 70, warm = heat >= 40;
-  return sheet(48, p => {
-    p('#5f5646', 5, 3, 39, 29); p('#e0d5ba', 4, 2, 38, 28); p('#fbf3dc', 4, 2, 38, 2); p('#b8ab8c', 4, 27, 38, 3); p('#4b4336', 16, 31, 16, 3);
-    p('#5f5646', 2, 34, 45, 13); p('#e0d5ba', 1, 33, 45, 12); p('#fbf3dc', 1, 33, 45, 1); p('#b8ab8c', 1, 43, 45, 2);
-    p('#2a1720', 7, 5, 32, 21); p(hot ? '#e5432d' : warm ? '#f08a2c' : '#1f7f73', 8, 6, 30, 19); p(hot ? '#ff7a5c' : warm ? '#ffb04a' : '#36a596', 8, 6, 30, 2);
-    const e = '#fff8e6';
-    if (hot) for (const x of [13, 27]) { p(e, x, 10, 2, 2); p(e, x + 2, 12, 2, 2); p(e, x + 4, 10, 2, 2); p(e, x, 14, 2, 2); p(e, x + 4, 14, 2, 2); }
-    else for (const x of [14, 28]) { p(e, x, warm ? 11 : 10, 4, warm ? 4 : 5); p('#2a1720', x + 1, 12, 2, 2); }
-    if (warm) { p(e, 18, 20, 10, 1); p(e, 17, 21, 2, 1); p(e, 27, 21, 2, 1); p('#c9f6fb', 34, 9, 2, 4); } else { p(e, 18, 20, 10, 1); p(e, 17, 19, 2, 1); p(e, 27, 19, 2, 1); }
-    p('#2a1720', 22, 36, 20, 3); p('#8d9aa0', 38, 40, 4, 2); p('#e5432d', 4, 40, 3, 2); p('#7fbf1f', 9, 40, 3, 2);
-    p('#f4f7f8', 12, 36, 14, 3); p('#e5432d', 24 - Math.round(heat / 10), 37, 2 + Math.round(heat / 10), 1); p('#e5432d', 9, 35, 4, 5); p('#ff9b98', 10, 36);
-  });
-}
-// Atto: a plain silver paper clip. Two frames side by side: quiet, and a small hop while talking.
+// Mascot: the dog. Its face follows the fuss on the board (0-100).
+export const machine = heat => sheet(48, (p, g) => {
+  g.imageSmoothingEnabled = false;
+  g.drawImage(inked(PX, q => { dog(q, heat >= 70 ? 2 : 0); if (heat < 40) { both(q, '#f4a340', 7, 9, 3, 4); both(q, O, 7, 10, 3, 1); both(q, O, 6, 11); both(q, O, 10, 11); q('#fff0d8', 10, 18, 4, 4); q(O, 10, 18); q(O, 13, 18); q(O, 11, 19, 2, 1); } if (heat >= 70) for (const [x, y] of [[4, 3], [20, 2]]) star(q, '#e8394a', x, y); }), 0, 0, 48, 48);
+});
+// All three friends together. mood: 0 awake, 1 asleep.
+export const team = (mood = 0) => sheet(66, (p, g) => {
+  for (const [draw, x, y] of [[cat, 0, 6], [rabbit, 42, 4], [dog, 21, 12]]) g.drawImage(inked(PX, q => draw(q, mood)), x, y);
+  if (mood) for (const [x, y, n] of [[25, 6, 3], [30, 1, 4]]) { p(O, x, y, n, 1); p(O, x, y + n, n, 1); for (let k = 1; k < n; k++) p(O, x + n - k, y + k); }
+}, 36);
+// Bello: a small white dog with a brown patch and a red scarf, next to the players all the time. Two frames side by side: quiet, and a small hop while talking.
+const bello = (p, talk) => {
+  oval(p, '#fffaf0', 12, 11, 8, 8.4); oval(p, '#a8582c', 16.6, 8.6, 3.8, 4.4); oval(p, '#fffaf0', 4, 6, 3, 3.6); p('#fffaf0', 2, 1, 3, 5); p('#ffc0c8', 3, 3, 1, 4); oval(p, '#7a3b1a', 20, 8, 2.8, 5);
+  eyes(p, 8, 7, 0); oval(p, '#ffffff', 12, 15, 4.6, 3.4); p(O, 10, 12, 4, 2); if (talk) { p('#a81f3c', 10, 15, 4, 4); p('#ff8fa3', 11, 17, 2, 2); } else { p(O, 11, 14, 2, 2); p(O, 9, 16, 2, 1); p(O, 13, 16, 2, 1); }
+  p('#e8394a', 5, 19, 14, 3); p('#ff8f8f', 5, 19, 14, 1); p('#c22436', 14, 20, 4, 3);
+};
 export const atto = (() => {
-  const F = 48, c = document.createElement('canvas');
-  c.width = F * 2; c.height = F;
-  const g = c.getContext('2d'), wire = [];
-  const line = (x, y0, y1) => { for (let y = y0; y0 < y1 ? y <= y1 : y >= y1; y += y0 < y1 ? 0.5 : -0.5) wire.push([x, y]); };
-  const arc = (x, y, r, a, b) => { for (let k = 0; k <= 60; k++) { const w = a + (b - a) * k / 60; wire.push([x + r * Math.cos(w), y + r * Math.sin(w)]); } };
-  const P = Math.PI;
-  line(20, 17, 32); arc(24.5, 32, 4.5, P, 0); line(29, 32, 13);    // inner loop
-  arc(22, 13, 7, 0, -P); line(15, 13, 34); arc(24.5, 34, 9.5, P, 0); line(34, 34, 14);   // top loop and outer loop
-  for (const talk of [0, 1]) {
-    const p = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(Math.round(x) + talk * F, Math.round(y) - talk * 2, w, h); };
-    for (const [x, y] of wire) p('#3c4650', x - 2, y - 2, 5, 5);
-    for (const [x, y] of wire) p('#a9b8c0', x - 1, y - 1, 3, 3);
-    for (const [x, y] of wire) p('#ffffff', x - 1, y - 1);
-  }
-  return c;
+  const F = 48;
+  return sheet(F * 2, (p, g) => { g.imageSmoothingEnabled = false; for (const talk of [0, 1]) g.drawImage(inked(PX, q => bello(q, talk)), talk * F, talk * -2, F, F); }, F);
 })();
 
 // Achievement badges: a metal plate (bronze, silver, gold) with one symbol each, drawn inside x and y 4 to 19.
-const METAL = [['#5e2a08', '#c8702f', '#ffc98a'], ['#4a5560', '#9fb0b8', '#f4f7f8'], ['#7a4a05', '#ffc928', '#fff2b0']];
+const METAL = [['#7a4218', '#d98a4a', '#ffd2a0'], ['#5a6b7a', '#b9c9d6', '#ffffff'], ['#a86a00', '#ffc928', '#fff2b0']];
 const BADGE = {
-  spark(p) { p('#ffd447', 11, 4, 2, 16); p('#ffd447', 4, 11, 16, 2); for (const k of [7, 8, 9, 14, 15, 16]) { p('#f08a2c', k, k); p('#f08a2c', k, 23 - k); } p('#fff8e6', 10, 10, 4, 4); },
-  steps(p) { for (let k = 0; k < 4; k++) { p('#36b9cd', 4 + k * 4, 7 + k * 3, 4, 13 - k * 3); p('#c9f6fb', 4 + k * 4, 7 + k * 3, 4, 1); } p('#ff6b75', 13, 5, 4, 4); p('#ffb3b0', 13, 5, 2, 1); },
-  breeze(p) { for (const [y, w] of [[7, 11], [11, 14], [15, 9]]) { p('#8df1fb', 4, y, w, 2); p('#8df1fb', 3 + w, y - 2, 2, 3); p('#8df1fb', 1 + w, y - 3, 3, 1); } p('#fff8e6', 4, 7, 4, 1); p('#fff8e6', 4, 11, 6, 1); p('#fff8e6', 4, 15, 3, 1); },
-  stack(p) { for (const [c, l, x, y] of [['#3f6df0', '#7fa4ff', 4, 15], ['#1fa35a', '#6be39a', 9, 15], ['#b04ac4', '#e79bf2', 14, 15], ['#e8394a', '#ffb3b0', 4, 10], ['#ffc928', '#fff0a3', 9, 10], ['#36b9cd', '#c9f6fb', 4, 5]]) { p(c, x, y, 5, 5); p(l, x, y, 4, 1); p('#1d1428', x + 4, y, 1, 5); p('#1d1428', x, y + 4, 5, 1); } },
-  pair(p) { for (const [c, l, x, y] of [['#e8394a', '#ffb3b0', 4, 5], ['#3f6df0', '#7fa4ff', 11, 11]]) { p(c, x, y, 8, 8); p(l, x, y, 8, 1); p(l, x, y, 1, 8); } p('#ffd447', 14, 5, 5, 2); p('#ffd447', 17, 5, 2, 4); p('#ffd447', 5, 16, 5, 2); p('#ffd447', 5, 14, 2, 4); },
-  boss(p) { p('#7fbf1f', 6, 14, 12, 5); p('#dcff7a', 6, 14, 12, 1); for (const x of [4, 8, 14, 18]) p('#4d7d0c', x, 18, 2, 2); p('#1c2b06', 8, 16, 3, 1); p('#1c2b06', 13, 16, 3, 1); p('#e5432d', 5, 9, 14, 4); p('#ff9b98', 5, 9, 14, 1); p('#8d9aa0', 11, 4, 2, 5); },
-  close(p) { p('#f4f7f8', 9, 4, 6, 12); p('#f4f7f8', 7, 14, 10, 6); p('#e5432d', 11, 5, 2, 11); p('#e5432d', 9, 15, 6, 4); p('#ffb3b0', 9, 15, 2, 1); for (const y of [6, 9, 12]) p('#1d1428', 15, y, 3, 1); p('#ffb04a', 4, 5, 2, 4); p('#ffb04a', 5, 9, 1, 2); },
-  hands(p) { for (const [x, y, h] of [[7, 6, 8], [10, 4, 10], [13, 5, 9], [16, 8, 7]]) { p('#ffd9a8', x, y, 2, h); p('#fff2df', x, y, 1, 2); } p('#ffd9a8', 7, 12, 11, 7); p('#ffd9a8', 4, 11, 3, 2); p('#ffd9a8', 5, 13, 3, 3); p('#c8702f', 9, 15, 6, 1); p('#c8702f', 8, 19, 9, 1); },
-  steady(p) { p('#6be39a', 4, 12, 4, 2); p('#6be39a', 8, 8, 2, 6); p('#6be39a', 10, 5, 2, 4); p('#6be39a', 12, 5, 2, 13); p('#6be39a', 14, 16, 2, 3); p('#6be39a', 16, 12, 2, 5); p('#6be39a', 17, 12, 3, 2); p('#c8ffdc', 10, 5, 4, 1); },
-  virus(p) { p('#ff9cc4', 5, 12, 14, 7); p('#ffd6e7', 5, 12, 14, 2); p('#d43a7c', 5, 18, 14, 1); for (const [x, y, w] of [[6, 7, 4], [12, 5, 5], [10, 9, 3], [17, 9, 2]]) { p('#c9f6fb', x, y, w, w); p('#ffffff', x, y, 1, 1); p('#36b9cd', x + 1, y + w - 1, w - 1, 1); } },
-  sweep(p) { for (let k = 0; k < 8; k++) p('#c8702f', 17 - k, 4 + k, 3, 2); p('#e5432d', 8, 11, 5, 3); for (let k = 0; k < 5; k++) p(k % 2 ? '#d9940f' : '#ffc928', 4 + k * 2, 13 + k % 2, 2, 6); p('#fff8e6', 15, 16, 2, 2); p('#fff8e6', 18, 13, 1, 1); p('#fff8e6', 17, 19, 1, 1); },
-  slide(p) { for (let k = 0; k < 14; k += 2) p('#6d624c', 4, 6 + k, 3 + k, 2); p('#b8ab8c', 4, 6, 3, 1); for (const [x, y, w] of [[8, 4, 4], [13, 8, 5], [16, 15, 4]]) { p('#e0d5ba', x, y, w, w); p('#fff8e6', x, y, w - 1, 1); p('#8f8367', x + 1, y + w - 1, w - 1, 1); } },
-  dizzy(p) { p('#ffd447', 5, 5, 13, 2); p('#ffd447', 17, 5, 2, 13); p('#ffd447', 7, 17, 12, 2); p('#ffd447', 6, 9, 2, 10); p('#ffd447', 6, 9, 9, 2); p('#ffd447', 13, 9, 2, 6); p('#ffd447', 10, 13, 5, 2); p('#fff8e6', 5, 5, 4, 1); },
-  chill(p) { p('#c9f6fb', 11, 4, 2, 16); p('#c9f6fb', 4, 11, 16, 2); for (const k of [6, 7, 8, 9, 14, 15, 16, 17]) { p('#8df1fb', k, k); p('#8df1fb', k, 23 - k); } for (const [x, y] of [[9, 5], [14, 5], [9, 18], [14, 18], [5, 9], [5, 14], [18, 9], [18, 14]]) p('#ffffff', x, y); },
-  match(p) { p('#1fa35a', 4, 7, 7, 10); p('#6be39a', 4, 7, 7, 1); p('#1fa35a', 11, 10, 3, 4); p('#b04ac4', 13, 7, 7, 10); p('#e79bf2', 13, 7, 7, 1); p('#1d1428', 11, 7, 2, 3); p('#1d1428', 11, 14, 2, 3); p('#1fa35a', 11, 10, 4, 4); p('#c8ffdc', 11, 10, 4, 1); },
-  robot(p) { p('#e5432d', 11, 4, 2, 2); p('#a9b8c0', 6, 6, 12, 7); p('#f4f7f8', 6, 6, 12, 1); p('#1d1428', 8, 8, 3, 3); p('#1d1428', 13, 8, 3, 3); p('#8df1fb', 9, 8, 2, 2); p('#8df1fb', 14, 8, 2, 2); p('#4a5560', 9, 12, 6, 1); for (let k = 0; k < 5; k++) p(k % 2 ? '#c89030' : '#e0b860', 9 - k, 15 + k, 6 + k * 2, 1); p('#fff2b0', 11, 16); p('#fff2b0', 8, 18); p('#fff2b0', 14, 18); },
-  hundred(p) { p('#ff4b2e', 5, 7, 2, 10); p('#ff4b2e', 4, 8, 1, 1); for (const x of [9, 15]) { p('#ff4b2e', x, 7, 5, 10); p('#1a0d0b', x + 2, 9, 1, 6); p('#ffb3b0', x, 7, 5, 1); } p('#ffb3b0', 5, 7, 2, 1); },
+  spark(p) { p('#ffd23f', 11, 4, 2, 16); p('#ffd23f', 4, 11, 16, 2); for (const k of [7, 8, 9, 14, 15, 16]) { p('#ff9a3c', k, k); p('#ff9a3c', k, 23 - k); } p('#fffaf0', 10, 10, 4, 4); },
+  steps(p) { for (let k = 0; k < 4; k++) { p('#5fe0e0', 4 + k * 4, 7 + k * 3, 4, 13 - k * 3); p('#d8ffff', 4 + k * 4, 7 + k * 3, 4, 1); } oval(p, '#ff8f8f', 14, 7, 2.6); },
+  breeze(p) { oval(p, '#fffaf0', 9, 13, 5, 3.6); oval(p, '#fffaf0', 14, 11, 5, 4.6); p('#fffaf0', 5, 13, 14, 4); p(O, 9, 13, 2, 1); p(O, 13, 13, 2, 1); },
+  stack(p) { for (const [c, l, x, y] of [['#2f7fe0', '#8fc0ff', 4, 15], ['#2fa84a', '#9be8a8', 9, 15], ['#8f6fe0', '#c8b4ff', 14, 15], ['#e8394a', '#ffb3b0', 4, 10], ['#ffc928', '#fff0a3', 9, 10], ['#35c4c8', '#c9f6fb', 4, 5]]) { p(c, x, y, 5, 5); p(l, x, y, 4, 1); p(O, x + 4, y, 1, 5); p(O, x, y + 4, 5, 1); } },
+  pair(p) { for (const [c, l, x, y] of [['#ff7ab0', '#ffd0e4', 4, 5], ['#5fb8e8', '#c8ecff', 11, 11]]) { p(c, x, y, 8, 8); p(l, x, y, 8, 1); p(l, x, y, 1, 8); } p('#ffd23f', 14, 5, 5, 2); p('#ffd23f', 17, 5, 2, 4); p('#ffd23f', 5, 16, 5, 2); p('#ffd23f', 5, 14, 2, 4); },
+  boss(p) { oval(p, '#ffd23f', 12, 12, 7.4); both(p, O, 8, 9, 2, 3); p(O, 7, 14, 10, 1); p(O, 8, 15, 8, 2); p('#ff8f8f', 10, 16, 4, 1); },
+  close(p) { for (const [r, c] of [[7.4, '#ff8f8f'], [5.4, O], [4, '#ffd23f'], [2, O]]) oval(p, c, 12, 12, r); p('#ff8f8f', 17, 5, 2, 3); p('#ffd23f', 5, 17, 2, 2); },
+  hands(p) { oval(p, '#ffe0a8', 12, 15.5, 5, 4); for (const [x, y] of [[6, 11], [9.6, 7], [14.4, 7], [18, 11]]) oval(p, '#ffe0a8', x, y, 1.9, 2.4); },
+  steady(p) { both(p, '#ff5f7a', 5, 6, 6, 5); p('#ff5f7a', 4, 7, 16, 4); for (let k = 0; k < 8; k++) p('#ff5f7a', 4 + k, 11 + k, 16 - k * 2, 1); p('#ffd0d8', 6, 7, 3, 2); },
+  virus(p) { for (const [x, y, r] of [[8, 14, 4], [15, 10, 5], [9, 7, 2.6], [17, 18, 2]]) { oval(p, '#5fb8e8', x, y, r); oval(p, '#d8f4ff', x, y, r - 1); p('#ffffff', x - 1, y - 2 + (r < 3), 1, 1); } },
+  sweep(p) { for (let k = 0; k < 8; k++) p('#e0a050', 17 - k, 4 + k, 3, 2); p('#e8394a', 8, 11, 5, 3); for (let k = 0; k < 5; k++) p(k % 2 ? '#d9940f' : '#ffc928', 4 + k * 2, 13 + k % 2, 2, 6); p('#fffaf0', 15, 16, 2, 2); p('#fffaf0', 18, 13, 1, 1); },
+  slide(p) { for (let k = 0; k < 14; k += 2) p('#6ec04a', 4, 6 + k, 3 + k, 2); for (const [x, y, r, c] of [[10, 6, 2.4, '#ff8f8f'], [14.5, 10, 2.8, '#ffd23f'], [17.6, 16, 2.2, '#8fc0ff']]) oval(p, c, x, y, r); },
+  dizzy(p) { p('#ffd23f', 5, 5, 13, 2); p('#ffd23f', 17, 5, 2, 13); p('#ffd23f', 7, 17, 12, 2); p('#ffd23f', 6, 9, 2, 10); p('#ffd23f', 6, 9, 9, 2); p('#ffd23f', 13, 9, 2, 6); p('#ffd23f', 10, 13, 5, 2); },
+  chill(p) { oval(p, '#ffe98a', 11, 12, 7); oval(p, '#1f5a66', 14.5, 10.5, 6); star(p, '#fffaf0', 16, 8); p('#fffaf0', 18, 14); },
+  match(p) { p('#2fa84a', 4, 7, 7, 10); p('#9be8a8', 4, 7, 7, 1); p('#8f6fe0', 13, 7, 7, 10); p('#c8b4ff', 13, 7, 7, 1); p(O, 11, 7, 2, 3); p(O, 11, 14, 2, 3); p('#2fa84a', 11, 10, 4, 4); p('#9be8a8', 11, 10, 4, 1); },
+  robot(p) { for (const [x, y] of [[6, 8], [6, 14], [18, 8], [18, 14]]) oval(p, '#ffe0a8', x, y + 1, 2.4); p('#ffe0a8', 6, 9, 12, 6); p('#fffaf0', 7, 9, 10, 1); },
+  hundred(p) { p('#ffd23f', 5, 7, 2, 10); p('#ffd23f', 4, 8, 1, 1); for (const x of [9, 15]) { p('#ffd23f', x, 7, 5, 10); p('#1f5a66', x + 2, 9, 1, 6); p('#fff2b0', x, 7, 5, 1); } },
 };
 export const badge = Object.fromEntries(AWARDS.map(({ id, metal }) => [id, sheet(PX, p => {
   const [dark, mid, light] = METAL[metal];
   p(dark, 1, 0, 22, 24); p(dark, 0, 1, 24, 22); p(mid, 1, 1, 22, 22); p(light, 1, 1, 21, 1); p(light, 1, 1, 1, 21);
-  p(dark, 3, 3, 18, 18); p('#1d1428', 4, 4, 16, 16);
+  p(dark, 3, 3, 18, 18); p('#1f5a66', 4, 4, 16, 16);
   BADGE[id](p);
 })]));
 
-// Expansion cards: every card has its own picture, none looks like a tile on the board.
-const O = '#1d1428';   // outline
-const box = (p, x, y, w, h, col, lit, dark) => { p(O, x - 1, y - 1, w + 2, h + 2); p(col, x, y, w, h); p(lit, x, y, w, 1); p(lit, x, y, 1, h); p(dark, x, y + h - 1, w, 1); p(dark, x + w - 1, y, 1, h); };
+// Cards: every card has its own picture, none looks like a tile on the board.
 const CARD = {
-  sink(p) { box(p, 2, 16, 20, 5, '#9fb0b8', '#f4f7f8', '#4a5560'); for (let k = 0; k < 5; k++) { p(O, 2 + k * 4, 3, 4, 13); p('#c9d3d8', 3 + k * 4, 4, 2, 12); p('#f4f7f8', 3 + k * 4, 4, 1, 12); } },
-  fan(p) { box(p, 2, 2, 20, 20, '#4a5560', '#9fb0b8', '#2a333b'); p(O, 5, 4, 14, 16); p(O, 4, 5, 16, 14); p('#ff8a3c', 10, 5, 4, 6); p('#ff8a3c', 13, 10, 6, 4); p('#ff8a3c', 10, 13, 4, 6); p('#ff8a3c', 5, 10, 6, 4); p('#ffd0a0', 10, 5, 2, 3); p('#ffd0a0', 5, 10, 3, 2); p('#f4f7f8', 10, 10, 4, 4); },
-  akku(p) { for (const x of [2, 9, 16]) { p(O, x, 3, 6, 19); p('#d9dfe2', x + 2, 2, 2, 2); p('#c8702f', x + 1, 4, 4, 6); p('#ffc98a', x + 1, 4, 1, 6); p('#3b2b50', x + 1, 10, 4, 11); p('#7a6596', x + 1, 10, 1, 11); } p('#fff8e6', 10, 15, 4, 1); p('#fff8e6', 3, 15, 4, 1); p('#fff8e6', 17, 15, 4, 1); },
-  packer(p) { box(p, 3, 7, 18, 14, '#c89a5c', '#f0cd94', '#7d5726'); p('#7d5726', 3, 11, 18, 1); p('#fff2d0', 10, 7, 4, 14); for (const [x, y, w] of [[11, 0, 2], [10, 3, 4], [11, 4, 2]]) p('#ffd447', x, y, w, y ? 1 : 3); p('#e5432d', 5, 15, 4, 3); },
-  boot(p) { p(O, 6, 2, 9, 16); p(O, 6, 12, 16, 10); p('#a8552a', 7, 3, 7, 14); p('#a8552a', 7, 13, 14, 5); p('#e09a68', 7, 3, 1, 14); p('#e09a68', 14, 13, 6, 1); p('#fff2d0', 9, 6, 5, 1); p('#fff2d0', 9, 9, 5, 1); p('#fff2d0', 10, 12, 5, 1); p('#4a5560', 7, 18, 14, 3); p('#9fb0b8', 7, 18, 14, 1); },
-  cache(p) { box(p, 1, 7, 22, 10, '#2f55c8', '#7fa4ff', '#142a72'); for (const x of [3, 8, 13, 18]) { p(O, x, 9, 3, 5); p('#8d9aa0', x, 9, 3, 1); } for (let x = 2; x < 22; x += 2) p('#ffd447', x, 17, 1, 3); p(O, 11, 17, 2, 3); },
-  sound(p) { p(O, 1, 7, 7, 10); p(O, 6, 3, 7, 18); p('#c9d3d8', 2, 8, 5, 8); p('#f4f7f8', 2, 8, 5, 1); for (let k = 0; k < 5; k++) p('#c9d3d8', 7 + k, 8 - k, 1, 8 + k * 2); p('#ffd447', 15, 9, 2, 6); p('#ffd447', 18, 6, 2, 12); p('#ffd447', 21, 3, 2, 18); },
-  joy(p) { p('#ff6b75', 11, 1, 2, 5); p('#ff6b75', 11, 18, 2, 5); p('#ff6b75', 1, 11, 5, 2); p('#ff6b75', 18, 11, 5, 2); for (const [x, y, w, h] of [[7, 4, 10, 2], [7, 18, 10, 2], [4, 7, 2, 10], [18, 7, 2, 10], [5, 5, 3, 3], [16, 5, 3, 3], [5, 16, 3, 3], [16, 16, 3, 3]]) p('#fff8e6', x, y, w, h); p('#e5432d', 10, 10, 4, 4); p('#ffb3b0', 10, 10, 2, 2); },
-  tape(p) { box(p, 1, 3, 22, 18, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 3, 6, 18, 9); for (const x of [4, 14]) { p('#c8702f', x, 7, 6, 7); p('#fff8e6', x + 2, 9, 2, 3); } p('#c8702f', 10, 13, 4, 1); p('#e5432d', 4, 17, 3, 2); p('#8d9aa0', 9, 17, 11, 2); },
-  turbo(p) { for (const [x, c, l] of [[2, '#e5432d', '#ff9b98'], [9, '#f08a2c', '#ffc98a'], [16, '#ffc928', '#fff2b0']]) for (let k = 0; k < 9; k++) { const w = Math.min(k, 8 - k) + 1; p(O, x + w - 1, 3 + k * 2, 5, 2); p(c, x + w - 1, 3 + k * 2, 3, 2); p(l, x + w - 1, 3 + k * 2, 1, 2); } },
-  scan(p) { p(O, 3, 2, 12, 14); p(O, 2, 3, 14, 12); p('#f4f7f8', 4, 3, 10, 12); p('#f4f7f8', 3, 4, 12, 10); p('#8df1fb', 5, 5, 8, 8); p('#c9f6fb', 5, 5, 4, 2); p('#7a2fa0', 7, 7, 4, 4); p('#7a2fa0', 6, 6); p('#7a2fa0', 11, 6); p('#7a2fa0', 6, 11); p('#7a2fa0', 11, 11); for (let k = 0; k < 8; k++) p(O, 13 + k, 13 + k, 4, 3); for (let k = 0; k < 7; k++) p('#c8702f', 14 + k, 14 + k, 2, 2); },
-  wall(p) { p(O, 1, 8, 22, 15); for (const [y, off] of [[9, 0], [13, 4], [17, 0]]) for (let x = 2 - off; x < 22; x += 7) { const l = Math.max(2, x), r = Math.min(22, x + 6); if (r > l) { p('#b8402a', l, y, r - l, 3); p('#ff8a6a', l, y, r - l, 1); } } p('#f08a2c', 4, 4, 4, 4); p('#ffd447', 5, 5, 2, 3); p('#f08a2c', 10, 1, 4, 7); p('#ffd447', 11, 4, 2, 4); p('#f08a2c', 16, 3, 4, 5); p('#ffd447', 17, 5, 2, 3); },
-  box(p) { for (const [x, y, c] of [[5, 2, '#e8394a'], [8, 4, '#ffc928'], [11, 6, '#36b9cd']]) { p(O, x - 1, y - 1, 11, 12); p(c, x, y, 9, 10); p('#fff8e6', x + 2, y, 5, 2); } box(p, 2, 12, 20, 9, '#8d9aa0', '#f4f7f8', '#4a5560'); p('#fff8e6', 8, 14, 8, 4); p('#4a5560', 10, 16, 4, 1); },
-  defrag(p) { box(p, 2, 2, 20, 20, '#fff8e6', '#ffffff', '#b8ab8c'); const rows = ['bbbbbb', 'bbbrrr', 'rryy..', '.y..r.', 'b..y.b', '......']; rows.forEach((r, y) => [...r].forEach((k, x) => k !== '.' && p({ b: '#3f6df0', r: '#e5432d', y: '#e0a010' }[k], 3 + x * 3, 3 + y * 3, 2, 2))); },
-  psu(p) { p(O, 7, 1, 3, 7); p(O, 14, 1, 3, 7); p('#d9dfe2', 8, 2, 1, 6); p('#d9dfe2', 15, 2, 1, 6); box(p, 5, 8, 14, 7, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 7, 15, 10, 3); p('#8f8367', 8, 15, 8, 2); p(O, 10, 17, 4, 7); p('#c9d3d8', 11, 17, 2, 6); p('#e5432d', 11, 10, 2, 3); },
-  overclock(p) { for (const [x, y, w, h] of [[7, 3, 10, 18], [4, 5, 16, 14], [2, 8, 20, 9]]) p(O, x, y, w, h); for (const [x, y, w, h] of [[8, 4, 8, 16], [5, 6, 14, 12], [3, 9, 18, 7]]) p('#fff8e6', x, y, w, h); for (const [x, y, c] of [[4, 11, '#36b9cd'], [6, 7, '#36b9cd'], [11, 5, '#ffc928'], [16, 7, '#e5432d'], [18, 11, '#e5432d']]) p(c, x, y, 2, 2); for (let k = 0; k < 5; k++) p('#e5432d', 11 + k, 13 - k, 2, 2); p(O, 10, 13, 3, 3); },
-  gfx(p, g) {   // painter's palette with a brush
-    for (const [r, c] of [[1, O], [0, '#e09a68']]) for (const [x, y, w, h] of [[5, 5, 13, 16], [3, 7, 18, 12], [2, 9, 20, 8]]) p(c, x - r, y - r, w + r * 2, h + r * 2);
-    p('#ffc98a', 5, 5, 13, 1); p(O, 13, 15, 4, 3); ['#e5432d', '#ffd447', '#1fa35a', '#3f6df0', '#b04ac4'].forEach((c, k) => p(c, [5, 9, 14, 4, 7][k], [8, 6, 8, 12, 16][k], 3, 3)); for (let k = 0; k < 7; k++) p(k > 4 ? '#e5432d' : '#fff8e6', 22 - k * 1.5 | 0, k * 1.5 | 0, 2, 2);
-  },
-  board(p) { for (let k = 0; k < 10; k++) { p(O, 11 - k, 2 + k * 2, 3 + k * 2, 2); } p(O, 0, 20, 24, 3); for (let k = 1; k < 9; k++) p('#ffc928', 12 - k, 3 + k * 2, k * 2, 2); p('#ffc928', 2, 20, 20, 2); p(O, 12, 7, 3, 2); p(O, 10, 9, 4, 2); p(O, 9, 11, 7, 2); p(O, 12, 13, 3, 2); p(O, 11, 15, 3, 2); p(O, 10, 17, 2, 2); },
-  pad(p) { box(p, 1, 6, 22, 15, '#3f6df0', '#a9b8ff', '#142a72'); p('#ff9cc4', 3, 8, 7, 4); p('#ffd447', 14, 14, 6, 5); p('#6be39a', 4, 15, 5, 3); for (let k = 0; k < 9; k++) p(O, 9 + (k >> 1), 1 + k, 9 - k, 1); for (let k = 0; k < 9; k++) p('#fff8e6', 10, 2 + k, Math.max(1, 8 - k), 1); p(O, 12, 9, 4, 6); p('#fff8e6', 13, 8, 2, 6); },
-  himem(p) { box(p, 2, 3, 20, 18, '#4b2f8a', '#a98be8', '#24124a'); p('#24124a', 4, 6, 16, 12); p('#6be39a', 5, 7, 5, 4); p('#6be39a', 5, 13, 5, 4); for (const [x, y] of [[12, 8], [14, 8], [13, 9], [12, 10], [14, 10]]) p('#fff8e6', x, y + 2); p('#ffd447', 16, 9, 3, 1); p('#ffd447', 18, 10, 1, 2); p('#ffd447', 16, 12, 3, 1); p('#ffd447', 16, 13, 1, 2); p('#ffd447', 16, 15, 3, 1); },
-  tees(p) { box(p, 2, 11, 20, 11, '#c89a5c', '#f0cd94', '#7d5726'); p(O, 0, 7, 8, 5); p('#f0cd94', 1, 8, 6, 3); p(O, 16, 7, 8, 5); p('#f0cd94', 17, 8, 6, 3); p('#36b9cd', 9, 1, 2, 9); p('#36b9cd', 13, 3, 2, 7); p('#e5432d', 8, 0, 4, 3); p('#e5432d', 12, 2, 4, 3); p('#7d5726', 6, 15, 12, 4); p('#fff2d0', 7, 16, 10, 2); },
-  ups(p) { p(O, 3, 2, 18, 12); p(O, 5, 14, 14, 3); p(O, 7, 17, 10, 3); p(O, 10, 20, 4, 2); p('#e5432d', 4, 3, 16, 10); p('#e5432d', 6, 13, 12, 3); p('#e5432d', 8, 16, 8, 3); p('#e5432d', 11, 19, 2, 2); p('#ff9b98', 4, 3, 16, 1); p('#ff9b98', 4, 3, 1, 10); p('#fff8e6', 10, 5, 4, 10); p('#fff8e6', 7, 8, 10, 4); },
+  sink(p) { p('#e0408a', 2, 5, 20, 16); for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) if ((x + y) % 2) p(y % 2 ? '#ffd23f' : '#ff9fc8', 2 + x * 4, 5 + y * 4, 4, 4); p('#fffaf0', 2, 5, 20, 1); p('#fffaf0', 13, 16, 9, 5); p('#ffd0e4', 14, 17, 8, 1); },
+  fan(p) { oval(p, '#8f6fe0', 12, 16, 10.5, 5.6); oval(p, '#b39cff', 12, 14, 10, 5); p('#e4daff', 6, 11, 9, 1); oval(p, '#35c4c8', 12, 7, 8, 4.4); p('#a8f0ee', 7, 4, 8, 1); },
+  akku(p) { p('#5fb8e8', 4, 8, 16, 14); p('#c8ecff', 4, 8, 3, 14); p('#e8394a', 3, 3, 18, 5); p('#ff8f8f', 3, 3, 18, 1); p('#fffaf0', 7, 12, 10, 7); p('#e0a050', 9, 14, 6, 3); p('#e0a050', 8, 13, 2, 5); p('#e0a050', 14, 13, 2, 5); },
+  packer(p) { p('#2f8a3c', 12, 13, 1, 9); p('#2f8a3c', 13, 20, 2, 1); for (const [x, y] of [[8, 7], [16, 7], [8, 14], [16, 14]]) { oval(p, '#3fb854', x, y, 4); p('#9be8a8', x - 2, y - 2, 2, 1); } p('#2f8a3c', 11, 10, 2, 2); },
+  boot(p) { oval(p, '#e8394a', 12, 13, 8.6); oval(p, '#fffaf0', 12, 13, 6.4); p(O, 11, 8, 2, 6); p(O, 12, 12, 4, 2); both(p, '#ffb200', 3, 2, 5, 4); both(p, '#ffb200', 4, 1, 3, 1); both(p, '#7a1522', 5, 20, 3, 2); },
+  cache(p) { oval(p, '#ffb200', 12, 12, 9, 8); p('#ffe08a', 7, 6, 4, 2); p('#ffb200', 1, 14, 22, 4); p('#d9930f', 1, 17, 22, 1); p('#d9930f', 11, 4, 3, 10); },
+  sound(p) { p('#b0559c', 3, 10, 18, 12); p('#dc8cc8', 3, 10, 18, 2); p('#ffd23f', 11, 15, 3, 3); p('#a8642e', 21, 13, 2, 5); p('#fffaf0', 8, 2, 7, 2); p('#fffaf0', 8, 2, 1, 6); p('#fffaf0', 14, 2, 1, 5); oval(p, '#fffaf0', 7, 8, 2); oval(p, '#fffaf0', 13, 7, 2); },
+  joy(p) { for (let k = 0; k < 13; k++) { const w = Math.max(1, 8 - k * 0.6 | 0); p(k % 4 === 2 ? '#d9661a' : '#ff8a1f', 14 - k, 8 + k, w, 1); } for (const [x, y] of [[15, 2], [18, 4], [19, 8]]) oval(p, '#3fb854', x, y + 1, 2.6, 2.6); },
+  tape(p) { p('#c8ecff', 6, 7, 12, 15); p('#ffffff', 7, 10, 10, 11); p('#c8ecff', 8, 3, 8, 4); p('#2f7fe0', 8, 1, 8, 3); p('#8fc0ff', 8, 1, 8, 1); p('#ffb3c4', 9, 13, 6, 4); p(O, 10, 14); p(O, 13, 14); },
+  turbo(p) { p('#a8642e', 5, 6, 2, 7); p('#a8642e', 17, 6, 2, 7); p('#a8642e', 5, 5, 14, 2); p('#d9a45c', 2, 11, 20, 11); for (let y = 0; y < 3; y++) for (let x = y % 2 * 3; x < 20; x += 6) p('#a8703a', 2 + x, 13 + y * 3, Math.min(3, 20 - x), 1); p('#e8394a', 2, 11, 20, 2); for (let x = 2; x < 22; x += 4) p('#fffaf0', x, 11, 2, 2); },
+  scan(p) { p('#ff7ab0', 2, 4, 20, 6); p('#ffd0e4', 2, 4, 20, 1); for (let x = 3; x < 22; x += 3) p('#e0408a', x, 10, 2, 11); },
+  wall(p) { p('#ffc928', 7, 4, 10, 18); p('#ffc928', 3, 7, 18, 6); p('#ffc928', 5, 12, 14, 10); oval(p, '#ffc928', 12, 5, 5, 4); oval(p, '#d9930f', 12, 5.6, 3, 2.6); p('#d9930f', 12, 10, 1, 12); for (const y of [12, 16, 20]) p('#fffaf0', 9, y, 2, 2); },
+  box(p) { oval(p, '#a8642e', 12, 15, 10.6, 7); oval(p, '#8fc0ff', 12, 13, 8.6, 4.4); oval(p, '#c8e4ff', 12, 13, 6, 2.6); p('#d08c4c', 3, 17, 18, 1); p('#fffaf0', 10, 18, 4, 2); p('#fffaf0', 9, 17, 2, 4); p('#fffaf0', 13, 17, 2, 4); },
+  defrag(p) { for (const [x, y] of [[2, 2], [11, 4]]) { p('#2fa84a', x, y, 7, 15); p('#2fa84a', x, y + 11, 10, 6); p('#9be8a8', x, y, 7, 2); p('#1f7a34', x, y + 16, 10, 2); } },
+  psu(p) { oval(p, '#ff9fb6', 11, 13, 9, 7); oval(p, '#ff9fb6', 19, 13, 3, 3); both(p, '#e0708c', 5, 18, 3, 4); p('#ffd0d8', 6, 7, 7, 1); p(O, 9, 6, 5, 1); p('#ffd23f', 9, 1, 5, 4); p(O, 16, 10, 2, 2); p('#e0708c', 19, 12, 1, 2); p('#e0708c', 13, 5, 3, 3); },
+  overclock(p) { oval(p, '#e8394a', 12, 13, 8); oval(p, '#ff8f8f', 9.6, 10, 3, 2.6); p('#ffd23f', 2, 2, 3, 3); p('#2f7fe0', 18, 1, 3, 3); p('#3fb854', 20, 18, 2, 3); p('#8f6fe0', 2, 19, 3, 2); },
+  gfx(p) { for (const [x, y] of [[2, 3], [11, 1]]) { p('#5fb8e8', x, y, 6, 12); p('#5fb8e8', x, y + 7, 10, 7); p('#c8ecff', x, y, 6, 1); p('#fffaf0', x + 5, y + 6, 3, 1); p('#e8394a', x, y + 14, 10, 1); for (const q of [1, 7]) oval(p, '#ffc928', x + q + 1, y + 17, 2); } },
+  board(p) { p('#e8394a', 3, 8, 18, 12); p('#c22436', 3, 18, 18, 3); oval(p, '#fffaf0', 12, 8, 9, 3.4); for (let x = 4; x < 20; x += 4) { p('#ffd23f', x, 12, 1, 3); p('#ffd23f', x + 1, 15, 1, 3); p('#ffd23f', x + 2, 12, 1, 3); } for (let k = 0; k < 7; k++) both(p, '#d08c4c', 3 + k, 1 + k, 2, 1); },
+  pad(p) { oval(p, '#2f7fe0', 12, 13, 10.6, 5); oval(p, '#3a3558', 12, 12.6, 8.4, 3.4); for (const x of [4, 11, 18]) p('#8a98a6', x, 16, 2, 6); p('#ffd23f', 11, 1, 2, 7); p('#ffd23f', 9, 3, 6, 2); p('#ffd23f', 8, 4, 2, 2); p('#ffd23f', 14, 4, 2, 2); },
+  himem(p) { p('#2f7fe0', 6, 1, 5, 10); p('#e8394a', 13, 1, 5, 10); p('#fffaf0', 11, 1, 2, 9); oval(p, '#ffc928', 12, 15, 7); oval(p, '#fff0a3', 12, 15, 5); p('#d9930f', 9, 12, 6, 1); p('#d9930f', 14, 13, 1, 2); p('#d9930f', 11, 15, 3, 1); p('#d9930f', 9, 16, 2, 2); p('#d9930f', 9, 18, 6, 1); },
+  tees(p) { for (const [x, y, c] of [[8, 14, '#e8394a'], [16, 14, '#ffd23f'], [12, 8, '#2f7fe0'], [12, 18, '#3fb854']]) oval(p, c, x, y, 4.4); p('#fffaf0', 11, 1, 2, 4); for (let k = 0; k < 5; k++) { p('#fffaf0', 4 + k * 4, 6 + (k % 2), 1, 15); p('#fffaf0', 3, 6 + k * 4, 18, 1); } },
+  ups(p) { p('#a8642e', 2, 3, 2, 19); p('#a8642e', 20, 3, 2, 19); for (let x = 4; x < 20; x++) { const y = 9 + Math.round(6 * Math.sin((x - 4) / 16 * Math.PI)); p(x % 4 < 2 ? '#ff8a1f' : '#fffaf0', x, y, 1, 4); } p('#8f6fe0', 9, 3, 4, 1); p('#8f6fe0', 11, 4); p('#8f6fe0', 10, 5); p('#8f6fe0', 9, 6, 4, 1); },
 };
-export const cardArt = Object.fromEntries(Object.entries(CARD).map(([id, draw]) => [id, sheet(PX, draw)]));
+export const cardArt = Object.fromEntries(Object.entries(CARD).map(([id, draw]) => [id, inked(PX, draw)]));
 
-// Workshop parts, from circuit board to AI. Each has a shape of its own on an empty ground, so none looks like a tile or a card. The robot and the AI are also the pictures of their tools.
-const disc = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-const STAGE = {
-  sand(p) {   // green board with a gold edge at the bottom, a notch and small parts
-    p(O, 1, 5, 30, 20); p(O, 5, 24, 18, 6); p('#1f8f5a', 2, 6, 28, 18); p('#6be39a', 2, 6, 28, 1); p('#0a4a2c', 2, 23, 28, 1); p('#1f8f5a', 6, 24, 16, 2); for (let x = 6; x < 22; x += 2) p('#ffd447', x, 25, 1, 4);
-    for (const [x, y, w, h] of [[5, 9, 1, 10], [5, 18, 6, 1], [14, 21, 12, 1], [25, 12, 1, 9], [13, 8, 8, 1]]) p('#7deba8', x, y, w, h);
-    for (const [x, y, w, h] of [[8, 9, 6, 6], [17, 12, 6, 7]]) { p(O, x, y, w, h); p('#5d5169', x + 1, y + 1, w - 2, h - 2); p('#9a8fb8', x + 1, y + 1, w - 2, 1); }
-    p('#e5432d', 24, 8, 4, 2); p('#ffd447', 26, 8, 1, 2); p('#5bd8e8', 9, 18, 3, 3); p('#fff8e6', 28, 21); p('#fff8e6', 3, 21);
-  },
-  silicon(p) {   // processor lying flat, seen from above at an angle, with gold pins
-    for (let k = 0; k < 13; k += 2) { p('#a87828', 3 + k, 19 + (k >> 1), 1, 6); p('#ffd447', 4 + k, 19 + (k >> 1), 1, 6); p('#a87828', 28 - k, 19 + (k >> 1), 1, 6); p('#ffd447', 27 - k, 19 + (k >> 1), 1, 6); }
-    const flat = (c, w, h, y) => { for (let k = 0; k < h; k++) { const r = Math.round(w * (1 - Math.abs(k - (h - 1) / 2) / (h / 2))); p(c, 16 - r, y + k, r * 2, 1); } };
-    flat(O, 17, 19, 7); flat('#5d5a78', 15, 17, 8); flat(O, 17, 19, 4); flat('#b9b4d0', 15, 17, 5); flat('#e6e3f4', 13, 14, 5); flat('#b9b4d0', 12, 13, 6); flat('#8a6a20', 8, 10, 8); flat('#ffd447', 7, 8, 8); flat('#fff2b0', 3, 3, 9);
-  },
-  chip(p, g) {   // long video card with a metal bracket and a fan
-    p(O, 1, 3, 5, 27); p('#c9d3d8', 2, 4, 3, 25); p('#f4f7f8', 2, 4, 1, 25); p(O, 5, 6, 26, 17); p('#7a2c8a', 5, 7, 25, 15); p('#d98cf0', 5, 7, 25, 1); p('#3a1242', 5, 21, 25, 1); p(O, 9, 22, 15, 5); p('#7a2c8a', 10, 22, 13, 2); for (let x = 10; x < 23; x += 2) p('#ffd447', x, 23, 1, 3);
-    disc(g, O, 21.5, 14, 7); disc(g, '#23688a', 21.5, 14, 6); for (const [x, y, w, h] of [[20, 8, 3, 5], [23, 13, 5, 3], [20, 15, 3, 5], [15, 12, 5, 3]]) p('#8df1fb', x, y, w, h); disc(g, O, 21.5, 14, 2);
-    for (const y of [10, 13, 16]) p('#ffb04a', 7, y, 5, 2); p('#0c2228', 3, 9, 1, 5); p('#0c2228', 3, 17, 1, 5);
-  },
-  board(p) {   // tall server rack
-    p(O, 6, 0, 20, 30); p('#4a5560', 7, 1, 18, 28); p('#8d9aa0', 7, 1, 18, 1); p('#8d9aa0', 7, 1, 1, 28); p(O, 7, 30, 4, 2); p(O, 21, 30, 4, 2);
-    for (let k = 0; k < 6; k++) { const y = 3 + k * 4; p(O, 9, y, 14, 3); p('#2d3a55', 9, y, 14, 1); for (let x = 10; x < 17; x += 2) p('#8d9aa0', x, y + 1); p(k % 3 ? '#6be39a' : '#ffd447', 19, y + 1); p(k % 2 ? '#5bd8e8' : '#6be39a', 21, y + 1); }
-  },
-  pocket(p) {   // small server with an aerial
-    p(O, 22, 3, 3, 12); p('#8d9aa0', 23, 4, 1, 11); p('#e5432d', 22, 2, 3, 3); p(O, 4, 13, 24, 15); p('#dfe8ec', 5, 14, 22, 13); p('#ffffff', 5, 14, 22, 1); p('#8b98b8', 5, 25, 22, 2); p(O, 6, 28, 4, 2); p(O, 22, 28, 4, 2);
-    p(O, 8, 17, 9, 6); for (const y of [18, 20]) p('#5d6a80', 9, y, 7, 1); p('#6be39a', 20, 17, 4, 2); p('#5bd8e8', 20, 21, 4, 2);
-  },
-  pc(p) {   // data centre: a hall with rows of racks behind glass, cooling on the roof
-    for (const x of [4, 13, 22]) { p(O, x, 3, 7, 6); p('#c9d3d8', x + 1, 4, 5, 5); p('#5bd8e8', x + 2, 5, 3, 2); } p(O, 0, 8, 32, 22); p('#e0d5ba', 1, 9, 30, 20); p('#fff8e6', 1, 9, 30, 2); p('#8f8367', 1, 27, 30, 2);
-    for (const y of [13, 20]) { p(O, 3, y, 26, 6); p('#1c3566', 4, y + 1, 24, 4); for (let x = 5; x < 27; x += 4) { p('#4a5560', x, y + 1, 3, 4); p((x + y) % 3 ? '#6be39a' : '#ffd447', x + 1, y + 2); p('#5bd8e8', x + 1, y + 4); } } p(O, 14, 25, 4, 5); p('#ffd447', 15, 26, 2, 3);
-  },
-  ai(p, g) {   // assistant: a screen that watches the board through a magnifying glass
-    p(O, 1, 3, 25, 19); p('#e0d5ba', 2, 4, 23, 17); p('#fff8e6', 2, 4, 23, 1); p(O, 4, 6, 19, 13); p('#1c3566', 5, 7, 17, 11); p('#e0d5ba', 9, 22, 9, 3); p(O, 5, 25, 17, 3); p('#8f8367', 6, 25, 15, 2);
-    for (const [x, y, c] of [[7, 9, '#e79bf2'], [12, 9, '#6be39a'], [7, 14, '#6be39a'], [12, 14, '#ffd447'], [17, 9, '#ffd447']]) p(c, x, y, 3, 3);
-    for (const [c, d, w] of [[O, 0, 4], ['#d8361f', 1, 2]]) for (let k = 0; k < 6; k++) p(c, 23 + k + d, 22 + k + d, w, w); disc(g, O, 21, 19, 7); disc(g, '#ffd447', 21, 19, 6); disc(g, '#c8f3fb', 21, 19, 4.4); p('#6be39a', 19, 18, 2, 3); p('#6be39a', 22, 18, 2, 3); p('#fff8e6', 18, 16, 2, 1);
-  },
-  mind(p, g) {   // AI: a glowing core with sparks on their way around it
-    for (const [c, r] of [['#2d1a52', 15], ['#4b2f8a', 13], ['#8a3fb8', 10.5], ['#d43a7c', 8], ['#ff9cc4', 5.5], ['#fff8e6', 3]]) disc(g, c, 16, 16, r);
-    for (let k = 0; k < 44; k++) { const a = k / 44 * 6.3; p(k % 11 < 8 ? '#5bd8e8' : '#fff8e6', Math.round(16 + 14.5 * Math.cos(a)), Math.round(16 + 6 * Math.sin(a) + 4 * Math.cos(a))); }
-    for (const [x, y] of [[2, 12], [28, 18], [15, 25], [18, 6]]) { p('#5bd8e8', x, y, 3, 3); p('#fff8e6', x + 1, y + 1); }
-  },
-  robot(p) { p(O, 11, 0, 2, 4); p('#e5432d', 10, 0, 4, 3); box(p, 5, 4, 14, 9, '#a9b8c0', '#f4f7f8', '#4a5560'); p(O, 7, 6, 10, 4); p('#8df1fb', 8, 7, 3, 2); p('#8df1fb', 13, 7, 3, 2); p(O, 9, 11, 6, 1); box(p, 7, 15, 10, 6, '#f08a2c', '#ffc98a', '#a8552a'); p('#ffd447', 9, 17, 2, 2); p('#fff8e6', 13, 17, 2, 1); for (const x of [2, 19]) { p(O, x, 14, 4, 8); p('#a9b8c0', x + 1, 15, 2, 4); p('#f4f7f8', x + (x < 9 ? 0 : 1), 19, 1, 3); p('#f4f7f8', x + (x < 9 ? 2 : 3), 19, 1, 3); } p(O, 8, 22, 3, 2); p(O, 13, 22, 3, 2); },
+// Buildings of the home for animals. Each has a shape of its own on an empty ground, so none looks like a tile or a card.
+const roof = (p, c, l, x, y, n) => { for (let k = 0; k < n; k++) p(k % 3 ? c : l, x - k * 1.4 | 0, y + k, (k * 1.4 | 0) * 2 + 2, 1); };
+const both32 = (p, c, x, y, w, h) => { p(c, x, y, w, h); p(c, 32 - x - w, y, w, h); };
+const planks = (p, x, y, w, h, c = '#e0a868', d = '#b87a40') => { p(c, x, y, w, h); for (let k = 3; k < h; k += 4) p(d, x, y + k, w, 1); };
+const paw = (p, c, x, y) => { oval(p, c, x + 2.5, y + 4, 2.4, 1.8); for (const [a, b] of [[0, 2], [1, 0], [3, 0], [5, 2]]) p(c, x + a, y + b, 1, 2); };
+const collie = p => {
+  oval(p, '#2f2f42', 5, 6, 3, 4.4); oval(p, '#2f2f42', 19, 6, 3, 4.4); oval(p, '#2f2f42', 12, 11, 8.6, 8.6); p('#fffaf0', 10, 3, 4, 12); oval(p, '#fffaf0', 12, 16, 5.4, 4.4); both(p, '#fffaf0', 5, 8, 5, 5); both(p, '#3f8fe0', 6, 9, 3, 3); both(p, O, 7, 10, 2, 2); p(O, 10, 13, 4, 2); p('#f0566a', 10, 17, 4, 3);
+  p('#2fa84a', 5, 20, 14, 2); p('#ffd23f', 11, 20, 3, 3);
 };
-export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, sheet(id === 'robot' ? PX : 32, draw)]));
+const STAGE = {
+  sand(p) { planks(p, 6, 15, 20, 14); roof(p, '#3fb854', '#9be8a8', 15, 4, 12); p('#5a3018', 13, 20, 6, 9); p('#c8ecff', 21, 18, 3, 4); },   // hut
+  silicon(p) { planks(p, 5, 15, 22, 14, '#f4a868', '#c97a3c'); roof(p, '#e8394a', '#ff8f8f', 15, 3, 13); oval(p, '#5a3018', 16, 23, 5, 6); p('#5a3018', 11, 23, 10, 6); paw(p, '#fffaf0', 13, 10); },   // kennel
+  chip(p) { planks(p, 3, 9, 26, 19); p('#5a3018', 6, 12, 10, 9); for (const x of [8, 11, 14]) p('#e8d8b8', x, 12, 1, 9); p('#2f7fe0', 2, 6, 28, 4); p('#8fc0ff', 2, 6, 28, 1); p('#5a3018', 19, 14, 7, 14); p('#fff6ec', 20, 17, 2, 5); p('#fff6ec', 23, 17, 2, 5); oval(p, '#fff6ec', 22.5, 24, 3.4); p(O, 21, 23); p(O, 24, 23); p('#a8642e', 4, 28, 3, 3); p('#a8642e', 25, 28, 3, 3); },   // hutch
+  board(p) { for (const x of [4, 24]) p('#a8642e', x, 17, 3, 13); p('#2f7fe0', 9, 13, 14, 3); p('#8fc0ff', 9, 13, 14, 1); for (let k = 0; k < 7; k++) { both32(p, k % 3 ? '#e8394a' : '#fffaf0', 8 - k, 14 + k * 2, 3, 2); } for (let x = 7; x < 25; x++) { const y = 25 - Math.round(5 * Math.sin((x - 7) / 18 * Math.PI)); p(x % 4 < 2 ? '#ffd23f' : '#ff8a1f', x, y, 1, 3); } oval(p, '#f4a340', 15, 9, 6, 3.4); oval(p, '#f4a340', 22, 6, 3.6); oval(p, '#8a4a22', 20, 7, 1.6, 3); p(O, 23, 5, 1, 2); p('#f4a340', 7, 4, 2, 5); p('#f4a340', 10, 11, 2, 3); p('#f4a340', 19, 11, 2, 3); },   // dog course
+  pocket(p) { p('#a8642e', 14, 18, 5, 12); oval(p, '#3fb854', 7, 20, 6, 5); oval(p, '#3fb854', 25, 20, 5.6, 5); oval(p, '#5fd074', 6, 18, 3, 2); planks(p, 8, 10, 17, 11); roof(p, '#8f6fe0', '#c8b4ff', 15, 1, 9); p('#5a3018', 11, 13, 5, 8); p('#ffe98a', 19, 13, 4, 4); },   // small tree house
+  pc(p) { planks(p, 2, 13, 28, 16, '#e8604a', '#c03a2a'); roof(p, '#8a5a34', '#c98f5e', 15, 2, 11); p('#fffaf0', 10, 17, 12, 12); p('#c03a2a', 11, 18, 10, 11); for (let k = 0; k < 10; k++) { p('#fffaf0', 11 + k, 18 + k, 1, 2); p('#fffaf0', 20 - k, 18 + k, 1, 2); } p('#ffe98a', 14, 9, 4, 3); for (const x of [4, 24]) p('#ffe98a', x, 17, 4, 4); },   // barn
+  ai(p) { planks(p, 1, 23, 30, 7); p('#7a4a2a', 1, 22, 30, 1); oval(p, '#c98443', 16, 13, 9, 9.6); oval(p, '#7a3b1a', 6.4, 15, 3.4, 9); oval(p, '#7a3b1a', 25.6, 15, 3.4, 9); oval(p, '#f0d0a0', 16, 19, 6, 5); for (const x of [11, 18]) { p(O, x, 10, 3, 4); p('#fffaf0', x, 10, 1, 2); } oval(p, O, 16, 16, 3, 2.2); p('#fffaf0', 14, 15, 2, 1); p(O, 15, 20, 2, 1); for (const [x, y] of [[4, 4], [27, 5], [22, 1]]) star(p, '#5fd0e8', x, y); },   // sniffer dog
+  mind(p) { p('#a8642e', 15, 1, 2, 6); p('#e8394a', 17, 1, 7, 4); for (let k = 0; k < 11; k++) for (let x = 15 - k * 1.3 | 0; x < 17 + k * 1.3; x++) p(Math.floor((x - 16) / (k * 0.5 + 1) + 20) % 2 ? '#fffaf0' : '#ff7ab0', x, 6 + k, 1, 1); for (let x = 2; x < 30; x++) p(x % 6 < 3 ? '#ffd23f' : '#2f7fe0', x, 17, 1, 3); for (let x = 3; x < 29; x++) p(x % 8 < 4 ? '#fffaf0' : '#ffc0d8', x, 20, 1, 10); p('#7a2f50', 12, 21, 8, 9); oval(p, '#f4a340', 16, 27, 3); },   // fair
+  robot: collie,
+};
+export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, inked(id === 'robot' ? PX : 32, draw)]));
 tools.robot = stages.robot; tools.mind = stages.mind;
 
-// Pictures of the boss attacks, and a white outline for tiles that hit its weak spot.
+// Pictures of the pranks, and a white outline for the favourite of a grumpy animal.
+const ants = p => { for (const [x, y] of [[2, 6], [11, 12], [3, 18]]) { p('#5a2414', x, y - 1, 3, 3); p('#5a2414', x + 4, y - 1, 2, 2); p('#5a2414', x + 7, y - 2, 3, 3); p('#8a3a20', x, y - 1, 2, 1); for (const k of [2, 4, 6]) p('#5a2414', x + k, y + 1, 1, 2); p('#5a2414', x + 3, y, 5, 1); p('#fffaf0', x + 8, y - 1); } };
 export const attackArt = {
   virus: tiles[VIRUS], mail: tiles[MAIL], popup,
-  heat: sheet(PX, p => { p('#1d1428', 8, 1, 8, 15); p('#1d1428', 6, 13, 12, 10); p('#fff8e6', 9, 2, 6, 14); p('#fff8e6', 7, 14, 10, 8); p('#e5432d', 11, 5, 2, 12); p('#e5432d', 8, 15, 8, 6); p('#ff9b98', 9, 16, 2, 2); }),
-  drain: sheet(PX, p => { p('#1d1428', 2, 5, 13, 17); p('#1d1428', 6, 2, 5, 4); p('#c9d3d8', 7, 3, 3, 2); p('#6a5a78', 3, 6, 11, 15); p('#ffc928', 4, 17, 9, 3); p('#1d1428', 15, 6, 8, 12); p('#ff6b75', 18, 7, 2, 7); p('#ff6b75', 16, 12, 6, 2); p('#ff6b75', 17, 14, 4, 1); p('#ff6b75', 18, 15, 2, 1); }),
-  lock: sheet(PX, p => { p('#1d1428', 5, 1, 14, 11); p('#c9d0d4', 7, 3, 10, 2); p('#c9d0d4', 7, 3, 2, 8); p('#c9d0d4', 15, 3, 2, 8); p('#1d1428', 3, 9, 18, 14); p('#f4f7f8', 4, 10, 16, 12); p('#1d1428', 11, 13, 2, 5); }),
-  turn: sheet(PX, p => { p('#1d1428', 2, 2, 20, 20); p('#ffd447', 5, 5, 12, 3); p('#ffd447', 14, 5, 3, 10); p('#ffd447', 11, 13, 9, 2); p('#ffd447', 13, 15, 5, 2); p('#ffd447', 15, 17, 1, 2); p('#ffd447', 5, 5, 3, 13); }),
-  fire: sheet(PX, p => { p('#1d1428', 4, 8, 16, 15); p('#1d1428', 8, 2, 8, 8); p('#e5432d', 5, 10, 14, 12); p('#e5432d', 9, 4, 5, 8); p('#ffb04a', 8, 13, 8, 9); p('#ffb04a', 11, 9, 3, 6); p('#fff2b0', 10, 17, 4, 5); }),
+  heat: inked(PX, p => { p('#ffc928', 2, 9, 5, 7); for (let k = 0; k < 8; k++) p('#ffc928', 7 + k, 9 - k * 0.7 | 0, 1, 7 + (k * 1.4 | 0)); p('#fff0a3', 2, 9, 5, 1); for (const [x, y, h] of [[17, 9, 6], [20, 6, 12]]) p('#e8394a', x, y, 2, h); }),
+  drain: inked(PX, (p, g) => { g.drawImage(sheet(PX, ART[BAT]), 1, 0, 24, 24, 1, 1, 17, 17); p('#6b7480', 12, 14, 11, 8); for (const x of [10, 14, 18]) p('#6b7480', x, 11, 3, 5); p('#a9b5c0', 13, 15, 8, 1); }),
+  lock: inked(PX, p => { p('#d9a45c', 2, 9, 20, 13); for (let y = 0; y < 4; y++) for (let x = y % 2 * 3; x < 20; x += 6) p('#a8703a', 2 + x, 11 + y * 3, Math.min(3, 20 - x), 1); p('#a8703a', 7, 3, 10, 2); both(p, '#a8703a', 6, 4, 2, 6); bow(p, 8); }),
+  turn: inked(PX, p => { p('#5fb8e8', 4, 4, 14, 3); p('#5fb8e8', 17, 4, 3, 12); p('#5fb8e8', 13, 13, 10, 2); p('#5fb8e8', 15, 15, 6, 2); p('#5fb8e8', 17, 17, 2, 3); p('#5fb8e8', 4, 4, 3, 12); p('#c8ecff', 4, 4, 14, 1); }),
+  fire: inked(PX, ants),
 };
 export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, ...Object.values(NEW)].map(t => [t, sheet(PX + 4, (p, g) => {
   for (const [x, y] of [[0, 2], [4, 2], [2, 0], [2, 4], [1, 1], [3, 1], [1, 3], [3, 3]]) g.drawImage(tiles[t], x, y);
-  g.globalCompositeOperation = 'source-in'; p('#ffffff', 0, 0, PX + 4, PX + 4);
+  g.globalCompositeOperation = 'source-in'; p('#ff2f7a', 0, 0, PX + 4, PX + 4);
 })]));
 
-// Closing scene: night at the desk, the PC sleeps off its fever, Atto sits next to it.
+// Closing scene: night on the hill after the fair, everybody sleeps, Rabatz in the middle of them.
 export const closing = () => sheet(144, (p, g) => {
-  p('#2d2140', 0, 0, 144, 78); for (let x = 0; x < 144; x += 12) p('#352849', x, 0, 6, 62);
-  p('#1d1428', 8, 5, 42, 36); p('#8f8367', 6, 3, 46, 3); p('#8f8367', 6, 39, 46, 3); p('#8f8367', 6, 3, 3, 39); p('#8f8367', 49, 3, 3, 39);
-  p('#142a72', 9, 6, 40, 33); p('#1c3a8f', 9, 24, 40, 15); for (const [x, y, w, h] of [[35, 9, 4, 1], [37, 10, 4, 1], [38, 11, 4, 5], [37, 16, 5, 1], [35, 17, 6, 1], [33, 18, 7, 1], [34, 19, 4, 1]]) p('#fff2b0', x, y, w, h);
-  for (const [x, y] of [[14, 11], [22, 19], [18, 29], [44, 27], [27, 9], [38, 33], [12, 22]]) p('#f4f7f8', x, y);
-  p('#0c2228', 9, 34, 12, 5); p('#0c2228', 15, 31, 5, 4); p('#0c2228', 30, 35, 19, 4); p('#ffd447', 17, 33); p('#ffd447', 36, 37); p('#8f8367', 28, 6, 2, 33);
-  p('#e0d5ba', 116, 8, 20, 24); p('#d8361f', 116, 8, 20, 5); for (let y = 16; y < 30; y += 4) for (let x = 119; x < 133; x += 4) p(y > 26 && x > 126 ? '#e5432d' : '#8f8367', x, y, 2, 2);   // calendar
-  p('#5e2a08', 0, 62, 144, 16); p('#c8702f', 0, 61, 144, 4); p('#ffc98a', 0, 61, 144, 1); for (const [x, y, w] of [[8, 69, 30], [60, 72, 44], [112, 68, 22]]) p('#7a3a12', x, y, w, 1);
-  g.drawImage(machine(0), 50, 16);
-  p('#1f7f73', 62, 25, 26, 7); for (const x of [63, 77]) { p('#fff8e6', x, 28, 6, 1); p('#fff8e6', x, 27); p('#fff8e6', x + 5, 27); }   // eyes closed
-  p('#8df1fb', 98, 14, 6, 1); p('#8df1fb', 102, 15, 1, 1); p('#8df1fb', 101, 16); p('#8df1fb', 100, 17); p('#8df1fb', 98, 18, 6, 1);
-  p('#8df1fb', 106, 6, 5, 1); p('#8df1fb', 109, 7); p('#8df1fb', 108, 8); p('#8df1fb', 106, 9, 5, 1);
-  p('#3f6df0', 30, 52, 11, 11); p('#7fa4ff', 30, 52, 11, 1); p('#3f6df0', 41, 54, 3, 2); p('#3f6df0', 43, 56, 2, 3); p('#3f6df0', 41, 59, 3, 2); p('#c9f6fb', 33, 47, 1, 3); p('#c9f6fb', 34, 44, 1, 3); p('#c9f6fb', 37, 48, 1, 2); p('#c9f6fb', 38, 45, 1, 3);   // tea
-  g.drawImage(atto, 0, 0, 48, 48, 95, 17, 48, 48);
+  p('#27306b', 0, 0, 144, 78); p('#36418a', 0, 28, 144, 30); oval(p, '#ffe98a', 118, 15, 9); oval(p, '#27306b', 122, 12, 8); for (let k = 0; k < 16; k++) p('#fffaf0', k * 37 % 140 + 2, k * 13 % 26 + 2);
+  oval(p, '#2f7a48', 72, 92, 96, 44); oval(p, '#3a9458', 72, 96, 90, 42);
+  for (let x = 0; x < 144; x += 9) { const y = 12 + Math.round(6 * Math.sin(x / 144 * Math.PI)); p('#c8b4ff', x, y, 9, 1); p(['#e8394a', '#ffd23f', '#5fb8e8', '#ff7ab0'][x / 9 % 4], x + 2, y + 1, 5, 5); }
+  g.drawImage(stages.mind, 6, 26); g.drawImage(stages.pc, 106, 26);
+  [[cat, 26, 50], [dog, 45, 46], [rabbit, 80, 46], [cat, 101, 51, ['#4a4263', '#6d6390', '#332c49']]].forEach(([draw, x, y, col]) => g.drawImage(inked(PX, q => draw(q, 1, col)), x, y));
+  g.drawImage(inked(PX, q => { raccoon(q); both(q, '#3f4652', 6, 10, 4, 4); both(q, '#fffaf0', 6, 12, 4, 1); q(O, 10, 20, 4, 1); q(O, 9, 19); q(O, 14, 19); }), 62, 51);
+  g.drawImage(atto, 0, 0, 48, 48, 122, 54, 20, 20);
+  p('#fffaf0', 90, 38, 5, 1); p('#fffaf0', 93, 39); p('#fffaf0', 92, 40); p('#fffaf0', 90, 41, 5, 1); p('#fffaf0', 98, 30, 6, 1); p('#fffaf0', 102, 31); p('#fffaf0', 101, 32); p('#fffaf0', 100, 33); p('#fffaf0', 98, 34, 6, 1);
 }, 78);
 const urls = new WeakMap();
 export function url(c) { if (!urls.has(c)) urls.set(c, c.toDataURL()); return urls.get(c); }

@@ -4,30 +4,30 @@ import { MINIS } from './minis.js';
 import { cells, files, isDone, movesLeft } from './defrag.js';
 import { errors } from './scan.js';
 import { state, moves } from './chain.js';
-import { minis as art, sector, swaps } from './sprites.js';
+import { minis as art, swaps } from './sprites.js';
 
-const UNDO = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', 'Give up']], SCAN = [['open', 'Open'], ['mark', 'Mark'], ['quit', 'Give up']];
+const UNDO = [['undo', 'Zurück'], ['restart', 'Neu'], ['quit', 'Aufhören']], SCAN = [['open', 'Schauen'], ['mark', 'Fahne'], ['quit', 'Aufhören']];
 export const buttons = m => m.k === 'scan' ? SCAN : UNDO;
 // Goals line: [picture, number, label], the first one is what is left to do.
 export const facts = m => ({
-  defrag: () => [[art.defrag, MINIS.defrag.left(m), 'Files to tidy'], [swaps, movesLeft(m), movesLeft(m) === 1 ? 'Move left' : 'Moves left']],
-  scan: () => [[art.plate, MINIS.scan.left(m), 'Good left'], [sector[0], m.count - errors(m) - m.marks.length, 'Bad left'], [swaps, m.tries - errors(m), m.tries - errors(m) === 1 ? 'Try left' : 'Tries left']],
-  chain: () => [[art.chain, MINIS.chain.left(m), 'Cards left'], [art.spare, state(m).spare.length, 'Spare cards']],
+  defrag: () => [[art.defrag, MINIS.defrag.left(m), 'Dackel'], [swaps, movesLeft(m), movesLeft(m) === 1 ? 'Zug' : 'Züge']],
+  scan: () => [[art.plate, MINIS.scan.left(m), 'Freie Hügel'], [art.mole, m.count - errors(m) - m.marks.length, 'Maulwürfe'], [swaps, m.tries - errors(m), m.tries - errors(m) === 1 ? 'Versuch' : 'Versuche']],
+  chain: () => [[art.chain, MINIS.chain.left(m), 'Karten'], [art.spare, state(m).spare.length, 'Im Stapel']],
 })[m.k]();
 
 export function createMini(view, audio, say, commit) {
   const { ui } = view;
   let again = false;   // tapped the selected part once more
   const tip = m => {
-    if (m.k === 'scan') return ui.mark ? 'Tap a sector to put a label on it or take it off.' : 'Tap a sector to open it.';
-    if (m.k === 'defrag') return movesLeft(m) ? m.disk.some(c => c?.fix) ? 'Drag parts to empty spots. Grey blocks are bolted down.' : 'Drag a part to an empty spot, or tap both.' : 'No moves left. Undo or restart.';
+    if (m.k === 'scan') return ui.mark ? 'Wo schläft ein Maulwurf? Stelle eine Fahne hin.' : 'Tippe auf einen Hügel.';
+    if (m.k === 'defrag') return movesLeft(m) ? 'Schiebe ein Stück auf ein leeres Feld.' : 'Keine Züge mehr. Tippe auf Zurück.';
     const free = moves(m);
-    return !free.length ? 'Nothing fits. Undo or restart.' : free[0] < 0 ? 'Nothing fits. Take a spare card.' : 'Take a card: same symbol, or one number up or down.';
+    return !free.length ? 'Nichts passt. Tippe auf Zurück.' : free[0] < 0 ? 'Nichts passt. Nimm eine Karte vom Stapel.' : 'Nimm das gleiche Bild oder die Nachbarzahl.';
   };
   const no = text => { audio.play('nope'); say(text); };
   function step(m, move) {
     const after = MINIS[m.k].play(m, move);
-    if (!after) return no({ defrag: tip(m), scan: 'There is a label on it. Switch to Mark to take it off.', chain: move < 0 ? 'No spare cards left.' : 'That does not fit. Same symbol, or one number up or down.' }[m.k]);
+    if (!after) return no({ defrag: tip(m), scan: 'Hier steht eine Fahne.', chain: move < 0 ? 'Der Stapel ist leer.' : 'Das passt nicht. Gleiches Bild oder Nachbarzahl!' }[m.k]);
     ui.sel = -1;
     commit(after);
     if (m.k === 'chain') audio.play('swap');
@@ -38,7 +38,7 @@ export function createMini(view, audio, say, commit) {
     }
     if (m.k === 'scan') {
       if (move.mark !== undefined) audio.play('select');
-      else if (errors(after) > errors(m)) { audio.play('spread'); view.pop(move.open, 'v'); if (errors(after) < after.tries) say(`That one was bad. ${after.tries - errors(after)} ${after.tries - errors(after) === 1 ? 'try' : 'tries'} left.`); }
+      else if (errors(after) > errors(m)) { audio.play('spread'); view.pop(move.open, 'v'); if (errors(after) < after.tries) say(`Psst, ein Maulwurf! Noch ${after.tries - errors(after)} ${after.tries - errors(after) === 1 ? 'Versuch' : 'Versuche'}.`); }
       else audio.play('tick', { size: after.open.length - m.open.length });
     }
   }
@@ -48,7 +48,7 @@ export function createMini(view, audio, say, commit) {
     const c = cells(m)[i];
     again = false;
     if (!c) return ui.sel >= 0 ? step(m, [ui.sel, i]) : undefined;
-    if (c.fix) return no('Grey blocks are bolted down.');
+    if (c.fix) return no('Der Stein bleibt liegen.');
     again = ui.sel === i; ui.sel = i;
     audio.play('select');
   }

@@ -22,11 +22,11 @@ export const CHANNEL = 4, BUNDLE_COOL = 8, BUNDLE_ENERGY = 1;   // ISDN: tiles n
 export const PIPE = 6, PIPE_COOL = 35;   // heat pipe: length, cooling once all of it is open
 export const PICK_MORE = 2;   // the tweezers get dearer with each use in a level, so they help out but do not replace a plan
 export const TOOLS = [
-  { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: `Removes one tile. Each use costs ${PICK_MORE} more until the level ends.` },
-  { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
-  { id: 'spray', name: 'Ice spray', cost: 12, aim: false, text: 'Cools by 25° right away.' },
+  { id: 'pick', name: 'Schubkarre', cost: 5, aim: true, text: `Fährt ein Feld weg. Danach kostet sie ${PICK_MORE} mehr.` },
+  { id: 'solder', name: 'Kitzelfeder', cost: 9, aim: true, text: 'Kitzelt ein Tier. Dann wirbelt es herum.' },
+  { id: 'spray', name: 'Schlaflied', cost: 12, aim: false, text: 'Macht alle ruhig: 25 weniger Trubel.' },
 ];
-export const ROBOT = { id: 'robot', name: 'Robot', cost: 0, aim: false, text: 'Makes one good move without heat. Once per level.' };
+export const ROBOT = { id: 'robot', name: 'Flitz', cost: 0, aim: false, text: 'Macht einen guten Zug für dich. Einmal pro Level.' };
 export const POCKET_COST = 6;   // energy for the solder iron with the pocket board
 export const owns = (S, id) => !!S.built?.includes(id);   // stages from the workshop, see workshop.js
 
@@ -104,9 +104,9 @@ export function layPipe(S) {
 
 // The last boss has three parts. Each brings back things the player has met before. The part follows from its energy.
 export const FINALE = [
-  { name: 'Spam', acts: ['mail', 'lock', 'virus'] },
-  { name: 'Ad storm', acts: ['popup', 'drain', 'turn'] },
-  { name: 'Meltdown', acts: ['fire', 'heat'] },
+  { name: 'Küken-Alarm', acts: ['mail', 'lock', 'virus'] },
+  { name: 'Regenwetter', acts: ['popup', 'drain', 'turn'] },
+  { name: 'Ameisen-Party', acts: ['fire', 'heat'] },
 ];
 export const RETURN = 12;   // damage of a letter that goes back to the last boss
 export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floor((S.boss.max - S.boss.hp) * FINALE.length / S.boss.max)) : 0;

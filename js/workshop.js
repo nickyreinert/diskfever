@@ -9,15 +9,15 @@ export const MAX_CHIPS = 100;   // the most a single level can give
 // In building order. A stage with two entries is a choice: the player gets one of them. cost: chips it takes. from: how it grows out of the part before. solder: changes the solder iron.
 // The ids are older than the names. They are in the logs of all players, so they stay.
 export const STAGES = [
-  [{ id: 'sand', name: 'Circuit board', cost: 0, solder: true, from: 'Your first chips, all on one board.', text: () => 'Turns a tile into a short circuit (3×3).' }],
-  [{ id: 'silicon', name: 'Processor', cost: 110, solder: true, from: 'The circuit board has learned to count: one, two.', text: () => 'The first use in each level hits two tiles side by side.' }],
-  [{ id: 'chip', name: 'Video card', cost: 230, solder: true, from: 'A processor that does nothing but draw blocks.', text: () => 'The first use in each level hits a block of four tiles.' }],
-  [{ id: 'board', name: 'Server', cost: 285, solder: true, from: 'A rack full of cards. It serves a whole row at once.', text: () => 'The first use in each level hits a whole row.' },
-    { id: 'pocket', name: 'Mini server', cost: 285, solder: true, from: 'Small, quiet, and it hardly needs any power.', text: () => `Every use costs ${POCKET_COST} energy instead of 9. The first one still hits a block of four.` }],
-  [{ id: 'pc', name: 'Data centre', cost: 300, solder: true, from: 'Rows and rows of servers under one roof.', text: built => built.includes('pocket') ? `The first use in each level hits a whole row. Every use still costs ${POCKET_COST} energy.` : 'The first use in each level hits a whole row and a whole column.' }],
-  [{ id: 'ai', name: 'Assistant', cost: 390, from: 'A program that lives in the data centre and watches your board.', text: () => 'Marks a strong move for you, before every move.' }],
-  [{ id: 'robot', name: 'Robot', cost: 470, from: 'The assistant got arms.', text: () => 'Makes one good move per level for you, without any heat.' }],
-  [{ id: 'mind', name: 'AI', cost: 750, from: 'The robot has read the whole data centre. Twice.', text: () => 'Chips you clear charge it. Once full, it runs one of three programs: a chain reaction, a clean-up or a builder. Once per level.' }],
+  [{ id: 'sand', name: 'Kleine Hütte', cost: 0, solder: true, from: 'Dein erstes Holz ist verbaut.', text: () => 'Die Kitzelfeder kitzelt ein Tier.' }],
+  [{ id: 'silicon', name: 'Hundehütte', cost: 110, solder: true, from: 'Hier passen zwei Hunde hinein.', text: () => 'Die Feder kitzelt erst mal zwei Tiere.' }],
+  [{ id: 'chip', name: 'Kaninchenstall', cost: 230, solder: true, from: 'Vier Freunde wohnen jetzt hier.', text: () => 'Die Feder kitzelt erst mal vier Tiere.' }],
+  [{ id: 'board', name: 'Hüpfbahn', cost: 285, solder: true, from: 'Hier hüpft eine ganze Hundereihe.', text: () => 'Die Feder kitzelt erst mal eine Reihe.' },
+    { id: 'pocket', name: 'Baumhaus', cost: 285, solder: true, from: 'Klein und gemütlich, hoch im Baum.', text: () => `Die Feder kostet nur noch ${POCKET_COST} Knochen.` }],
+  [{ id: 'pc', name: 'Hundehof', cost: 300, solder: true, from: 'Ein großer Hof für alle Hunde.', text: built => built.includes('pocket') ? 'Die Feder kitzelt erst mal eine Reihe.' : 'Die Feder kitzelt in zwei Richtungen.' }],
+  [{ id: 'ai', name: 'Spürnase', cost: 390, from: 'Ein schlauer Hund zieht ein.', text: () => 'Die Spürnase zeigt dir gute Züge.' }],
+  [{ id: 'robot', name: 'Flitz', cost: 470, from: 'Der schnellste Hund kommt zu dir.', text: () => 'Flitz macht einen Zug für dich.' }],
+  [{ id: 'mind', name: 'Festplatz', cost: 750, from: 'Der Hof ist fertig. Jetzt wird gefeiert!', text: () => 'Drei Spiele helfen dir im Level.' }],
 ];
 export const part = id => STAGES.flat().find(p => p.id === id);
 export const inOrder = built => built.every((id, i) => STAGES[i]?.some(p => p.id === id));

@@ -26,8 +26,8 @@ export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9),
 
 export const sectorKind = s => WORLDS[(s - 1) % WORLDS.length].name;   // look and jingle of each kind: themes.js
 export const sectorName = s => sectorKind(s) + (s > WORLDS.length ? ` ${Math.ceil(s / WORLDS.length)}` : '');
-const FRONT = ['Glitch', 'Buzz', 'Crackle', 'Flicker', 'Stutter', 'Static', 'Jam', 'Fuzz'];
-const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
+const FRONT = ['Grummel', 'Brumm', 'Murr', 'Schmoll', 'Knurr', 'Trotz', 'Mecker', 'Schnauf'];
+const BACK = ['dachs', 'mops', 'frosch', 'hahn', 'biber', 'bär', 'gans', 'fuchs'];   // in the order of the pictures in sprites.js
 
 const FINALE_HP = 1980;   // three parts of the same size, so it must divide by three
 const FAMILIES = [[DISK, MONITOR], [CHIP, RAM], [JOY, MOUSE, PRINTER, PAGER], [TAPE, MODEM, STAMP], [BAT, LASER]];
@@ -127,9 +127,9 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
     while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(D) * known.length), 1));
-    S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + pick(D, BACK), face: hash(plan, n, 7), plan: nextIntent(S, acts) };
+    S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + BACK[hash(plan, n, 7) & 7], face: hash(plan, n, 7), plan: nextIntent(S, acts) };
     if (n === FROM.finale) {
-      Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'The Fever', acts: FINALE[0].acts, plan: nextIntent(S, FINALE[0].acts) });
+      Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'Rabatz', acts: FINALE[0].acts, plan: nextIntent(S, FINALE[0].acts) });
       S.mail = 1;
     }
     S.goals.push({ k: 'boss' });
@@ -175,4 +175,4 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   return S;
 }
 
-export const source = S => S.back ? 'from behind' : { up: 'from below', left: 'from the right', right: 'from the left' }[S.dir] || 'from above';
+export const source = S => S.back ? 'von hinten' : { up: 'von unten', left: 'von rechts', right: 'von links' }[S.dir] || 'von oben';

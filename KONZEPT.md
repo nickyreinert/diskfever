@@ -1,12 +1,12 @@
 # Pfotentrubel: Konzept
 
-Ein Match-3-Spiel für Kinder von etwa 6 bis 10 Jahren. Gleiche Regeln und gleiche Tiefe wie das Hauptspiel auf `main`, aber eine eigene Welt.
+Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche Regeln und gleiche Tiefe wie das Hauptspiel auf `main`, aber eine eigene Welt.
 
-**Geschichte:** Heute Abend ist Tierfest auf dem Festhügel. Hunde, Katzen und Kaninchen wollen hin. Der Weg führt durch zehn Orte, und überall ist Trubel. Unterwegs sitzen Griesgrame auf dem Weg. Wer sie aufmuntert, darf vorbei. Am Ende wartet Rabatz, der Waschbär. Er macht so viel Krach, weil er dachte, dass er nicht eingeladen ist.
+**Geschichte:** Heute Abend ist Tierfest auf dem Festhügel. Hunde, Katzen und Kaninchen wollen hin. Der Weg führt durch zehn Orte, und überall ist Trubel. Unterwegs sitzen Frechdachse auf dem Weg. Wer sie zum Lachen bringt, darf vorbei. Am Ende wartet Rabatz, der Waschbär. Er macht so viel Krach, weil er dachte, dass er nicht eingeladen ist.
 
 **Name:** Pfotentrubel. Trubel ist auch der Name der Anzeige, auf die man achten muss.
 
-**Helfer:** Pieks, ein kleiner Igel. Er erklärt immer nur eine Sache.
+**Helfer:** Bello, ein weißer Hund mit braunem Fleck und rotem Halstuch. Er erklärt immer nur eine Sache, in höchstens etwa acht Wörtern je Satz, und zeigt sie im Bild. Hunde führen durch das Spiel: Bello, der Hütehund Flitz, die Spürnase, die Hundehütte und der Hundehof. Katzen und Kaninchen sind überall dabei.
 
 ## Grundsätze
 
@@ -22,7 +22,7 @@ Ein Match-3-Spiel für Kinder von etwa 6 bis 10 Jahren. Gleiche Regeln und gleic
 | --- | --- | --- |
 | Hitze, Absturz bei 100° | Trubel, Pause bei 100 | Wenn alle durcheinander toben, brauchen alle eine Pause. |
 | Lüfter kühlt | Kissen | Kuscheln macht ruhig. |
-| Batterie, Energie | Leckerli | Helfer bekommen ein Leckerli, dann helfen sie. |
+| Batterie, Energie | Knochen | Helfer bekommen Knochen, dann helfen sie. |
 | Diskette | Hund | Star Nummer 1 |
 | Joystick | Kaninchen | Star Nummer 2 |
 | Kassette | Katze | Star Nummer 3 |
@@ -33,8 +33,8 @@ Ein Match-3-Spiel für Kinder von etwa 6 bis 10 Jahren. Gleiche Regeln und gleic
 | Pager: Zeit steht still | Lauschkaninchen | Alle lauschen, also ist es kurz ganz still. |
 | Modem: räumt gegenüber | Miaukatze | Sie ruft quer über die Wiese, und drüben laufen auch alle los. |
 | Briefmarke: schickt Ärger weg | Putzkatze | Sie räumt eine Störung weg. |
-| Speicherriegel: Zug zählt doppelt | Hammer | Mit Werkzeug schafft man das Doppelte. |
-| Laser: lädt sich auf | Futternapf | Er füllt sich, und volle Näpfe geben viele Leckerlis. |
+| Speicherriegel: Zug zählt doppelt | Bauhund mit Helm | Einer hilft mit, da schafft man das Doppelte. |
+| Laser: lädt sich auf | Futternapf | Er füllt sich, und ein voller Napf lockt alle herbei. |
 | T-Stück: Joker | Ball | Mit dem Ball wollen alle spielen, er passt in jede Reihe. |
 | Lesekopf: ganze Linie | Flitzer | Er flitzt durch die ganze Reihe. |
 | Kurzschluss: 3×3 | Wirbler | Er wirbelt alle ringsum auf. |
@@ -63,14 +63,14 @@ Ein Match-3-Spiel für Kinder von etwa 6 bis 10 Jahren. Gleiche Regeln und gleic
 | Lötkolben | Kitzelfeder | Wer gekitzelt wird, wirbelt herum. |
 | Eisspray | Schlaflied | Ein Lied macht ruhig. |
 | Zurückspulen | Krebs | Der Krebs läuft rückwärts. |
-| Werkstatt | Tierhaus bauen | Gesammeltes Holz wird zu Häusern. Wer dort einzieht, kitzelt mit. |
+| Werkstatt | Bauplatz | Gesammeltes Holz wird zu Häusern. Wer dort einzieht, kitzelt mit. |
 | Platine, Prozessor, Grafikkarte | Hütte, Hundehütte, Kaninchenstall | Jedes Haus ist größer als das davor. |
-| Server oder Mini-Server | Katzenbrücke oder kleines Baumhaus | Lang für eine ganze Reihe, oder klein und sparsam. |
-| Rechenzentrum | Tierhof | Hier haben alle Platz. |
-| Assistent | Eulennest | Die Eule sieht alles und zeigt einen guten Zug. |
-| Roboter | Eichhörnchen Nuss | Es macht einen guten Zug für dich. |
-| KI mit drei Programmen | Festplatz mit drei Spielen | Wettrennen, Aufräumen oder Basteln. |
-| Erweiterungskarten, Rang, Steckplatz | Karten, Stufe, Platz im Album | Karten sammeln kennt jedes Kind. |
+| Server oder Mini-Server | Hüpfbahn oder Baumhaus | Lang für eine ganze Reihe, oder klein und sparsam. |
+| Rechenzentrum | Hundehof | Hier haben alle Platz. |
+| Assistent | Spürnase | Der Spürhund findet einen guten Zug. |
+| Roboter | Hütehund Flitz | Er macht einen guten Zug für dich. |
+| KI mit drei Programmen | Festplatz mit drei Spielen | Wettrennen, Großputz oder Basteln. |
+| Erweiterungskarten, Rang, Steckplatz | Karten, Stufe, Plätze | Karten sammeln kennt jedes Kind. |
 | Kombo | Team | Zwei Karten, die sich helfen. |
 | Sicherungskopie | Herz | Herzen kennt jedes Kind. Es sind fünf statt drei. |
 | Speicherpunkt | Rastplatz | Hier füllen sich die Herzen. |
@@ -82,8 +82,8 @@ Ein Match-3-Spiel für Kinder von etwa 6 bis 10 Jahren. Gleiche Regeln und gleic
 | Hauptspiel | Pfotentrubel | Neu dort |
 | --- | --- | --- |
 | Karte des PCs | Der Weg zum Tierfest | |
-| 1 Bootsektor | Gartentor | Kissen, Leckerlis |
-| 2 Serielle Schnittstelle | Blumenwiese | Hüpfkaninchen, Pfützen, Tierhaus |
+| 1 Bootsektor | Gartentor | Kissen, Knochen |
+| 2 Serielle Schnittstelle | Blumenwiese | Hüpfkaninchen, Pfützen, Bauplatz |
 | 3 Druckerwarteschlange | Zirkuszelt | Wind, Zauberkaninchen, Körbe |
 | 4 Grafikkarte | Heuboden | Versteckspiel, Schlafmützen |
 | 5 Koaxnetz | Hundewiese | Ball, Leine, Kletten |
@@ -91,21 +91,21 @@ Ein Match-3-Spiel für Kinder von etwa 6 bis 10 Jahren. Gleiche Regeln und gleic
 | 7 Briefkasten | Hühnerhof | Küken, Putzkatzen, Ameisen |
 | 8 CD-Laufwerk | Windmühle | Windräder, Näpfe, Wolken |
 | 9 ISDN | Spielplatz | Wippe, zwei Schleifen, drehender Wind |
-| 10 Systemkern | Festhügel | Kaninchenbau, Hammer, Rabatz |
+| 10 Systemkern | Festhügel | Kaninchenbau, Bauhunde, Rabatz |
 | Übertakteter Knoten | Steiler Weg | Schwerer, dafür gibt es mehr. |
 | Kühle Spur | Schattenweg | Leichter, dafür gibt es weniger. |
 | Reparaturwerkstatt | Kuschelecke | Ein Herz kommt zurück. |
 | Händler | Tauschmaus | Sie tauscht Sterne gegen Sachen. |
 | Rätselknoten | Überraschung | |
 
-## Griesgrame
+## Frechdachse
 
 Der Boss hat keine Lebenspunkte, sondern schlechte Laune. Alles, was losläuft, muntert ihn auf. Sein Lieblingsding zählt dreifach. Alle paar Züge spielt er einen Streich. Wer ihn in einem Zug stark zum Lachen bringt, lenkt ihn vom Streich ab.
 
 | Hauptspiel | Pfotentrubel |
 | --- | --- |
-| Zufällige Monster | Acht Tiere: Dachs, Bock, Frosch, Hahn, Biber, Bär, Gans, Fuchs |
-| Das Fieber in drei Teilen: Spam, Werbesturm, Kernschmelze | Rabatz, der Waschbär: Kükenchaos, Regenwetter, Ameisenparty |
+| Zufällige Monster | Acht Tiere: Dachs, Mops, Frosch, Hahn, Biber, Bär, Gans, Fuchs |
+| Das Fieber in drei Teilen: Spam, Werbesturm, Kernschmelze | Rabatz, der Waschbär: Küken-Alarm, Regenwetter, Ameisen-Party |
 
 ## Pausenspiele
 
@@ -113,16 +113,20 @@ Der Boss hat keine Lebenspunkte, sondern schlechte Laune. Alles, was losläuft, 
 | --- | --- | --- |
 | Modulabwurf | Purzelspiel | Immer drei purzeln von oben. |
 | Puzzle, Puzzlebuch | Rätsel, Rätselbuch | |
-| Defrag | Raupensalat | Eine Raupe braucht Kopf, Bauch und Schwanz in der richtigen Reihenfolge. |
+| Defrag | Dackelsalat | Ein langer Dackel braucht Kopf, Bauch und Po in der richtigen Reihenfolge. |
 | Sektorsuche | Psst, Maulwürfe! | Die Zahl sagt, wie viele Maulwürfe ringsum schlafen. |
-| Daisy Chain | Blumenkette | Karte an Karte, wie Blume an Blume. |
+| Daisy Chain | Kartenkette | Karte an Karte, immer eins mehr oder weniger. |
 | Tageslevel | Level des Tages | |
 
 ## Schwierigkeit
 
 Ausgangspunkt sind die Zahlen von `main`. Hier wird in `js/levels.js` weniger Trubel verteilt (`GENTLE`), und jede Pause hilft stärker (`RELIEF`). Es gibt fünf Herzen statt drei. Kletten kommen später dazu, damit nicht Schlag auf Schlag etwas Neues kommt.
 
-`node test/human.js` misst zwei Spieler: den normalen und ein jüngeres Kind, das nur zwei Möglichkeiten pro Zug sieht und selten an Helfer denkt. Ziel: die ersten 20 Level fast immer beim ersten Mal, später im Schnitt höchstens 2 Versuche, bei Griesgramen höchstens 2,5.
+`node test/human.js` misst zwei Spieler: den normalen und ein jüngeres Kind, das nur zwei Möglichkeiten pro Zug sieht und selten an Helfer denkt. Ziel: die ersten 20 Level fast immer beim ersten Mal, später im Schnitt höchstens 2 Versuche, bei Frechdachsen höchstens 2,5.
+
+## Klänge
+
+Alle Klänge stehen in einer Tabelle (`js/sounds.js`). Echte Dateien kommen nach `audio/`, die Bestellliste ist `SOUNDS.md`. Solange eine Datei fehlt, spielt ein leiser erzeugter Klang, und es gibt keine Musik.
 
 ## Pflege
 

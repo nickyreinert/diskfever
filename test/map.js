@@ -100,7 +100,7 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
 }
 // Save codes
 {
-  const code = v => 'DISKFEVER1.' + btoa(JSON.stringify(v)), ok = log => fromCode(code([7, log, 2, 5, []]));
+  const code = v => 'PFOTEN1.' + btoa(JSON.stringify(v)), ok = log => fromCode(code([7, log, 2, 5, []]));
   const log = [...wins(10), { node: 2 }, { crash: 1 }, { win: 5, chips: 60, fix: 1, charge: 1, prize: 1 }, { card: 'fan' }, { pay: 900, charge: 1 }, { node: 0 }, { win: 5 }, { pay: 900, card: 'fan' }, ...wins(1), { pay: 9, chips: TRADE }];
   const save = { game: { seed: 7, log, run: null }, best: { level: 2, score: 5 }, awards: [] };
   assert.deepEqual(fromCode(toCode(save)), save);

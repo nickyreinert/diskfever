@@ -1,8 +1,8 @@
-# Disk Fever
+# Pfotentrubel
 
-A retro match-3 game inside an overheating PC from 1992. Play it at https://diskfever.nickyreinert.de/
+A match-3 game in German for children from about 7: dogs, cats and rabbits walk to an animal party. This branch (`tiere`) is a sister of Disk Fever on `main` with the same rules, but its own world. The concept and the full mapping are in [KONZEPT.md](KONZEPT.md) (German).
 
-Plain JavaScript modules, no build step, no dependencies. The game is saved in the browser and works offline.
+Plain JavaScript modules, no build step, no dependencies. The game is saved in the browser and works offline. It collects no data and links to nothing.
 
 ## Run locally
 
@@ -10,114 +10,20 @@ Plain JavaScript modules, no build step, no dependencies. The game is saved in t
 
 Then open http://localhost:8000. Opening `index.html` directly does not work, because browsers block modules on `file://`.
 
-## The map
+## Hidden pages
 
-From level 6 on, a map of the PC shows between two levels. Each world is a part of the PC with ten steps, one per level. From level 11 on the traces split wherever a level brings nothing new, and the player picks one of two or three nodes. Bosses, bonus games and new features are places where all traces meet.
+`#daily` level of the day, `#puzzles` puzzle book, `#god` test mode with any level, `#god-puzzles` puzzle book with everything open.
 
-| Node | Level | Reward |
-| --- | --- | --- |
-| Normal | as usual | card on even levels, points, chips |
-| Overclocked | harder | even levels: pick from 5 cards, odd levels: extra chips or a tool charge |
-| Cool lane | easier | pick from 2 cards, half the chips |
-| Repair shop | as usual | one backup back, but no chips and no cooling bonus |
-| Trader | as usual | one deal for points: card rank, tool charge or chips |
-| Mystery | unknown | cards, chips, tool charge or a backup |
+## Rules from main
 
-The map follows from the seed of the game, the way from the log. The log stores only the choice.
+File names, ids and `FROM` keys are the same as on `main`, so `git merge main` brings rule fixes over. What differs: texts, pictures, sounds, colours, `GENTLE`, `RELIEF` and `BACKUPS`. Code names such as `heat`, `FAN` or `boss` are the ones from `main`; KONZEPT.md says what they are here.
 
-The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, chips or achievements. Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
+## Saves
 
-## The screen
+`localStorage` keys start with `pfotentrubel.`, save codes with `PFOTEN1.`, caches with `pfotentrubel-`. Nothing is shared with Disk Fever.
 
-During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Turbo, music and effects are in the settings. Turbo doubles the MHz on the clock, which otherwise shows only during chain reactions.
+## Tests
 
-From the workshop on, the next stage is shown in the menu, on the map and after a win when you pick a card.
+    for t in test/*.js; do node $t; done
 
-## Workshop
-
-It opens at level 19. When a level is won, the chips cleared in it flow into the current computer part (chips count from level 18 on, memory sticks too). A part with all its chips is finished at once, nobody has to buy it. Only the server comes in two versions, there the player picks one.
-
-| Part | Chips | What it does | Typical level |
-| --- | --- | --- | --- |
-| Circuit board | 0 | solder iron: one short circuit | 19 |
-| Processor | 110 | first use per level: two tiles | 22 |
-| Video card | 230 | first use: a block of four | 28 |
-| Server or Mini server | 285 | first use: a whole row, or every use for 6 energy | 36 |
-| Data centre | 300 | first use: row and column (Mini server: a row) | 45 |
-| Assistant | 390 | marks a strong move | 56 |
-| Robot | 470 | one good move per level without heat | 69 |
-| AI | 750 | three programs, charged by chips | 91 |
-
-The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and chips survive a fall back to the save point.
-
-## Daily level
-
-`#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
-
-## Puzzle book
-
-`#puzzles` opens the puzzle book: numbered puzzles, the same for everybody, without an end. It is in the menu from level 27 on and has its own saved game. `#god-puzzles` opens it for testing with all puzzles unlocked.
-
-Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blocks), 21 (tilted), 31 (locks), 41 (off switches) and 51 (read heads). The number decides the puzzle, so changes to `js/book.js` or `js/puzzle.js` give everybody other puzzles.
-
-## God mode
-
-Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). Trainer modules: jump to the attic, open the map, choose Whole PC and tap the hatch at the top. Later levels have more modules there. It has its own saved game, so real progress is never touched.
-
-## Check the difficulty
-
-    node test/human.js 14,34,50 40
-
-prints how many tries a simple human player needs per level. This is the measure for tuning: about 1.3 to 2 tries for an ordinary level, 2 to 3 for a boss. The player sees only a few matches per move and rarely thinks of the tools. `HELP=0` in front leaves all late helpers alone, a third number of 1 or -1 plays overclocked or cool nodes. `GENTLE` in `js/levels.js` sets how hot each block of ten levels gets.
-
-`node test/pace.js` checks the pace of news: something new every two to four levels, never two in a row.
-
-    sh test/curve.sh 30 0.4
-
-A bot plays the generated levels, far better than people do, and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison, `REWIND=0` and `AI=0` leave these helpers alone, `PROGRAM=chain`, `clean` or `build` fixes the program of the AI.
-
-`ROUTE=safe`, `hard`, `smart` or `random` in front lets the bot choose nodes on the map, without it the bot stays on the normal ones. `SUM=1` in front of `node test/bot.js` adds crashes and deals.
-
-With `ONLY=65,75` in front it plays just these levels and counts all others as won.
-
-`node test/combos.js` checks every card combo, `node test/cable.js` the coax cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
-
-`node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
-
-`node test/workshop.js` checks the workshop: chips, costs, every part, old saves and save codes.
-
-`node test/helpers.js` checks the late helpers: rewind and the three programs of the AI. `node test/trainer.js` checks the trainer modules.
-
-`node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, nodes that were not taken, best results.
-
-`node test/old.js` loads saves from before the workshop and the pace of news changed.
-
-`node test/map.js` checks the map: traces, choices, rewards, trader, old saves and save codes.
-
-`node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
-
-`node test/puzzle.js` proves that the generated puzzles can be solved, compares solver and engine, and prints a difficulty table of the puzzle book and how long the puzzles take to build. `node test/minis.js` does the same for the mini-games.
-
-## Files
-
-- `js/engine.js`: rules. No display, no sound. `FROM` sets the level where each feature unlocks.
-- `js/levels.js`: level generator
-- `js/worlds.js`: the worlds: name of the place, its tiles, and which ones are new there. `js/themes.js` passes this table on.
-- `js/defrag.js`, `js/scan.js`, `js/chain.js`: rules, generators and solvers of the mini-games Defrag, Sector scan and Daisy Chain, collected in `js/minis.js`. `js/table.js` draws them, `js/minigame.js` handles input.
-- `js/puzzle.js`: builds and solves the boards of the puzzle bonus game and the puzzle book
-- `js/book.js`: puzzle book: plan for each number, twists, notes of the player
-- `js/cards.js`: expansion cards (perks)
-- `js/progress.js`: saved game and save codes
-- `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
-- `js/replay.js`: boards of earlier levels, best results
-- `js/workshop.js`: the workshop, from circuit board to AI: parts, costs, chips
-- `js/ai.js`: the AI: charge and its three programs
-- `js/trainer.js`, `js/attic.js`: trainer modules, one cheat for one level: rules, and the attic and menu
-- `js/rewind.js`: the tape of the last moves
-- `js/awards.js`: achievements
-- `js/guide.js`: Atto, the helper
-- `js/themes.js`: colours, border and jingle of each sector
-- `js/view.js`, `js/boom.js`, `js/duel.js`, `js/sprites.js`, `js/audio.js`: board, explosions, pixel art, sound
-- `sw.js`: offline mode. Add new game files to its list.
-
-Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `fonts/`).
+`node test/human.js 5,10,20` measures tries per level, `KIND=1` in front plays like a younger child. `node test/bot.js 20 40` plays whole runs.

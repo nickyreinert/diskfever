@@ -8,11 +8,11 @@ export const CHAPTER = 10;
 export const isMaster = n => n % CHAPTER === 0;
 // Twists: number of the first puzzle with it, name, and what Atto says there. look: tiles to point at.
 export const TWISTS = {
-  stones: { from: 11, name: 'Bolted blocks', text: 'Bolted blocks! They never move and never clear, so tiles pile up on them.', look: c => c?.t === STONE },
-  side: { from: 21, name: 'Tilted', text: 'Tilted! Here tiles slide sideways instead of down. The small arrows show the way.' },
-  locks: { from: 31, name: 'Locks', text: 'Grey tiles are locked, you cannot move them. A match opens the lock, a second one clears the tile.', look: c => c?.lock },
-  off: { from: 41, name: 'Off switches', text: 'Off switches go last! They only clear once every other tile is gone.', look: c => c?.t === OFF },
-  head: { from: 51, name: 'Read heads', text: 'A read head! Swap it with any neighbour and it clears its whole line.', look: c => c?.s },
+  stones: { from: 11, name: 'Steine', text: 'Steine! Sie bleiben immer liegen.', look: c => c?.t === STONE },
+  side: { from: 21, name: 'Wind', text: 'Wind! Hier rutschen alle zur Seite. Die Pfeile zeigen dir, wohin.' },
+  locks: { from: 31, name: 'Körbe', text: 'Graue Tiere sitzen im Korb. Eine Dreierreihe öffnet den Korb. Noch eine, und das Tier läuft los.', look: c => c?.lock },
+  off: { from: 41, name: 'Schnecken', text: 'Schnecken sind langsam. Sie gehen immer als Letzte.', look: c => c?.t === OFF },
+  head: { from: 51, name: 'Flitzer', text: 'Ein Flitzer! Tausche ihn, dann rennt er los.', look: c => c?.s },
 };
 const KEYS = Object.keys(TWISTS);
 export const twistAt = n => KEYS.find(k => TWISTS[k].from === n);
@@ -46,8 +46,8 @@ export function make(n) {
 
 export function bookTour(S) {
   if (S.puzzle.n === 1) return [
-    { text: 'Welcome to the puzzle book! Clear every tile with the swaps you have.', point: 'goals' },
-    { text: 'Undo, restart and skip are free, take all the time you want. If you are stuck, tap me: I help in three small steps.', point: 'help' },
+    { text: 'Das ist das Rätselbuch! Alle Felder sollen leer werden.', point: 'goals' },
+    { text: 'Du hast Zeit. Du darfst alles noch mal probieren. Kommst du nicht weiter? Dann tippe auf mich.', point: 'help' },
   ];
   const twist = TWISTS[twistAt(S.puzzle.n)];
   return twist ? [{ text: twist.text, look: q => twist.look ? q.grid.flatMap((c, i) => twist.look(c) ? [i] : []) : [] }] : [];

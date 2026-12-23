@@ -12,12 +12,12 @@ export const EXTRA = 40, TRADE = 60, CHARGE = 8;   // chips of an overclocked no
 
 // tilt: how much harder (1) or easier (-1) a level is, see build() in levels.js. The kinds below only exist where traces split.
 export const KINDS = {
-  normal: { name: 'Normal node', text: 'A level like you know them.' },
-  hot: { name: 'Overclocked node', text: 'Clearly harder: higher goals, often more heat.', tilt: 1 },
-  cool: { name: 'Cool lane', text: 'Easier: less heat, lower goals.', tilt: -1 },
-  repair: { name: 'Repair shop', text: 'Fixes one backup after the level.' },
-  trader: { name: 'Trader', text: 'After the level you can spend points here.' },
-  mystery: { name: 'Mystery node', text: 'Easy or hard? You find out inside.' },
+  normal: { name: 'Weg', text: 'Ein Level wie immer.' },
+  hot: { name: 'Steiler Weg', text: 'Schwerer. Dafür bekommst du mehr.', tilt: 1 },
+  cool: { name: 'Schattenweg', text: 'Leichter. Dafür bekommst du weniger.', tilt: -1 },
+  repair: { name: 'Kuschelecke', text: 'Danach hast du ein Herz mehr.' },
+  trader: { name: 'Tauschmaus', text: 'Sie tauscht Sterne gegen Sachen.' },
+  mystery: { name: 'Überraschung', text: 'Leicht oder schwer? Schau nach!' },
 };
 const GIFTS = ['cards', 'chips', 'charge', 'fix'];   // what a mystery node can hold
 
@@ -120,9 +120,9 @@ export function spoils(node, S, points, p) {
 export function deals(seed, p) {
   const n = p.level - 1, up = offers(n, p.cards, hash(seed, n, 71), Infinity).find(c => p.cards.includes(c.id));
   return [
-    ...(up ? [{ id: 'card', pay: 2500 * n, card: up.id, name: `${card(up.id).name}, rank ${levelOf(p.cards, up.id) + 1}`, text: card(up.id).text(levelOf(p.cards, up.id) + 1) }] : []),
-    { id: 'charge', pay: 500 * n, charge: 1, name: 'Tool charge', text: `The next level starts with ${CHARGE} more energy, crash or not.` },
-    ...(p.built.length && nextStage(p.built) ? [{ id: 'chips', pay: 1200 * n, chips: TRADE, name: `${TRADE} chips`, text: `For your workshop: ${nextStage(p.built).map(q => q.name).join(' or ')}.` }] : []),
+    ...(up ? [{ id: 'card', pay: 2500 * n, card: up.id, name: `${card(up.id).name}, Stufe ${levelOf(p.cards, up.id) + 1}`, text: card(up.id).text(levelOf(p.cards, up.id) + 1) }] : []),
+    { id: 'charge', pay: 500 * n, charge: 1, name: 'Knochentüte', text: `Du startest mit ${CHARGE} Knochen mehr.` },
+    ...(p.built.length && nextStage(p.built) ? [{ id: 'chips', pay: 1200 * n, chips: TRADE, name: `${TRADE} Holz`, text: `Zum Bauen: ${nextStage(p.built).map(q => q.name).join(' oder ')}.` }] : []),
   ];
 }
 // Is the player still standing at a trader without a deal?

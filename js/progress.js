@@ -11,8 +11,8 @@ const HELPERS = ['rewind', 'mind'];   // late tools, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
-const MAIN = 'diskfieber.v1', KEY = GOD ? 'diskfieber.god' : DAILY ? 'diskfieber.daily' : BOOK ? `diskfieber.${location.hash.slice(1)}` : MAIN;
-export const FINAL = 100, BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
+const MAIN = 'pfotentrubel.v1', KEY = GOD ? 'pfotentrubel.god' : DAILY ? 'pfotentrubel.daily' : BOOK ? `pfotentrubel.${location.hash.slice(1)}` : MAIN;
+export const FINAL = 100, BACKUPS = 5, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 
 // start: a new game from a later level begins with that many events nobody played.
 export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
@@ -86,7 +86,7 @@ export function store(save) {
 }
 
 // Save code: seed, log, best score, achievements and best results as text. The board of a running level is left out to keep it short.
-const PREFIX = 'DISKFEVER1.';
+const PREFIX = 'PFOTEN1.';
 export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([game.seed, game.log, best.level, best.score, awards, ...(game.results ? [game.results] : [])]));
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;

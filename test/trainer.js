@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../js/engine.js';
 import { build, isBonus } from '../js/levels.js';
-import { derive, fallBack, history, toCode, fromCode } from '../js/progress.js';
+import { BACKUPS, derive, fallBack, history, toCode, fromCode } from '../js/progress.js';
 import { begin, record, startReplay } from '../js/replay.js';
 import { reward, spoils, stepAt } from '../js/map.js';
 import { strong } from '../js/workshop.js';
@@ -19,7 +19,7 @@ assert.deepEqual([p.found, p.trainers, p.cheat], [2, 2, undefined]);
 // In use until the level is won, also after a crash. Falling back returns the module, and the attic does not fill again.
 const log = [...wins(52), { find: 5 }, { plug: 'cool' }, { crash: 1 }];
 p = derive(log);
-assert.deepEqual([p.trainers, p.cheat, p.backups], [0, 'cool', 2]);
+assert.deepEqual([p.trainers, p.cheat, p.backups], [0, 'cool', BACKUPS - 1]);
 assert.deepEqual([derive([...log, { win: 5 }]).cheat, [...helped([...log, { win: 5 }, { win: 5 }])]], [undefined, [53]]);
 const back = fallBack(log);
 assert.deepEqual([derive(back).trainers, derive(back).cheat, waiting(back), derive(back).level], [1, undefined, [], 51]);
@@ -63,7 +63,7 @@ for (const { id } of CHEATS) for (const n of [60, 80, 90, 100]) for (let seed = 
 }
 
 // Save codes
-const load = log => fromCode('DISKFEVER1.' + btoa(JSON.stringify([7, log, 2, 5, []])));
+const load = log => fromCode('PFOTEN1.' + btoa(JSON.stringify([7, log, 2, 5, []])));
 const good = [...wins(52), { find: 5 }, { plug: 'energy' }, { crash: 1 }, { win: 5, trainer: 1 }, { plug: 'cool' }, { win: 7 }];
 const save = { game: { seed: 7, log: good, run: null }, best: { level: 2, score: 5 }, awards: [] };
 assert.deepEqual(fromCode(toCode(save)), save);

@@ -3,5 +3,5 @@ import * as defrag from './defrag.js';
 import * as scan from './scan.js';
 import * as chain from './chain.js';
 export const MINIS = { defrag, scan, chain };
-export const MINI_NAME = { defrag: 'Defrag', scan: 'Sector scan', chain: 'Daisy Chain' };
+export const MINI_NAME = { defrag: 'Dackelsalat', scan: 'Maulwürfe', chain: 'Kartenkette' };
 export const lostMini = m => m.k === 'scan' && scan.lost(m);   // the other two always offer undo and restart

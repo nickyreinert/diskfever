@@ -90,12 +90,12 @@ for (let seed = 1; seed <= 12; seed++) {
   record(game, done(8, 9, 90)); assert.deepEqual(game.results, { 8: [9, 20] });
   record(game, { ...done(9, 3, 100), goals: [{ k: 'collect', have: 0, need: 5 }] }); assert.deepEqual(game.results, { 8: [9, 20] });
   assert.deepEqual([clean(undefined), clean([5, CLEAN]), clean([5, CLEAN - 1])], [false, false, true]);
-  assert.deepEqual([resultText([1, 5]), resultText([4, 0], { heatStep: 0 })], ['1 move, 5°', '4 moves']);
+  assert.deepEqual([resultText([1, 5]), resultText([4, 0], { heatStep: 0 })], ['1 Zug, Trubel 5', '4 Züge']);
 }
 
 // Save codes: results travel along, older codes have none, wrong ones are refused
 {
-  const code = v => 'DISKFEVER1.' + btoa(JSON.stringify(v)), log = history(9, true, 5);
+  const code = v => 'PFOTEN1.' + btoa(JSON.stringify(v)), log = history(9, true, 5);
   const save = { game: { seed: 7, log, run: null, results: { 1: [9, 0], 8: [12, 33] } }, best: { level: 9, score: 5 }, awards: [] };
   assert.deepEqual(fromCode(toCode({ ...save, game: { ...save.game, replay: { level: 3, run: {} } } })), save, 'the replay itself stays here');
   assert(!('results' in fromCode(code([7, log, 9, 5, []])).game));
