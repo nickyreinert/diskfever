@@ -57,7 +57,7 @@ export function createAtlas(over, game) {
   const tag = (art, text) => { const hidden = art && NEWS.some(([first, , c]) => c === art && !seen(first)); return `<span ${hidden ? 'class="secret"' : ''}>${art ? pic(art) : ''}${hidden ? 'Etwas Neues' : text}</span>`; };
   const newsList = a => { const list = news(a); return list.length ? `<b>Neu hier</b>${list.map(([first, name, art]) => `<span ${seen(first) ? '' : 'class="secret"'}>${pic(art)}${seen(first) ? name : '?'}</span>`).join('')}` : ''; };
   function rewards(node, n, p) {
-    if (node.kind === 'boss') return ['Ein Sticker', 'alle Herzen', ...(n < 100 ? ['ein Kartenplatz'] : [])];
+    if (node.kind === 'boss') return ['Ein Sticker', 'alle Herzen', ...(n < 100 ? ['ein Stickerplatz'] : [])];
     if (node.kind === 'bonus') return ['Ein Sticker'];
     const r = reward({ ...node, gift: undefined }, n, p);
     const out = [r.cards && `Ein Sticker, ${r.cards} zur Wahl`, r.extra && `${r.extra} Holz extra`, r.charge && 'Knochen fürs nächste Level', r.fix && 'Ein Herz',

@@ -27,7 +27,7 @@ export function createAudio(opts) {
     apply();
     fetchAll();
   }
-  const decode = file => fetch(`audio/${file}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)));
+  const decode = file => fetch(`audio/${file}`).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ctx.decodeAudioData(b));
   async function fetchAll() {
     try {
       const list = await (await fetch('audio/liste.json')).json(), found = list.map(file => ({ file, ...fileOf(file) }));
