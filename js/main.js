@@ -129,7 +129,7 @@ const lateTip = s => E.trialLeft(s) ? `Das Windrad dreht sich noch ${E.trialLeft
   : s.pipe ? `Kaninchenbau: ${s.pipe.open.length} von ${E.PIPE} Feldern sind offen.` : s.isdn ? `Wippe: ${E.CHANNEL} links und ${E.CHANNEL} rechts in einem Zug!` : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} Bring ihn schnell zum Lachen!`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Schiebe zum Zielen. Lass los, dann purzelt es.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Die Leine ist los! Räume das blinkende Feld.' : s.flip ? `Der Wind dreht sich ${inMoves(E.FLIP, s)}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe!' : source(s) === 'von oben' ? '' : `Neue Tiere kommen ${source(s)}.`);
+const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Schiebe zum Zielen. Lass los, dann purzelt es.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Die Leine ist los! Räume das gelbe Feld.' : s.flip ? `Der Wind dreht sich ${inMoves(E.FLIP, s)}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe!' : source(s) === 'von oben' ? '' : `Neue Tiere kommen ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -333,7 +333,7 @@ function puzzleHelp(step) {
 async function playOut() {
   for (let m; S() && (m = solve(S().grid, S().puzzle.left, S().dir));) {
     busy = true; view.ui.hint = m;
-    await new Promise(r => setTimeout(r, opts.turbo ? 400 : 800));
+    await new Promise(r => setTimeout(r, 800 * 100 / opts.tempo));
     await run(E.solveMove(S(), ...m));
   }
 }
@@ -395,12 +395,14 @@ function ending() {
 function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, Lautstärke">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'An' : 'Aus'; };
-  const ids = ['music', 'sfx', 'turbo', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}${row('turbo', 'Schnell', 'Alle rennen schneller')}${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, {
+  const pace = () => opts.tempo < 90 ? 'langsam' : opts.tempo > 110 ? 'schnell' : 'normal';
+  const ids = ['music', 'sfx', ...(canBuzz ? ['vibrate'] : [])];
+  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output>${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, {
     back: title,
     flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show);
+  $('tempo').addEventListener('input', e => { opts.tempo = +e.target.value; e.target.nextElementSibling.textContent = pace(); store(save); });
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on

@@ -84,7 +84,7 @@ export function createTable(g, ui, calm) {
     for (const [p, q, i] of late.sort((a, b) => a[0].far - b[0].far)) {   // parts on the move lie on top
       const x = Math.round(p.x), y = Math.round(p.y);
       dachshund(q, x, y, c, done.has(q.f));
-      if (ui.sel === i) bracket({ x, y, w: c, h: c }, '#e8394a', Math.floor(now / 160) % 2);
+      if (ui.sel === i) bracket({ x, y, w: c, h: c }, '#e8394a', Math.floor(now / 600) % 2);
     }
   }
 
@@ -143,7 +143,7 @@ export function createTable(g, ui, calm) {
     if (deal !== (m.disk || m.table)) { deal = m.disk || m.table; shown.clear(); }   // another game
     box('#a4cf74', 0, 0, SIZE, SIZE);
     if (m.k === 'defrag') defrag(m, now, dt); else if (m.k === 'scan') scan(m); else chain(m, dt);
-    const on = Math.floor(now / 250) % 2;
+    const on = Math.floor(now / 600) % 2;
     for (const i of ui.hint || []) bracket(spot(m, i), '#e8394a', on);
     for (const i of ui.look || []) bracket(spot(m, i), '#e8394a', on);
     if (ui.cursor >= 0) bracket(spot(m, ui.cursor), '#1d4f9c', 1);
