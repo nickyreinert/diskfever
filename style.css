@@ -480,7 +480,7 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #nap input { width: 90px; height: 48px; font: inherit; text-align: center; color: var(--ink); background: #ffffff; border: 3px solid #e0a95c; border-radius: 12px; }
 #nap .row button { min-width: 48px; padding-inline: 8px; }
 #nap.night .friends { filter: drop-shadow(0 0 1px #fff6df); }
-/* Tasks and the walk */
+/* Tasks, the walk and the hunt for colours */
 #nap:is(.ask, .walk) .big { font-size: 28px; }
 #nap .bello { font-size: 21px; }
 #nap .go { min-width: 200px; min-height: 54px; font-size: 22px; }
@@ -501,10 +501,15 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #nap .word .on { color: #3fa85a; }
 #nap .word .at { color: var(--red); }
 #nap canvas { width: min(320px, 86vw, 100dvh - 330px); aspect-ratio: 1; background: #ffffff; border: 4px solid #e0a95c; border-radius: 22px; touch-action: none; }
-@media (max-height: 500px) and (orientation: landscape) {   /* the letter on the left, everything else beside it */
-  #nap:has(canvas) { padding-inline: 24px; display: grid; grid-template-columns: auto 1fr; justify-items: center; align-content: center; gap: 12px 24px; }
-  #nap canvas { grid-column: 1; grid-row: 1 / 6; width: calc(100dvh - 32px); }
-  #nap:has(canvas) > :not(canvas) { grid-column: 2; }
+#nap .lens { flex: none; position: relative; width: min(300px, 80vw, 100dvh - 300px); min-width: 180px; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: var(--ink); }
+#nap .lens video { width: 100%; height: 100%; object-fit: cover; display: block; }
+#nap .lens::after { content: ''; position: absolute; inset: 25%; margin: -10px; border-radius: 50%; border: 10px solid; border-color: transparent; background: conic-gradient(var(--want) calc(var(--held, 0) * 360deg), #ffffffb0 0) border-box; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0); }
+#nap.hunt { gap: 12px; }
+#nap.hunt h2 { padding: 8px 20px; border-bottom: 8px solid var(--want, transparent); }
+@media (max-height: 500px) and (orientation: landscape) {   /* the letter or the camera on the left, everything else beside it */
+  #nap:has(canvas, .lens) { padding-inline: 24px; display: grid; grid-template-columns: auto 1fr; justify-items: center; align-content: center; gap: 12px 24px; }
+  #nap :is(canvas, .lens) { grid-column: 1; grid-row: 1 / 6; width: calc(100dvh - 32px); }
+  #nap:has(canvas, .lens) > :not(canvas, .lens) { grid-column: 2; }
 }
 #nap .stop { background: none; border-color: transparent; font-size: var(--small); }
 #nap .way { width: 100%; max-width: 360px; height: 64px; border-bottom: 8px dotted #c98f5e; }
