@@ -11,7 +11,8 @@ const HELPERS = ['rewind', 'mind'];   // late tools, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
-const MAIN = 'diskfieber.v1', KEY = GOD ? 'diskfieber.god' : DAILY ? 'diskfieber.daily' : BOOK ? `diskfieber.${location.hash.slice(1)}` : MAIN;
+export const CHALLENGE = { '#endless': 'endless', '#timed': 'timed' }[globalThis.location?.hash];   // see challenge.js
+const MAIN = 'diskfieber.v1', KEY = GOD ? 'diskfieber.god' : DAILY ? 'diskfieber.daily' : CHALLENGE ? `diskfieber.${CHALLENGE}` : BOOK ? `diskfieber.${location.hash.slice(1)}` : MAIN;
 export const FINAL = 100, BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 
 // start: a new game from a later level begins with that many events nobody played.
@@ -71,6 +72,7 @@ export function daily(date = new Date()) {
 }
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };   // blocked or broken storage: start over
+export const mainLog = () => read(MAIN)?.game?.log || [];
 export function load() {
   const own = read(KEY), today = DAILY && daily();
   const save = own?.game?.log && (!DAILY || own.game.day === today.day) ? own : { game: today || fresh(), best: { level: 1, score: 0 }, opts: { music: true, sfx: true } };

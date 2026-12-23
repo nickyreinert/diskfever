@@ -54,6 +54,10 @@ The log keeps `{ build: id }` for each finished part. The ids are older than the
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
 
+## Challenges
+
+`#endless` is one board without goals that gets hotter every 10 moves. `#timed` gives three minutes. Both count points, keep their own saved game and best score, and take the cards and workshop of the main game without writing to it. The title screen offers them after the first boss.
+
 ## Puzzle book
 
 `#puzzles` opens the puzzle book: numbered puzzles, the same for everybody, without an end. It is in the menu from level 27 on and has its own saved game. `#god-puzzles` opens it for testing with all puzzles unlocked.
