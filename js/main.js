@@ -814,4 +814,10 @@ if (GOD) {
   banner(); title(); show(earn(), 900);
 }
 // Between: a menu is open, or a level has not begun.
-const nap = createNap({ audio, busy: () => busy, between: () => !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); } });
+const nap = createNap({ audio, busy: () => busy, between: () => !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); }, gift: () => {   // from a walk with Bello
+  const s = S(), free = DAILY || BOOK || locked() || E.bonus(s) ? [] : s.grid.flatMap((c, i) => c && E.plain(c) && !c.s ? [i] : []);
+  if (!free.length) return false;
+  s.grid[free[Math.floor(Math.random() * free.length)]].s = 'row';
+  store(save); view.show(s); view.announce('Bello schenkt dir einen Flitzer!'); audio.play('made');
+  return true;
+} });

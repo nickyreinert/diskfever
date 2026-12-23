@@ -1,13 +1,16 @@
 // Time limit for parents: after a while of play the animals get tired and take a nap. Off until a parent sets it.
-// One record for all modes, also the level of the day and the puzzle book: { limit, rest, played, seen, from }. Everything else is derived from it.
-import { atto, team, url } from './sprites.js';
+// One record for all modes, also the level of the day and the puzzle book: { limit, rest, tasks, played, extra, seen, from, walked, gift }. Everything else is derived from it.
+import { atto, team, headArt, tiles, url } from './sprites.js';
+import { DISK } from './engine.js';
+import { lessons, ORDER } from './learn.js';
+import { walk, canWalk, STEPS } from './walk.js';
 
 const KEY = 'pfotentrubel.nap', MIN = 60000;
-export const LIMITS = [0, 10, 15, 20, 30], RESTS = [5, 10, 30, 0];   // minutes. limit 0: off, rest 0: until the next morning
-export const DUSK = 2 * MIN, EXTRA = 3 * MIN, MORNING = 6;   // evening light before the nap, time to finish a level after the limit, hour of waking up
+export const LIMITS = [0, 10, 15, 20, 30], RESTS = [5, 10, 30, 0], TASKS = [0, 10, 20, 100];   // minutes. limit 0: off, rest 0: until the next morning. tasks: highest number in sums, 0: no tasks
+export const DUSK = 2 * MIN, EXTRA = 3 * MIN, MORE = 5 * MIN, MORNING = 6;   // evening light before the nap, time to finish a level after the limit, time won with tasks, hour of waking up
 const IDLE = MIN;   // without a tap for so long nobody plays
 
-export const FRESH = { limit: 0, rest: 10, played: 0, seen: 0, from: 0 };
+export const FRESH = { limit: 0, rest: 10, tasks: 20, played: 0, extra: false, seen: 0, from: 0, walked: 0, gift: false };
 export function wakesAt(from, rest) {
   if (rest) return from + rest * MIN;
   const d = new Date(from);
@@ -18,11 +21,13 @@ export const asleep = (n, now) => !!n.limit && !!n.from && now < wakesAt(n.from,
 export const dusk = n => n.limit ? Math.max(0, Math.min(1, (n.played - n.limit * MIN) / DUSK + 1)) : 0;   // 0 day, 1 evening
 export const tired = (n, between) => !!n.limit && n.played >= n.limit * MIN + (between ? 0 : EXTRA);   // between: no level is interrupted
 // dt milliseconds of play. A break as long as a nap counts as one.
-export const spend = (n, now, dt) => ({ ...n, played: (n.seen && now >= wakesAt(n.seen, n.rest) ? 0 : n.played) + dt, seen: now });
-export const lieDown = (n, now) => ({ ...n, played: 0, seen: now, from: now });
+export const spend = (n, now, dt) => ({ ...n, ...(n.seen && now >= wakesAt(n.seen, n.rest) && { played: 0, extra: false }), seen: now, played: (n.seen && now >= wakesAt(n.seen, n.rest) ? 0 : n.played) + dt });
+export const lieDown = (n, now) => ({ ...n, played: 0, extra: false, seen: now, from: now });
+export const offers = n => !!n.tasks && !n.extra;   // tasks help once per round, so the nap comes in any case
+export const stayUp = (n, now) => ({ ...n, played: n.limit * MIN - MORE, extra: true, seen: now });
 
-// busy: tiles are moving, between: nothing would be interrupted now, yawn: one animal on the board yawns.
-export function createNap({ audio, busy, between, yawn }) {
+// busy: tiles are moving, between: nothing would be interrupted now, yawn: one animal on the board yawns, gift: puts a runner on the board, false when there is no board for it now.
+export function createNap({ audio, busy, between, yawn, gift }) {
   let memory = FRESH, last = Date.now(), touched = last, yawned = 0;   // memory: stands in when the browser does not store anything
   const read = () => { try { return { ...FRESH, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return memory; } };
   const write = n => { memory = n; try { localStorage.setItem(KEY, JSON.stringify(n)); } catch { /* memory has it */ } };
@@ -41,12 +46,39 @@ export function createNap({ audio, busy, between, yawn }) {
   function close() { box.hidden = true; for (const el of others()) el.inert = false; }
   const bed = (mood, title, text) => `<i class="moon"></i><h2>${title}</h2><img class="friends" src="${url(team(mood))}" alt="Eine Katze, ein Hund und ein Kaninchen"><p class="bello"><i style="background-image:url(${url(atto)})"></i>${text}</p>`;
   function sleep() {
-    show('night', `${bed(1, 'Alle machen ein Nickerchen', read().rest ? 'Wir sind müde. Spiel du doch mal ohne uns weiter!' : 'Wir sind müde. Gute Nacht! Bis morgen!')}<button class="quiet" data-do="parents">Für Eltern</button>`, { parents: () => parents(sleep) });
+    show('night', `${bed(1, 'Alle machen ein Nickerchen', read().rest ? 'Wir sind müde. Spiel du doch mal ohne uns weiter!' : 'Wir sind müde. Gute Nacht! Bis morgen!')}${canWalk() && read().walked !== read().from ? '<button class="go" data-do="walk">Mit Bello Gassi gehen</button>' : ''}<button class="quiet" data-do="parents">Für Eltern</button>`, { parents: () => parents(sleep), walk: () => stroll(() => asleep(read(), Date.now()) ? sleep() : wake(), true) });
     moon();
   }
   const moon = () => { const n = read(); box.style.setProperty('--way', Math.min(1, Math.max(0, (Date.now() - n.from) / (wakesAt(n.from, n.rest) - n.from)))); };
   function wake() {
     show('day', `${bed(0, 'Alle sind wieder wach!', 'Wuff! Schön, dass du da bist.')}<button class="go" data-do="go">Weiter</button>`, { go: () => { close(); audio.start(); audio.scene(); audio.play('made'); } });
+  }
+
+  const bello = text => `<p class="bello"><i style="background-image:url(${url(atto)})"></i>${text}</p>`;
+  function goToBed() { write(lieDown(read(), Date.now())); audio.scene('musik-traum'); audio.play('spray'); sleep(); }
+  // The last chance to stay up. As long as it is open, nothing counts.
+  function offer() {
+    show('ask', `<h2>Alle werden müde</h2><img class="friends" src="${url(team(1))}" alt="Eine Katze, ein Hund und ein Kaninchen">${bello(`Hilfst du uns? Schaffst du ${ORDER.length} Aufgaben? Dann bleiben wir noch ${MORE / MIN} Minuten wach!`)}<button class="go" data-do="go">Ja, ich helfe!</button><button data-do="bed">Nein, gute Nacht!</button>`,
+      { bed: goToBed, go: () => study(goToBed, () => { write(stayUp(read(), Date.now())); thanks(`Danke! Jetzt sind wir noch ${MORE / MIN} Minuten wach.`, close); }) });
+  }
+  const study = (stop, done) => lessons({ show, box, audio, max: read().tasks || 20, stop, done });
+  function thanks(text, then, art = '') {
+    audio.play('win');
+    show('ask', `<h2>Super gemacht!</h2>${art || `<img class="friends" src="${url(team(0))}" alt="">`}${bello(text)}<button class="go" data-do="go">Weiter</button>`, { go: then });
+  }
+  // A walk in the nap: real steps, and a runner waits on the board afterwards.
+  function stroll(back, real) {
+    show('ask walk', `<h2>Gassi gehen</h2><div class="way"><img src="${url(tiles[DISK])}" alt=""></div><p class="big" role="status"><b>0</b> von ${STEPS} Schritten</p>${bello('Geh mit mir spazieren! Halte das Handy gut fest. Schau nach vorn, nicht aufs Handy.')}<button data-do="back">Zurück</button>`, { back: () => { stop(); back(); } });
+    const stop = walk(n => {
+      if (Math.floor(n / 10) > Math.floor(+box.querySelector('b').textContent / 10)) audio.play('tick', { size: 8 });
+      box.querySelector('b').textContent = Math.min(STEPS, n);
+      box.style.setProperty('--walk', Math.min(1, n / STEPS));
+      if (n < STEPS) return;
+      stop();
+      if (real) write({ ...read(), walked: read().from, gift: true });
+      thanks('Das war schön! Nachher wartet ein Flitzer auf dich.', back, `<img class="prize" src="${url(headArt)}" alt="">`);
+    }, () => show('ask', `<h2>Gassi gehen</h2>${bello('Hier kann ich deine Schritte leider nicht zählen.')}<button class="go" data-do="back">Zurück</button>`, { back }));
+    box.style.setProperty('--walk', 0);
   }
 
   // A sum keeps small children out of the settings.
@@ -56,12 +88,13 @@ export function createNap({ audio, busy, between, yawn }) {
       { back, submit: () => +box.querySelector('#sum').value === a * b ? setUp(back) : parents(back, true) });
   }
   function setUp(back) {
-    const n = read(), row = (id, list, name) => `<div class="row" role="group" aria-label="${name}">${list.map(v => `<button data-do="${id}" data-id="${v}" aria-pressed="${n[id] === v}">${v || (id === 'limit' ? 'Aus' : 'Bis morgen')}</button>`).join('')}</div>`;
-    const set = change => { write({ ...n, ...change, played: 0, from: asleep(n, Date.now()) ? n.from : 0 }); setUp(back); };   // counts from now on. A nap that is over must not come back when naps get longer
+    const n = read(), row = (id, list, name) => `<div class="row" role="group" aria-label="${name}">${list.map(v => `<button data-do="${id}" data-id="${v}" aria-pressed="${n[id] === v}">${v || (id === 'rest' ? 'Bis morgen' : 'Aus')}</button>`).join('')}</div>`;
+    const set = change => { write({ ...n, ...change, played: 0, extra: false, from: asleep(n, Date.now()) ? n.from : 0 }); setUp(back); };   // counts from now on. A nap that is over must not come back when naps get longer
     show('sheet', `<h2>Zeit für ein Nickerchen</h2><p>Nach der Spielzeit werden die Tiere müde. Das Level darf noch fertig werden, höchstens ${EXTRA / MIN} Minuten lang.</p>
-      <h3>Spielzeit in Minuten</h3>${row('limit', LIMITS, 'Spielzeit')}${n.limit ? `<h3>Nickerchen in Minuten</h3>${row('rest', RESTS, 'Nickerchen')}` : ''}
+      <h3>Spielzeit in Minuten</h3>${row('limit', LIMITS, 'Spielzeit')}${n.limit ? `<h3>Nickerchen in Minuten</h3>${row('rest', RESTS, 'Nickerchen')}<h3>Aufgaben für ${MORE / MIN} Minuten mehr, Rechnen bis</h3>${row('tasks', TASKS, 'Aufgaben')}` : ''}
+      <h3>Ausprobieren</h3><div class="row"><button data-do="study">Aufgaben</button>${canWalk() ? '<button data-do="walk">Gassi gehen</button>' : ''}</div>
       ${asleep(n, Date.now()) ? '<button data-do="wake">Jetzt aufwecken</button>' : ''}<button class="go" data-do="done">Fertig</button>`,
-    { limit: v => set({ limit: +v }), rest: v => set({ rest: +v }), wake: () => { write({ ...read(), from: 0 }); wake(); }, done: () => asleep(read(), Date.now()) ? sleep() : back === sleep ? wake() : back() });
+    { limit: v => set({ limit: +v }), rest: v => set({ rest: +v }), tasks: v => set({ tasks: +v }), study: () => study(() => setUp(back), () => thanks('Alle Aufgaben sind geschafft!', () => setUp(back))), walk: () => stroll(() => setUp(back)), wake: () => { write({ ...read(), from: 0 }); wake(); }, done: () => asleep(read(), Date.now()) ? sleep() : back === sleep ? wake() : back() });
   }
 
   function tick() {
@@ -70,9 +103,11 @@ export function createNap({ audio, busy, between, yawn }) {
     light.style.opacity = night ? 0 : dusk(n) * 0.5;
     if (night) return open ? moon() : sleep();
     if (box.className === 'night' && open) return wake();
+    if (box.className === 'ask' && open && n.limit && now >= wakesAt(n.seen, n.rest)) return close();   // the question was left alone for a whole nap
+    if (!open && n.gift && !busy() && gift()) return write({ ...n, gift: false });
     if (open || !n.limit || document.hidden || now - touched > IDLE) return;
     const next = spend(n, now, dt), quiet = !busy();
-    if (quiet && tired(next, between())) { write(lieDown(next, now)); audio.scene('musik-traum'); audio.play('spray'); return sleep(); }
+    if (quiet && tired(next, between())) { write(next); return offers(next) ? offer() : goToBed(); }
     write(next);
     if (quiet && dusk(next) > 0 && now - yawned > 15000) { yawned = now; yawn(); }
   }

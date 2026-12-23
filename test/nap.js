@@ -1,7 +1,7 @@
 // Time limit: when the animals get tired, how long they sleep, and what counts as a break. Usage: node test/nap.js
 import assert from 'node:assert/strict';
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ data: [] }), set: () => true }) }) };
-const { FRESH, wakesAt, asleep, dusk, tired, spend, lieDown, LIMITS, RESTS } = await import('../js/nap.js');
+const { FRESH, wakesAt, asleep, dusk, tired, spend, lieDown, LIMITS, RESTS, TASKS, offers, stayUp } = await import('../js/nap.js');
 const MIN = 60000, noon = +new Date(2026, 5, 10, 12), on = { ...FRESH, limit: 10, rest: 10 };
 
 const never = { ...FRESH, played: 999 * MIN, from: noon };
@@ -19,4 +19,8 @@ assert.equal(spend({ ...on, played: 8 * MIN, seen: noon }, noon + 10 * MIN, 1000
 assert.equal(wakesAt(noon, 0), +new Date(2026, 5, 11, 6), 'until the next morning');
 assert.equal(wakesAt(+new Date(2026, 5, 10, 2), 0), +new Date(2026, 5, 10, 6), 'in the night: the same morning');
 assert(LIMITS.includes(FRESH.limit) && RESTS.includes(FRESH.rest));
+assert(TASKS.includes(FRESH.tasks) && offers(on) && !offers({ ...on, tasks: 0 }));
+const more = stayUp({ ...on, played: 13 * MIN }, noon);
+assert(!tired(more, true) && !offers(more) && tired({ ...more, played: more.played + 5 * MIN }, true), 'five minutes more, only once');
+assert(offers(lieDown(more, noon)) && offers(spend(more, noon + 10 * MIN, 1000)), 'after a nap or a break again');
 console.log('Nap: limit, evening light, sleep, breaks and mornings ok');
