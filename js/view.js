@@ -3,7 +3,7 @@ import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VI
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
-import { tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR } from './sprites.js';
+import { ant, tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
 import { PROGRAMS } from './ai.js';
@@ -340,11 +340,8 @@ export function createView(canvas, audio, opts, covered) {
     for (const n of [0, 1]) for (let k = 0; k < CHANNEL; k++) { g.fillStyle = '#3a2418'; g.fillRect(n * SIZE / 2 + 32 + k * 10, 0, 9, 5); g.fillStyle = k < lines[n] ? '#ffd23f' : '#fffaf0'; g.fillRect(n * SIZE / 2 + 33 + k * 10, 1, 7, 3); }
   }
   function flame(now) {   // ants that run along the lower edge of a tile
-    for (let n = 0; n < 3; n++) {
-      const x = Math.floor((calm.matches ? 0 : now / 70) + n * 8) % 24 - 2, leg = Math.floor(now / 120 + n) % 2;
-      g.fillStyle = '#ffffff'; g.fillRect(x - 1, 18, 9, 6);
-      g.fillStyle = '#5a1408'; g.fillRect(x, 20, 2, 2); g.fillRect(x + 3, 20, 1, 2); g.fillRect(x + 5, 19, 2, 3); g.fillRect(x + 1 + leg, 22, 1, 1); g.fillRect(x + 4 + leg, 22, 1, 1);
-    }
+    const x = calm.matches ? 4 : Math.floor(now / 80) % 24, step = calm.matches ? 0 : Math.floor(now / 160) % 2;
+    g.drawImage(ant[step], x - 6, 15); g.drawImage(ant[1 - step], (x + 13) % 25 - 6, 16);
   }
   function draw(now) {
     requestAnimationFrame(draw);
@@ -364,10 +361,9 @@ export function createView(canvas, audio, opts, covered) {
         for (let n = 0; n < 4; n++) g.fillRect(px(i) + (S.dir === 'left' ? 11 + n : 14 - n), py(i) + 12 - n, 2, 1 + n * 2);
       }
     }
-    S.back?.forEach((c, i) => {   // back layer: smaller, darker, shifted to the top right
-      g.drawImage(face(c), px(i) + 10, py(i) + 1, 15, 15);
-      g.fillStyle = 'rgba(58,36,24,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
-    });
+    g.globalAlpha = 0.5;   // back layer: smaller, pale, looks out at the top right
+    S.back?.forEach((c, i) => g.drawImage(face(c), px(i) + 11, py(i), 15, 15));
+    g.globalAlpha = 1;
     const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
     S.grid.forEach((c, i) => {
       const sp = c && sprites.get(c.id);
@@ -383,8 +379,8 @@ export function createView(canvas, audio, opts, covered) {
       const shut = blocked(S, i);
       if (c.t === CD && !shut && !calm.matches) { g.translate(12, 12); g.rotate(Math.floor(now / 160) % 4 * Math.PI / 2); g.translate(-12, -12); }
       if (S.boss?.weak === c.t && !c.lock && !shut && sp.z === 1) {   // weak spot of the boss
-        g.globalAlpha = calm.matches ? 0.9 : 0.6 + 0.4 * Math.sin(now / 230);
-        g.drawImage(outline[c.t], -2, -2); g.globalAlpha = 1;
+        const out = calm.matches ? 1 : Math.floor(now / 350) % 2;   // it pulses between narrow and wide, never fades
+        g.drawImage(outline[c.t][out], -4, -4);
       }
       g.drawImage(c.lock ? locked[c.t][c.lock - 1] : shut ? grey[c.t] : face(c), o, o, d, d);
       if (sp.z > 0.99 && !shut) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }

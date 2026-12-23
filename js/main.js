@@ -48,7 +48,7 @@ const locked = () => busy || guide.open || !$('over').hidden || !S();
 // Tools for once per level say how far they are, the others what they cost.
 const usable = (s, t) => t === AI ? ready(s) : t === REWIND ? taped(s) > 0 : t === E.ROBOT ? !s.robot : s.energy >= E.toolCost(s, t);
 const priced = t => ![AI, REWIND, E.ROBOT].includes(t);
-const stateOf = (s, t) => t === AI ? s.mind ? 'Fertig' : ready(s) ? 'Los!' : `${charge(s)}/${FULL}` : t === REWIND ? s.rewound ? 'Fertig' : `${taped(s)} zurück` : s.robot ? 'Fertig' : 'Los!';
+const stateOf = (s, t) => t === AI ? s.mind ? 'Fertig' : ready(s) ? 'Los!' : `${charge(s)}/${FULL}` : t === REWIND ? s.rewound ? 'Fertig' : taped(s) ? `−${taped(s)}` : 'Bald' : s.robot ? 'Fertig' : 'Los!';
 const PUZZLE = [['undo', 'Zurück'], ['restart', 'Neu'], ['quit', BOOK ? 'Weiter' : 'Aufhören']];   // buttons of the puzzle
 const piece = p => `<span class="piece">${p.cells.map(([x, y], k) => `<img src="${url(tiles[p.t[k]])}" alt="" style="grid-area:${y + 1}/${x + 1}">`).join('')}</span>`;
 // Pranks of a boss: name, and what they do with strength n.
@@ -86,16 +86,16 @@ function hud(s, chain = 0) {
       bossPics = bossPics.seed === face ? bossPics : { seed: face, img: bossArt(face) };
       const part = b.finale ? ` ${E.phase(s) + 1}/${E.FINALE.length}` : '', { act, in: left } = b.plan, [what] = ATTACK[act];
       return `<div class="boss ${done}">${pic(bossPics.img)}<div><p><span>${b.name}${part}</span><span>${Math.floor((1 - n / b.max) * 100)} %</span></p><div class="life ${b.finale ? 'parts' : ''}"><i style="width:${(1 - n / b.max) * 100}%"></i></div></div>
-        <p class="you">${pic(tiles[b.weak])}<span><b>${NAME[b.weak]}</b><br>mag er am liebsten</span></p>
+        <p class="you">${pic(tiles[b.weak])}<span><b>${NAME[b.weak]}</b><br>mag er sehr</span></p>
         ${s.cheat === 'calm' ? `<p class="foe">${pic(cartridge)}<span><b>Er schläft</b><br>dank Wunschstein</span></p>` : `<p class="foe ${left === 1 ? 'soon' : ''}">${pic(attackArt[act])}<span><b>${what}</b><br>${left === 1 ? 'kommt gleich!' : `in ${left} Zügen`}</span></p>`}</div>`;
     }
-    const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Pfützen'], virus: () => [tiles[E.VIRUS], 'Kletten'], mail: () => [tiles[E.MAIL], 'Küken ins Nest'], clear: () => [minis.spare, 'Felder'] }[g.k]();
+    const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Pfützen'], virus: () => [tiles[E.VIRUS], 'Kletten'], mail: () => [tiles[E.MAIL], 'Küken ins Nest'], clear: () => [minis.meadow, 'Felder'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Fertig' : n}</b><br>${label}</span></div>`;
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Zug' : 'Züge'}</span></div>` : '');
   if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><b>Drehen</b>${piece(s.stack.piece)}</button><div><b>Dann</b>${piece(s.stack.next)}</div><div>Noch ${s.stack.left}</div>`;
-  else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(t) ? `kostet ${E.toolCost(s, t)} Knochen` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
+  else $('tools').innerHTML = toolsOf(s).map((t, k, list) => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(t) ? `kostet ${E.toolCost(s, t)} Knochen` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${list.length > 3 && t.short || t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six'][Math.max(0, $('tools').children.length - 4)];
   $('held').innerHTML = held(s).map(([t, n, text]) => `<span title="${text}">${pic(tiles[t])}<b>${n}</b></span>`).join('');
 }
@@ -103,7 +103,7 @@ const slots = () => { $('slots').hidden = progress().level <= E.FROM.cards; };
 function hand() {   // the installed cards, only to read
   const { cards, slots: room, level } = progress(), have = [...new Set(cards)];
   const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, Stufe ${levelOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Passt zu: ${card(c.partner).name}.</em>` : ''}</li>`; };
-  screen(`<h2>Deine Karten</h2><p>${have.length} von ${room} Plätzen sind voll.${room < MAX_SLOTS ? ` In Level ${sectorOf(level) * SECTOR} gibt es noch einen.` : ''}</p><ul class="cards">${have.map(li).join('')}</ul>
+  screen(`<h2>Deine Sticker</h2><p>${have.length} von ${room} Plätzen sind voll.${room < MAX_SLOTS ? ` In Level ${sectorOf(level) * SECTOR} gibt es noch einen.` : ''}</p><ul class="cards">${have.map(li).join('')}</ul>
     <div class="bar"><button class="go" data-do="back">Zurück</button></div>`, { back: () => { close(); rest(); } });
 }
 // Cards for a tile also work with the later ones of its family. Named once the player knows them.
@@ -379,7 +379,7 @@ function collection(back = title, id) {
 function ending() {
   const p = progress(), ranks = [...new Set(p.cards)].map(id => [id, levelOf(p.cards, id)]).sort((a, b) => b[1] - a[1]), top = ranks[0], scene = closing();
   audio.scene('musik-ende'); audio.play('ending');
-  const stats = [['Geschaffte Level', num(p.level - 1)], ['Sterne', num(p.score)], ['Lieblingskarte', top ? card(top[0]).name : 'Keine'], ['Abzeichen', `${save.awards.length} von ${AWARDS.length}`]];
+  const stats = [['Geschaffte Level', num(p.level - 1)], ['Sterne', num(p.score)], ['Lieblingssticker', top ? card(top[0]).name : 'Keine'], ['Abzeichen', `${save.awards.length} von ${AWARDS.length}`]];
   const lines = ['Psst! Alle schlafen. Rabatz auch.', 'Er wollte nur mitfeiern. Jetzt hat er viele Freunde.', 'Das hast du geschafft! Wuff, danke!'];
   const talk = n => {
     screen(`<img class="scene" src="${url(scene)}" alt="Nacht auf dem Festhügel. Alle Tiere schlafen, und Rabatz liegt mitten unter ihnen."><h2>Gute Nacht!</h2>${note(lines[n])}<div class="bar"><button class="go" data-do="on">Weiter</button></div>`, { on: () => lines[n + 1] ? talk(n + 1) : report() });
@@ -424,8 +424,8 @@ function title() {
     <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} Sterne · ${p.backups} ${p.backups === 1 ? 'Herz' : 'Herzen'}` : 'Bring alle Tiere zum Fest.'}</p>
     <div class="title"><button class="go" data-do="go">${going ? 'Weiter' : 'Los geht’s!'}</button></div>${shopButton()}
     <div class="grid">${entry(going, 'map', 'Karte')}${entry(p.level >= DAILY_FROM, 'daily', 'Level des Tages')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Rätselbuch')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Bauplatz')}${entry(1, 'help', 'So geht es')}${entry(1, 'awards', 'Abzeichen')}${entry(1, 'settings', 'Einstellungen')}</div>
-    <div class="rare">${entry(1, 'code', 'Spielstand')}${entry(going, 'reset', 'Neues Spiel')}${entry(install, 'install', 'App holen')}</div>`,
-  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Neu anfangen?</h2><p>Level, Karten und Sterne sind dann weg. Deine Abzeichen bleiben.</p>${starts().length > 1 ? `<p><label for="start">Start in Level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p>` : ''}<div class="bar"><button data-do="yes">Neu anfangen</button><button class="go" data-do="no">Nein, behalten</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+    <div class="rare">${entry(1, 'code', 'Spielstand')}${entry(going, 'reset', 'Neues Spiel')}${entry(install, 'install', 'Aufs Gerät holen')}</div>`,
+  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Neu anfangen?</h2><p>Level, Sticker und Sterne sind dann weg. Deine Abzeichen bleiben.</p>${starts().length > 1 ? `<p><label for="start">Start in Level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p>` : ''}<div class="bar"><button data-do="yes">Neu anfangen</button><button class="go" data-do="no">Nein, behalten</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Spielstand</h2><p>Für Erwachsene: Mit diesem Code zieht das Spiel auf ein anderes Gerät um.</p>
@@ -450,7 +450,7 @@ function help(back) {
     ${li(tiles[E.DISK], 'Tausche zwei Nachbarn. Bring drei Gleiche in eine Reihe.')}
     ${level < E.FROM.special ? '' : li(headArt, 'Vier in einer Reihe: ein Flitzer. Er rennt durch die ganze Reihe.') + li(tiles[E.TAPE], 'Eine Ecke aus fünf: ein Wirbler. Er wirbelt alle ringsum auf.') + li(tiles[E.MAGNET], 'Fünf in einer Reihe: eine Pfeife. Sie ruft alle einer Sorte.')}
     ${level < E.FROM.heat ? '' : li(machine(100), 'Jeder Zug macht Trubel. Bei 100 machen alle eine Pause.') + li(tiles[E.FAN], 'Kissen machen alle ruhiger.') + li(heart, `Eine Pause kostet ein Herz. Alle ${SAVE_POINT} Level sind die Herzen wieder voll.`)}
-    ${level <= E.FROM.cards ? '' : li(cardArt.packer, 'Nach jedem zweiten Level bekommst du eine Karte. Manche Karten sind ein Team.')}
+    ${level <= E.FROM.cards ? '' : li(cardArt.packer, 'Nach jedem zweiten Level bekommst du einen Sticker. Manche Sticker sind ein Team.')}
     ${level < E.FROM.tools ? '' : li(tiles[E.BAT], 'Sammle Knochen. Dafür kommen deine Helfer.') + E.TOOLS.map(t => li(toolArt[t.id], `${t.name}: ${t.text}`)).join('')}
     ${level < E.FROM.boss ? '' : li(bossArt(1), 'Ein Frechdachs hat schlechte Laune. Muntere ihn auf! Sein Liebling zählt dreifach.')}
     ${level < E.FROM.sector ? '' : li(sector[0], 'Pfützen: Mach darauf eine Dreierreihe. Dann sind sie trocken.')}
@@ -458,7 +458,7 @@ function help(back) {
     ${level < E.FROM.side ? '' : li(tiltArt, 'Der Wind weht. Dann kommen alle von einer anderen Seite.')}
     ${level < E.FROM.virus ? '' : li(tiles[E.VIRUS], 'Kletten kleben. Mach daneben eine Dreierreihe, dann fallen sie ab.')}
     ${level < E.FROM.workshop ? '' : li(stages.pc, 'Bauplatz: Aus deinem Holz wird ein Hundehof. Jedes Haus hilft dir.')}
-    ${level < E.FROM.lock ? '' : li(lockedArt[E.TAPE][0], 'Graue Tiere sitzen im Korb. Eine Dreierreihe macht ihn auf.')}
+    ${level < E.FROM.lock ? '' : li(lockedArt[E.TAPE][0], 'Manche Tiere sitzen im Korb. Eine Dreierreihe macht ihn auf.')}
     ${level < E.FROM.twin ? '' : li(lockedArt[E.DISK][1], 'Zwei Schleifen? Dann brauchst du zwei Dreierreihen.')}
     ${level < E.FROM.flip ? '' : li(attackArt.turn, `Manchmal dreht sich der Wind. Das passiert alle ${E.FLIP} Züge.`)}
     ${level < E.FROM.cable ? '' : li(tiles[E.TERM], 'Leine: An der Leine werden alle ruhiger. Dafür müssen beide Pfosten stehen.')}
@@ -471,7 +471,7 @@ function help(back) {
     ${level < E.FROM.pipe ? '' : li(rules.pipe, 'Kaninchenbau: Räume jedes Feld auf dem Gang. Dann ruhen sich alle aus.')}
     ${progress().found ? li(cartridge, 'Wunschstein: Benutze ihn auf der Karte vor einem Level.') : ''}
     ${progress().built.includes(AI.id) ? li(toolArt.mind, `Festplatz: Sammle ${FULL} Holz. Dann such dir ein Spiel aus.`) : ''}
-    ${level < E.FROM.bonus ? '' : li(nodeArt.bonus, 'Pausenspiele: Hier kann nichts schiefgehen. Du kannst eine Karte gewinnen.')}
+    ${level < E.FROM.bonus ? '' : li(nodeArt.bonus, 'Pausenspiele: Hier kann nichts schiefgehen. Du kannst einen Sticker gewinnen.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Dackelsalat: Setze die Dackel wieder zusammen.')}
     ${level < E.FROM.scan ? '' : li(minis.mole, 'Maulwürfe: Die Zahl sagt, wie viele ringsum schlafen.')}
     ${level < E.FROM.chain ? '' : li(minis.chain, 'Kartenkette: Lege das gleiche Bild oder die Nachbarzahl an.')}
@@ -547,12 +547,12 @@ function choose() {
   const tag = (id, n) => have.includes(id) ? `<i class="tag up">Wird besser: Stufe ${n}</i>` : full ? '<i class="tag swap">Tauschen</i>' : '<i class="tag">Neu</i>';
   const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}${action === 'take' ? tag(id, n) : `, Stufe ${n}`}</b><span>${cardText(id, n)}</span>${pairing(id, action)}</button>`;
   slots();
-  select(`<h2>${isBoss(p.level - 1) ? 'Er lacht wieder!' : `Level ${p.level - 1} geschafft!`}</h2>${shopButton()}<p>${(p.level - 1) % SAVE_POINT === 0 ? 'Deine Herzen sind wieder voll. ' : ''}Such dir eine Karte aus!${full ? ' Alle Plätze sind voll.' : ''}</p>
-    ${p.cards.length ? '' : note('Karten helfen dir für immer. Tippe eine an. Dann tippe auf Nehmen.')}`,
-  `${list.map(c => btn(c.id, 'take', levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Keine Karte</button>`, '', id => {
+  select(`<h2>${isBoss(p.level - 1) ? 'Er lacht wieder!' : `Level ${p.level - 1} geschafft!`}</h2>${shopButton()}<p>${(p.level - 1) % SAVE_POINT === 0 ? 'Deine Herzen sind wieder voll. ' : ''}Such dir einen Sticker aus!${full ? ' Alle Plätze sind voll.' : ''}</p>
+    ${p.cards.length ? '' : note('Sticker helfen dir für immer. Tippe einen an. Dann tippe auf Nehmen.')}`,
+  `${list.map(c => btn(c.id, 'take', levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Kein Sticker</button>`, '', id => {
     if (!id) { save.game.log.push({ skip: 1 }); return next(); }
     if (!full || have.includes(id)) return put(id);
-    select(`<h2>Alle Plätze sind voll</h2><p>Welche Karte tauschst du gegen: ${card(id).name}?</p>`, have.map(h => btn(h, 'swap', levelOf(p.cards, h))).join(''), '<button data-do="back">Zurück</button>', out => put(id, out));
+    select(`<h2>Alle Plätze sind voll</h2><p>Welchen Sticker tauschst du gegen: ${card(id).name}?</p>`, have.map(h => btn(h, 'swap', levelOf(p.cards, h))).join(''), '<button data-do="back">Zurück</button>', out => put(id, out));
   });
 }
 function finish() {
@@ -578,7 +578,7 @@ function finish() {
     const p = progress();
     save.best = { level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
-    say(extra ? E.won(s) ? 'Super! Du bekommst eine Karte.' : 'Macht nichts! Weiter geht es.' : s.cheat || !s.heatStep || node({ level: s.level }).kind === 'repair' ? 'Geschafft!' : `So schön ruhig: ${num(bonus)} Sterne extra!`);
+    say(extra ? E.won(s) ? 'Super! Du bekommst einen Sticker.' : 'Macht nichts! Weiter geht es.' : s.cheat || !s.heatStep || node({ level: s.level }).kind === 'repair' ? 'Geschafft!' : `So schön ruhig: ${num(bonus)} Sterne extra!`);
     const chips = p.built.length ? save.game.log.at(-1).chips : 0;
     flow(chips);
     if (!p.choosing) view.announce(extra && !E.won(s) ? 'Weiter geht es!' : `Level ${s.level} geschafft!`);
@@ -654,7 +654,7 @@ function puzzleButton(id) {
     if (n >= book().next) save.game.log.push({ skip: n });
     return openPuzzle(n + 1);
   }
-  if (id === 'quit') return screen(`<h2>Aufhören?</h2><p>${save.game.replay ? 'Du kannst es später noch mal spielen.' : 'Dann geht es ohne Karte weiter. Du verlierst kein Herz.'}</p><div class="bar"><button class="go" data-do="no">Weiter probieren</button><button data-do="yes">Aufhören</button></div>`, { no: close, yes: () => { close(); finish(); } });
+  if (id === 'quit') return screen(`<h2>Aufhören?</h2><p>${save.game.replay ? 'Du kannst es später noch mal spielen.' : 'Dann geht es ohne Sticker weiter. Du verlierst kein Herz.'}</p><div class="bar"><button class="go" data-do="no">Weiter probieren</button><button data-do="yes">Aufhören</button></div>`, { no: close, yes: () => { close(); finish(); } });
   if (S().mini) { mini.button(S().mini, id); if (S()) hud(S()); return; }
   if (!S().puzzle.prev) return;
   slot().run = E[id](S());

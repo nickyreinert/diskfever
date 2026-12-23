@@ -7,7 +7,7 @@ const LOOKS = [   // colours from the middle outwards, shape of the wave
   { c: ['#fffaf0', '#ffb3d1', '#ff5f9c', '#b04ac4'], wave: 'ring' },
   { c: ['#fffaf0', '#c8f08a', '#3fb854', '#2f7fe0'], wave: 'star' },
 ];
-const WORDS = ['Juhu!', 'Hurra!', 'Super!', 'Toll!', 'Wuff!'];
+const WORDS = ['Juhu!', 'Hurra!', 'Super!', 'Toll!', 'Hui!'];
 const PAWS = ['#e8394a', '#2f7fe0', '#8f6fe0', '#ff8a1f'].map(c => sheet(9, p => { oval(p, c, 4.5, 6, 2.6, 2); for (const [x, y] of [[0, 2], [2, 0], [5, 0], [7, 2]]) p(c, x, y, 2, 2); }));
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const spread = v => (Math.random() - 0.5) * 2 * v;

@@ -10,7 +10,7 @@ export const isMaster = n => n % CHAPTER === 0;
 export const TWISTS = {
   stones: { from: 11, name: 'Steine', text: 'Steine! Sie bleiben immer liegen.', look: c => c?.t === STONE },
   side: { from: 21, name: 'Wind', text: 'Wind! Hier rutschen alle zur Seite. Die Pfeile zeigen dir, wohin.' },
-  locks: { from: 31, name: 'Körbe', text: 'Graue Tiere sitzen im Korb. Eine Dreierreihe öffnet den Korb. Noch eine, und das Tier läuft los.', look: c => c?.lock },
+  locks: { from: 31, name: 'Körbe', text: 'Manche Tiere sitzen im Korb. Eine Dreierreihe öffnet den Korb. Noch eine, und das Tier läuft los.', look: c => c?.lock },
   off: { from: 41, name: 'Schnecken', text: 'Schnecken sind langsam. Sie gehen immer als Letzte.', look: c => c?.t === OFF },
   head: { from: 51, name: 'Flitzer', text: 'Ein Flitzer! Tausche ihn, dann rennt er los.', look: c => c?.s },
 };

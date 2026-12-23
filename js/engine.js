@@ -11,7 +11,7 @@ export const kin = t => KIN[t] ?? t;
 export const MAX_FREE = 3, PRINTS = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps you can keep, tiles a printer match turns, charge of a laser
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
 // From level 11 on something new comes every two to four levels, never two in a row (see test/pace.js). Bonus games keep the levels ending in 7, bosses the tens.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, mouse: 13, sector: 16, workshop: 19, side: 22, printer: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, monitor: 39, tee: 42, cable: 45, pager: 54, scan: 57, modem: 59, mail: 62, stamp: 64, chain: 67, hot: 69, trial: 72, laser: 74, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, ram: 94, finale: 100 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, mouse: 13, sector: 16, workshop: 19, side: 22, printer: 24, puzzle: 27, lock: 29, depth: 32, virus: 48, defrag: 37, monitor: 39, tee: 42, cable: 45, pager: 54, scan: 57, modem: 59, mail: 62, stamp: 64, chain: 67, hot: 69, trial: 72, laser: 74, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, ram: 94, finale: 100 };
 export const CALM_VIRUS = 60, SLOW = 2;   // up to this level viruses need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves
 export const LINK_COOL = 2, LINK_HEAT = 3;   // coax cable: cooling per cleared tile while up, extra heat per move while down
@@ -22,9 +22,9 @@ export const CHANNEL = 4, BUNDLE_COOL = 8, BUNDLE_ENERGY = 1;   // ISDN: tiles n
 export const PIPE = 6, PIPE_COOL = 35;   // heat pipe: length, cooling once all of it is open
 export const PICK_MORE = 2;   // the tweezers get dearer with each use in a level, so they help out but do not replace a plan
 export const TOOLS = [
-  { id: 'pick', name: 'Schubkarre', cost: 5, aim: true, text: `Fährt ein Feld weg. Danach kostet sie ${PICK_MORE} mehr.` },
-  { id: 'solder', name: 'Kitzelfeder', cost: 9, aim: true, text: 'Kitzelt ein Tier. Dann wirbelt es herum.' },
-  { id: 'spray', name: 'Schlaflied', cost: 12, aim: false, text: 'Macht alle ruhig: 25 weniger Trubel.' },
+  { id: 'pick', name: 'Schubkarre', short: 'Karre', cost: 5, aim: true, text: `Fährt ein Feld weg. Danach kostet sie ${PICK_MORE} mehr.` },
+  { id: 'solder', name: 'Kitzelfeder', short: 'Feder', cost: 9, aim: true, text: 'Kitzelt ein Tier. Dann wirbelt es herum.' },
+  { id: 'spray', name: 'Schlaflied', short: 'Lied', cost: 12, aim: false, text: 'Macht alle ruhig: 25 weniger Trubel.' },
 ];
 export const ROBOT = { id: 'robot', name: 'Flitz', cost: 0, aim: false, text: 'Macht einen guten Zug für dich. Einmal pro Level.' };
 export const POCKET_COST = 6;   // energy for the solder iron with the pocket board

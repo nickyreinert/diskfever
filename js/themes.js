@@ -1,7 +1,7 @@
 // Look and sound of the sectors: every block of ten levels has its own kind, named in worlds.js.
 // floor: the two board colours, always light, so that the dark outlines of the tiles stand out.
 // line: colour of small marks on the ground, on: rectangles in one 26×26 cell. frame: one 8×8 tile of the screen border.
-// jingle: scale steps played when the block starts, or the name of a sound in audio.js.
+// jingle: scale steps played when the block starts, as long as there is no file for it.
 import { sectorKind } from './levels.js';
 export { WORLDS } from './worlds.js';
 import { sheet, url } from './sprites.js';

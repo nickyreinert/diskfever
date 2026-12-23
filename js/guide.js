@@ -27,7 +27,7 @@ const TOUR = {
     { text: 'Oh, hier ist viel Trubel! Jeder Zug macht mehr.', point: 'heat' },
     { text: 'Bei 100 brauchen alle eine Pause.', point: 'heat' },
     { text: 'Kissen machen alle ruhig. Sammle sie!', look: kind(FAN) },
-    { text: 'Hier sind deine Karten. Bald bekommst du mehr.', point: 'slots' },
+    { text: 'Hier sind deine Sticker. Bald bekommst du mehr.', point: 'slots' },
   ],
   [FROM.special]: [
     { text: 'Das ist ein Flitzer. Er rennt durch die ganze Reihe!', look: special },
@@ -39,7 +39,7 @@ const TOUR = {
     { text: 'Pausenspiel! Hier gibt es keinen Trubel.', point: 'tools' },
     { text: 'Schiebe links oder rechts. Lass los, dann purzeln drei.', point: 'tools' },
     { text: 'Drei Gleiche müssen sich nur berühren.' },
-    { text: 'Räume viele weg. Dann bekommst du eine Karte!', point: 'goals' },
+    { text: 'Räume viele weg. Dann bekommst du einen Sticker!', point: 'goals' },
   ],
   [FROM.tools]: [
     { text: 'Mmh, Knochen! Sammle sie für deine Helfer.', look: kind(BAT) },

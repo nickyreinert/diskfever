@@ -2,18 +2,19 @@
 import { cells as diskCells, isDone, files } from './defrag.js';
 import { number, lost } from './scan.js';
 import { state } from './chain.js';
-import { tiles, sector, COLOUR } from './sprites.js';
+import { tiles, minis, oval, COLOUR } from './sprites.js';
 
-const SIZE = 208, INK = '#1d1428', CREAM = '#fff8e6';
+const SIZE = 208, INK = '#3a2418', CREAM = '#ffffff';
 const FILE = [['#3f6df0', '#142a72', '#8fb0ff'], ['#f08a2c', '#7a3a05', '#ffc98a'], ['#1fa35a', '#0c4a2c', '#7deba8'], ['#e8394a', '#6d0f1c', '#ff9b98'], ['#b04ac4', '#4b1654', '#e79bf2'], ['#d9b01f', '#6b4c05', '#fff0a3'], ['#2a9fb5', '#0b4d5c', '#8df1fb'], ['#8d9ab8', '#39435c', '#d9e2f5']];
-const DIGIT = ['', '#8df1fb', '#a4e02e', '#ffd447', '#ff9b4a', '#ff6b75', '#e79bf2', '#fff8e6', '#ffffff'];
+const DIGIT = ['', '#1d4f9c', '#22682f', '#a8321c', '#6a2fa0', '#7a3a05', '#0b4d5c', '#3a2418', '#3a2418'];
+const FUR = [['#c9803c', '#8a4a22', '#f0b878'], ['#6a4630', '#3a2418', '#a87850'], ['#f0c070', '#b07a30', '#ffe4b0'], ['#8d8a96', '#54525e', '#c4c2cc']];   // middle, dark, light
 const COLS = 6, CARD = 32, TALL = 42, STEP = 17, LOW = 160;   // Daisy Chain: card size, overlap, top of the lower row
 
 export function createTable(g, ui, calm) {
   const shown = new Map();   // part or card -> display position
   const box = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const text = (t, x, y, size, c, edge = INK) => {
-    g.font = `${size}px "Jersey 10", monospace`; g.textAlign = 'center'; g.lineJoin = 'round';
+    g.font = `700 ${size}px Fredoka, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
     if (edge) { g.lineWidth = 3; g.strokeStyle = edge; g.strokeText(t, x, y); }
     g.fillStyle = c; g.fillText(t, x, y);
   };
@@ -45,96 +46,107 @@ export function createTable(g, ui, calm) {
     for (const [a, b, q, r] of [[0, 0, 9, 2], [0, 0, 2, 9], [w - 9, 0, 9, 2], [w - 2, 0, 2, 9], [0, h - 2, 9, 2], [0, h - 9, 2, 9], [w - 9, h - 2, 9, 2], [w - 2, h - 9, 2, 9]]) box(c, x + a, y + b, q, r);
   }
 
+  // A piece of a dachshund that looks to the left: head, belly or bottom. The jumper has a colour and a pattern of its own, the number says the place.
+  function dachshund(q, x, y, c, ok) {
+    const [fur, dark, light] = FUR[q.f % FUR.length], [mid, deep, pale] = FILE[q.f % FILE.length], first = !q.p, last = q.p === q.of - 1;
+    const top = y + Math.round(c * 0.36), h = Math.round(c * 0.4), a = x + (first ? Math.round(c * 0.42) : 0), b = x + c - (last ? Math.round(c * 0.2) : 0);
+    const put = (col, px, py, w, t) => box(col, px, py, w, t), leg = lx => { put(INK, lx - 1, top + h - 2, 8, c * 0.2 + 2 | 0); put(dark, lx, top + h - 2, 6, c * 0.2 | 0); };
+    if (first) leg(x + c - 12); if (last) leg(x + 5);
+    if (last) { put(INK, b - 1, y + 5, 6, h); put(dark, b, y + 6, 4, h); }   // tail
+    put(INK, a - (first ? 1 : 0), top - 1, b - a + 1 + (last ? 1 : 0), h + 2);
+    put(fur, a, top, b - a, h); put(light, a, top, b - a, 2);
+    const s = first ? a + 9 : a, e = last ? b - 8 : b;   // jumper
+    put(mid, s, top - 1, e - s, h + 2); put(deep, s, top + h - 1, e - s, 2);
+    for (let k = s + 2; k < e - 3; k += 7) q.f % 4 === 0 ? put(pale, k, top - 1, 2, h) : q.f % 4 === 1 ? put(pale, k, top + 2 + (k & 1) * 6, 3, 3) : q.f % 4 === 2 && k === s + 2 ? (put(pale, s, top + 1, e - s, 2), put(pale, s, top + h - 5, e - s, 2)) : q.f % 4 === 3 && put(pale, k, top + h - 5, 4, 4);
+    if (first) {   // head
+      const m = y + Math.round(c * 0.36);
+      oval(put, INK, x + c * 0.36, m, c * 0.27, c * 0.25); oval(put, INK, x + c * 0.2, m + 4, c * 0.2, c * 0.13);
+      oval(put, fur, x + c * 0.36, m, c * 0.27 - 1, c * 0.25 - 1); oval(put, light, x + c * 0.2, m + 4, c * 0.2 - 1, c * 0.13 - 1);
+      put(INK, x + 1, m + 1, 4, 4); put(INK, x + Math.round(c * 0.28), m - 4, 3, 4); if (ok) put('#e8394a', x + 7, m + 7, 4, 4);
+      oval(put, dark, x + c * 0.52, m + 3, c * 0.11, c * 0.22);
+    }
+    const nx = first ? x + c * 0.78 : last ? x + c * 0.36 : x + c / 2;
+    text(q.p + 1, Math.round(nx), top + h / 2 + 7 | 0, c > 36 ? 20 : 18, CREAM, INK);
+  }
   function defrag(m, now, dt) {
     const d = diskCells(m), { c } = grid(m), done = new Set(files(m).filter(f => isDone(m, f, d)));
     const late = [];
     d.forEach((q, i) => {
       const r = cell(m, i);
-      box(q || (i + Math.floor(i / m.w)) % 2 ? '#2a1e3d' : '#2f2344', r.x, r.y, c, c);
-      box('#3f3158', r.x, r.y + c - 1, c, 1);   // track
-      if (!q) { box('#46385f', r.x + (c >> 1) - 2, r.y + (c >> 1) - 1, 4, 2); if (ui.sel >= 0) bracket({ x: r.x + 3, y: r.y + 3, w: c - 6, h: c - 6 }, '#6d5a8c', 0); }
-      if (q?.fix) {
-        box('#4b4336', r.x + 1, r.y + 1, c - 2, c - 2); box('#8f8367', r.x + 1, r.y + 1, c - 3, c - 3); box('#cbbf9f', r.x + 1, r.y + 1, c - 3, 1);
-        for (const [a, b] of [[4, 4], [c - 8, 4], [4, c - 8], [c - 8, c - 8]]) { box('#4b4336', r.x + a, r.y + b, 3, 3); box('#efe5c9', r.x + a, r.y + b, 1, 1); }
-        for (let k = 0; k < 3; k++) box('#6d624c', r.x + (c >> 1) - 5, r.y + (c >> 1) - 4 + k * 4, 10, 2);
-      } else if (q) {
+      box((i + Math.floor(i / m.w)) % 2 ? '#c8e89a' : '#b8de88', r.x, r.y, c, c);
+      if (!q) { oval(box, '#a4cf74', r.x + c / 2, r.y + c / 2, 4, 3); if (ui.sel >= 0) bracket({ x: r.x + 3, y: r.y + 3, w: c - 6, h: c - 6 }, '#ffffff', 0); }
+      if (q?.fix) g.drawImage(tiles.stone, r.x + (c - 32 >> 1), r.y + (c - 32 >> 1), 32, 32);
+      else if (q) {
         const p = ui.drag && ui.sel === i ? Object.assign(shown.get(q.f * 9 + q.p) || {}, { x: ui.drag.x - c / 2, y: ui.drag.y - c / 2, far: 99 }) : glide(q.f * 9 + q.p, r.x, r.y, dt);
         late.push([p, q, i]);
       }
     });
     for (const [p, q, i] of late.sort((a, b) => a[0].far - b[0].far)) {   // parts on the move lie on top
-      const [mid, dark, light] = FILE[q.f % FILE.length], ok = done.has(q.f), x = Math.round(p.x), y = Math.round(p.y), l = ok && q.p ? 0 : 1, r = ok && q.p < q.of - 1 ? 0 : 1;
-      box(dark, x + l, y + 1, c - l - r, c - 2); box(mid, x + l, y + 1, c - l - r * 2, c - 4); box(light, x + l, y + 1, c - l - r * 2, 2);
-      if (l) box(light, x + 1, y + 1, 1, c - 4);
-      if (ok) box(CREAM, x + l + 2 * l, y + 4, c - 3 * l - 3 * r, 1);
-      text(String.fromCharCode(65 + q.f) + (q.p + 1), x + c / 2, y + c / 2 + 6, c > 36 ? 24 : 21, CREAM, dark);
-      for (let k = 0; k < q.of; k++) box(k === q.p ? CREAM : dark, x + (c >> 1) - q.of * 3 + k * 6 + 1, y + c - 8, 4, 3);   // which part of how many
-      if (ui.sel === i) bracket({ x, y, w: c, h: c }, CREAM, Math.floor(now / 160) % 2);
+      const x = Math.round(p.x), y = Math.round(p.y);
+      dachshund(q, x, y, c, done.has(q.f));
+      if (ui.sel === i) bracket({ x, y, w: c, h: c }, '#e8394a', Math.floor(now / 160) % 2);
     }
   }
 
   function scan(m) {
     const over = lost(m);
     for (let i = 0; i < m.w * m.h; i++) {
-      const { x, y, w: c } = cell(m, i), bad = m.bad?.includes(i);
+      const { x, y, w: c } = cell(m, i), bad = m.bad?.includes(i), mid = [x + c / 2, y + c / 2];
       if (m.open.includes(i) || (over && bad)) {
-        box('#251a35', x, y, c, c); box('#3a2c50', x, y + c - 1, c, 1); box('#3a2c50', x + c - 1, y, 1, c);
-        if (bad) g.drawImage(sector[m.open.includes(i) ? 1 : 0], x + 1, y + 1, c - 2, c - 2);
-        else { const n = number(m, i); if (n) text(n, x + c / 2, y + c / 2 + 8, 26, DIGIT[n], null); }
+        box('#e8c890', x, y, c, c); box('#d4ac6c', x, y + c - 1, c, 1); box('#d4ac6c', x + c - 1, y, 1, c);
+        if (bad) g.drawImage(minis.mole, x + 1, y + 1, c - 2, c - 2);
+        else { const n = number(m, i); if (n) text(n, x + c / 2, y + c / 2 + 8, 24, DIGIT[n], '#fff6df'); }
         continue;
       }
-      box('#0b3a38', x, y, c, c); box('#1f7f73', x + 1, y + 1, c - 2, c - 3); box('#4cb8a6', x + 1, y + 1, c - 2, 1); box('#4cb8a6', x + 1, y + 1, 1, c - 3);
-      box('#196a60', x + 4, y + (c >> 1) - 3, c - 8, 1); box('#196a60', x + 4, y + (c >> 1) + 2, c - 8, 1);
-      if (m.marks.includes(i)) {   // warning label
-        const a = x + (c >> 1), b = y + (c >> 1) - 8;
-        for (let k = 0; k < 8; k++) box('#7a4a05', a - k - 2, b + k * 2, k * 2 + 4, 2);
-        for (let k = 0; k < 7; k++) box('#ffd447', a - k - 1, b + 1 + k * 2, k * 2 + 2, 2);
-        box(INK, a - 1, b + 5, 2, 5); box(INK, a - 1, b + 12, 2, 2);
+      box((i + Math.floor(i / m.w)) % 2 ? '#8ecb5e' : '#7fbf50', x, y, c, c); box('#6aa83e', x, y + c - 1, c, 1); box('#6aa83e', x + c - 1, y, 1, c);
+      oval(box, '#7a4a28', mid[0], mid[1] + 4, c * 0.34, c * 0.22); oval(box, '#a06a3c', mid[0], mid[1] + 2, c * 0.28, c * 0.17); oval(box, '#c08a54', mid[0] - 2, mid[1], c * 0.14, c * 0.08);   // a hill of earth
+      if (m.marks.includes(i)) {   // little flag
+        const a = Math.round(mid[0]) - 5, b = y + 4;
+        box(INK, a - 1, b - 1, 4, c * 0.6 | 0); box('#ffffff', a, b, 2, (c * 0.6 | 0) - 2); for (let k = 0; k < 6; k++) { box(INK, a + 2, b + k * 2 - 1, 13 - Math.abs(k - 2.5) * 4 + 2 | 0, 4); } for (let k = 0; k < 6; k++) box('#e8394a', a + 2, b + k * 2, 13 - Math.abs(k - 2.5) * 4 | 0, 2);
       }
     }
   }
 
   function card(q, x, y) {
     x = Math.round(x); y = Math.round(y);
-    box(INK, x - 1, y - 1, CARD + 2, TALL + 2); box('#a89b7b', x, y, CARD, TALL); box('#fbf3dc', x, y, CARD - 1, TALL - 2);
+    box(INK, x - 1, y - 1, CARD + 2, TALL + 2); box('#e2d3bd', x, y, CARD, TALL); box('#fffaf0', x, y, CARD - 1, TALL - 2);
     box(COLOUR[q.t], x + 1, y + 1, CARD - 3, 14);
-    text(q.n, x + 8, y + 13, 18, INK, null);
-    g.drawImage(tiles[q.t], x + 17, y + 2, 12, 12);
+    text(q.n, x + CARD / 2, y + 14, 16, CREAM, INK);
     g.drawImage(tiles[q.t], x + 4, y + 16, 24, 24);
   }
   function chain(m, dt) {
     const s = state(m), key = q => q.t * 9 + q.n;
-    box('#173a3a', 0, 0, SIZE, SIZE);
-    for (let y = 0; y < SIZE; y += 8) for (let x = y % 16 ? 4 : 0; x < SIZE; x += 8) box('#1b4444', x, y, 2, 2);
-    for (let c = 0; c < COLS; c++) { const r = column(1, c); box('#122e2e', r.x, r.y, CARD, TALL); }
-    box('#0f2828', 0, LOW - 8, SIZE, SIZE - LOW + 8); box('#2a5a5a', 0, LOW - 8, SIZE, 1);
-    // spare cards: own back, a loop of wire
-    box('#122e2e', SPARE.x, SPARE.y, CARD, TALL);
+    box('#9bd070', 0, 0, SIZE, SIZE);
+    for (let y = 0; y < SIZE; y += 8) for (let x = y % 16 ? 4 : 0; x < SIZE; x += 8) box('#a9da80', x, y, 2, 2);
+    for (let c = 0; c < COLS; c++) { const r = column(1, c); box('#83b85a', r.x, r.y, CARD, TALL); }
+    box('#d9a45c', 0, LOW - 8, SIZE, SIZE - LOW + 8); box('#a8642e', 0, LOW - 8, SIZE, 2);
+    // spare cards: own back, a paw
+    box('#c08a44', SPARE.x, SPARE.y, CARD, TALL);
     s.spare.forEach((q, k) => {
       const x = SPARE.x - k * 2, y = SPARE.y - k;
-      box(INK, x - 1, y - 1, CARD + 2, TALL + 2); box('#d8361f', x, y, CARD, TALL); box('#ff9b85', x, y, CARD, 1);
-      for (const [a, b, w, h] of [[8, 8, 16, 3], [8, 8, 3, 26], [8, 31, 12, 3], [17, 14, 3, 20], [21, 8, 3, 17]]) box('#ffd9a8', x + a, y + b, w, h);
+      box(INK, x - 1, y - 1, CARD + 2, TALL + 2); box('#2f7fe0', x, y, CARD, TALL); box('#a8d0ff', x, y, CARD, 1);
+      oval(box, '#ffffff', x + 16, y + 25, 7, 5.5); for (const [a, b] of [[7, 18], [13, 13], [19, 13], [25, 18]]) oval(box, '#ffffff', x + a, y + b, 2.4, 3);
     });
     const late = [];
     s.cols.forEach((col, c) => col.forEach((q, k) => { const r = column(k + 1, c); late.push([glide(key(q), r.x, r.y, dt, { ...SPARE }), q]); }));
-    const tail = s.chain.slice(-7);   // the newest card on the right, earlier ones plugged in behind it
-    const wire = 96 - (tail.length - 1) * 15;
-    box('#8d9aa0', 0, LOW + 20, wire, 3); box('#5f6b70', 0, LOW + 23, wire, 1);
+    const tail = s.chain.slice(-7);   // the newest card on the right, earlier ones behind it
+    const lead = 96 - (tail.length - 1) * 15;
+    box('#e8394a', 0, LOW + 20, lead, 3); box('#a8202e', 0, LOW + 23, lead, 1);
     tail.forEach((q, k) => late.push([glide(key(q), 96 - (tail.length - 1 - k) * 15, LOW, dt, { ...SPARE }), q, k + 1]));
     late.sort((a, b) => (a[2] || 0) - (b[2] || 0) || a[0].far - b[0].far);
     for (const [p, q] of late) card(q, p.x, p.y);
-    bracket({ x: 96, y: LOW, w: CARD, h: TALL }, '#ffd447', 1);
+    bracket({ x: 96, y: LOW, w: CARD, h: TALL }, '#e8394a', 1);
   }
 
   let deal = null;
   function draw(m, now, dt) {
     if (deal !== (m.disk || m.table)) { deal = m.disk || m.table; shown.clear(); }   // another game
-    box(INK, 0, 0, SIZE, SIZE);
+    box('#a4cf74', 0, 0, SIZE, SIZE);
     if (m.k === 'defrag') defrag(m, now, dt); else if (m.k === 'scan') scan(m); else chain(m, dt);
     const on = Math.floor(now / 250) % 2;
-    for (const i of ui.hint || []) bracket(spot(m, i), '#ffd447', on);
-    for (const i of ui.look || []) bracket(spot(m, i), '#ffd447', on);
-    if (ui.cursor >= 0) bracket(spot(m, ui.cursor), '#8df1fb', 1);
+    for (const i of ui.hint || []) bracket(spot(m, i), '#e8394a', on);
+    for (const i of ui.look || []) bracket(spot(m, i), '#e8394a', on);
+    if (ui.cursor >= 0) bracket(spot(m, ui.cursor), '#1d4f9c', 1);
   }
   return { draw, spotAt, middle };
 }

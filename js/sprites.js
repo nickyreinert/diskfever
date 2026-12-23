@@ -47,7 +47,7 @@ const cat = (p, mood = 0, [col, light, dark, eye] = ['#8f88d0', '#b9b3ee', '#655
   ear(p, col, 2, 1, 11); ear(p, '#ffb3c4', 3, 4, 6); oval(p, col, 12, 14, 10.4, 8);
   p(dark, 11, 6, 2, 4); both(p, dark, 7, 7, 2, 3); p(light, 7, 18, 10, 3); p(light, 8, 17, 8, 1);
   if (mood) eyes(p, 11, 5, mood); else { both(p, eye, 5, 11, 4, 4); both(p, O, 7, 11, 1, 4); }
-  p('#f0566a', 11, 16, 2, 1); p(O, 11, 17, 2, 1); both(p, O, 9, 18, 2, 1); both(p, '#fffaf0', 1, 15, 4, 1); both(p, '#fffaf0', 2, 18, 3, 1);
+  p('#f0566a', 11, 16, 2, 1); p(O, 11, 17, 2, 1); both(p, O, 9, 18, 2, 1); both(p, O, 8, 17); both(p, '#fffaf0', 1, 15, 4, 1); both(p, '#fffaf0', 2, 18, 3, 1);
 };
 const rabbit = (p, mood = 0, [col, inner] = ['#fff6ec', '#ff9fb6']) => {
   oval(p, col, 7.5, 7, 3, 6.5); oval(p, col, 16.5, 7, 3, 6.5); both(p, inner, 7, 3, 2, 8);
@@ -135,7 +135,7 @@ export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (
 // Locked tiles sit in a closed basket. One bow means one match, two bows mean two.
 const bow = (p, x) => { p(O, x - 1, 14, 9, 7); p('#e8394a', x, 15, 3, 5); p('#e8394a', x + 4, 15, 3, 5); p('#ffd23f', x + 2, 16, 3, 3); };
 export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM, ...Object.values(NEW)].map(t => [t, [1, 2].map(n => sheet(PX, (p, g) => {
-  g.drawImage(grey[t], 0, 0);
+  g.drawImage(tiles[t], 0, -1);
   p(O, 0, 11, 24, 13); p('#d9a45c', 1, 12, 22, 11); for (let y = 0; y < 4; y++) for (let x = y % 2 * 3; x < 22; x += 6) p('#a8703a', 1 + x, 13 + y * 3, Math.min(3, 22 - x), 1); p('#f2cf96', 1, 12, 22, 1);
   for (const x of n > 1 ? [3, 14] : [8]) bow(p, x);
 }))]));
@@ -157,14 +157,15 @@ export const rules = {
   isdn: inked(PX, p => { for (let k = 0; k < 5; k++) p('#e8394a', 12 - k, 13 + k * 2, k * 2 + 1, 2); p('#ffb200', 1, 11, 22, 3); p('#ffe08a', 1, 11, 22, 1); oval(p, '#f4a340', 4, 8, 3); oval(p, '#8f88d0', 20, 8, 3); }),
   pipe: inked(PX, p => { p('#a8642e', 1, 4, 17, 9); p('#a8642e', 9, 4, 9, 19); p('#5a3018', 1, 6, 15, 5); p('#5a3018', 11, 6, 5, 17); oval(p, '#fff6ec', 13.5, 17, 2.4); p('#fff6ec', 12, 12, 1, 3); p('#fff6ec', 14, 12, 1, 3); }),
 };
-// Icons of the mini-games: dachshund, closed molehill, mole, flag, two linked cards, back of a card.
+// Icons of the mini-games: dachshund, closed molehill, mole, flag, two linked cards, back of a card, a piece of the meadow.
 export const minis = {
   defrag: inked(PX, p => { oval(p, '#a8582c', 7, 9, 5); p('#a8582c', 2, 9, 5, 4); oval(p, '#7a3b1a', 9, 11, 2, 5); p(O, 1, 10, 2, 2); p(O, 5, 7, 1, 2); p('#2f7fe0', 11, 10, 7, 7); p('#a8582c', 9, 12, 13, 6); p('#2f7fe0', 11, 11, 6, 7); for (const x of [9, 18]) p('#7a3b1a', x, 18, 3, 4); p('#a8582c', 21, 7, 1, 6); }),
   plate: inked(PX, p => { oval(p, '#8a5a34', 12, 19, 10, 10); p('#a87444', 6, 13, 6, 2); p('#a87444', 12, 17, 5, 1); p('#6ec04a', 1, 19, 22, 4); p('#9be070', 1, 19, 22, 1); }),
   mole: inked(PX, p => { oval(p, '#5b5470', 12, 13, 9, 9); oval(p, '#ffb3c4', 12, 14, 3, 2); both(p, O, 6, 10, 4, 1); both(p, '#ffb3c4', 2, 18, 5, 4); p(O, 10, 18, 4, 1); }),
   scan: inked(PX, p => { p('#d08c4c', 6, 2, 2, 20); p('#e8394a', 8, 3, 12, 9); p('#ff8f8f', 8, 3, 12, 1); p('#fffaf0', 12, 6, 4, 3); }),
   chain: sheet(PX, p => { p('#5fae3c', 0, 11, 24, 3); for (const [x, y, c] of [[2, 2, '#ffb550'], [11, 5, '#b9b3ee']]) { p(O, x, y, 12, 17); p('#fffaf0', x + 1, y + 1, 10, 15); p(c, x + 1, y + 1, 10, 5); p('#e0408a', x + 4, y + 9, 4, 4); p('#ffd23f', x + 5, y + 10, 2, 2); } }),
-  spare: sheet(PX, p => { p(O, 4, 2, 16, 21); p('#e0408a', 5, 3, 14, 19); for (const [x, y] of [[12, 8], [12, 17]]) { star(p, '#fffaf0', x, y); p('#ffd23f', x, y); } }),
+  spare: sheet(PX, p => { p(O, 4, 2, 16, 21); p('#2f7fe0', 5, 3, 14, 19); oval(p, '#fffaf0', 12, 16, 4, 3); for (const [x, y] of [[7, 11], [10, 8], [14, 8], [17, 11]]) oval(p, '#fffaf0', x, y, 1.5, 2); }),
+  meadow: inked(PX, p => { p('#8ecb5e', 2, 2, 20, 20); p('#b8ea88', 2, 2, 20, 2); p('#6aa83e', 2, 20, 20, 2); for (const [x, y] of [[5, 8], [16, 15], [6, 17]]) { p('#4f9a34', x, y, 1, 3); p('#4f9a34', x + 2, y + 1, 1, 2); } for (const [a, b] of [[0, -3], [3, 0], [0, 3], [-3, 0]]) oval(p, '#fffaf0', 14 + a, 8 + b, 2); oval(p, '#ffd23f', 14, 8, 1.8); }),
 };
 export const tools = {
   pick: inked(PX, p => { p('#a8642e', 14, 9, 9, 2); p('#a8642e', 13, 17, 2, 5); p('#2fa84a', 2, 6, 14, 3); p('#2fa84a', 3, 9, 12, 4); p('#2fa84a', 5, 13, 9, 3); p('#8be08a', 2, 6, 14, 1); oval(p, O, 6, 18, 4); oval(p, '#ffd23f', 6, 18, 2); oval(p, '#f2c078', 7, 5, 3, 2); oval(p, '#c98443', 11, 5, 3, 2); }),
@@ -185,6 +186,9 @@ export const programs = {
 export const swaps = sheet(PX, p => {   // two arrows, one each way
   for (const [c, d] of [[O, 1], ['#ff8a1f', 0]]) { p(c, 3 + d, 7 + d, 13, 3); p(c, 8 + d, 15 + d, 13, 3); for (let k = 0; k < 5; k++) { p(c, 16 + k + d, 4 + k + d, 1, 9 - k * 2); p(c, 7 - k + d, 12 + k + d, 1, 9 - k * 2); } }
 });
+
+// Two steps of a running ant.
+export const ant = [0, 1].map(n => inked(13, p => { oval(p, '#a8321c', 3, 5, 2, 2); oval(p, '#a8321c', 6.5, 5, 1.4, 1.4); oval(p, '#a8321c', 10, 4.5, 2, 2); for (const x of [4, 6, 8]) p('#a8321c', x + (n && x % 4 ? 1 : 0), 7, 1, 2); p('#a8321c', 11, 1, 1, 2); p('#ffffff', 10, 4); }, 10));
 
 export const heart = inked(PX, p => { both(p, '#ff4f6d', 4, 4, 7, 6); p('#ff4f6d', 3, 6, 18, 6); for (let k = 0; k < 8; k++) p('#ff4f6d', 4 + k, 12 + k, 16 - k * 2, 1); p('#ffc0cc', 5, 6, 4, 2); });
 // Buttons that are always there: album, map, menu.
@@ -324,7 +328,7 @@ const STAGE = {
 export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, inked(id === 'robot' ? PX : 32, draw)]));
 tools.robot = stages.robot; tools.mind = stages.mind;
 
-// Pictures of the pranks, and a white outline for the favourite of a grumpy animal.
+// Pictures of the pranks, and a pink outline with a white edge for the favourite of a grumpy animal.
 const ants = p => { for (const [x, y] of [[2, 6], [11, 12], [3, 18]]) { p('#5a2414', x, y - 1, 3, 3); p('#5a2414', x + 4, y - 1, 2, 2); p('#5a2414', x + 7, y - 2, 3, 3); p('#8a3a20', x, y - 1, 2, 1); for (const k of [2, 4, 6]) p('#5a2414', x + k, y + 1, 1, 2); p('#5a2414', x + 3, y, 5, 1); p('#fffaf0', x + 8, y - 1); } };
 export const attackArt = {
   virus: tiles[VIRUS], mail: tiles[MAIL], popup,
@@ -334,10 +338,8 @@ export const attackArt = {
   turn: inked(PX, p => { p('#5fb8e8', 4, 4, 14, 3); p('#5fb8e8', 17, 4, 3, 12); p('#5fb8e8', 13, 13, 10, 2); p('#5fb8e8', 15, 15, 6, 2); p('#5fb8e8', 17, 17, 2, 3); p('#5fb8e8', 4, 4, 3, 12); p('#c8ecff', 4, 4, 14, 1); }),
   fire: inked(PX, ants),
 };
-export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, ...Object.values(NEW)].map(t => [t, sheet(PX + 4, (p, g) => {
-  for (const [x, y] of [[0, 2], [4, 2], [2, 0], [2, 4], [1, 1], [3, 1], [1, 3], [3, 3]]) g.drawImage(tiles[t], x, y);
-  g.globalCompositeOperation = 'source-in'; p('#ff2f7a', 0, 0, PX + 4, PX + 4);
-})]));
+const grown = (img, c, r) => sheet(PX + 8, (p, g) => { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.abs(x) + Math.abs(y) < r * 1.7) g.drawImage(img, 4 + x, 4 + y); g.globalCompositeOperation = 'source-in'; p(c, 0, 0, PX + 8, PX + 8); });
+export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, ...Object.values(NEW)].map(t => [t, [2, 3].map(r => sheet(PX + 8, (p, g) => { g.drawImage(grown(tiles[t], '#ffffff', r + 1), 0, 0); g.drawImage(grown(tiles[t], '#e0005a', r), 0, 0); }))]));
 
 // Closing scene: night on the hill after the fair, everybody sleeps, Rabatz in the middle of them.
 export const closing = () => sheet(144, (p, g) => {

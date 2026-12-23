@@ -57,10 +57,10 @@ export function createAtlas(over, game) {
   const tag = (art, text) => { const hidden = art && NEWS.some(([first, , c]) => c === art && !seen(first)); return `<span ${hidden ? 'class="secret"' : ''}>${art ? pic(art) : ''}${hidden ? 'Etwas Neues' : text}</span>`; };
   const newsList = a => { const list = news(a); return list.length ? `<b>Neu hier</b>${list.map(([first, name, art]) => `<span ${seen(first) ? '' : 'class="secret"'}>${pic(art)}${seen(first) ? name : '?'}</span>`).join('')}` : ''; };
   function rewards(node, n, p) {
-    if (node.kind === 'boss') return ['Eine Karte', 'alle Herzen', ...(n < 100 ? ['ein Kartenplatz'] : [])];
-    if (node.kind === 'bonus') return ['Eine Karte'];
+    if (node.kind === 'boss') return ['Ein Sticker', 'alle Herzen', ...(n < 100 ? ['ein Kartenplatz'] : [])];
+    if (node.kind === 'bonus') return ['Ein Sticker'];
     const r = reward({ ...node, gift: undefined }, n, p);
-    const out = [r.cards && `Eine Karte, ${r.cards} zur Wahl`, r.extra && `${r.extra} Holz extra`, r.charge && 'Knochen fürs nächste Level', r.fix && 'Ein Herz',
+    const out = [r.cards && `Ein Sticker, ${r.cards} zur Wahl`, r.extra && `${r.extra} Holz extra`, r.charge && 'Knochen fürs nächste Level', r.fix && 'Ein Herz',
       node.kind === 'trader' && 'Tauschen mit der Maus', node.kind === 'mystery' && 'Eine Überraschung', n % 5 === 0 && 'Alle Herzen', n >= FROM.workshop && r.chips < 1 && (r.chips ? 'halbes Holz' : 'kein Holz')].filter(Boolean);
     return out.length ? out : ['Sterne'];
   }
@@ -86,7 +86,7 @@ export function createAtlas(over, game) {
   function details() {
     const { p, seed, log, settled } = state(), box = $('.info'), { n, k } = marked || {}, open = choices(seed, log, p.level), next = n === p.level && open.includes(k);
     const last = p.level > 1 && stepAt(seed, p.level - 1).nodes[here(p.level - 1)], gain = log.findLast(e => 'win' in e);
-    const got = look || last?.kind !== 'mystery' ? '' : `In der Überraschung war: ${gain.fix ? 'ein Herz' : gain.trainer ? 'ein Wunschstein' : gain.charge ? 'eine Knochentüte' : last.gift === 'cards' ? 'mehr Karten' : 'Holz'}! `;
+    const got = look || last?.kind !== 'mystery' ? '' : `In der Überraschung war: ${gain.fix ? 'ein Herz' : gain.trainer ? 'ein Wunschstein' : gain.charge ? 'eine Knochentüte' : last.gift === 'cards' ? 'mehr Sticker' : 'Holz'}! `;
     if (!marked) {
       box.innerHTML = look || page !== sectorOf(p.level) ? `<p>${PLACES[placeOf(page)]}</p>` : log.some(e => 'node' in e) ? `<p>${got}Such dir deinen Weg aus.</p>` : game.note('Hier teilt sich der Weg! Tippe ein Feld an. Dann tippe auf Los!');
       box.innerHTML += `<ul class="legend">${['hot', 'cool', 'repair', 'trader', 'mystery'].map(q => `<li>${pic(nodeArt[q])}${KINDS[q].name}</li>`).join('')}</ul>`;
@@ -160,7 +160,7 @@ export function createAtlas(over, game) {
   function place() {   // measures the free space and puts everything where it belongs
     const box = $('.board'), w = box.clientWidth, room = box.clientHeight, { p, seed, settled } = state();
     if (!page) return drawPC(w, room);
-    const pitch = Math.max(42, Math.min(66, Math.floor((room - 28) / SECTOR)));
+    const pitch = Math.max(48, Math.min(66, Math.floor((room - 28) / SECTOR)));
     layout = { steps: area(seed, page), w, h: Math.max(room, pitch * SECTOR + 28) & ~1, pitch };
     drawArea();
     all('.num').forEach((b, i) => { b.style.top = `${at(layout.steps[i].n, 0)[1]}px`; });
@@ -199,7 +199,7 @@ export function createAtlas(over, game) {
     const { p, seed } = state(), now = sectorOf(p.level), { name } = bossOf(seed, a);
     for (const b of all('.place')) b.setAttribute('aria-pressed', +b.dataset.id === a);
     $('.info').innerHTML = `<h3>${sectorName(a)}</h3><p>${PLACES[placeOf(a)]}</p><p class="news">${newsList(a)}</p><p class="small">Level ${a * SECTOR - 9} bis ${a * SECTOR}. ${a < now ? `${name} lacht wieder. Ganz ruhig geschafft: ${cleanIn(a)} von ${SECTOR}.` : a === now ? `Am Ende wartet: ${name}.` : 'Wer wartet wohl am Ende?'}</p>`;
-    $('.inside').innerHTML = `<button ${look ? 'class="go"' : ''} data-do="page" data-id="${a}">Hingehen</button>`;
+    $('.inside').innerHTML = `<button ${look ? 'class="go"' : ''} data-do="page" data-id="${a}">Zeigen</button>`;
   }
   function open(to, only, turn) {
     const { p, seed, log, settled } = state(), now = sectorOf(p.level);

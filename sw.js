@@ -8,8 +8,8 @@ const FILES = ['./', 'style.css', 'manifest.json',
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
   .then(async c => {
     await c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })));
-    const sounds = await (await c.match('audio/liste.json')).json();   // one by one: a missing sound must not stop the rest
-    await Promise.all(sounds.map(f => c.add(`audio/${f}`).catch(() => { /* the game has a stand-in */ })));
+    const sounds = await (await c.match('audio/liste.json')).json();   // one by one: a missing sound must not stop the rest. Music comes when it is first played
+    await Promise.all(sounds.filter(f => !f.startsWith('musik-')).map(f => c.add(`audio/${f}`).catch(() => { /* the game has a stand-in */ })));
   }).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k.startsWith('pfotentrubel-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

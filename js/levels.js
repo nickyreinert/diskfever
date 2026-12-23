@@ -29,6 +29,7 @@ export const sectorName = s => sectorKind(s) + (s > WORLDS.length ? ` ${Math.cei
 const FRONT = ['Grummel', 'Brumm', 'Murr', 'Schmoll', 'Knurr', 'Trotz', 'Mecker', 'Schnauf'];
 const BACK = ['dachs', 'mops', 'frosch', 'hahn', 'biber', 'bär', 'gans', 'fuchs'];   // in the order of the pictures in sprites.js
 
+const RAB = 2 ** 30;   // faces from here on are the raccoon, see RABATZ in sprites.js
 const FINALE_HP = 1980;   // three parts of the same size, so it must divide by three
 const FAMILIES = [[DISK, MONITOR], [CHIP, RAM], [JOY, MOUSE, PRINTER, PAGER], [TAPE, MODEM, STAMP], [BAT, LASER]];
 const since = t => FROM[Object.keys(NEW).find(k => NEW[k] === t)] || 0;
@@ -59,9 +60,9 @@ function mix(S, n) {
 // node: from the map, see map.js. Its seed decides what the level is about (goals, hazards, direction, boss), so the map can show it in advance.
 // seed fills the board and changes with every try. tilt: 1 for a harder level, -1 for an easier one.
 // crashes: how often this level crashed already. Each one makes the PC run a little cooler, so nobody is stuck for good.
-export const RELIEF = 0.07, MAX_RELIEF = 5;
-// People do not play like the bot: how much of the heat above they get, per block of ten levels, and in the boss fight at its end. Tuned with test/human.js.
-const GENTLE = [[1, 1], [1.05, 1.25], [1.05, 1.35], [0.8, 1.05], [0.94, 1.2], [0.9, 1.12], [0.65, 0.62], [0.6, 0.62], [0.6, 0.57], [0.67, 0.6], [0.56, 0.5]];
+export const RELIEF = 0.14, MAX_RELIEF = 6;
+// People do not play like the bot: how much of the heat above they get, per block of ten levels, and in the boss fight at its end. Tuned with test/human.js and KIND=1, a younger child.
+const GENTLE = [[0.65, 0.65], [0.56, 0.66], [0.73, 0.94], [0.6, 0.68], [0.68, 0.86], [0.59, 0.73], [0.4, 0.38], [0.37, 0.38], [0.39, 0.37], [0.44, 0.39], [0.36, 0.33]];
 const gentle = n => GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
 export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}, crashes = 0) {
   const D = { rng: hash(plan, n, 3) };
@@ -127,9 +128,9 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
     while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(D) * known.length), 1));
-    S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + BACK[hash(plan, n, 7) & 7], face: hash(plan, n, 7), plan: nextIntent(S, acts) };
+    S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + BACK[hash(plan, n, 7) & 7], face: hash(plan, n, 7) & (RAB - 1), plan: nextIntent(S, acts) };
     if (n === FROM.finale) {
-      Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'Rabatz', acts: FINALE[0].acts, plan: nextIntent(S, FINALE[0].acts) });
+      Object.assign(S.boss, { finale: 1, face: RAB, hp: FINALE_HP, max: FINALE_HP, name: 'Rabatz', acts: FINALE[0].acts, plan: nextIntent(S, FINALE[0].acts) });
       S.mail = 1;
     }
     S.goals.push({ k: 'boss' });

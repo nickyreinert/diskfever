@@ -1,5 +1,5 @@
 // Every sound the game can play. Real files lie in audio/ and are named after the id: bellen.mp3, or bellen-1.mp3, bellen-2.mp3 ... for variants.
-// audio/liste.json names the files that exist (write it with: node test/audio.js --liste). Without a file an effect falls back to a quiet generated sound, and music stays off.
+// audio/liste.json names the files that exist (write it with: node test/audio.js liste). Without a file an effect falls back to a quiet generated sound, and music stays off.
 // on: names of the moments in the game, see audio.play(). len: length in seconds to aim for. vol: loudness next to the others, 1 is normal.
 // duck: the music steps back. rise: the pitch climbs with each step of a chain. The order is the order of importance, see SOUNDS.md.
 export const SOUNDS = {
@@ -11,24 +11,22 @@ export const SOUNDS = {
   bello: { on: ['talk'], len: 0.8, vol: 0.7, variants: 3 },
   geschafft: { on: ['win'], len: 2.5, vol: 1, duck: true },
   pause: { on: ['crash'], len: 2, vol: 0.8, duck: true },
-  karte: { on: ['card'], len: 0.8, vol: 0.8 },
+  sticker: { on: ['card'], len: 0.8, vol: 0.8 },
   flitzer: { on: ['line'], len: 0.7, vol: 0.8, variants: 2 },
   wirbler: { on: ['bomb', 'solder'], len: 0.9, vol: 0.9, variants: 2, duck: true },
   pfeife: { on: ['magnet'], len: 0.8, vol: 0.7 },
-  kissen: { on: ['cool'], len: 0.6, vol: 0.5, variants: 2 },
+  kissen: { on: ['cool', 'beep'], len: 0.6, vol: 0.5, variants: 2 },
   landen: { on: ['land'], len: 0.25, vol: 0.35, variants: 2 },
   schlaflied: { on: ['spray', 'still'], len: 2, vol: 0.8, duck: true },
   frechdachs: { on: ['boss'], len: 1, vol: 0.9, variants: 2, duck: true },
   lachen: { on: ['hurt', 'stagger'], len: 0.9, vol: 0.7, variants: 3 },
   bauen: { on: ['build'], len: 2.2, vol: 0.9, duck: true },
-  abzeichen: { on: ['award'], len: 1.5, vol: 0.8, duck: true },
+  abzeichen: { on: ['award', 'sector'], len: 1.5, vol: 0.8, duck: true },
   huepfer: { on: ['click', 'print'], len: 0.5, vol: 0.7, variants: 2 },
   miau: { on: ['dial', 'stamp'], len: 0.7, vol: 0.7, variants: 3 },
   aufwachen: { on: ['tube'], len: 0.9, vol: 0.7 },
-  lauschen: { on: ['beep'], len: 0.6, vol: 0.6 },
   napf: { on: ['laser', 'tick'], len: 0.6, vol: 0.7 },
-  ball: { on: ['snap', 'memory'], len: 0.4, vol: 0.6 },
-  start: { on: ['boot', 'sector'], len: 1.5, vol: 0.7 },
+  ball: { on: ['snap', 'memory', 'boot'], len: 0.4, vol: 0.6 },
   wind: { on: ['flip', 'trial', 'expire', 'digital'], len: 1.2, vol: 0.7 },
   klette: { on: ['spread'], len: 0.5, vol: 0.5 },
   kueken: { on: ['mail', 'copy'], len: 0.7, vol: 0.7, variants: 2 },

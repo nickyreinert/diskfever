@@ -5,7 +5,7 @@
 import { W, N, FAN, VIRUS, MAGNET, MAIL, area, row, col, plain, clone, newTurn, snap, clear, cascade, perform, answer, finish, deliver, settle, pick, moves, lasts, blocked, adjacent, won, left, phase, owns, bonus } from './engine.js';
 import { strong } from './workshop.js';
 
-export const AI = { id: 'mind', name: 'Festplatz', cost: 0, aim: false, text: 'Sammle Holz, dann spielt der Festplatz mit. Einmal pro Level.' };
+export const AI = { id: 'mind', name: 'Festplatz', short: 'Fest', cost: 0, aim: false, text: 'Sammle Holz, dann spielt der Festplatz mit. Einmal pro Level.' };
 export const FULL = 30;   // chips to clear in the level
 export const PROGRAMS = [
   { id: 'chain', name: 'Wettrennen', text: 'Fünf Züge. Sie werden immer größer!' },

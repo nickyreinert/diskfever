@@ -55,7 +55,7 @@ Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche
 | Verschraubter Block | Stein | Steine bleiben liegen. |
 | Ausschalter | Schnecke | Schnecken kommen zuletzt. |
 
-## Helfer, Bauen, Karten
+## Helfer, Bauen, Sticker
 
 | Hauptspiel | Pfotentrubel | Warum das ein Kind versteht |
 | --- | --- | --- |
@@ -70,8 +70,8 @@ Ein Match-3-Spiel für Kinder ab etwa 7 Jahren, die gerade lesen lernen. Gleiche
 | Assistent | Spürnase | Der Spürhund findet einen guten Zug. |
 | Roboter | Hütehund Flitz | Er macht einen guten Zug für dich. |
 | KI mit drei Programmen | Festplatz mit drei Spielen | Wettrennen, Großputz oder Basteln. |
-| Erweiterungskarten, Rang, Steckplatz | Karten, Stufe, Plätze | Karten sammeln kennt jedes Kind. |
-| Kombo | Team | Zwei Karten, die sich helfen. |
+| Erweiterungskarten, Rang, Steckplatz | Sticker, Stufe, Plätze | Sticker sammeln kennt jedes Kind. Das Wort sieht anders aus als „Karte“ für den Weg. |
+| Kombo | Team | Zwei Sticker, die sich helfen. |
 | Sicherungskopie | Herz | Herzen kennt jedes Kind. Es sind fünf statt drei. |
 | Speicherpunkt | Rastplatz | Hier füllen sich die Herzen. |
 | Punkte | Sterne | |
