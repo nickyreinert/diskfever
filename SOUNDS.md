@@ -9,6 +9,8 @@ Bestellliste zum Abarbeiten. Jede Zeile ist eine Datei. Alles funktioniert auch,
 3. Genau so nennen wie in der Tabelle und in den Ordner `audio/` legen.
 4. `node test/audio.js liste` schreibt die Liste der vorhandenen Dateien neu (`audio/liste.json`). Ohne diesen Schritt findet das Spiel die Datei nicht.
 
+**Testklänge:** In `audio/` liegen für alle Effekte schon berechnete Klänge (`tools/klang.js`). Eine echte Aufnahme mit demselben Namen ersetzt sie einfach. Gibt es mehrere Fassungen, dann alle ersetzen oder die übrigen Testklänge löschen, sonst mischen sich echt und berechnet. Musik gibt es noch keine.
+
 **Für alle Effekte:** `Style for all: warm, playful, real animals, close and natural, soft attack, no reverb tail, no speech, not scary, not shrill.`
 
 **Für alle Musikstücke:** `Instrumental only, no vocals, original melody, no imitation of any existing song or artist, even volume, no big intro, no ending, seamless loop, leaves room for sound effects.`
