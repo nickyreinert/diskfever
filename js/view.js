@@ -24,7 +24,7 @@ export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, notice: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
   const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
   // No flicker, for people with epilepsy: the board never flashes, it bounces once instead of trembling, nothing blinks fast. node tools/calm.cjs measures it.
@@ -164,9 +164,11 @@ export function createView(canvas, audio, opts, covered) {
       await duel.strike(attackArt[q.act], q.cells, { heat: 'heat', drain: 'tools' }[q.act]);
       S = next;
       nudge(8);
-      say({ virus: `${n} ${n === 1 ? 'virus' : 'viruses'}!`, lock: `${n} tiles locked!`, heat: `+${force(next, 'heat')}° heat!`, drain: `−${force(next, 'drain')} energy!`, turn: 'Gravity turns!', fire: `${n} tiles on fire!`, mail: 'Chain letters!', popup: 'Ad windows!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
+      // What the attack did and what follows from it. It stays up long enough to be read.
+      ui.notice = { virus: () => [`${n} ${n === 1 ? 'virus' : 'viruses'}!`, 'Match next to them.'], lock: () => [`${n} tiles locked!`, 'A match opens a lock.'], heat: () => [`+${force(next, 'heat')}° heat!`, 'Your PC is hotter now.'], drain: () => [`−${force(next, 'drain')} energy!`, 'Your tools lose power.'], turn: () => ['Gravity turns!', 'Tiles come from a new side.'], fire: () => [`${n} tiles on fire!`, 'Fire adds heat each move.'], mail: () => ['Chain letters!', 'Bring them to the tray.'], popup: () => ['Ad windows!', 'Match next to them.'] }[q.act]();
       for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
-      await wait(650);
+      await wait(1800);
+      ui.notice = null;
     },
     async copy(q) { audio.play('copy'); for (const i of q.cells) burst(i, MAIL, 10); await wait(200); },
     async popup(q, next) { audio.play('popup'); S = next; for (const i of q.cells) burst(i, 'lock', 3); await wait(220); },
@@ -429,6 +431,10 @@ export function createView(canvas, audio, opts, covered) {
       g.strokeText(f.text, x, y); g.fillStyle = f.c; g.fillText(f.text, x, y);
     }
     floats = floats.filter(f => f.life > 0);
+    if (ui.notice) {
+      g.fillStyle = 'rgba(29,20,40,.9)'; g.fillRect(0, SIZE / 2 - 34, SIZE, 62);
+      ui.notice.forEach((text, n) => { g.font = `${n ? 18 : 32}px "Jersey 10", monospace`; g.fillStyle = n ? '#fff8e6' : '#ff6b75'; g.fillText(text, SIZE / 2, SIZE / 2 - 4 + n * 22, SIZE - 8); });
+    }
     if (scan >= 0) { g.fillStyle = 'rgba(91,216,232,.25)'; g.fillRect(0, scan - 18, SIZE, 18); g.fillStyle = '#8df1fb'; g.fillRect(0, scan, SIZE, 2); }
     if (tape > 0) {   // rewinding: torn stripes like on an old tape
       tape -= dt * 3;

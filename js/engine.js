@@ -239,7 +239,8 @@ export const ATTACKS = { heat: FROM.boss, drain: FROM.boss, virus: FROM.virus, l
 // How strong an attack is: degrees, energy or number of tiles.
 export const force = (S, act) => act === 'heat' ? 10 + Math.min(12, S.boss.rank * 2) : act === 'drain' ? S.boss.rank > 8 ? 10 : 6
   : act === 'popup' ? 2 : act === 'mail' ? 3 : (act === 'virus' ? 1 : 3) + Math.min(3, Math.ceil(S.boss.rank / 2));
-export const nextIntent = (S, acts) => ({ act: pick(S, acts), in: 3 });
+// The attacks take turns, so every one is seen. A boss with a heat wave opens with it.
+export const nextIntent = (acts, last) => ({ act: last ? acts[(acts.indexOf(last) + 1) % acts.length] : acts.includes('heat') ? 'heat' : acts[0], in: 3 });
 
 function blastOf(S, i, c) {
   if (c.t === MAGNET) {
@@ -437,7 +438,7 @@ function bossTurn(S, turn) {
     cells.push(i);
   }
   B.weak = pick(S, S.types.filter(t => t !== B.weak));
-  B.plan = nextIntent(S, acts);
+  B.plan = nextIntent(acts, act);
   snap(S, turn, { k: 'boss', act, cells });
 }
 
@@ -454,7 +455,7 @@ function change(S, turn) {
   if (n === 2) { S.isdn = 1; S.pipe = layPipe(S); place(3, c => ({ ...c, hot: 1 })); }
   if (groups(S.grid).length) settle(S);
   B.weak = pick(S, S.types.filter(t => t !== B.weak));
-  B.acts = FINALE[n].acts; B.plan = nextIntent(S, B.acts);
+  B.acts = FINALE[n].acts; B.plan = nextIntent(B.acts);
   snap(S, turn, { k: 'phase', n });
   return true;
 }
