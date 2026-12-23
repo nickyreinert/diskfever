@@ -69,7 +69,7 @@ export function createTable(g, ui, calm) {
       if (ok) box(CREAM, x + l + 2 * l, y + 4, c - 3 * l - 3 * r, 1);
       text(String.fromCharCode(65 + q.f) + (q.p + 1), x + c / 2, y + c / 2 + 6, c > 36 ? 24 : 21, CREAM, dark);
       for (let k = 0; k < q.of; k++) box(k === q.p ? CREAM : dark, x + (c >> 1) - q.of * 3 + k * 6 + 1, y + c - 8, 4, 3);   // which part of how many
-      if (ui.sel === i) bracket({ x, y, w: c, h: c }, CREAM, Math.floor(now / 160) % 2);
+      if (ui.sel === i) bracket({ x, y, w: c, h: c }, CREAM, Math.floor(now / 600) % 2);
     }
   }
 
@@ -131,7 +131,7 @@ export function createTable(g, ui, calm) {
     if (deal !== (m.disk || m.table)) { deal = m.disk || m.table; shown.clear(); }   // another game
     box(INK, 0, 0, SIZE, SIZE);
     if (m.k === 'defrag') defrag(m, now, dt); else if (m.k === 'scan') scan(m); else chain(m, dt);
-    const on = Math.floor(now / 250) % 2;
+    const on = Math.floor(now / 600) % 2;
     for (const i of ui.hint || []) bracket(spot(m, i), '#ffd447', on);
     for (const i of ui.look || []) bracket(spot(m, i), '#ffd447', on);
     if (ui.cursor >= 0) bracket(spot(m, ui.cursor), '#8df1fb', 1);

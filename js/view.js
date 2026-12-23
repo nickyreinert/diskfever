@@ -23,19 +23,20 @@ const GIFT = { [MOUSE]: () => 'Free swap!', [RAM]: () => 'Next move ×2', [PAGER
 export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
-  let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
+  let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
   const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
   const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
-  let lit = 0;   // time of the last flash: at most two a second, more could harm people with epilepsy
-  const blink = v => { const now = performance.now(); if (!calm.matches && now - lit > 500) { flash = v; lit = now; } };
+  // No flicker, for people with epilepsy: the board never flashes, it bounces once instead of trembling, nothing blinks fast. node tools/calm.cjs measures it.
+  const nudge = v => { if (!calm.matches) shake = Math.max(shake, Math.min(4, v / 3)); };
 
   const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
   const ro = new ResizeObserver(fit);
   ro.observe(canvas);
   // While the AI runs: prog = { n: step, pace, damage, cool, shots, skipped }. Its steps are squeezed into a fixed time, and one sum is shown at the end instead of a number for each match.
   let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the scan line, tape: stripes while rewinding
-  const speed = () => (opts.turbo ? 0.5 : 1) * (prog?.pace ?? 1);
+  const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100;   // the AI never runs faster: it would flicker
+  const speed = () => (prog?.pace ?? 1) / tempo();
   const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
 
   function show(state) {   // adopt without animation
@@ -83,8 +84,8 @@ export function createView(canvas, audio, opts, covered) {
         booms.add(b, power, late);
       });
       if (q.blasts.length) {
-        if (!calm.matches) shake = Math.min(13, 5 + power * 1.5);
-        if (power > 2) { blink(0.3); if (!prog) say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
+        nudge(5 + power * 1.5);
+        if (power > 2) { if (!prog) say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
         booms.shatter(q.gone, from);
         const hit = new Set(q.gone.map(c => c.i));
         S.grid.forEach((c, i) => { if (c && !hit.has(i) && sprites.has(c.id)) booms.kick(sprites.get(c.id), i, from, power); });
@@ -125,7 +126,7 @@ export function createView(canvas, audio, opts, covered) {
         if (q.chain > 1) say(`Chain ×${q.chain}`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
         if (q.cool > 0) say(`−${q.cool}°`, px(m) + 13, py(m) + 26, '#8df1fb');
       }
-      if (q.chain > 2 && !calm.matches) { shake = Math.max(shake, 3); blink(0.25); }
+      if (q.chain > 2) nudge(3);
       const dying = q.gone.flatMap(({ i, t }) => t === 'lock' || !S.grid[i] ? [] : [{ sp: sprites.get(S.grid[i].id), to: { z: 0 } }]).filter(d => d.sp);
       await tween(q.blasts.length ? 230 + power * 20 : 130, t => t < 0.3 ? -t * 0.7 : (t - 0.3) / 0.7 * 1.21 - 0.21, dying);
       next.grid.forEach((c, i) => { if (c && !sprites.has(c.id)) sprites.set(c.id, { x: px(i), y: py(i), z: 1 }); });
@@ -136,13 +137,14 @@ export function createView(canvas, audio, opts, covered) {
       const items = [];
       for (const lane of lanes(next)) {
         let k = 0;   // index of the new tile in this lane
+        const many = !next.back && lane.filter(i => next.grid[i] && !sprites.has(next.grid[i].id)).length > 3;   // these grow in place: a long fall through the board flickers
         for (const i of lane) {
           const c = next.grid[i];
           if (!c) continue;
           if (!sprites.has(c.id)) {
             const x = px(i), y = py(i);
             if (!next.back) k++;
-            sprites.set(c.id, next.back ? { x, y, z: 0.45 }
+            sprites.set(c.id, many ? { x: x + CELL * ({ left: 1, right: -1 }[next.dir] || 0), y: y + CELL * ({ up: 1, left: 0, right: 0 }[next.dir] ?? -1), z: 0.2 } : next.back ? { x, y, z: 0.45 }
               : { up: { x, y: SIZE + CELL * (k - 1), z: 1 }, left: { x: SIZE + CELL * (k - 1), y, z: 1 }, right: { x: -CELL * k, y, z: 1 } }[next.dir] || { x, y: -CELL * k, z: 1 });
           }
           const sp = sprites.get(c.id);
@@ -161,7 +163,7 @@ export function createView(canvas, audio, opts, covered) {
       say(`${next.boss.name} attacks!`, SIZE / 2, 40, '#ff6b75', 22);
       await duel.strike(attackArt[q.act], q.cells, { heat: 'heat', drain: 'tools' }[q.act]);
       S = next;
-      if (!calm.matches) shake = 8;
+      nudge(8);
       say({ virus: `${n} ${n === 1 ? 'virus' : 'viruses'}!`, lock: `${n} tiles locked!`, heat: `+${force(next, 'heat')}° heat!`, drain: `−${force(next, 'drain')} energy!`, turn: 'Gravity turns!', fire: `${n} tiles on fire!`, mail: 'Chain letters!', popup: 'Ad windows!' }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 26);
       for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
       await wait(650);
@@ -178,8 +180,7 @@ export function createView(canvas, audio, opts, covered) {
     async bundle() { audio.play('digital'); say(`Bundled! −${BUNDLE_COOL}°`, SIZE / 2, SIZE / 2 - 20, '#a5f0c5', 24); await wait(350); },
     async phase(q, next) {
       audio.play('phase'); buzz(opts, [60, 40, 120]);
-      if (!calm.matches) shake = 12;
-      blink(0.5);
+      nudge(12);
       const all = [...Array(N).keys()];
       [[27, 6, 0], [9, 4, 0.18], [54, 5, 0.34]].forEach(([i, power, late]) => { booms.add({ k: 'bomb', i, cells: all }, power, late); audio.play('bomb', { power, late }); });
       show(next);
@@ -191,7 +192,7 @@ export function createView(canvas, audio, opts, covered) {
     async stagger() { audio.play('stagger'); say('Attack stopped!', SIZE / 2, SIZE / 2, '#8df1fb', 22); await wait(400); },
     async ups() { audio.play('spray'); say('Backup power!', SIZE / 2, SIZE / 2, '#ffd447', 26); await wait(600); },
     async shuffle(q, next) { audio.play('swap'); say('Shuffled', SIZE / 2, SIZE / 2, '#fff8e6', 22); await act.fall(q, next); },
-    async spray() { audio.play('spray'); flash = 0.4; say('−25°', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
+    async spray() { audio.play('spray'); say('−25°', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
     async solder(q) { audio.play('made'); for (const i of q.cells) burst(i, MAGNET, q.cells.length > 4 ? 5 : 10); await wait(150); },
     async robot(q) { audio.play('robot'); ui.best = q.cells; say('Robot!', SIZE / 2, SIZE / 2, '#8df1fb', 26); await wait(550); ui.best = null; },
     async rewind(q, next) {   // tiles run back to where they were
@@ -224,16 +225,16 @@ export function createView(canvas, audio, opts, covered) {
         veil = 0.7;
         if (!calm.matches) for (const i of cells) booms.pull(i, 27);
         ui.look = cells; await wait(420); ui.look = null;
-        veil = 0; blink(0.45); booms.nova(9); buzz(opts, [60, 30, 160]);
+        veil = 0; booms.nova(9); buzz(opts, [60, 30, 160]);
         for (const late of [0, 0.16, 0.32]) audio.play('bomb', { power: 6, late });
-        if (!calm.matches) shake = 18;
+        nudge(18);
         say('KA-BOOM!', SIZE / 2, SIZE / 2, '#ffd447', 44);
         return;
       }
       ui.best = cells;
       if (of > 2) { say(`${n}`, x, Math.max(y - 4, n === 1 ? 90 : 0), ['#8df1fb', '#a5f0c5', '#ffd447', '#ff9a4a', '#ff6b75'][n - 1], 24 + n * 7); veil = 0.1 + n * 0.08; }
       await wait(110); ui.best = null;
-      if (of > 2) { booms.add({ k: 'bomb', i: cells[1], cells: q3(cells[1]) }, n + 1, 0.05); if (!calm.matches) shake = Math.max(shake, 2 + n * 2); }
+      if (of > 2) { booms.add({ k: 'bomb', i: cells[1], cells: q3(cells[1]) }, n + 1, 0.05); nudge(2 + n * 2); }
     },
     async sweep({ cells }, next) {   // column by column
       audio.play('sweep');
@@ -291,7 +292,7 @@ export function createView(canvas, audio, opts, covered) {
     for (const [a, b, w, h] of [[0, 0, 7, 2], [0, 0, 2, 7], [e - 7, 0, 7, 2], [e - 2, 0, 2, 7], [0, e - 2, 7, 2], [0, e - 7, 2, 7], [e - 7, e - 2, 7, 2], [e - 2, e - 7, 2, 7]]) g.fillRect(x + a, y + b, w, h);
   }
   function special(c, x, y, now, quiet) {   // quiet: no frame, when the solder iron has filled whole lines
-    const on = Math.floor(now / 140) % 4;
+    const on = Math.floor(now / 300) % 4;
     g.fillStyle = '#fff8e6';
     if (c.s === 'row') for (const yy of [8, 15]) { g.fillRect(x, y + yy, 24, 2); g.fillStyle = '#ffd447'; g.fillRect(x + on * 6, y + yy, 6, 2); g.fillStyle = '#fff8e6'; }
     if (c.s === 'col') for (const xx of [8, 15]) { g.fillRect(x + xx, y, 2, 24); g.fillStyle = '#ffd447'; g.fillRect(x + xx, y + on * 6, 2, 6); g.fillStyle = '#fff8e6'; }
@@ -311,7 +312,7 @@ export function createView(canvas, audio, opts, covered) {
       for (let at = 0; at < SIZE; at += up ? SIZE : 8) bar(at, side + 1, up ? SIZE : 4, 1);
       if (up) { g.fillStyle = '#c9f6fb'; for (let n = 0; n < 4; n++) bar(Math.floor(((calm.matches ? 0 : now / 14) + n * SIZE / 4) % SIZE), side, 6, 3); }
     }
-    for (const i of S.cable) if (S.grid[i]?.t !== TERM) bracket(i, Math.floor(now / 250) % 2 ? '#ff6b75' : '#ffd447', 0);
+    for (const i of S.cable) if (S.grid[i]?.t !== TERM) bracket(i, Math.floor(now / 600) % 2 ? '#ff6b75' : '#ffd447', 0);
   }
   function heatPipe({ cells, open }) {   // walls along the tube: grey while clogged, bright where a piece is open
     cells.forEach((i, n) => {
@@ -334,7 +335,7 @@ export function createView(canvas, audio, opts, covered) {
     for (const n of [0, 1]) for (let k = 0; k < CHANNEL; k++) { g.fillStyle = '#1d1428'; g.fillRect(n * SIZE / 2 + 32 + k * 10, 0, 9, 5); g.fillStyle = k < lines[n] ? '#6be39a' : '#4a5560'; g.fillRect(n * SIZE / 2 + 33 + k * 10, 1, 7, 3); }
   }
   function flame(now) {   // burning tile
-    const f = Math.floor(now / 120) % 3;
+    const f = Math.floor(now / 250) % 3;
     for (const [c, h] of [['#e5432d', 9], ['#ffb04a', 6], ['#fff2b0', 3]]) {
       g.fillStyle = c;
       for (let x = 1; x < 22; x += 4) { const t = h - (x / 4 + f | 0) % 3 * 2; if (t > 0) g.fillRect(x, 24 - t, 4, t); }
@@ -343,13 +344,13 @@ export function createView(canvas, audio, opts, covered) {
   function draw(now) {
     requestAnimationFrame(draw);
     if (covered() || now - last < 10) return;   // screens with 120 pictures a second get every other one
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.min(0.05, (now - last) / 1000) * tempo(); last = now;
     if (!S) return;
     g.imageSmoothingEnabled = false;
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = '#1d1428'; g.fillRect(0, 0, SIZE, SIZE);
     const { cells } = theme(sectorOf(S.level));
-    if (shake > 0.3) { g.translate(Math.round((Math.random() - 0.5) * shake), Math.round((Math.random() - 0.5) * shake)); shake *= 0.86; } else shake = 0;
+    if (shake > 0) { g.translate(0, Math.round(shake)); shake -= dt * 14; }
     for (let i = 0; i < N; i++) {
       g.drawImage(cells[1 - (i + Math.floor(i / W)) % 2], px(i), py(i));
       if (S.floor[i]) g.drawImage(sector[S.floor[i] - 1], px(i), py(i));
@@ -375,7 +376,7 @@ export function createView(canvas, audio, opts, covered) {
       g.translate(x, y);
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
       const shut = blocked(S, i);
-      if (c.t === CD && !shut && !calm.matches) { g.translate(12, 12); g.rotate(Math.floor(now / 160) % 4 * Math.PI / 2); g.translate(-12, -12); }
+      if (c.t === CD && !shut && !calm.matches) { g.translate(12, 12); g.rotate(Math.floor(now / 400) % 4 * Math.PI / 2); g.translate(-12, -12); }
       if (S.boss?.weak === c.t && !c.lock && !shut && sp.z === 1) {   // weak spot of the boss
         g.globalAlpha = calm.matches ? 0.9 : 0.6 + 0.4 * Math.sin(now / 230);
         g.drawImage(outline[c.t], -2, -2); g.globalAlpha = 1;
@@ -383,7 +384,7 @@ export function createView(canvas, audio, opts, covered) {
       g.drawImage(c.lock ? locked[c.t][c.lock - 1] : shut ? grey[c.t] : face(c), o, o, d, d);
       if (sp.z > 0.99 && !shut) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }
       g.restore();
-      if (c.id === S.target) bracket(i, Math.floor(now / 250) % 2 ? '#a4e02e' : '#4d7d0c', 0);
+      if (c.id === S.target) bracket(i, Math.floor(now / 600) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
     if (veil > 0) { g.fillStyle = `rgba(13,8,28,${veil})`; g.fillRect(0, 0, SIZE, SIZE); }
     if (S.cable) cable(now);
@@ -399,7 +400,7 @@ export function createView(canvas, audio, opts, covered) {
     if (ui.look) {   // Atto points at tiles: dim everything else
       g.fillStyle = 'rgba(29,20,40,.72)';
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
-      for (const i of ui.look) bracket(i, '#ffd447', Math.floor(now / 250) % 2);
+      for (const i of ui.look) bracket(i, '#ffd447', Math.floor(now / 600) % 2);
     }
     if (ui.best) {   // move chosen by the AI or the robot: one small link between the two tiles
       const [x, y] = [px, py].map(f => (f(ui.best[0]) + f(ui.best[1])) / 2 + 13), flat = px(ui.best[0]) !== px(ui.best[1]), [w, h] = flat ? [10, 4] : [4, 10];
@@ -407,14 +408,12 @@ export function createView(canvas, audio, opts, covered) {
       g.fillStyle = '#8df1fb'; g.fillRect(x - w / 2, y - h / 2, w, h);
     }
     if (ui.cursor >= 0) bracket(ui.cursor, ui.aim ? '#ff6b75' : '#8df1fb', 1);
-    if (ui.sel >= 0) bracket(ui.sel, '#fff8e6', Math.floor(now / 160) % 2);
+    if (ui.sel >= 0) bracket(ui.sel, '#fff8e6', Math.floor(now / 600) % 2);
     if (S.mini) table.draw(S.mini, now, dt);
-    for (const b of beams) {
-      g.globalAlpha = Math.max(0, b.life) * 0.75; g.fillStyle = b.k === 'magnet' ? '#ff9b98' : b.k === 'bomb' ? '#ffd447' : '#fff8e6';
-      const inset = Math.round((1 - b.life) * 13);
-      for (const i of b.cells) g.fillRect(px(i) + (b.k === 'row' ? 0 : inset), py(i) + (b.k === 'col' ? 0 : inset), CELL - (b.k === 'row' ? 0 : inset * 2), CELL - (b.k === 'col' ? 0 : inset * 2));
-      b.life -= dt * 3.5;
-    }
+    const glow = new Map();   // light on the cells of a blast. Each cell is lit once, however many blasts cross there
+    for (const b of beams) { for (const i of b.cells) glow.set(i, Math.max(glow.get(i) || 0, Math.sin(Math.max(0, b.life) * Math.PI))); b.life -= dt * 2; }
+    g.fillStyle = '#ffd447';
+    for (const [i, v] of glow) { g.globalAlpha = v * 0.15; g.fillRect(px(i), py(i), CELL, CELL); }
     g.globalAlpha = 1;
     beams = beams.filter(b => b.life > 0);
     booms.draw(dt);
@@ -432,10 +431,9 @@ export function createView(canvas, audio, opts, covered) {
     if (scan >= 0) { g.fillStyle = 'rgba(91,216,232,.25)'; g.fillRect(0, scan - 18, SIZE, 18); g.fillStyle = '#8df1fb'; g.fillRect(0, scan, SIZE, 2); }
     if (tape > 0) {   // rewinding: torn stripes like on an old tape
       tape -= dt * 3;
-      for (let n = 0; n < 5; n++) { const y = calm.matches ? n * 44 + 14 : Math.random() * SIZE; g.fillStyle = n % 2 ? 'rgba(255,248,230,.22)' : 'rgba(29,20,40,.5)'; g.fillRect(0, y, SIZE, 2 + n % 3 * 2); }
+      for (let n = 0; n < 5; n++) { const y = (n * 44 + 14 + (calm.matches ? 0 : now / 8)) % SIZE; g.fillStyle = n % 2 ? 'rgba(255,248,230,.22)' : 'rgba(29,20,40,.5)'; g.fillRect(0, y, SIZE, 2 + n % 3 * 2); }
       for (const x of [SIZE / 2 - 30, SIZE / 2]) for (let k = 0; k < 15; k++) { g.fillStyle = '#ffd447'; g.fillRect(x + k * 2, SIZE / 2 - k, 2, k * 2 + 2); }
     }
-    if (flash > 0) { g.fillStyle = `rgba(255,248,230,${flash})`; g.fillRect(0, 0, SIZE, SIZE); flash -= dt * 2; }
   }
   const PX_ = 24;
   requestAnimationFrame(draw);

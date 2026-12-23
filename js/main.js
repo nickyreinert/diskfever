@@ -30,7 +30,7 @@ const guide = createGuide($('guide'), view, audio);
 document.documentElement.style.setProperty('--atto', `url(${url(atto)})`);
 const faces = [0, 20, 40, 55, 70, 90].map(machine);
 const CHAIN_MHZ = [16, 25, 33, 40, 50, 66, 80, 100, 133];
-const clock = (chain = 0) => `${CHAIN_MHZ[Math.min(chain, 8)] * (opts.turbo ? 2 : 1)} <small>MHz</small>`;   // turbo doubles it
+const clock = (chain = 0) => `${Math.round(CHAIN_MHZ[Math.min(chain, 8)] * opts.tempo / 100)} <small>MHz</small>`;   // follows the speed in the settings
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
 let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, idle, bossPics = {};
@@ -73,7 +73,7 @@ function hud(s, chain = 0) {
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(p.score + s.score)}</b>points`;
   $('mhz').innerHTML = clock(chain);
-  $('mhz').classList.toggle('idle', !chain && !opts.turbo);
+  $('mhz').classList.toggle('idle', !chain && opts.tempo <= 100);
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s);
@@ -340,7 +340,7 @@ function puzzleHelp(step) {
 async function playOut() {
   for (let m; S() && (m = solve(S().grid, S().puzzle.left, S().dir));) {
     busy = true; view.ui.hint = m;
-    await new Promise(r => setTimeout(r, opts.turbo ? 400 : 800));
+    await new Promise(r => setTimeout(r, 800 * 100 / opts.tempo));
     await run(E.solveMove(S(), ...m));
   }
 }
@@ -402,12 +402,13 @@ function ending() {
 function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; };
-  const ids = ['music', 'sfx', 'turbo', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}${row('turbo', 'Turbo', `Faster animations <b class="clock" id="speed" aria-hidden="true">${clock()}</b>`)}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
+  const ids = ['music', 'sfx', ...(canBuzz ? ['vibrate'] : [])];
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="50" max="200" step="10" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${clock()}</output>${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
     back: title,
-    flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); if (id === 'turbo') { $('speed').innerHTML = clock(); if (S()) hud(S()); } },
+    flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show);
+  $('tempo').addEventListener('input', e => { opts.tempo = +e.target.value; $('speed').innerHTML = clock(); if (S()) hud(S()); store(save); });
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on

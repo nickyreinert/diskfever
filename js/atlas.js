@@ -50,7 +50,7 @@ const bossOf = (seed, a) => { const id = `${seed},${a}`; if (!bosses.has(id)) bo
 export function createAtlas(over, game) {
   let look, page, round = 0, marked, layout, moved, going;   // look: what happens on leaving when the player only looks. page: area on show, 0 for the whole PC. round: the PC starts over after ten areas. marked: { n, k }. moved: the token has arrived
   const state = game.state, $ = q => over.querySelector(q), all = q => [...over.querySelectorAll(q)];
-  const swift = () => calm.matches || game.opts.turbo;
+  const swift = () => calm.matches || game.opts.tempo > 150;
 
   // ---------- Details ----------
   const seen = first => first < state().p.level || (first === state().p.level && state().settled);
@@ -183,7 +183,7 @@ export function createAtlas(over, game) {
     box.onclick = e => { e.stopPropagation(); end(); };
     over.append(box); box.focus({ preventScroll: true });
     game.audio.play('sector', theme(page));
-    setTimeout(() => { if (box.isConnected) end(); }, game.opts.turbo ? 900 : 2400);
+    setTimeout(() => { if (box.isConnected) end(); }, game.opts.tempo > 150 ? 900 : 2400 * 100 / game.opts.tempo);
   }
 
   // ---------- Screens ----------
