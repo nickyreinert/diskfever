@@ -21,6 +21,7 @@ import { STAGES, part, nextStage, filled, assemble, solderText, typical, strong,
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
+import { createNap } from './nap.js';
 import { REWIND, REWIND_FROM, hasRewind, taped, onTape, rewind } from './rewind.js';
 
 const $ = id => document.getElementById(id);
@@ -397,8 +398,8 @@ function settings() {
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'An' : 'Aus'; };
   const pace = () => opts.tempo < 90 ? 'langsam' : opts.tempo > 110 ? 'schnell' : 'normal';
   const ids = ['music', 'sfx', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output>${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, {
-    back: title,
+  screen(`<h2>Einstellungen</h2><div class="options">${row('music', 'Musik')}${row('sfx', 'Geräusche')}<label for="tempo">Tempo</label><input id="tempo" type="range" min="50" max="150" step="10" value="${opts.tempo}" aria-label="Tempo der Bewegungen"><output for="tempo">${pace()}</output>${canBuzz ? row('vibrate', 'Brummen', 'Das Gerät brummt mit') : ''}</div><button data-do="nap">Für Eltern: Spielzeit</button><div class="bar"><button class="go" data-do="back">Zurück</button></div>`, {
+    back: title, nap: nap.parents,
     flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show);
@@ -791,3 +792,5 @@ if (GOD) {
   audio.compose(isBoss(s.level) && !BOOK, s.level);
   banner(); title(); show(earn(), 900);
 }
+// Between: a menu is open, or a level has not begun.
+const nap = createNap({ audio, busy: () => busy, between: () => !guide.open && (!$('over').hidden || !!S() && !S().moves), yawn: () => { if (!locked()) view.yawn(); } });

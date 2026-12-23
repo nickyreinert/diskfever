@@ -124,6 +124,10 @@ Ausgangspunkt sind die Zahlen von `main`. Hier wird in `js/levels.js` weniger Tr
 
 `node test/human.js` misst zwei Spieler: den normalen und ein jüngeres Kind, das nur zwei Möglichkeiten pro Zug sieht und selten an Helfer denkt. Ziel: die ersten 20 Level fast immer beim ersten Mal, später im Schnitt höchstens 2 Versuche, bei Frechdachsen höchstens 2,5.
 
+## Nickerchen (Zeitlimit für Eltern)
+
+Eltern stellen in den Einstellungen hinter einer Rechenaufgabe die Spielzeit ein. Am Anfang ist sie aus. Zwei Minuten vorher wird es langsam Abend, und Tiere gähnen. Einen Countdown gibt es nicht. Danach schlafen alle, bis der Mond über den Himmel gewandert ist. Ein laufendes Level darf noch fertig werden, höchstens drei Minuten lang. Eine Belohnung für das Warten gibt es nicht. Eine eigene Pause, die so lang ist wie ein Nickerchen, zählt auch. Alles steht in `js/nap.js`.
+
 ## Klänge
 
 Alle Klänge stehen in einer Tabelle (`js/sounds.js`). Echte Dateien kommen nach `audio/`, die Bestellliste ist `SOUNDS.md`. Solange eine Datei fehlt, spielt ein leiser erzeugter Klang, und es gibt keine Musik.

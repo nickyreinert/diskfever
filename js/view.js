@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { DISK, JOY, TAPE, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -439,6 +439,12 @@ export function createView(canvas, audio, opts, covered) {
     const r = canvas.getBoundingClientRect(), cx = Math.floor((e.clientX - r.left) / r.width * W), cy = Math.floor((e.clientY - r.top) / r.height * W);
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
+  function yawn() {   // one animal stretches slowly
+    const list = S.grid.flatMap((c, i) => c && [DISK, JOY, TAPE].includes(c.t) && !c.lock && c.t !== S.boss?.weak ? [i] : []), i = list[Math.floor(Math.random() * list.length)];
+    if (i === undefined) return;
+    say('Uaah …', px(i) + 13, py(i) + 2, '#fff8e6', 14);
+    if (!calm.matches) tween(1400, t => Math.sin(t * Math.PI), [{ sp: sprites.get(S.grid[i].id), to: { z: 1.15 } }]);
+  }
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, pointAt, show, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, yawn, pointAt, show, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

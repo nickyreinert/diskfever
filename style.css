@@ -424,3 +424,24 @@ dd { margin: 0; text-align: right; color: var(--accent); }
 #over .attic-room { width: 288px; height: auto; }
 #over.map .bar [data-do=trainer] { flex: 0 0 auto; padding-inline: 6px; }
 .map .bar:has([data-do=deal]):has([data-do=trainer]:not([hidden])) .shop { display: none; }   /* five buttons do not fit */
+
+/* Nap: evening light over everything, then the animals sleep under a moon that wanders until they wake up. Every change is slow. */
+#dusk { position: fixed; inset: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity 3s linear; mix-blend-mode: multiply; background: linear-gradient(#ffb070, #9a86d8); }
+#nap { position: fixed; inset: 0; z-index: 12; padding: 16px max(16px, 50vw - 220px); overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px; text-align: center; background: var(--dark); }
+@keyframes nap { from { opacity: 0; } }
+#nap h2 { font-size: var(--title); line-height: 1; }
+#nap h3 { margin: 8px 0 -8px; font-size: var(--text); }
+#nap .friends { width: min(264px, 70vw); height: auto; }
+#nap:is(.night, .day) { padding-top: 116px; }   /* room for the moon */
+#nap.night { animation: nap 1.2s ease-out; color: #fff6df; background: linear-gradient(#232a5c, #4a4a8c 62%, #3f6b4a 62%); }
+#nap.day { background: linear-gradient(#bfe6f7, #fff3d6 62%, #a9d67c 62%); }
+#nap .moon { position: absolute; left: calc(8% + var(--way, 0) * 76%); top: calc(64px - var(--way, 0) * (1 - var(--way, 0)) * 200px); width: 44px; height: 44px; border-radius: 50%; background: #ffe9a8; box-shadow: 0 0 24px #ffe9a880; transition: left 1s linear, top 1s linear; }
+#nap.day .moon { left: 78%; top: 24px; background: #ffd23f; }
+#nap .bello { display: flex; align-items: center; gap: 8px; max-width: 360px; padding: 8px 16px 8px 8px; text-align: left; color: var(--ink); background: #ffffff; border: 3px solid var(--ink); border-radius: 16px; }
+#nap .bello i { flex: none; width: 48px; height: 48px; background-size: 96px 48px; image-rendering: pixelated; }
+#nap .quiet { color: #fff6df; background: none; border-color: #ffffff60; font-size: var(--small); }
+#nap form { display: flex; align-items: center; gap: var(--gap); font-size: var(--number); }
+#nap input { width: 90px; height: 48px; font: inherit; text-align: center; color: var(--ink); background: #ffffff; border: 3px solid #e0a95c; border-radius: 12px; }
+#nap .row button { min-width: 48px; padding-inline: 8px; }
+#nap.night .friends { filter: drop-shadow(0 0 1px #fff6df); }
+@media (prefers-reduced-motion: reduce) { #nap { animation: none; } }
