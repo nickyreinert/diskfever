@@ -19,7 +19,8 @@ export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
 export const aside = e => !!(e.build || e.met || e.find || e.plug);   // can happen at any time and changes no board
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
-  const point = log.reduce((at, e, i) => 'win' in e && log.slice(0, i + 1).filter(q => 'win' in q).length % SAVE_POINT === 0 ? i + 1 : at, 0);
+  let nth = 0;
+  const point = log.reduce((at, e, i) => 'win' in e && ++nth % SAVE_POINT === 0 ? i + 1 : at, 0);
   const last = log.filter(e => !e.crash && !e.lost && !aside(e)).at(-1) || {};
   const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []);
   const refill = Math.max(point, log.findLastIndex(e => e.buy) + 1);   // bought backups count like a save point

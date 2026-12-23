@@ -22,14 +22,21 @@ export const KINDS = {
 const GIFTS = ['cards', 'chips', 'charge', 'fix'];   // what a mystery node can hold
 
 // Steps without a choice: everything new, bonus games and bosses. All traces meet there.
-export const isNew = n => Object.values(FROM).includes(n);
+const NOVEL = new Set(Object.values(FROM));
+export const isNew = n => NOVEL.has(n);
 export const single = n => n < FORK_FROM || isNew(n) || isBonus(n) || isBoss(n);
 
 // The special nodes of an area come from this list, blocks and their order shuffled, so each area has some of everything.
 const DECK = [['hot', 'cool', 'repair'], ['trader', 'hot', 'mystery'], ['cool', 'hot', 'repair'], ['trader', 'mystery', 'cool']];
 const areaOf = n => Math.ceil(n / SECTOR);
 // Ten steps: { n, nodes: [{ kind, seed, tilt, gift }], plain: index of the normal node, links: [[from, to], ...] to the next step }.
+const areas = new Map();   // an area follows from seed and number alone, so each one is made once
 export function area(seed, a) {
+  const id = `${seed},${a}`;
+  if (!areas.has(id)) areas.set(id, makeArea(seed, a));
+  return areas.get(id);
+}
+function makeArea(seed, a) {
   const R = { rng: hash(seed, a, 31) }, any = k => Math.floor(rnd(R) * k), deck = [];
   const shuffled = list => list.map(v => ({ v, r: rnd(R) })).sort((p, q) => p.r - q.r).map(p => p.v);
   const draw = (n, taken) => {   // no two of a kind on one step, no repair shop where the backups fill up anyway

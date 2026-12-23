@@ -6,7 +6,7 @@ export const PX = 24;
 export function sheet(size, draw, height = size) {
   const c = document.createElement('canvas');
   c.width = size; c.height = height;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });   // stays out of the graphics memory: reading it back for url() is slow on phones
   draw((col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); }, g);
   return c;
 }

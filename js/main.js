@@ -25,7 +25,7 @@ import { REWIND, REWIND_FROM, hasRewind, taped, onTape, rewind } from './rewind.
 
 const $ = id => document.getElementById(id);
 const save = load(), { opts } = save;
-const audio = createAudio(opts), view = createView($('board'), audio, opts);
+const audio = createAudio(opts), view = createView($('board'), audio, opts, () => !$('over').hidden);
 const guide = createGuide($('guide'), view, audio);
 document.documentElement.style.setProperty('--atto', `url(${url(atto)})`);
 const faces = [0, 20, 40, 55, 70, 90].map(machine);
@@ -167,9 +167,14 @@ function onward() {
   !DAILY && p.level >= MAP_FROM && !p.started ? atlas.open() : startLevel();
 }
 const visit = () => !DAILY && trading(save.game.seed, save.game.log) ? trader() : onward();
+let seen = null;
 const atlas = createAtlas($('over'), {
   screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, shop: workshop, shopButton,
-  state: () => { const { seed, log, run, results = {} } = save.game, p = derive(log); return { seed, log, p, results, settled: !!run || p.started }; },   // of the real game, also during a replay
+  state: () => {   // drawing a map asks for this many times: the progress is worked out once per redraw
+    const { seed, log, run, results = {} } = save.game;
+    if (seen?.log !== log || seen.size !== log.length) { seen = { log, size: log.length, p: derive(log) }; queueMicrotask(() => { seen = null; }); }
+    return { seed, log, p: seen.p, results, settled: !!run || seen.p.started };
+  },   // of the real game, also during a replay
   attic: back => attic.open(back),
   trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
   start: k => { if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },

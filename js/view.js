@@ -19,7 +19,8 @@ export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibr
 const SOUND = { [MOUSE]: 'click', [MONITOR]: 'tube', [MODEM]: 'dial', [RAM]: 'memory', [PRINTER]: 'print', [LASER]: 'laser', [PAGER]: 'beep', [TEE]: 'snap', [STAMP]: 'stamp' };
 const GIFT = { [MOUSE]: () => 'Free swap!', [RAM]: () => 'Next move ×2', [PAGER]: () => 'Next move: no heat', [LASER]: d => d.n && `+${d.n} energy` };
 
-export function createView(canvas, audio, opts) {
+// covered: a full screen menu hides the board, so there is nothing to draw.
+export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, flash = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
@@ -341,6 +342,7 @@ export function createView(canvas, audio, opts) {
   }
   function draw(now) {
     requestAnimationFrame(draw);
+    if (covered() || now - last < 10) return;   // screens with 120 pictures a second get every other one
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!S) return;
     g.imageSmoothingEnabled = false;
