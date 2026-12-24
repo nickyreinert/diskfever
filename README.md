@@ -37,7 +37,7 @@ The Map button (or M) opens the map at any time, only to look around. M or Escap
 
 ## The screen
 
-During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Turbo, music and effects are in the settings. Turbo doubles the MHz on the clock, which otherwise shows only during chain reactions.
+During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Turbo, music and effects are in the settings. The clock in the header is always there: its MHz rise during chain reactions, and turbo doubles them.
 
 From the workshop on, the next stage is shown in the menu, on the map and after a win when you pick a card.
 
@@ -76,7 +76,7 @@ The first bonus game, from level 7 on. Put board parts down so that a trace lead
 
 ## Free play
 
-Its own menu entry, next to the challenges: no heat, no goals, no end, no cards or tools. Pick the board and 4 to 6 kinds of tiles, each setup keeps its own best score. An order asks for one kind: clear it with a swap within 10 seconds for 200 points, up to five times that for orders in a row. See `js/free.js`, `node test/free.js` checks it.
+Its own menu entry, next to the challenges: no heat, no goals, no end, no cards or tools. Pick the shape of the board, 4 to 8 columns and rows, and which kinds of tiles are in play (at least 3); each setup keeps its own best score. An order asks for one kind: clear it with a swap within 10 seconds for 200 points, up to five times that for orders in a row. See `js/free.js`, `node test/free.js` checks it.
 
 ## Board shapes
 

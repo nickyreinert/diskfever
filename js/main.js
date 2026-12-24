@@ -5,7 +5,7 @@ import { card, offers, levelOf, comboOf, gifts } from './cards.js';
 import { derive, aside, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
 import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
-import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, deliver, second, worth } from './free.js';
+import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, deliver, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
@@ -73,11 +73,10 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = sectorName(sectorOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || ['repair', 'trader', 'mystery'].includes(spot?.kind);
-  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? `${BOARDS[s.setup.board].name}, ${tilesOf(s.setup).length} kinds` : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, s.raid ? 'RAID 1: mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? `${BOARDS[s.setup.board].name} ${s.setup.cols ? `${s.setup.cols}×${s.setup.rows}` : ''}, ${tilesOf(s.setup).length} kinds` : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, s.raid ? 'RAID 1: mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(CHALLENGE ? s.score : p.score + s.score)}</b>points`;
   $('mhz').innerHTML = clock(chain);
-  $('mhz').classList.toggle('idle', chain < 2 && opts.tempo <= 100);
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s);
@@ -109,7 +108,9 @@ function hud(s, chain = 0) {
 }
 function setupKey(setup) {   // free play keeps one best score for each. The first few kinds are known by their number, as in older saves
   const kinds = [...tilesOf(setup)].sort((a, b) => TILES.indexOf(a) - TILES.indexOf(b));
-  return `${setup.board}:${kinds.every((t, i) => t === TILES[i]) ? kinds.length : kinds.join('.')}`;
+  const { board, cols = E.W, rows = E.W } = setup, size = `${cols}x${rows}`;   // size: older saves know only the full one and the board Small
+  const where = size === `${E.W}x${E.W}` ? board : board === 0 && size === '6x6' ? SMALL_BOARD : `${board}/${size}`;
+  return `${where}:${kinds.every((t, i) => t === TILES[i]) ? kinds.length : kinds.join('.')}`;
 }
 const freeBest = setup => save.best.free?.[setupKey(setup)] || 0;
 function challengeGoals(s) {
@@ -350,21 +351,22 @@ function startChallenge(setup = S()?.setup) {
 }
 function freeTitle() {
   const list = (id, label, options) => `<p><label for="${id}">${label}</label> <select id="${id}">${options.map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select></p>`;
-  const picked = () => ({ board: +$('setup-board').value, tiles: [...$('over').querySelectorAll('.picks [aria-pressed=true]')].map(b => +b.dataset.id) });
+  const picked = () => ({ board: +$('setup-board').value, cols: +$('setup-cols').value, rows: +$('setup-rows').value, tiles: [...$('over').querySelectorAll('.picks [aria-pressed=true]')].map(b => +b.dataset.id) });
   const tell = () => {
+    const out = holesOf(picked());
+    $('setup-shape').innerHTML = Array.from({ length: E.N }, (_, i) => `<i${out.includes(i) ? '' : ' class="on"'}></i>`).join('');
     const few = picked().tiles.length < FEWEST;
     $('setup-best').textContent = few ? `Pick at least ${FEWEST} kinds.` : freeBest(picked()) ? `Best with this setup: ${num(freeBest(picked()))} points.` : '';
     $('setup-new').disabled = few;
   };
-  const now = S()?.setup || DEFAULT;
-  screen(`<h2>${MODES.free.name}</h2><p>${MODES.free.text}</p>${list('setup-board', 'Board', BOARDS.map((b, k) => [k, b.name]))}
+  const old = S()?.setup || DEFAULT, now = old.board === SMALL_BOARD ? { ...old, board: 0, cols: 6, rows: 6 } : { ...DEFAULT, ...old }, sizes = Array.from({ length: E.W - LEAST + 1 }, (_, k) => [LEAST + k, LEAST + k]);
+  screen(`<h2>${MODES.free.name}</h2><p>${MODES.free.text}</p><div class="setup"><div>${list('setup-board', 'Shape', BOARDS.flatMap((b, k) => k === SMALL_BOARD ? [] : [[k, b.name]]))}${list('setup-cols', 'Columns', sizes)}${list('setup-rows', 'Rows', sizes)}</div><div id="setup-shape" aria-hidden="true"></div></div>
     <div class="picks">${TILES.map(t => `<button data-do="tile" data-id="${t}" aria-label="${NAME[t]}" aria-pressed="${tilesOf(now).includes(t)}">${pic(tiles[t])}</button>`).join('')}</div><p id="setup-best"></p>
     <div class="bar">${S() ? '<button class="go" data-do="go">Continue</button>' : ''}<button id="setup-new" ${S() ? '' : 'class="go"'} data-do="fresh">New board</button><button data-do="leave">Main game</button></div>`, {
     go: next, fresh: () => startChallenge(picked()), leave: () => goTo(''),
     tile: id => { const b = $('over').querySelector(`.picks [data-id="${id}"]`); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); tell(); },
   });
-  $('setup-board').value = now.board;
-  $('setup-board').onchange = tell;
+  for (const k of ['board', 'cols', 'rows']) { $(`setup-${k}`).value = now[k]; $(`setup-${k}`).onchange = tell; }
   tell();
 }
 function challengeTitle() {

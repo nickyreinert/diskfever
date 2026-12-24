@@ -23,14 +23,21 @@ const GIFT = { [MOUSE]: () => 'Free swap!', [RAM]: () => 'Next move ×2', [PAGER
 export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
-  let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
+  let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lens = { n: W, x: 0, y: 0 }, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
   const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, turns: {}, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
   const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
   // No flicker, for people with epilepsy: the board never flashes, it bounces once instead of trembling, nothing blinks fast. node tools/calm.cjs measures it.
   const nudge = v => { if (!calm.matches) shake = Math.max(shake, Math.min(4, v / 3)); };
 
-  const fit = () => { k = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / SIZE)); canvas.width = canvas.height = SIZE * k; };
+  // lens: the part of the grid on show. n: cells along its longer side, x and y: where it starts. A board with empty edges is enlarged until it fills the screen.
+  const fit = () => { const cell = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / CELL / lens.n)); canvas.width = canvas.height = CELL * lens.n * cell; k = canvas.width / SIZE; };
+  function focus() {
+    const used = S.grid.flatMap((c, i) => c?.t === HOLE ? [] : [i]), side = f => { const all = used.map(f); return [Math.min(...all), Math.max(...all) + 1]; };
+    const [[l, r], [t, b]] = S.grid.some(c => c?.t === HOLE) ? [side(i => i % W), side(i => Math.floor(i / W))] : [[0, W], [0, W]], n = Math.max(r - l, b - t);
+    lens = { n, x: (l + r - n) / 2 * CELL, y: (t + b - n) / 2 * CELL };
+    fit();
+  }
   const ro = new ResizeObserver(fit);
   ro.observe(canvas);
   // While the AI runs: prog = { n: step, pace, damage, cool, shots, skipped }. Its steps are squeezed into a fixed time, and one sum is shown at the end instead of a number for each match.
@@ -40,7 +47,7 @@ export function createView(canvas, audio, opts, covered) {
   const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
 
   function show(state) {   // adopt without animation
-    S = state; lines = [0, 0]; sprites.clear();
+    S = state; lines = [0, 0]; sprites.clear(); focus();
     if (!S.boss) journal = [];
     S.grid.forEach((c, i) => c && sprites.set(c.id, { x: px(i), y: py(i), z: 1 }));
   }
@@ -398,6 +405,8 @@ export function createView(canvas, audio, opts, covered) {
     g.imageSmoothingEnabled = false;
     g.setTransform(k, 0, 0, k, 0, 0);
     g.fillStyle = '#1d1428'; g.fillRect(0, 0, SIZE, SIZE);
+    const zoom = W / lens.n;
+    g.scale(zoom, zoom); g.translate(-lens.x, -lens.y);
     const { cells } = theme(sectorOf(S.level));
     if (shake > 0) { g.translate(0, Math.round(shake)); shake -= dt * 14; }
     for (let i = 0; i < N; i++) {
@@ -465,12 +474,13 @@ export function createView(canvas, audio, opts, covered) {
     booms.draw(dt);
     for (const p of parts) { p.vy += 330 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; g.fillStyle = p.c; g.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
     parts = parts.filter(p => p.life > 0);
+    g.setTransform(k, 0, 0, k, 0, 0);   // text keeps its size
     g.textAlign = 'center';
     for (const f of floats) {
       f.life -= dt * 1.1; f.y -= dt * 18;
       g.font = `${f.size + 4}px "Jersey 10", monospace`; g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#1d1428';
-      const half = g.measureText(f.text).width / 2 + 2, x = Math.max(half, Math.min(SIZE - half, f.x));
-      const y = Math.max(f.size, f.y);
+      const half = g.measureText(f.text).width / 2 + 2, x = Math.max(half, Math.min(SIZE - half, (f.x - lens.x) * zoom));
+      const y = Math.max(f.size, (f.y - lens.y) * zoom);
       g.strokeText(f.text, x, y); g.fillStyle = f.c; g.fillText(f.text, x, y);
     }
     floats = floats.filter(f => f.life > 0);
@@ -491,10 +501,10 @@ export function createView(canvas, audio, opts, covered) {
   }
   const PX_ = 24;
   requestAnimationFrame(draw);
-  const pointAt = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * SIZE, y: (e.clientY - r.top) / r.height * SIZE }; };
+  const pointAt = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * lens.n * CELL + lens.x, y: (e.clientY - r.top) / r.height * lens.n * CELL + lens.y }; };
   const cellAt = e => {
-    if (S.mini) { const { x, y } = pointAt(e); return table.spotAt(S.mini, x, y); }
-    const r = canvas.getBoundingClientRect(), cx = Math.floor((e.clientX - r.left) / r.width * W), cy = Math.floor((e.clientY - r.top) / r.height * W);
+    const { x, y } = pointAt(e), cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+    if (S.mini) return table.spotAt(S.mini, x, y);
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
