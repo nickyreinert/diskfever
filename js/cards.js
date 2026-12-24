@@ -1,5 +1,5 @@
 // Expansion cards (perks). from = first level they are offered, max = highest rank, tile = the kind they work with.
-import { DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, active, rnd } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, PRINTS, active, rnd } from './engine.js';
 
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', from: 4, max: 3, text: n => `Every move heats ${n}° less.` },
@@ -23,6 +23,7 @@ export const CARDS = [
   { id: 'ups', name: 'Backup power', from: 16, max: 1, text: () => 'Once per level: prevents a crash and sets heat to 60°.' },
   { id: 'pad', name: 'Mouse pad', from: FROM.mouse, max: 3, text: n => `Every level starts with ${n === 1 ? 'a free swap' : `${n} free swaps`}: any two neighbours, no match needed.` },
   { id: 'himem', name: 'Memory manager', from: 36, max: 3, text: n => n === 1 ? 'The first move of every level counts double.' : `The first ${n} moves of every level count double.` },
+  { id: 'toner', name: 'Toner', from: FROM.printer, max: 3, text: n => `Printers copy onto ${PRINTS + n} tiles instead of ${PRINTS}.` },
   { id: 'tees', name: 'Box of T-pieces', from: FROM.tee, max: 3, text: n => `Every level starts with ${n} ${n === 1 ? 'T-piece' : 'T-pieces'}. ${n === 1 ? 'It fits' : 'They fit'} into any line.` },
 ];
 export const COMBOS = {

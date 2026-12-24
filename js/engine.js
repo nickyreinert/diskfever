@@ -409,7 +409,7 @@ function sendOff(S, turn, hits, did, at) {
 function print(S, d, hot, hits) {
   const other = S.grid[hot.find(i => !d.g.cells.includes(i))], free = [...new Set(d.g.cells.flatMap(neighbours))].filter(i => plain(S.grid[i]) && !hits.includes(i) && !blocked(S, i) && S.grid[i].t !== other?.t);
   d.cells = [];
-  if (plain(other)) while (free.length && d.cells.length < PRINTS) d.cells.push(...free.splice(Math.floor(rnd(S) * free.length), 1));
+  if (plain(other)) while (free.length && d.cells.length < PRINTS + count(S, 'toner')) d.cells.push(...free.splice(Math.floor(rnd(S) * free.length), 1));
   for (const i of d.cells) S.grid[i] = { id: S.grid[i].id, t: other.t, ...(S.grid[i].hot && { hot: 1 }) };
   delete d.g;
 }
