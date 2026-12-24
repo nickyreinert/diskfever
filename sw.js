@@ -2,7 +2,7 @@
 // New files that the game needs at start must be added to FILES.
 const CACHE = 'disk-fever-1';
 const FILES = ['./', 'style.css', 'manifest.json',
-  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'themes', 'worlds', 'minis', 'solder', 'defrag', 'scan', 'chain', 'table', 'minigame', 'map', 'mapart', 'atlas', 'replay', 'challenge', 'free', 'shapes'].map(f => `js/${f}.js`),
+  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'themes', 'worlds', 'minis', 'solder', 'defrag', 'scan', 'chain', 'table', 'minigame', 'map', 'mapart', 'atlas', 'replay', 'challenge', 'free', 'shapes', 'version'].map(f => `js/${f}.js`),
   'fonts/jersey-10-latin-400-normal.woff2', 'fonts/pixelify-sans-latin-700-normal.woff2', 'icons/favicon-32.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)

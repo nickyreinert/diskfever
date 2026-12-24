@@ -1,7 +1,7 @@
 // Checks every card combo against the same board without it. Usage: node test/combos.js
 import * as E from '../js/engine.js';
 import { build } from '../js/levels.js';
-import { CARDS, COMBOS, comboOf } from '../js/cards.js';
+import { CARDS, COMBOS, comboOf, gifts } from '../js/cards.js';
 import assert from 'node:assert';
 
 const on = k => ({ cards: E.PAIRS[k] });
@@ -33,5 +33,16 @@ assert(total(E.FROM.virus, E.PAIRS.quarantine, viruses) < total(E.FROM.virus, ['
   const m = E.moves(board(60)).length && [...Array(63).keys()].map(i => [i, i + 1]), S = { ...board(60), heat: 50, free: 1 }, swap = m.find(q => E.canSlide(S, ...q));
   assert.deepEqual([[], E.PAIRS.drag].map(cards => E.slide({ ...S, cards }, ...swap).S.heat), [50, 50 - E.DRAG_COOL], 'drag');
   assert.deepEqual([['ups'], E.PAIRS.bypass].map(cards => E.slide({ ...S, cards, heat: 120 }, ...swap).S.heat), [60, 30], 'bypass');
+}
+// What the cards add to a new level is shown before the first move, and only then
+{
+  const all = ['boot', 'boot', 'defrag', 'tees', 'pad', 'himem', 'gfx', 'board', 'akku', 'psu'], names = S => gifts(S).map(q => q.name);
+  for (let seed = 0; seed < 30; seed++) for (const n of [19, 45, 60, 100]) {
+    const S = build(n, seed, all), [boot, tees, magnet] = gifts(S);
+    assert(boot.cells.length === 2 && boot.cells.every(i => S.grid[i].s) && tees.cells.length === 1 && S.grid[tees.cells[0]].t === E.TEE && S.grid[magnet.cells[0]].t === E.MAGNET);
+    assert.equal(names(S).includes('Clean install'), S.goals.some(g => g.k === 'sector'));
+    assert.deepEqual([gifts(E.move(S, ...E.moves(S)[0]).S), gifts(build(n, seed, ['sink']))], [[], []]);
+  }
+  assert.deepEqual(gifts(build(17, 1, all)), []);   // bonus game
 }
 console.log('All combos work.');

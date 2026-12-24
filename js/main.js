@@ -1,8 +1,9 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
 import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
-import { card, offers, levelOf, comboOf } from './cards.js';
+import { card, offers, levelOf, comboOf, gifts } from './cards.js';
 import { derive, aside, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
+import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, deliver, second, worth } from './free.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
@@ -213,6 +214,15 @@ function enter(mapped) {   // show the current level, new or loaded
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
   banner();
+  const list = gifts(s);
+  if (!list.length) return greet(s, mapped);
+  busy = true; view.ui.best = null;
+  view.arrive(list, q => {   // what the cards add to this level
+    for (const id of ['held', 'goals']) $(id).classList.toggle('look', q?.point === id);
+    say(q ? `Installing ${q.name}: ${q.what}.` : defaultTip(s));
+  }).then(() => { busy = false; rest(); greet(s, mapped); });
+}
+function greet(s, mapped) {   // jingle, name of the level and what Atto has to say
   if (CHALLENGE) { audio.play('boot'); return view.announce(MODES[CHALLENGE].name); }
   if (save.game.replay) { audio.play('boot'); return view.announce(s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
@@ -526,7 +536,7 @@ function title() {
     <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button></div>${now && `<div class="grid">${now}</div>`}${shopButton()}
     <div class="grid">${entry(going, 'map', 'Map')}${entry(modes().length, 'modes', 'Game modes')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}</div>
     <div class="grid three">${entry(1, 'help', 'How to play')}${entry(1, 'awards', 'Achievements')}${entry(1, 'settings', 'Settings')}</div>
-    <div class="rare">${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div>`,
+    <div class="rare">${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><p class="version">V${VERSION}</p>`,
   { go: next, restart: askRestart, explain: () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); }, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {

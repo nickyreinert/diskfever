@@ -78,6 +78,32 @@ export function createView(canvas, audio, opts, covered) {
     const A = sprites.get(S.grid[a].id), B = sprites.get(S.grid[b].id);
     await tween(120, smooth, [{ sp: A, to: { x: px(b), y: py(b) } }, { sp: B, to: { x: px(a), y: py(a) } }]);
   }
+  // Before the first move: what the cards add drops onto the board, one card after the other. A tap or a key puts the rest down at once.
+  async function arrive(list, onStep) {
+    const spots = list.flatMap(q => q.cells || []), sprite = i => sprites.get(S.grid[i].id);
+    let hurry = false;
+    const skip = () => { hurry = true; }, events = ['pointerdown', 'keydown'];
+    for (const i of spots) sprite(i).z = 0;
+    for (const e of events) addEventListener(e, skip);
+    await wait(250);
+    for (const q of list) {
+      if (hurry) break;
+      onStep(q);
+      float(q.name, SIZE / 2, SIZE / 2, '#ffd447', 24);
+      if (!q.cells) audio.play('card');
+      await Promise.all((q.cells || []).map(async (i, n) => {
+        await wait(n * 130);
+        const sp = sprite(i);
+        if (!calm.matches) { Object.assign(sp, { y: -CELL, z: 1, fly: true }); await tween(380, drop, [{ sp, to: { y: py(i) } }]); }
+        Object.assign(sp, { z: 1, fly: false });
+        audio.play('card'); burst(i, S.grid[i].t, 12);
+      }));
+      await wait(hurry ? 0 : 650);
+    }
+    for (const e of events) removeEventListener(e, skip);
+    for (const i of spots) sprite(i).z = 1;
+    onStep();
+  }
   const q3 = i => [i - W, i - 1, i, i + 1, i + W].filter(j => j >= 0 && j < N);
   const NAMES = Object.fromEntries(PROGRAMS.map(p => [p.id, p.name]));
   const act = {
@@ -388,9 +414,9 @@ export function createView(canvas, audio, opts, covered) {
       g.fillStyle = 'rgba(29,20,40,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
     });
     const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
-    S.grid.forEach((c, i) => {
+    for (const flying of [false, true]) S.grid.forEach((c, i) => {   // tiles that fly in come last, on top of the others
       const sp = c && sprites.get(c.id);
-      if (!sp || sp.z <= 0 || c.t === HOLE) return;
+      if (!sp || !!sp.fly !== flying || sp.z <= 0 || c.t === HOLE) return;
       if (sp.kx || sp.ky) { const slow = Math.exp(-dt * 11); sp.kx = Math.abs(sp.kx) < 0.2 ? 0 : sp.kx * slow; sp.ky = Math.abs(sp.ky) < 0.2 ? 0 : sp.ky * slow; }
       let x = Math.round(sp.x + (sp.kx || 0)) + 1, y = Math.round(sp.y + (sp.ky || 0)) + 1;
       if (c.t === VIRUS && !calm.matches) y += Math.round(Math.sin(now / 220 + i));
@@ -472,5 +498,5 @@ export function createView(canvas, audio, opts, covered) {
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, pointAt, show, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, pointAt, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

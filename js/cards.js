@@ -1,5 +1,5 @@
 // Expansion cards (perks). from = first level they are offered, max = highest rank, tile = the kind they work with.
-import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, PRINTS, active, rnd } from './engine.js';
+import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, PRINTS, active, bonus, count, MAGNET, TEE, rnd } from './engine.js';
 
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', from: 4, max: 3, text: n => `Every move heats ${n}° less.` },
@@ -44,6 +44,22 @@ export const COMBOS = {
 export function comboOf(id, cards) {
   const key = Object.keys(PAIRS).find(k => PAIRS[k].includes(id));
   return key && { ...COMBOS[key], partner: PAIRS[key].find(c => c !== id), on: active(cards, key) };
+}
+// What the cards put into a level before its first move, read from the new board: name, what it is, and the cells or, without cells, where it shows on the page.
+const some = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+export function gifts(S) {
+  if (S.moves || S.used || S.score || bonus(S)) return [];
+  const cells = (test, max) => S.grid.flatMap((c, i) => test(c) ? [i] : []).slice(0, max), on = key => active(S.cards, key);
+  const boot = cells(c => c.s, count(S, 'boot')), tees = cells(c => c.t === TEE, count(S, 'tees')), magnet = on('overkill') ? cells(c => c.t === MAGNET, 1) : [];
+  return [
+    boot.length && { name: card('boot').name, what: some(boot.length, 'special tile', 'special tiles'), cells: boot },
+    tees.length && { name: card('tees').name, what: some(tees.length, 'T-piece', 'T-pieces'), cells: tees },
+    magnet.length && { name: COMBOS.overkill.name, what: 'a magnet', cells: magnet },
+    count(S, 'pad') && S.free && { name: card('pad').name, what: some(S.free, 'free swap', 'free swaps'), point: 'held' },
+    count(S, 'himem') && { name: card('himem').name, what: some(count(S, 'himem'), 'double move', 'double moves'), point: 'held' },
+    on('plant') && { name: COMBOS.plant.name, what: 'more energy', point: 'held' },
+    on('clean') && S.goals.some(g => g.k === 'sector') && { name: COMBOS.clean.name, what: 'a third of the bad sectors repaired', point: 'goals' },
+  ].filter(Boolean);
 }
 export const card = id => CARDS.find(c => c.id === id);
 export const levelOf = (cards, id) => cards.filter(c => c === id).length;

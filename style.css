@@ -141,6 +141,7 @@ nav .atto { width: 32px; height: 32px; }
 .modes button { display: grid; gap: 2px; min-height: 56px; padding: 6px 10px; line-height: 1; }
 .modes span { font-size: var(--small); }
 .rare { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); font-size: var(--small); }
+#over > .version { color: var(--quiet); font-size: var(--small); }
 .rare button { background: none; border-color: transparent; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; padding: 0; }
 
 .note { display: flex; align-items: center; gap: 10px; text-align: left; max-width: 440px; }

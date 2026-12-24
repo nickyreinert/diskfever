@@ -10,6 +10,10 @@ Plain JavaScript modules, no build step, no dependencies. The game is saved in t
 
 Then open http://localhost:8000. Opening `index.html` directly does not work, because browsers block modules on `file://`.
 
+## Start of a level
+
+What the cards add to a level (special tiles, T-pieces, a magnet, free swaps, double moves, energy, repaired sectors) is installed in front of the player before the first move, one card after the other. A tap skips it. `gifts()` in `js/cards.js` reads it from the new board.
+
 ## The map
 
 From level 6 on, a map of the PC shows between two levels. Each world is a part of the PC with ten steps, one per level. From level 11 on the traces split wherever a level brings nothing new, and the player picks one of two or three nodes. Bosses, bonus games and new features are places where all traces meet.
@@ -134,6 +138,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
+- `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/replay.js`: boards of earlier levels, best results
 - `js/workshop.js`: the workshop, from circuit board to AI: parts, costs, chips
