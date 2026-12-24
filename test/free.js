@@ -1,11 +1,11 @@
 // Free play: every setup starts playable, stays playable, and orders pay and run out as they should. Usage: node test/free.js
 import assert from 'node:assert';
 import * as E from '../js/engine.js';
-import { freeBoard, deliver, second, worth, BOARDS, KINDS, SECONDS, BONUS, TOP } from '../js/free.js';
+import { freeBoard, deliver, second, worth, BOARDS, TILES, FEWEST, SECONDS, BONUS, TOP } from '../js/free.js';
 
 let filled = 0;
-for (let board = 0; board < BOARDS.length; board++) for (const kinds of KINDS) for (let seed = 0; seed < 5; seed++) {
-  let S = freeBoard({ board, kinds }, seed * 7919);
+for (let board = 0; board < BOARDS.length; board++) for (const kinds of [FEWEST, 3, 5, 9, TILES.length]) for (let seed = 0; seed < 5; seed++) {
+  let S = freeBoard({ board, tiles: TILES.slice(0, kinds) }, seed * 7919);
   assert(!E.groups(S.grid).length && !S.heatStep && S.types.length === kinds, 'start');
   assert.equal(S.grid.filter(c => c.t === E.HOLE).length, BOARDS[board].holes.length);
   for (let n = 0; n < 60; n++) {
@@ -21,7 +21,7 @@ for (let board = 0; board < BOARDS.length; board++) for (const kinds of KINDS) f
   }
 }
 assert(filled, 'some orders were filled');
-const S = freeBoard({ board: 0, kinds: 5 }, 1);
+const S = freeBoard({ board: 0, tiles: TILES.slice(0, 5) }, 1);
 S.order = { ...S.order, streak: 9 };
 assert.equal(worth(S.order), BONUS * TOP);
 for (let k = 1; k < SECONDS; k++) second(S);

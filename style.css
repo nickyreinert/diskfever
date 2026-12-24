@@ -158,6 +158,10 @@ nav .atto { width: 32px; height: 32px; }
 #over .about { width: 100%; max-width: 440px; margin: 0; font-size: 19px; line-height: 1.15; text-align: left; }
 #over .rack.pick button { border-color: #e5737f; }
 #over .rack.pick button[aria-pressed=true] { border-color: #ffd447; }
+#over .picks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; max-width: 440px; }
+#over .picks button { min-width: 0; padding: 4px 0; display: grid; justify-items: center; background: #2f2242; border: 3px solid #5d4a78; opacity: .45; }
+#over .picks button[aria-pressed=true] { border-color: #ffd447; background: #4a3666; opacity: 1; }
+#over .picks img { width: 100%; max-width: 36px; }
 #over .about em { display: block; font-style: normal; color: #ffd447; }
 #over .cards li { padding: 8px 12px; border-radius: 4px; }
 .cards button, #over .cards li { display: grid; grid-template-columns: 48px 1fr; gap: 2px 12px; text-align: left; align-items: center; background: #0f5c40; color: #fff; border-color: #35a076 #07301f #07301f #35a076; line-height: 1.15; }

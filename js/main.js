@@ -4,7 +4,7 @@ import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js'
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, aside, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
 import { MODES, board, minutes } from './challenge.js';
-import { BOARDS, KINDS as SORTS, DEFAULT, deliver, second, worth } from './free.js';
+import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, deliver, second, worth } from './free.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
@@ -71,7 +71,7 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = sectorName(sectorOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || ['repair', 'trader', 'mystery'].includes(spot?.kind);
-  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? `${BOARDS[s.setup.board].name}, ${s.setup.kinds} kinds` : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? `${BOARDS[s.setup.board].name}, ${tilesOf(s.setup).length} kinds` : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(CHALLENGE ? s.score : p.score + s.score)}</b>points`;
   $('mhz').innerHTML = clock(chain);
@@ -104,7 +104,10 @@ function hud(s, chain = 0) {
   $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}</b></span>` : '') + held(s).map(([t, n, text]) => `<button aria-label="${n}: ${text}" data-about="${text}">${pic(tiles[t])}<b>${n}</b></button>`).join('');
   audio.setHeat(heat);
 }
-const setupKey = ({ board, kinds }) => `${board}:${kinds}`;   // free play keeps one best score for each
+function setupKey(setup) {   // free play keeps one best score for each. The first few kinds are known by their number, as in older saves
+  const kinds = [...tilesOf(setup)].sort((a, b) => TILES.indexOf(a) - TILES.indexOf(b));
+  return `${setup.board}:${kinds.every((t, i) => t === TILES[i]) ? kinds.length : kinds.join('.')}`;
+}
 const freeBest = setup => save.best.free?.[setupKey(setup)] || 0;
 function challengeGoals(s) {
   if (CHALLENGE === 'free') return `<div>${pic(tiles[s.order.t])}<span><b>${s.order.left} s</b><br>Wanted</span></div><div><span><b>+${num(worth(s.order))}</b><br>Bonus</span></div><div><span><b>${num(freeBest(s.setup))}</b><br>Best</span></div>`;
@@ -321,13 +324,21 @@ function startChallenge(setup = S()?.setup) {
 }
 function freeTitle() {
   const list = (id, label, options) => `<p><label for="${id}">${label}</label> <select id="${id}">${options.map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select></p>`;
-  const picked = () => ({ board: +$('setup-board').value, kinds: +$('setup-kinds').value });
-  const tell = () => { $('setup-best').textContent = freeBest(picked()) ? `Best with this setup: ${num(freeBest(picked()))} points.` : ''; };
-  screen(`<h2>${MODES.free.name}</h2><p>${MODES.free.text}</p>${list('setup-board', 'Board', BOARDS.map((b, k) => [k, b.name]))}${list('setup-kinds', 'Kinds of tiles', SORTS.map(n => [n, n]))}<p id="setup-best"></p>
-    <div class="bar">${S() ? '<button class="go" data-do="go">Continue</button>' : ''}<button ${S() ? '' : 'class="go"'} data-do="fresh">New board</button><button data-do="leave">Main game</button></div>`, { go: next, fresh: () => startChallenge(picked()), leave: () => goTo('') });
+  const picked = () => ({ board: +$('setup-board').value, tiles: [...$('over').querySelectorAll('.picks [aria-pressed=true]')].map(b => +b.dataset.id) });
+  const tell = () => {
+    const few = picked().tiles.length < FEWEST;
+    $('setup-best').textContent = few ? `Pick at least ${FEWEST} kinds.` : freeBest(picked()) ? `Best with this setup: ${num(freeBest(picked()))} points.` : '';
+    $('setup-new').disabled = few;
+  };
   const now = S()?.setup || DEFAULT;
-  $('setup-board').value = now.board; $('setup-kinds').value = now.kinds;
-  for (const id of ['setup-board', 'setup-kinds']) $(id).onchange = tell;
+  screen(`<h2>${MODES.free.name}</h2><p>${MODES.free.text}</p>${list('setup-board', 'Board', BOARDS.map((b, k) => [k, b.name]))}
+    <div class="picks">${TILES.map(t => `<button data-do="tile" data-id="${t}" aria-label="${NAME[t]}" aria-pressed="${tilesOf(now).includes(t)}">${pic(tiles[t])}</button>`).join('')}</div><p id="setup-best"></p>
+    <div class="bar">${S() ? '<button class="go" data-do="go">Continue</button>' : ''}<button id="setup-new" ${S() ? '' : 'class="go"'} data-do="fresh">New board</button><button data-do="leave">Main game</button></div>`, {
+    go: next, fresh: () => startChallenge(picked()), leave: () => goTo(''),
+    tile: id => { const b = $('over').querySelector(`.picks [data-id="${id}"]`); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); tell(); },
+  });
+  $('setup-board').value = now.board;
+  $('setup-board').onchange = tell;
   tell();
 }
 function challengeTitle() {

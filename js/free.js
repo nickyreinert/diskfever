@@ -1,19 +1,21 @@
 // Free play: no heat, no goals, no end. Orders pay a bonus: clear the wanted tile with your next swap before the time is up.
-// The state keeps setup { board, kinds } and order { t: wanted tile, left: seconds, streak: orders filled in a row }.
+// The state keeps setup { board, tiles: the kinds in play } and order { t: wanted tile, left: seconds, streak: orders filled in a row }.
 import { build } from './levels.js';
-import { N, DISK, CHIP, JOY, TAPE, BAT, FAN, HOLE, newTile, groups, moves, settle, pick } from './engine.js';
+import { N, DISK, CHIP, JOY, TAPE, BAT, FAN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, STAMP, HOLE, newTile, groups, moves, settle, pick } from './engine.js';
 import { SHAPES, NAMES, gaps } from './shapes.js';
 
 export const SECONDS = 10, BONUS = 200, TOP = 5;   // TOP: the longest streak that still raises the bonus
-export const KINDS = [4, 5, 6];
+// Any of these can be in play, at least FEWEST. Special tiles keep what they do on the board; what they do for heat and energy has no use here.
+export const TILES = [DISK, CHIP, JOY, TAPE, BAT, FAN, PRINTER, MONITOR, MODEM, MOUSE, RAM, LASER, PAGER, STAMP], FEWEST = 3;   // with two kinds the chain reactions never come to an end
+export const tilesOf = setup => setup.tiles || TILES.slice(0, setup.kinds);   // boards saved before the choice have only a number
 const SMALL = Array.from({ length: 8 }, (_, y) => y % 7 ? '#......#' : '########');
 export const BOARDS = [['Square', []], ['Small', SMALL], ...SHAPES.map((mask, k) => [NAMES[k], mask])].map(([name, mask]) => ({ name, holes: gaps(mask) }));
-export const DEFAULT = { board: 0, kinds: 5 };
+export const DEFAULT = { board: 0, tiles: TILES.slice(0, 5) };
 export const worth = order => BONUS * Math.min(TOP, order.streak + 1);   // what filling this order pays
 
 export function freeBoard(setup, seed) {
   const S = build(4, seed, []);   // an early level: special tiles, but no heat and no tools
-  S.types = [DISK, CHIP, JOY, TAPE, BAT, FAN].slice(0, setup.kinds);
+  S.types = tilesOf(setup);
   S.goals = [{ k: 'free' }];
   S.setup = setup;
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
