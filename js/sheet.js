@@ -1,5 +1,5 @@
 // The level card: what a level wants, how hot it is, which rules it has and what it pays. Always the same four rows in the same order, on the map and before a level starts.
-import { FROM, BAT, CHIP, DISK, TERM, CD, VIRUS, MAIL, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, MAIL_COOL, SLOW, CALM_VIRUS, force, heatPerMove, left } from './engine.js';
+import { FROM, BAT, CHIP, DISK, TERM, CD, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
 import { build, bonusKind, source } from './levels.js';
 import { reward, traits, KINDS } from './map.js';
 import { nodes as nodeArt, layers } from './mapart.js';
@@ -9,14 +9,14 @@ import { tiles, sector, attackArt, boss as bossArt, rules, popup, tiltArt, headA
 
 // Features by their key in FROM: name, picture, and what it means for the player.
 export const FEATURE = {
-  special: ['Special tiles', headArt], bonus: ['Bonus games', nodeArt.bonus], tools: ['Tools', tools.pick], sector: ['Bad sectors', sector[0], 'Match on top of bad sectors to repair them.'], side: ['Tilted gravity', tiltArt],
-  virus: ['Viruses', tiles[VIRUS], 'Match next to a virus to delete it. They spread.'], workshop: ['Workshop', stages.sand], puzzle: ['Puzzles', swaps], defrag: ['Defrag', minis.defrag], scan: ['Sector scan', minis.scan], chain: ['Daisy Chain', minis.chain],
+  special: ['Special tiles', headArt], bonus: ['Bonus games', nodeArt.bonus], tools: ['Tools', tools.pick], sector: ['Firewall', sector[0], 'Match on top of the bricks to break them.'], side: ['Tilted gravity', tiltArt],
+  virus: ['Scanners', tiles[SCANNER], 'Match next to a scanner to delete it. They spread.'], workshop: ['Workshop', stages.sand], puzzle: ['Puzzles', swaps], defrag: ['Defrag', minis.defrag], scan: ['Sector scan', minis.scan], chain: ['Daisy Chain', minis.chain],
   lock: ['Locked tiles', attackArt.lock, 'Grey tiles are locked. A match opens them.'], twin: ['Double locks', locked[CHIP][1], 'Two padlocks: the tile needs two matches.'], depth: ['Two layers', layers, 'The next tile waits behind each one.'],
   flip: ['Turning gravity', attackArt.turn, `Every ${FLIP} moves the tiles come from another side.`], hot: ['Burning tiles', attackArt.fire, 'Each burning tile adds 1° to every move until you clear it.'],
-  mail: ['Chain letters', tiles[MAIL], `Bring them to the tray, ${MAIL_COOL}° cooler each. One copies itself every ${COPY} moves.`], popup: ['Ad windows', popup, `Clear next to a window to close it. Every ${POPUP} moves another one opens.`],
-  cable: ['Coax cable', tiles[TERM], `Plugged: each tile cleared on it cools ${LINK_COOL}°. Unplugged: ${LINK_HEAT}° more per move.`], trial: ['Trial CDs', tiles[CD], `Swap one: for ${TRIAL} moves every match leaves a read head.`],
-  isdn: ['ISDN channels', rules.isdn, `Clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy.`], pipe: ['Heat pipe', rules.pipe, `Clear a tile on all ${PIPE} pieces to lose ${PIPE_COOL}°.`],
-  raid: ['Mirrored board', swaps, RAID_TEXT.replace('RAID 1: the', 'The')],
+  mail: ['Log files', tiles[LOG], `They record us. Bring them to the trash, ${LOG_COOL}° cooler each. One copies itself every ${COPY} moves.`], popup: ['Warnings', popup, `Clear next to a window to close it. Every ${POPUP} moves another one opens.`],
+  cable: ['SCSI cable', tiles[TERM], `Plugged: each tile cleared on it cools ${LINK_COOL}°. Unplugged: ${LINK_HEAT}° more per move.`], trial: ['Driver CDs', tiles[CD], `Swap one: for ${TRIAL} moves every match leaves a read head.`],
+  isdn: ['Duplex', rules.isdn, `Both sides of the sheet: clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy.`], pipe: ['Vents', rules.pipe, `Clear a tile on all ${PIPE} slats to lose ${PIPE_COOL}°.`],
+  raid: ['Mirrored screen', swaps, RAID_TEXT.replace('Mirrored screen: the', 'The')],
 };
 const GOOD = ['cable', 'trial', 'isdn', 'pipe', 'raid'];
 export const nameOf = (node, n) => node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
@@ -34,20 +34,20 @@ function pays(node, n, p) {
     r.fix && { art: tiles[DISK], name: '1 backup', text: p.backups > 2 ? 'Fixes one backup, but you have all of them.' : 'Fixes one backup.', mood: 'good' }, node.kind === 'trader' && { art: nodeArt.trader, name: 'A deal', text: 'After the level you can spend points here.', mood: 'good' },
     node.kind === 'mystery' && { art: nodeArt.mystery, name: 'A surprise', text: 'You find out after the level.', mood: 'good' }, n % 5 === 0 && full, !r.points && { name: 'No cooling bonus', text: 'A cool PC gives no extra points here.', mood: 'bad' },
     n >= FROM.workshop && r.chips < 1 && { art: tiles[CHIP], name: r.chips ? 'Half the chips' : 'No chips', text: `${r.chips ? 'Only half' : 'None'} of the chips you clear reach your workshop.`, mood: 'bad' }].filter(Boolean);
-  return out.length ? out : [{ name: 'Points', text: 'Points, and more of them the cooler your PC is.' }];
+  return out.length ? out : [{ name: 'Points', text: 'Points, and more of them the cooler the PC is.' }];
 }
 // The four rows. S: the board, or nothing for a node that keeps its secret. attacks: names and texts from main.js.
 export function sheet(S, node, n, p, attacks) {
   const row = (title, ...items) => ({ title, items: items.flat().filter(Boolean) }), last = row('Reward', pays(node, n, p));
-  if (node?.kind === 'bonus') return [row('Goal', { art: nodeArt.bonus, name: nameOf(node, n), text: 'A small game of its own. Win it for a card.' }), row('Heat', { name: 'None', text: 'Your PC stays cool.' }), row('Rules', { name: 'No crash', text: 'Losing costs no backup.', mood: 'good' }), last];
+  if (node?.kind === 'bonus') return [row('Goal', { art: nodeArt.bonus, name: nameOf(node, n), text: 'A small game of its own. Win it for a card.' }), row('Heat', { name: 'None', text: 'The PC stays cool.' }), row('Rules', { name: 'No crash', text: 'Losing costs no backup.', mood: 'good' }), last];
   if (!S) return [...['Goal', 'Heat', 'Rules'].map(title => row(title, { name: 'Unknown', text: `${title}: you find out when the level starts.` })), last];
   const per = heatPerMove({ ...S, moves: 2 }), at = tilt => build(n, node.seed, [], [], { ...node, tilt }).heatStep, more = node ? at(node.tilt) - at(0) : 0, warm = more > 0 || S.raid;
-  const goals = S.goals.map(g => g.k === 'boss' ? { art: bossArt(S.boss.face), name: `${S.boss.name}, ${S.boss.max}`, text: 'Everything you clear hurts the boss.' } : g.k === 'collect' ? { art: tiles[g.t], name: `${left(S, g)} ${NAME[g.t]}`, text: `Clear ${left(S, g)} of them.`, brief: true }
-    : g.k === 'virus' ? feature('virus', { mood: '', text: `Match next to a virus to delete it. ${n > CALM_VIRUS ? 'After every move' : `Every ${SLOW} moves`} the marked tile gets infected.` }) : feature(g.k, { mood: '' }));
+  const goals = S.goals.map(g => g.k === 'boss' ? { art: bossArt(S.boss.face), name: `${S.boss.name}, ${S.boss.max}`, text: 'Everything you clear hurts it.' } : g.k === 'collect' ? { art: tiles[g.t], name: `${left(S, g)} ${NAME[g.t]}`, text: `Clear ${left(S, g)} of them.`, brief: true }
+    : g.k === 'virus' ? feature('virus', { mood: '', text: `Match next to a scanner to delete it. ${n > CALM_SCANNER ? 'After every move' : `Every ${SLOW} moves`} the marked tile becomes a scanner.` }) : feature(g.k, { mood: '' }));
   const boss = S.boss ? [...S.boss.acts.map(a => ({ art: attackArt[a], name: attacks[a][0], text: `Attack: ${attacks[a][1](force(S, a))}`, mood: 'bad' })), { art: tiles[S.boss.weak], name: 'Weak spot', text: `${NAME[S.boss.weak]} deal triple damage at first. It changes with every attack.`, mood: 'good' }] : [];
   const way = S.back ? feature('depth') : source(S) === 'from above' ? null : { art: tiltArt, name: `Tiles ${source(S)}`, text: `New tiles come ${source(S)}, not from above.`, mood: 'bad' };
   return [row('Goal', goals),
-    row('Heat', per ? { art: attackArt.heat, name: `+${per}° per move${warm ? ': hot!' : more < 0 ? ': cool' : ''}`, text: `${warm ? 'Careful, more heat than usual. ' : more < 0 ? 'Less heat than usual. ' : ''}Lining up fans adds none.`, mood: warm ? 'bad' : more < 0 ? 'good' : '' } : { name: 'None', text: 'Your PC stays cool.' }),
+    row('Heat', per ? { art: attackArt.heat, name: `+${per}° per move${warm ? ': hot!' : more < 0 ? ': cool' : ''}`, text: `${warm ? 'Careful, more heat than usual. ' : more < 0 ? 'Less heat than usual. ' : ''}Lining up fans adds none.`, mood: warm ? 'bad' : more < 0 ? 'good' : '' } : { name: 'None', text: 'The PC stays cool.' }),
     row('Rules', boss, S.raid && feature('raid'), traits(S).map(k => feature(k)), way), last];
 }
 // Is there anything about this level that the player should know before it starts?

@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { NEW, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, PRINTS, FROM, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, LINK_COOL, LINK_HEAT, COPY, MAIL_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -16,16 +16,17 @@ const kind = t => S => cells(S, c => c.t === t);
 const special = S => cells(S, c => c.s || c.t === MAGNET);
 
 // One step: text, plus what to point at (point = page element, look = board tiles).
-export const RAID_TEXT = 'RAID 1: the two halves are mirrored. What you clear on one side goes on the other too.';
+export const RAID_TEXT = 'Mirrored screen: the two halves are the same. What you clear on one side goes on the other too.';
 const TOUR = {
   1: [
-    { text: "Hi, I'm Atto. I'll show you around." },
+    { text: "Psst! I'm Atto. You are a virus now, fresh from the internet." },
+    { text: 'We want into that office PC, all the way to its monitor. This is the ISDN line.' },
     { text: 'Your goal.', point: 'goals' },
     { text: 'Swap neighbours to line up three. Try these!', look: S => moves(S)[0] },
   ],
   2: [{ text: 'Chains give more points.' }],
   [FROM.heat]: [
-    { text: 'Every move adds heat. At 100° the PC crashes.', point: 'heat' },
+    { text: 'Every move adds heat. At 100° somebody pulls the plug.', point: 'heat' },
     { text: 'Fans cool 3° each. Lining them up adds no heat.', look: kind(FAN) },
     { text: 'Your cards. A new one every second level.', point: 'slots' },
   ],
@@ -43,17 +44,17 @@ const TOUR = {
     { text: 'Tools cost energy, not moves.', point: 'tools' },
   ],
   [FROM.boss]: [
-    { text: 'A boss. Everything you clear hurts it.', point: 'goals' },
+    { text: 'A security program! Everything you clear hurts it.', point: 'goals' },
     { text: 'Glowing tiles deal triple damage.', look: S => kind(S.boss?.weak)(S) },
     { text: `${STAGGER} damage in one move delays its attack.`, point: 'goals' },
   ],
-  [FROM.sector]: [{ text: 'Match on top of bad sectors to repair them.', look: S => cells(S, (c, i) => S.floor[i]) }],
+  [FROM.sector]: [{ text: 'The firewall. Match on top of the bricks to break them.', look: S => cells(S, (c, i) => S.floor[i]) }],
   [FROM.side]: [{ text: 'Tilted! New tiles come from the left.' }],
   [FROM.virus]: [
-    { text: 'Match next to a virus to delete it.', look: kind(VIRUS) },
-    { text: `Every ${SLOW} moves the marked tile gets infected. Clear it first.`, look: S => cells(S, c => c.id === S.target) },
+    { text: 'Virus scanners are looking for us! Match next to one to delete it.', look: kind(SCANNER) },
+    { text: `Every ${SLOW} moves the marked tile becomes a scanner. Clear it first.`, look: S => cells(S, c => c.id === S.target) },
   ],
-  [FROM.lock]: [{ text: 'Grey tiles are locked. A match opens them.', look: S => cells(S, c => c.lock) }],
+  [FROM.lock]: [{ text: 'Write protection: grey tiles are locked. A match opens them.', look: S => cells(S, c => c.lock) }],
   [FROM.puzzle]: [
     { text: 'Puzzle: clear every tile. Win an extra card.', point: 'goals' },
     { text: 'Few swaps, each must match. Order matters.', point: 'goals' },
@@ -69,7 +70,7 @@ const TOUR = {
   ],
   [FROM.flip]: [{ text: `Gravity turns every ${FLIP} moves.`, point: 'msg' }],
   [FROM.cable]: [
-    { text: `Coax cable: with both ends plugged, each tile cleared on it cools ${LINK_COOL}°.`, look: cableCells },
+    { text: `SCSI cable: with a terminator on both ends, each tile cleared on it cools ${LINK_COOL}°.`, look: cableCells },
     { text: `A blast unplugs it: +${LINK_HEAT}° a move until you clear the open end.`, look: kind(TERM) },
   ],
   [FROM.scan]: [
@@ -85,37 +86,37 @@ const TOUR = {
   ],
   [FROM.twin]: [{ text: 'Two padlocks: two matches.', look: S => cells(S, c => c.lock > 1) }],
   [FROM.mail]: [
-    { text: `Drop letters into the tray: ${MAIL_COOL}° cooler each. Blasts do nothing.`, look: kind(MAIL) },
+    { text: `Log files record us. Drop them into the trash: ${LOG_COOL}° cooler each. Blasts do nothing.`, look: kind(LOG) },
     { text: `Every ${COPY} moves one copies itself.` },
   ],
   [FROM.trial]: [
-    { text: `Swap a trial CD: for ${TRIAL} moves every match leaves a read head.`, look: kind(CD) },
+    { text: `Swap a driver CD: for ${TRIAL} moves every match leaves a read head.`, look: kind(CD) },
     { text: 'Pick a good moment.' },
   ],
-  [FROM.popup]: [{ text: `Ad window: clear next to it to close it. It spreads every ${POPUP} moves.`, look: S => cells(S, (c, i) => blocked(S, i)) }],
+  [FROM.popup]: [{ text: `A warning window: clear next to it to close it. It spreads every ${POPUP} moves.`, look: S => cells(S, (c, i) => blocked(S, i)) }],
   [FROM.isdn]: [
-    { text: `Clear ${CHANNEL}+ tiles left and right in one move: ${BUNDLE_COOL}° cooler, plus energy.` },
+    { text: `Duplex, both sides of the sheet: clear ${CHANNEL}+ tiles left and right in one move. ${BUNDLE_COOL}° cooler, plus energy.` },
     { text: 'The lamps count along.' },
   ],
-  [FROM.pipe]: [{ text: `Heat pipe: open all ${PIPE} pieces to lose ${PIPE_COOL}°.`, look: S => S.pipe?.cells || [] }],
+  [FROM.pipe]: [{ text: `The vents: open all ${PIPE} slats to lose ${PIPE_COOL}°.`, look: S => S.pipe?.cells || [] }],
   [FROM.finale]: [
-    { text: 'Level 100: the fever itself.', point: 'goals' },
+    { text: 'Level 100: the admin is here, in person.', point: 'goals' },
     { text: `${FINALE.length} parts. The PC cools down between them.`, point: 'goals' },
-    { text: 'Drop its letters into the tray to hurt it.' },
+    { text: 'Drop the log files into the trash to hurt them.' },
   ],
   101: [{ text: "No last level from here on." }],
 };
 // What Atto says about each later tile the first time the player meets it. The same words are in the rules.
 export const TILE = {
-  [MOUSE]: 'Mouse: match three for a free swap, even without a match.',
-  [MONITOR]: 'Monitor: a match leaves a bright one. Match that again and it blasts.',
-  [MODEM]: 'Modem: a match also clears straight across.',
-  [RAM]: 'Memory stick: your next move counts double.',
-  [PRINTER]: `Printer: swap it to line up three. ${PRINTS} tiles next to the line turn into the tile you swapped with it.`,
-  [LASER]: 'Laser: charges when neighbours clear. Full ones give lots of energy.',
-  [PAGER]: 'Pager: your next move adds no heat, nobody attacks.',
-  [STAMP]: 'Stamp: removes one letter, virus, window, lock or fire.',
-  [TEE]: 'T-piece: joins any line.',
+  [PATCH]: 'Patch cable: match three for a free swap, even without a match.',
+  [SPEAKER]: 'Speaker: a match leaves a loud one. Match that again and it blasts.',
+  [TAB]: 'Tab key: a match also clears straight across.',
+  [MONITOR]: 'Monitor: your next move counts double.',
+  [WORM]: `Worm: swap it to line up three. It copies the tile you swapped with it onto ${COPIES} tiles next to the line.`,
+  [BUFFER]: 'Frame buffer: fills up when neighbours clear. Full ones give lots of energy.',
+  [PAUSE]: 'Pause key: your next move adds no heat, nobody attacks.',
+  [CURSOR]: 'Cursor: removes one log file, scanner, window, lock or fire.',
+  [JOKER]: 'Wildcard: joins any line.',
 };
 // New tiles on this board that were not explained yet: at most two at once, the latest first, and none next to another new thing.
 // Tools that join late, explained once.
@@ -129,9 +130,9 @@ export const meet = t => ({ text: TILE[t], look: kind(t) });
 const kindOf = S => S.mini?.k || (S.puzzle ? 'puzzle' : 'bonus');
 // The last boss changes in the middle of the level.
 const PARTS = [[], [
-  { text: 'It is changing! Now it opens ad windows. Close them early, and use the trial CDs I found for you.', look: S => cells(S, (c, i) => c.t === CD || blocked(S, i)) },
+  { text: 'The admin gets nervous! Now come the warnings. Close them early, and use the driver CDs I found for you.', look: S => cells(S, (c, i) => c.t === CD || blocked(S, i)) },
 ], [
-  { text: 'The last part, and it is on fire! But I got you a heat pipe and two ISDN channels. Clear both sides, open the pipe, and finish it!', look: S => S.pipe.cells },
+  { text: 'The last part: the admin reaches for the plug! Clear both sides, open the vents, and finish this!', look: S => S.pipe.cells },
 ]];
 export const partTour = S => PARTS[phase(S)];
 export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
@@ -162,7 +163,7 @@ export function advice(S, step = 1) {
   if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
   const best = strong(S);
   const why = best.gain > 0 ? S.boss ? `That deals ${best.gain} damage.` : 'That gets you closer to your goal.' : best.cool > 0 ? 'That cools the PC down.' : best.earns ? 'You can use what it gives you in your next move.' : 'It does not help your goal, but it brings in new tiles.';
-  const more = S.boss ? ` ${NAME[S.boss.weak]} hurt the boss most.` : '';
+  const more = S.boss ? ` ${NAME[S.boss.weak]} hurt it most.` : '';
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
 }
 function miniAdvice(m) {
@@ -185,7 +186,7 @@ function miniAdvice(m) {
   if (m.k === 'defrag') { const c = diskCells(m)[next[0]]; return { text: `Move part ${String.fromCharCode(65 + c.f)}${c.p + 1} over to the empty spot. From there you can still make it.`, look: () => next }; }
   return { text: next < 0 ? 'Take a spare card now. That keeps the way open.' : 'Take this card. From there you can still clear the table.', look: () => [next] };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Bad sectors', FROM.sector], ['Tilted gravity', FROM.side], ['Viruses', FROM.virus], ['The workshop', FROM.workshop], ['Mice', FROM.mouse], ['Modems', FROM.modem], ['Printers', FROM.printer], ['Monitors', FROM.monitor], ['T-pieces', FROM.tee], ['Pagers', FROM.pager], ['Stamps', FROM.stamp], ['Lasers', FROM.laser], ['Memory sticks', FROM.ram], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Mirrored boards', FROM.raid], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['Coax cables', FROM.cable], ['Sector scans', FROM.scan], ['Rewind', REWIND_FROM], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Chain letters', FROM.mail], ['Trial CDs', FROM.trial], ['Ad windows', FROM.popup], ['ISDN channels', FROM.isdn], ['Double locks', FROM.twin], ['Heat pipes', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Firewalls', FROM.sector], ['Tilted gravity', FROM.side], ['Scanners', FROM.virus], ['The workshop', FROM.workshop], ['Patch cables', FROM.patch], ['Tab keys', FROM.tab], ['Worms', FROM.worm], ['Speakers', FROM.speaker], ['Wildcards', FROM.joker], ['Pause keys', FROM.pause], ['Cursors', FROM.cursor], ['Frame buffers', FROM.buffer], ['Monitors', FROM.monitor], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Mirrored screens', FROM.raid], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['SCSI cables', FROM.cable], ['Sector scans', FROM.scan], ['Rewind', REWIND_FROM], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Log files', FROM.mail], ['Driver CDs', FROM.trial], ['Warnings', FROM.popup], ['Duplex printing', FROM.isdn], ['Double locks', FROM.twin], ['Vents', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;

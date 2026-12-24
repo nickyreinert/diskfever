@@ -70,7 +70,7 @@ for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15, 15]], [POCKET, [1, 2
 });
 {   // locked tiles stay locked, viruses stay viruses; a level saved before the workshop behaves as before
   const S = board(['sand', 'silicon']);
-  S.grid[1].lock = 1; S.grid[10] = { id: 5, t: E.VIRUS };
+  S.grid[1].lock = 1; S.grid[10] = { id: 5, t: E.SCANNER };
   assert.deepEqual([bombs(E.use(S, SOLDER, 0).S), E.canUse(S, SOLDER, 10)], [[0], true]);
   const { built, chips, ...old } = board([]);
   assert.deepEqual([bombs(E.use(old, SOLDER, 27).S), E.canUse(old, E.ROBOT), solderText(old)], [[27], false, part('sand').text()]);
@@ -101,7 +101,7 @@ assert.deepEqual(derive(daily().log).built, []);
 
 // Save codes: old ones load, new fields are checked
 {
-  const code = v => 'DISKFEVER1.' + btoa(JSON.stringify(v)), ok = log => fromCode(code([7, log, 2, 5, []]));
+  const code = v => 'PWNED1.' + btoa(JSON.stringify(v)), ok = log => fromCode(code([7, log, 2, 5, []]));
   const log = [...wins(3, 12), { win: 5, chips: MAX_CHIPS, prize: 1 }, ...builds(POCKET), { lost: 3, chips: 480 }];
   const save = { game: { seed: 7, log, run: null }, best: { level: 2, score: 5 }, awards: ['robot'] };
   assert.deepEqual(fromCode(toCode(save)), save);

@@ -1,12 +1,12 @@
 // Free play: no heat, no goals, no end. Orders pay a bonus: clear the wanted tile with your next swap before the time is up.
 // The state keeps setup { board, cols, rows, tiles: the kinds in play } and order { t: wanted tile, left: seconds, streak: orders filled in a row }.
 import { build } from './levels.js';
-import { W, N, DISK, CHIP, JOY, TAPE, BAT, FAN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, STAMP, HOLE, newTile, groups, moves, settle, pick } from './engine.js';
+import { W, N, DISK, CHIP, JOY, TAPE, BAT, FAN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, CURSOR, HOLE, newTile, groups, moves, settle, pick } from './engine.js';
 import { SHAPES, NAMES, gaps } from './shapes.js';
 
 export const SECONDS = 10, BONUS = 200, TOP = 5;   // TOP: the longest streak that still raises the bonus
 // Any of these can be in play, at least FEWEST. Special tiles keep what they do on the board; what they do for heat and energy has no use here.
-export const TILES = [DISK, CHIP, JOY, TAPE, BAT, FAN, PRINTER, MONITOR, MODEM, MOUSE, RAM, LASER, PAGER, STAMP], FEWEST = 3;   // with two kinds the chain reactions never come to an end
+export const TILES = [DISK, CHIP, JOY, TAPE, BAT, FAN, WORM, SPEAKER, TAB, PATCH, MONITOR, BUFFER, PAUSE, CURSOR], FEWEST = 3;   // with two kinds the chain reactions never come to an end
 export const tilesOf = setup => setup.tiles || TILES.slice(0, setup.kinds);   // boards saved before the choice have only a number
 export const LEAST = 4, SMALL_BOARD = 1;   // fewest columns and rows; the board Small of older saves is a square of 6 by 6
 const SMALL = Array.from({ length: 8 }, (_, y) => y % 7 ? '#......#' : '########');

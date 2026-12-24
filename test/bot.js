@@ -19,7 +19,7 @@ const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'b
 const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, mail: 4, boss: 0.5 })[g.k], 0);
 const value = S => E.won(S) ? 1e6 : E.crashed(S) ? -1e6 : -need(S) - (Math.max(0, S.heat - E.lasts(S, 'still') * S.heatStep) / 100) ** 2 * 45 + S.energy * 0.2 + S.grid.filter(c => c.s || c.t === 'm').length * 2 + late(S) + store(S);
 // Abilities in stock: free swaps, a doubled move, full hard disks, charged capacitors.
-const store = S => (S.free || 0) * 2 + E.lasts(S, 'twice') * 4 + S.grid.reduce((a, c) => a + (c.full ? 1.5 : 0) + (c.t === E.LASER ? (c.n || 0) * 0.15 : 0), 0);
+const store = S => (S.free || 0) * 2 + E.lasts(S, 'twice') * 4 + S.grid.reduce((a, c) => a + (c.full ? 1.5 : 0) + (c.t === E.BUFFER ? (c.n || 0) * 0.15 : 0), 0);
 // A free swap is worth it when it sets up a line of five, or of four in a hot PC.
 function slide(S) {
   let best = null, top = S.heat > 60 || S.free === E.MAX_FREE ? 3 : 4;
@@ -34,7 +34,7 @@ function slide(S) {
   return best && E.slide(S, ...best).S;
 }
 // Later rules: bring letters down, close ad windows, open the heat pipe, start a trial CD while no other one runs.
-const late = S => (S.mail ? E.lanes(S).reduce((a, lane) => a - lane.reduce((s, i, k) => s + (S.grid[i].t === E.MAIL ? k * 0.8 : 0), 0), 0) : 0) - (S.popups?.length || 0) * 3 + (S.pipe?.open.length || 0) * 1.5 + S.grid.filter(c => c.t === E.CD).length * 3 + E.trialLeft(S);
+const late = S => (S.mail ? E.lanes(S).reduce((a, lane) => a - lane.reduce((s, i, k) => s + (S.grid[i].t === E.LOG ? k * 0.8 : 0), 0), 0) : 0) - (S.popups?.length || 0) * 3 + (S.pipe?.open.length || 0) * 1.5 + S.grid.filter(c => c.t === E.CD).length * 3 + E.trialLeft(S);
 
 function check(S) {
   const ids = S.grid.map(c => c?.id);
@@ -45,7 +45,7 @@ function check(S) {
 }
 const USE = +process.env.USE || 1 - 2 * SLOPPY;   // chance per move that the bot thinks of the solder iron
 // Where the solder iron helps most: counts useful tiles in the area that would go off.
-const WORTH = (S, i) => { const c = S.grid[i]; return (S.floor[i] ? 1.6 : 0) + (S.goals.some(g => g.k === 'collect' && g.t === c.t && E.left(S, g)) ? 1 : 0) + (S.boss ? c.t === S.boss.weak ? 1.5 : 0.5 : 0) + (c.t === E.VIRUS ? 3 : 0) + (c.t === E.FAN ? S.heat / 40 : 0); };
+const WORTH = (S, i) => { const c = S.grid[i]; return (S.floor[i] ? 1.6 : 0) + (S.goals.some(g => g.k === 'collect' && g.t === c.t && E.left(S, g)) ? 1 : 0) + (S.boss ? c.t === S.boss.weak ? 1.5 : 0.5 : 0) + (c.t === E.SCANNER ? 3 : 0) + (c.t === E.FAN ? S.heat / 40 : 0); };
 function solder(S) {
   const spots = [...Array(64).keys()].filter(i => E.canUse(S, E.TOOLS[1], i));
   const around = i => new Set(E.reach(S, i).flatMap(j => [-9, -8, -7, -1, 0, 1, 7, 8, 9].map(d => j + d).filter(k => k >= 0 && k < 64 && Math.abs(k % 8 - j % 8) < 2)));

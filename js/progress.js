@@ -8,12 +8,12 @@ import { shop, inOrder, part, MAX_CHIPS } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
 import { MAX_NODES, FORK_FROM, TRADE } from './map.js';
 const GONE = ['overclock'];   // cards that are no longer in the game. Old saves stay valid, and the slot is free again
-const HELPERS = ['rewind', 'mind', 'compiler', 'loop'];   // late tools and the endless loop, explained once
+const HELPERS = ['rewind', 'mind', 'compiler', 'loop'];   // late tools and the zip bomb, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
 export const CHALLENGE = { '#endless': 'endless', '#timed': 'timed', '#free': 'free', '#tape': 'tape' }[globalThis.location?.hash];   // see challenge.js. tape: a recording to watch or to play against, see record.js
-const MAIN = 'diskfieber.v1', KEY = GOD ? 'diskfieber.god' : DAILY ? 'diskfieber.daily' : CHALLENGE ? `diskfieber.${CHALLENGE}` : BOOK ? `diskfieber.${location.hash.slice(1)}` : MAIN;
+const MAIN = 'pwned.v1', KEY = GOD ? 'pwned.god' : DAILY ? 'pwned.daily' : CHALLENGE ? `pwned.${CHALLENGE}` : BOOK ? `pwned.${location.hash.slice(1)}` : MAIN;
 export const FINAL = 100, BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 
 // start: a new game from a later level begins with that many events nobody played.
@@ -94,7 +94,7 @@ export function store(save) {
 }
 
 // Save code: seed, log, best score, achievements and best results as text. The board of a running level is left out to keep it short.
-const PREFIX = 'DISKFEVER1.';
+const PREFIX = 'PWNED1.';
 export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([game.seed, game.log, best.level, best.score, awards, ...(game.results ? [game.results] : [])]));
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;

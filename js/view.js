@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { LOOP, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -16,8 +16,8 @@ export const canBuzz = 'vibrate' in navigator && matchMedia('(any-pointer: coars
 export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibrate(pattern);
 
 // Abilities of matched tiles: sound, and a short text where the tile leaves something behind.
-const SOUND = { [MOUSE]: 'click', [MONITOR]: 'tube', [MODEM]: 'dial', [RAM]: 'memory', [PRINTER]: 'print', [LASER]: 'laser', [PAGER]: 'beep', [TEE]: 'snap', [STAMP]: 'stamp' };
-const GIFT = { [MOUSE]: () => 'Free swap!', [RAM]: () => 'Next move ×2', [PAGER]: () => 'Next move: no heat', [LASER]: d => d.n && `+${d.n} energy` };
+const SOUND = { [PATCH]: 'click', [SPEAKER]: 'tube', [TAB]: 'dial', [MONITOR]: 'memory', [WORM]: 'print', [BUFFER]: 'laser', [PAUSE]: 'beep', [JOKER]: 'snap', [CURSOR]: 'stamp' };
+const GIFT = { [PATCH]: () => 'Free swap!', [MONITOR]: () => 'Next move ×2', [PAUSE]: () => 'Next move: no heat', [BUFFER]: d => d.n && `+${d.n} energy` };
 
 // covered: a full screen menu hides the board, so there is nothing to draw.
 export function createView(canvas, audio, opts, covered) {
@@ -151,18 +151,18 @@ export function createView(canvas, audio, opts, covered) {
         say(up ? 'Network up!' : 'Network down!', SIZE / 2, SIZE / 2 + 30, up ? '#a5f0c5' : '#ff6b75', 22);
       }
       if (prog) prog.cool += q.cool; else if (q.cool > 0) audio.play('cool');
-      if (q.gone.some(({ i, t }) => t === MAIL && tray(S).includes(i))) audio.play('mail');
-      for (const d of new Map((q.did || []).filter(d => d.t !== LASER || d.n).map(d => [d.t, d])).values()) audio.play(SOUND[d.t]);   // each sound once
+      if (q.gone.some(({ i, t }) => t === LOG && tray(S).includes(i))) audio.play('mail');
+      for (const d of new Map((q.did || []).filter(d => d.t !== BUFFER || d.n).map(d => [d.t, d])).values()) audio.play(SOUND[d.t]);   // each sound once
       for (const d of q.did || []) {
         const text = GIFT[d.t]?.(d);
         if (text && !prog) say(text, px(d.i) + 13, py(d.i) - 6, COLOUR[d.t], 18);
-        if (d.t === MODEM && d.cells.length) beams.push({ k: 'row', cells: d.cells, life: 1 });
-        if (d.t === PRINTER || d.t === STAMP) for (const i of d.cells) burst(i, d.t, 9);
+        if (d.t === TAB && d.cells.length) beams.push({ k: 'row', cells: d.cells, life: 1 });
+        if (d.t === WORM || d.t === CURSOR) for (const i of d.cells) burst(i, d.t, 9);
       }
       if (next.popups?.length < S.popups?.length) audio.play('close');
       if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Trial started!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
       if (next.isdn) { if (Math.min(...q.lines) >= CHANNEL && Math.min(...lines) < CHANNEL) audio.play('plug'); lines = q.lines; }
-      if (q.gone.some(({ i, t }) => t !== 'lock' && S.grid[i]?.s === 'loop')) { audio.play('trial'); say('Endless loop starts!', SIZE / 2, SIZE / 2 + 30, '#8df1fb', 20); }
+      if (q.gone.some(({ i, t }) => t !== 'lock' && S.grid[i]?.s === 'loop')) { audio.play('trial'); say('Zip bomb!', SIZE / 2, SIZE / 2 + 30, '#8df1fb', 20); }
       for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
       if (q.gone.length && !prog) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
@@ -200,7 +200,7 @@ export function createView(canvas, audio, opts, covered) {
       await tween(150 + 45 * far, drop, items);
       audio.play('land');
     },
-    async spread(q) { audio.play('spread'); burst(q.i, VIRUS, 12); await wait(260); },
+    async spread(q) { audio.play('spread'); burst(q.i, SCANNER, 12); await wait(260); },
     async boss(q, next) {
       audio.play('boss'); buzz(opts, [40, 50, 40]);
       const n = q.cells.length;
@@ -209,18 +209,18 @@ export function createView(canvas, audio, opts, covered) {
       S = next;
       nudge(8);
       // What the attack did and what follows from it.
-      const told = { virus: () => [`${n} ${n === 1 ? 'virus' : 'viruses'}!`, 'Match next to them.'], lock: () => [`${n} tiles locked!`, 'A match opens a lock.'], heat: () => [`+${force(next, 'heat')}° heat!`, 'Your PC is hotter now.'], drain: () => [`−${force(next, 'drain')} energy!`, 'Your tools lose power.'], turn: () => ['Gravity turns!', 'Tiles come from a new side.'], fire: () => [`${n} tiles on fire!`, 'Fire adds heat each move.'], mail: () => ['Chain letters!', 'Bring them to the tray.'], popup: () => ['Ad windows!', 'Match next to them.'] }[q.act]();
+      const told = { virus: () => [`${n} ${n === 1 ? 'scanner' : 'scanners'}!`, 'Match next to them.'], lock: () => [`${n} tiles locked!`, 'A match opens a lock.'], heat: () => [`+${force(next, 'heat')}° heat!`, 'The PC is hotter now.'], drain: () => [`−${force(next, 'drain')} energy!`, 'Your tools lose power.'], turn: () => ['Gravity turns!', 'Tiles come from a new side.'], fire: () => [`${n} tiles on fire!`, 'Fire adds heat each move.'], mail: () => ['Log files!', 'Bring them to the trash.'], popup: () => ['Warnings!', 'Match next to them.'] }[q.act]();
       say(told.join(' '), 0, 0);
-      for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
+      for (const i of q.cells) burst(i, q.act === 'virus' ? SCANNER : 'lock', 12);
       await wait(900);
     },
-    async copy(q) { audio.play('copy'); for (const i of q.cells) burst(i, MAIL, 10); await wait(200); },
+    async copy(q) { audio.play('copy'); for (const i of q.cells) burst(i, LOG, 10); await wait(200); },
     async popup(q, next) { audio.play('popup'); S = next; for (const i of q.cells) burst(i, 'lock', 3); await wait(220); },
     async flush(q, next) {
       audio.play('flush'); buzz(opts, 30);
       booms.add({ k: 'cross', i: next.pipe.cells.at(-1), cells: next.pipe.cells }, 3, 0);
       for (const i of next.pipe.cells) burst(i, FAN, 8);
-      say(`Heat pipe −${PIPE_COOL}°`, SIZE / 2, SIZE / 2, '#8df1fb', 26);
+      say(`Vents −${PIPE_COOL}°`, SIZE / 2, SIZE / 2, '#8df1fb', 26);
       S = next; await wait(420);
     },
     async bundle() { audio.play('digital'); say(`Bundled! −${BUNDLE_COOL}°`, SIZE / 2, SIZE / 2 - 20, '#a5f0c5', 24); await wait(350); },
@@ -289,10 +289,10 @@ export function createView(canvas, audio, opts, covered) {
     },
     async build({ cells }, next) { audio.play('made'); S = next; show(next); for (const i of cells) burst(i, MAGNET, 12); await wait(420); },
     async compile({ t, cells }, next) { audio.play('sweep'); for (const i of cells) burst(i, t, 8); S = next; say(`${NAME[t]} compiled!`, SIZE / 2, SIZE / 2, '#8df1fb', 24); await wait(500); },
-    async loop({ cells }, next) { audio.play('made'); say(`Loop ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, SIZE / 2, '#8df1fb', 24); for (const i of cells) burst(i, S.grid[i].t, 5); await wait(280); },
+    async loop({ cells }, next) { audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, SIZE / 2, '#8df1fb', 24); for (const i of cells) burst(i, S.grid[i].t, 5); await wait(280); },
     async armed({ i, chain }, next) {   // where it comes from: the chain is named and everything but the new tile goes dark for a moment
       S = next; audio.play('trial'); burst(i, S.grid[i].t, 12);
-      say(`Chain ×${chain}: endless loop!`, SIZE / 2, i < N / 2 ? SIZE * 0.75 : SIZE * 0.3, '#8df1fb', 16);
+      say(`Chain ×${chain}: a zip bomb!`, SIZE / 2, i < N / 2 ? SIZE * 0.75 : SIZE * 0.3, '#8df1fb', 16);
       ui.look = [i]; await wait(1100); ui.look = null;
     },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
@@ -379,11 +379,11 @@ export function createView(canvas, audio, opts, covered) {
       for (const [j, a, b, w, h] of [[i - W, 0, 0, CELL, 2], [i + W, 0, CELL - 2, CELL, 2], [i - 1, 0, 0, 2, CELL], [i + 1, CELL - 2, 0, 2, CELL]]) if (!joined.includes(j)) g.fillRect(x + a, y + b, w, h);
     });
   }
-  function letterTray() {   // one slot per lane, lit where a letter is on its way
+  function trashBin() {   // one slot per lane, lit where a log file is on its way
     const flat = !['left', 'right'].includes(S.dir);
     lanes(S).forEach(lane => {
       const i = lane[0], far = ['up', 'left'].includes(S.dir) ? 0 : CELL - 2;
-      g.fillStyle = lane.some(j => S.grid[j]?.t === MAIL) ? '#5bd8e8' : '#4b5a70';
+      g.fillStyle = lane.some(j => S.grid[j]?.t === LOG) ? '#5bd8e8' : '#4b5a70';
       if (flat) g.fillRect(px(i) + 3, py(i) + far, CELL - 6, 2); else g.fillRect(px(i) + far, py(i) + 3, 2, CELL - 6);
     });
   }
@@ -430,7 +430,7 @@ export function createView(canvas, audio, opts, covered) {
       if (!sp || !!sp.fly !== flying || sp.z <= 0 || c.t === HOLE) return;
       if (sp.kx || sp.ky) { const slow = Math.exp(-dt * 11); sp.kx = Math.abs(sp.kx) < 0.2 ? 0 : sp.kx * slow; sp.ky = Math.abs(sp.ky) < 0.2 ? 0 : sp.ky * slow; }
       let x = Math.round(sp.x + (sp.kx || 0)) + 1, y = Math.round(sp.y + (sp.ky || 0)) + 1;
-      if (c.t === VIRUS && !calm.matches) y += Math.round(Math.sin(now / 220 + i));
+      if (c.t === SCANNER && !calm.matches) y += Math.round(Math.sin(now / 220 + i));
       if (ui.hint?.includes(i) && !calm.matches) y -= Math.abs(Math.round(Math.sin(now / 160) * 3));
       const d = Math.round(PX_ * sp.z), o = (PX_ - d) / 2;
       g.save();
@@ -451,7 +451,7 @@ export function createView(canvas, audio, opts, covered) {
     if (S.raid) { g.fillStyle = '#8df1fb'; for (let y = 0; y < SIZE; y += 8) g.fillRect(SIZE / 2 - 1, y + 1, 2, 5); }   // the mirror between the two disks
     if (S.cable) cable(now);
     if (S.pipe) heatPipe(S.pipe);
-    if (S.mail) letterTray();
+    if (S.mail) trashBin();
     if (S.isdn) channels();
     for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
     if (ui.look) {   // Atto points at tiles: dim everything else

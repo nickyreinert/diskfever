@@ -2,30 +2,31 @@
 import { FROM, left, CD } from './engine.js';
 import { build, kinds, sectorOf, sectorName, hash, SECTOR } from './levels.js';
 import { area, stepAt, route, choices, ahead, trading, KINDS, MAP_FROM } from './map.js';
-import { nodes as nodeArt, places, sockets, plug, token, tick, hatch, cartridge, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
+import { nodes as nodeArt, places, sockets, tick, hatch, cartridge, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
 import { derive } from './progress.js';
 import { before, resultKey, clean, resultText } from './replay.js';
 import { waiting, helped, options, TRAINER_FROM } from './trainer.js';
 import { theme, WORLDS } from './themes.js';
 import { sheet, chips, nameOf, FEATURE } from './sheet.js';
-import { tiles, sector, boss as bossArt, url, NAME } from './sprites.js';
+import { tiles, bug, sector, boss as bossArt, url, NAME } from './sprites.js';
+import { office, STOPS, ART_W, ART_H } from './office.js';
 
 // One line about each place, in the order of the worlds.
 const PLACES = [
-  'The power supply hums, the drive rattles. Please insert disk 1 of 14. Number 9 is always the broken one.',
-  'Nine pins to the outside world. The mouse lives here, and it is the only one that ever leaves its desk.',
-  'Endless paper with holes on both sides. Jammed since last Tuesday.',
-  'A deep glass box full of colours. It crackles when you touch it, and it warms the whole room.',
-  'A network card, one long cable and a terminator on each end. Pull one off, and the whole office goes quiet.',
-  'The modem whistles, its lamps blink, and nobody in the house may use the phone.',
-  'Full of letters that must be copied ten times, or something terrible happens to your cursor.',
-  'Another free trial came with the mail. The drive tray also holds a cup of coffee.',
-  'A white box on the wall. Two channels: surf and phone at the same time, like in a film.',
-  'Memory, and the heart of the machine. It glows. Something in there has a temperature.',
+  'A white box on the wall, and a line out into the night. 64 kilobits per second, and one of them is us.',
+  'The first card in the PC. Everything from outside comes through here, and a firewall stands right behind it.',
+  'Processor and memory. Whoever runs here gives the orders.',
+  'It would beep if it saw us. So this one first, quietly.',
+  '540 megabytes of holiday photos and invoices. Plenty of room to hide, even from a restart.',
+  'Every key they press passes by here. The password is the name of the cat.',
+  'Click on OK. No, really, click on OK. From now on we do the clicking.',
+  'All the pictures for the monitor are painted here. Soon they are ours.',
+  'Endless paper with holes on both sides, and nobody in the office until eight. Time for some spam.',
+  'The last stop. The whole office looks at this screen every morning.',
 ];
 const placeOf = a => (a - 1) % PLACES.length;
 const QUIPS = {   // picked by the seed of the node
-  trader: ['"Three games for one sandwich. Blank disks cost extra."', '"One modem, hardly used. It was only shouted at once."', '"Shareware! Pay me if you feel guilty. You look guilty."', '"Mouse balls, freshly cleaned!"', '"Pager for sale. Nobody ever calls, very quiet."'],
+  trader: ['"Three games for one sandwich. Blank disks cost extra."', '"One modem, hardly used. It was only shouted at once."', '"Shareware! Pay me if you feel guilty. You look guilty."', '"Serial numbers, hardly used!"', '"Pager for sale. Nobody ever calls, very quiet."'],
   mystery: ['A disk without a label. What could go wrong?', 'A folder named New folder (7).', 'A cable that goes in, but never comes out.', 'The manual says: see other manual.', 'A parcel with a CD: 5000 free hours inside.'],
 };
 export const quip = node => QUIPS[node.kind]?.[node.seed % QUIPS[node.kind].length] || '';
@@ -70,7 +71,7 @@ export function createAtlas(over, game) {
       const text = boss ? `${boss.name}, ${boss.max} energy.` : node.kind === 'new' ? seen(n) && fresh ? `You met them here first: ${fresh[1]}.` : 'All traces meet here.' : node.kind === 'bonus' ? 'A break. All traces meet here.' : quip(node) || (KINDS[node.kind].text);
       const again = n < p.level, hidden = boss && page > sectorOf(p.level), where = won(n, k) ? 'Done. Replay it for fun, it costs nothing.' : again ? 'You went another way. Play it for practice, it costs nothing.' : n === p.level && settled ? 'You are here.' : next ? '' : !reachable(n).includes(k) ? 'No trace leads there from your way.' : '';
       const intro = n === MAP_FROM && next && !look;
-      if (hidden) box.innerHTML = `<h3>Level ${n}: Boss</h3><p>Something guards the way out.</p>`;
+      if (hidden) box.innerHTML = `<h3>Level ${n}: Boss</h3><p>A security program guards the way out.</p>`;
       else box.innerHTML = `${intro ? game.note('Follow the trace. A boss waits at the end.') : ''}<h3>${pic(boss ? bossArt(boss.face) : nodeArt[node.kind])}Level ${n}: ${nameOf(node, n)}</h3>
         <p class="about" role="status">${intro ? 'Tap an entry to see what it means.' : `${next ? got : ''}${where} ${again && !boss ? '' : text}`}</p><dl class="sheet">${again ? memory(node, n, k) : chips(facts(node, n, p), secret)}</dl>`;
     }
@@ -118,19 +119,19 @@ export function createAtlas(over, game) {
       b.style.left = `${x}px`; b.style.top = `${y}px`;
     }
   }
-  // The cables between the places: colours of a cable that is reached, its width, and how many run side by side.
-  const CABLES = [['#c9bfa2', 5, 1], ['#e0d5ba', 7, 1], ['#9fb0b8', 3, 3], ['#d9a24a', 2, 3], ['#8f7aa8', 7, 1], ['#e6ecee', 3, 1], ['#5bd8e8', 3, 2], ['#c9d3d8', 2, 4], ['#ffb04a', 2, 4]];
+  const CABLE = '#7deba8';
+  // The office, as large as it fits, at least twice the size of its pixels. The rest of the room fills what is left.
   function drawPC(w, room) {
-    const now = sectorOf(state().p.level) - 1 - round * SECTOR, cols = w > 640 ? 5 : 2, rows = SECTOR / cols, roof = $('.attic') ? 40 : 0, h = Math.max(room, rows * 80 + 36 + roof) & ~1, g = ground(w, h, theme(1), 3);
-    const spot = i => { const r = Math.floor(i / cols), c = r % 2 ? cols - 1 - i % cols : i % cols; return [Math.round((c + 0.5) * w / cols), Math.round(h - 36 - (r + 0.5) * (h - 36 - roof) / rows)]; };
-    const foot = [spot(0)[0], h - 4];
-    line(g, foot, spot(0), '#8f7aa8', 5); g.drawImage(plug, Math.round(foot[0] / 2) - 12, h / 2 - 24);
-    CABLES.forEach(([colour, wide, amount], i) => {
-      const [a, b] = [spot(i), spot(i + 1)], flat = a[1] === b[1];
-      for (let k = 0; k < amount; k++) { const off = (k - (amount - 1) / 2) * (wide * 2 + 4), shift = ([x, y]) => flat ? [x, y + off] : [x + off, y]; line(g, shift(a), shift(b), i < now ? colour : '#4a3d5e', wide); }
+    const now = sectorOf(state().p.level) - 1 - round * SECTOR, z = Math.min(w / ART_W, Math.max(2, Math.floor(Math.min(w / ART_W, room / ART_H) * 2) / 2)), u = Math.ceil(w / z), v = Math.ceil(Math.max(room / z, ART_H)), c = $('.board canvas');
+    c.width = u; c.height = v; c.style.width = `${u * z}px`; c.style.height = `${v * z}px`;
+    office(c.getContext('2d'), u, v, now);
+    const left = u - ART_W >> 1, top = v - ART_H;
+    all('.place').forEach((b, i) => {
+      const { at: [x, y], size: [wide, high], tag: [a, d] } = STOPS[i], tag = b.querySelector('b');
+      Object.assign(b.style, { left: `${(left + x) * z}px`, top: `${(top + y) * z}px`, width: `${wide * z}px`, height: `${high * z}px` });
+      Object.assign(tag.style, { left: `${(a - x + wide / 2) * z}px`, top: `${(d - y + high / 2) * z}px` });
     });
-    all('.place').forEach((b, i) => { const [x, y] = spot(i); b.style.left = `${x}px`; b.style.top = `${y}px`; });
-    $('.board').scrollTop = spot(now < SECTOR ? now : 0)[1] - room / 2;
+    $('.board').scrollTop = (top + STOPS[now < SECTOR ? Math.max(0, now) : 0].at[1]) * z - room / 2;
   }
   function place() {   // measures the free space and puts everything where it belongs
     const box = $('.board'), w = box.clientWidth, room = box.clientHeight, { p, seed, settled } = state();
@@ -149,11 +150,11 @@ export function createAtlas(over, game) {
   }
   const hop = (t, [x, y], [u, v], ms) => swift() ? null : t.animate([{ transform: `translate(${x - u}px, ${y - v}px) translate(-50%, -50%)` }, { transform: 'translate(-50%, -50%)' }], { duration: ms, easing: 'steps(9)' }).finished.catch(() => {});
 
-  // A new part of the PC: the token arrives through the cable. Short, and any tap or key ends it.
+  // The next stop: the token arrives through the cable. Short, and any tap or key ends it.
   function arrive() {
-    const [colour] = CABLES[(placeOf(page) || SECTOR) - 1], box = document.createElement('button');
+    const box = document.createElement('button');
     box.className = 'arrive'; box.dataset.do = 'none';
-    box.innerHTML = `${pic(places[placeOf(page)])}<span class="wire" style="--c:${colour}">${pic(token)}</span><b>${sectorName(page)}</b><span class="news">${newsList(page)}</span>`;
+    box.innerHTML = `${pic(places[placeOf(page)])}<span class="wire" style="--c:${CABLE}">${pic(bug)}</span><b>${sectorName(page)}</b><span class="news">${newsList(page)}</span>`;
     const end = () => { box.remove(); (marked ? $('[data-do=ok]') : $('.node.open'))?.focus({ preventScroll: true }); };
     box.onclick = e => { e.stopPropagation(); end(); };
     over.append(box); box.focus({ preventScroll: true });
@@ -163,17 +164,17 @@ export function createAtlas(over, game) {
 
   // ---------- Screens ----------
   const PC = () => {
-    const { p, seed } = state(), now = sectorOf(p.level);
-    return places.map((art, i) => {
+    const now = sectorOf(state().p.level);
+    return places.map((_, i) => {
       const a = round * SECTOR + i + 1, where = a < now ? 'done' : a === now ? 'open' : 'later';
-      return `<button class="place ${where}" data-do="place" data-id="${a}" aria-label="${sectorName(a)}, level ${a * SECTOR - 9} to ${a * SECTOR}, ${{ done: 'finished', open: 'you are here', later: 'still ahead' }[where]}">${pic(art, `width="${PLACE_W * 2}" height="${PLACE_H * 2}"`)}${pic(bossArt(bossOf(seed, a).face), 'class="guard"')}<b>${sectorName(a)}</b></button>`;
+      return `<button class="place ${where}" data-do="place" data-id="${a}" aria-label="${sectorName(a)}, level ${a * SECTOR - 9} to ${a * SECTOR}, ${{ done: 'taken over', open: 'you are here', later: 'still ahead' }[where]}"><b>${i + 1}</b></button>`;
     }).join('');
   };
   const cleanIn = a => Array.from({ length: SECTOR }, (_, i) => state().results[(a - 1) * SECTOR + i + 1]).filter(clean).length;
   function tell(a) {   // a place on the overview was tapped
     const { p, seed } = state(), now = sectorOf(p.level), { name } = bossOf(seed, a);
     for (const b of all('.place')) b.setAttribute('aria-pressed', +b.dataset.id === a);
-    $('.info').innerHTML = `<h3>${sectorName(a)}</h3><p>${PLACES[placeOf(a)]}</p><p class="news">${newsList(a)}</p><p class="small">Level ${a * SECTOR - 9} to ${a * SECTOR}. ${a < now ? `You beat ${name} here. Clean wins: ${cleanIn(a)} of ${SECTOR}.` : a === now ? `${name} guards the way out.` : 'Something guards the way out.'}</p>`;
+    $('.info').innerHTML = `<h3>${pic(places[placeOf(a)], 'class="spot"')}${sectorName(a)}</h3><p>${PLACES[placeOf(a)]}</p><p class="news">${newsList(a)}</p><p class="small">Level ${a * SECTOR - 9} to ${a * SECTOR}. ${a < now ? `You beat ${name} here. Clean wins: ${cleanIn(a)} of ${SECTOR}.` : a === now ? `${name} guards the way out.` : 'A security program guards the way out.'}</p>`;
     $('.inside').innerHTML = `<button ${look ? 'class="go"' : ''} data-do="page" data-id="${a}">Look inside</button>`;
   }
   function open(to, only, turn) {
@@ -182,9 +183,9 @@ export function createAtlas(over, game) {
     const mine = page === now, ways = choices(seed, log, p.level), used = helped(log), steps = page ? area(seed, page) : [];
     if (mine && (settled || ways.length === 1)) marked = { n: p.level, k: settled ? here(p.level) : ways[0] };
     const node = (s, q, k) => `<button class="node${page > now && q.kind === 'boss' ? ' veiled' : ''}" data-do="mark" data-id="${s.n},${k}" data-n="${s.n}" data-k="${k}" aria-label="Level ${s.n}, ${nameOf(q, s.n)}${won(s.n, k) ? `, won${!clean(result(s.n, k)) && used.has(s.n) ? ', with trainer' : ''}` : missed(s.n, k) ? ', not taken' : ''}${result(s.n, k) ? `, best ${resultText(result(s.n, k))}` : ''}${clean(result(s.n, k)) ? ', clean' : ''}">${clean(result(s.n, k)) ? pic(tick, 'class="tick"') : won(s.n, k) && used.has(s.n) ? pic(cartridge, 'class="tick"') : ''}${q.kind === 'boss' ? pic(bossArt(build(s.n, 1, [], [], q).boss.face), 'class="face"') : pic(nodeArt[q.kind])}</button>`;
-    game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'Your PC'}</h2>${page ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}${page ? '<button data-do="page" data-id="0">Whole PC</button>' : now > SECTOR ? `<button data-do="round">Level ${round ? '1 to 100' : '101 and up'}</button>` : ''}</div>
+    game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}${page ? '<button data-do="page" data-id="0">The office</button>' : now > SECTOR ? `<button data-do="round">Level ${round ? '1 to 100' : '101 and up'}</button>` : ''}</div>
       ${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : '<p></p>'}
-      <div class="board"><canvas aria-hidden="true"></canvas>${page ? steps.map(s => `<i class="num" aria-hidden="true">${s.n}</i>${s.nodes.map((q, k) => node(s, q, k)).join('')}`).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(token, 'class="token"') : ''}</div>
+      <div class="board"><canvas aria-hidden="true"></canvas>${page ? steps.map(s => `<i class="num" aria-hidden="true">${s.n}</i>${s.nodes.map((q, k) => node(s, q, k)).join('')}`).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(bug, 'class="token"') : ''}</div>
       <div class="side"><div class="info" aria-live="polite"></div><div class="bar"><button data-do="menu">${look ? 'Back' : 'Menu'}</button>${page ? '<button class="go" data-do="again" hidden>Replay</button><button data-do="trainer" hidden>Trainer</button>' : '<span class="inside"></span>'}${game.shopButton(true)}${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}${look ? '' : mine ? '<button class="go" data-do="ok" disabled>Confirm</button>' : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}</div></div>`, {
       menu: leave, deal: game.deal, shop: () => game.shop(() => open(page, look, round)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(sectorOf(m.n), look); marked = m; drawArea(); details(); }); }, round: () => { game.audio.play('select'); open(0, look, round ? 0 : Math.floor((now - 1) / SECTOR)); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside

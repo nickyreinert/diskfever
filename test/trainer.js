@@ -63,7 +63,7 @@ for (const { id } of CHEATS) for (const n of [60, 80, 90, 100]) for (let seed = 
 }
 
 // Save codes
-const load = log => fromCode('DISKFEVER1.' + btoa(JSON.stringify([7, log, 2, 5, []])));
+const load = log => fromCode('PWNED1.' + btoa(JSON.stringify([7, log, 2, 5, []])));
 const good = [...wins(52), { find: 5 }, { plug: 'energy' }, { crash: 1 }, { win: 5, trainer: 1 }, { plug: 'cool' }, { win: 7 }];
 const save = { game: { seed: 7, log: good, run: null }, best: { level: 2, score: 5 }, awards: [] };
 assert.deepEqual(fromCode(toCode(save)), save);

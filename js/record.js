@@ -7,7 +7,7 @@ import { onTape, rewind } from './rewind.js';
 import { program } from './ai.js';
 import { robotMove } from './workshop.js';
 
-const KEY = 'diskfieber.stats', TAPE_KEY = 'diskfieber.tape';
+const KEY = 'pwned.stats', TAPE_KEY = 'pwned.tape';
 export const MAX_ACTS = 5000, MAX_KEPT = 20;   // a longer game still counts, but it cannot be watched
 export const TOPS = { chain: 'Longest chain', burst: 'Best single move', score: 'Most points', moves: 'Longest game' };   // the first two keep only that one move
 const copy = v => JSON.parse(JSON.stringify(v));

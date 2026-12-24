@@ -88,7 +88,7 @@ for (const ids of Object.values(PAIRS)) {
 
 // Save codes
 {
-  const code = v => 'DISKFEVER1.' + btoa(JSON.stringify(v)), log = [{ win: 5, prize: 1, end: 1 }, { card: 'fan', out: 'sink' }, { skip: 1 }, { crash: 1 }, { lost: 3 }, { buy: 900 }];
+  const code = v => 'PWNED1.' + btoa(JSON.stringify(v)), log = [{ win: 5, prize: 1, end: 1 }, { card: 'fan', out: 'sink' }, { skip: 1 }, { crash: 1 }, { lost: 3 }, { buy: 900 }];
   const save = { game: { seed: 7, log, run: null }, best: { level: 2, score: 5 }, awards: ['spark', 'boss'] };
   assert.deepEqual(fromCode(toCode(save)), save);
   assert.deepEqual(fromCode(code([7, log, 2, 5])).awards, []);   // code from before achievements

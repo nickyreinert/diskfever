@@ -2,25 +2,26 @@
 // Win, crash and open goals are derived from S, not stored.
 import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
-export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't', MAIL = 'l', CD = 'c', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
-// Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The T-piece has no family.
-export const MOUSE = 7, MONITOR = 8, MODEM = 9, RAM = 10, PRINTER = 11, LASER = 12, PAGER = 13, TEE = 14, STAMP = 15;
-export const NEW = { mouse: MOUSE, modem: MODEM, printer: PRINTER, monitor: MONITOR, tee: TEE, pager: PAGER, stamp: STAMP, laser: LASER, ram: RAM };   // by key in FROM
-export const KIN = { [MOUSE]: JOY, [PRINTER]: JOY, [PAGER]: JOY, [MONITOR]: DISK, [MODEM]: TAPE, [STAMP]: TAPE, [RAM]: CHIP, [LASER]: BAT };
+export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
+// Some keys are older than the story and stayed: virus is a virus scanner (we are the virus here), mail are log files, trial is the driver CD, isdn is duplex printing, pipe are the vents.
+// Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The wildcard has no family.
+export const PATCH = 7, SPEAKER = 8, TAB = 9, MONITOR = 10, WORM = 11, BUFFER = 12, PAUSE = 13, JOKER = 14, CURSOR = 15;
+export const NEW = { patch: PATCH, tab: TAB, worm: WORM, speaker: SPEAKER, joker: JOKER, pause: PAUSE, cursor: CURSOR, buffer: BUFFER, monitor: MONITOR };   // by key in FROM
+export const KIN = { [PATCH]: JOY, [WORM]: JOY, [PAUSE]: JOY, [SPEAKER]: DISK, [TAB]: TAPE, [CURSOR]: TAPE, [MONITOR]: CHIP, [BUFFER]: BAT };
 export const kin = t => KIN[t] ?? t;
-export const MAX_FREE = 3, PRINTS = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps you can keep, tiles a printer match turns, charge of a laser
+export const MAX_FREE = 3, COPIES = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps you can keep, tiles a worm turns, charge of a frame buffer
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
 // From level 11 on something new comes every two to four levels, never two in a row (see test/pace.js). Bonus games keep the levels ending in 7, bosses the tens.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, mouse: 13, sector: 16, workshop: 19, side: 22, printer: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, monitor: 39, tee: 42, cable: 45, pager: 54, scan: 57, modem: 59, mail: 62, stamp: 64, chain: 67, hot: 69, trial: 72, laser: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, ram: 94, finale: 100 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, patch: 13, sector: 16, workshop: 19, side: 22, worm: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, speaker: 39, joker: 42, cable: 45, pause: 54, scan: 57, tab: 59, mail: 62, cursor: 64, chain: 67, hot: 69, trial: 72, buffer: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, monitor: 94, finale: 100 };
 export const mirror = i => i - x(i) + W - 1 - x(i);   // RAID 1: the same spot on the other half
-export const CALM_VIRUS = 60, SLOW = 2;   // up to this level viruses need that many moves to spread, later only one
+export const CALM_SCANNER = 60, SLOW = 2;   // up to this level scanners need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves
-export const LINK_COOL = 2, LINK_HEAT = 3;   // coax cable: cooling per cleared tile while up, extra heat per move while down
-export const COPY = 5, MAIL_COOL = 6, MAX_MAIL = 8;   // chain letters: one copies itself every so many moves; cooling for each delivered one
-export const TRIAL = 5;   // moves a trial CD lasts
-export const POPUP = 4, MAX_POPUPS = 4;   // an open ad window opens another one every so many moves
-export const CHANNEL = 4, BUNDLE_COOL = 8, BUNDLE_ENERGY = 1;   // ISDN: tiles needed on each half in one move, and the reward
-export const PIPE = 6, PIPE_COOL = 35;   // heat pipe: length, cooling once all of it is open
+export const LINK_COOL = 2, LINK_HEAT = 3;   // SCSI cable: cooling per cleared tile while up, extra heat per move while down
+export const COPY = 5, LOG_COOL = 6, MAX_LOGS = 8;   // chain log files: one copies itself every so many moves; cooling for each delivered one
+export const TRIAL = 5;   // moves a driver CD lasts
+export const POPUP = 4, MAX_POPUPS = 4;   // an open warning window opens another one every so many moves
+export const CHANNEL = 4, BUNDLE_COOL = 8, BUNDLE_ENERGY = 1;   // duplex: tiles needed on each half in one move, and the reward
+export const PIPE = 6, PIPE_COOL = 35;   // cooling vents: how many, cooling once all of it is open
 export const PICK_MORE = 2;   // the tweezers get dearer with each use in a level, so they help out but do not replace a plan
 export const TOOLS = [
   { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: `Removes one tile. Each use costs ${PICK_MORE} more until the level ends.` },
@@ -61,24 +62,24 @@ export const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) 
 export const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
 export const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
 
-// Coax cable: S.cable holds its two end cells. The network is up while a terminator sits on both.
+// SCSI cable: S.cable holds its two end cells. The chain is up while a terminator sits on both.
 // Terminators never move. A blast knocks them off; clearing the tile on an open end screws a new one on.
 export const linkUp = S => S.cable.every(i => S.grid[i]?.t === TERM);
 export const cableCells = S => S.cable ? (S.cable[1] - S.cable[0] < W ? row : col)(S.cable[0]) : [];
 const linkDown = S => !!S.cable && !linkUp(S);
 
-// Chain letters are delivered at the edge where tiles come to rest.
+// Chain log files are delivered at the edge where tiles come to rest.
 export const tray = S => lanes(S).map(lane => lane[0]);
-const letters = S => S.grid.flatMap((c, i) => c?.t === MAIL ? [i] : []);
-export const lettersFit = S => S.grid.flatMap((c, i) => plain(c) && !tray(S).includes(i) ? [i] : []);   // tiles that can turn into a letter
+const logs = S => S.grid.flatMap((c, i) => c?.t === LOG ? [i] : []);
+export const logsFit = S => S.grid.flatMap((c, i) => plain(c) && !tray(S).includes(i) ? [i] : []);   // tiles that can turn into a log file
 
-// Trial CD: S.trial is the number of the last move it is good for.
+// Driver CD: S.trial is the number of the last move it is good for.
 export const trialLeft = S => Math.max(0, (S.trial || 0) - S.moves);
 
-// Pager and memory: S.still and S.twice are the numbers of the last move they are good for, S.free counts swaps that need no match.
+// Pause key and monitor: S.still and S.twice are the numbers of the last move they are good for, S.free counts swaps that need no match.
 export const lasts = (S, k) => Math.max(0, (S[k] || 0) - S.moves);
 
-// Ad windows: S.popups holds the top left cell of each. Tiles below stay in play, they only cannot be swapped.
+// Warning windows: S.popups holds the top left cell of each. Tiles below stay in play, they only cannot be swapped.
 export const covered = p => [p, p + 1, p + W, p + W + 1];
 export const blocked = (S, i) => !!S.popups && S.popups.some(p => covered(p).includes(i));
 export function openPopup(S) {
@@ -90,10 +91,10 @@ export function openPopup(S) {
 
 const across = i => i - x(i) + W - 1 - x(i);   // same row, other side
 
-// ISDN: the left and the right half of the board are the two channels.
+// Duplex: the left and the right half of the board are the two sides of the sheet.
 const channel = i => x(i) < W / 2 ? 0 : 1;
 
-// Heat pipe: { cells, open }. A bent tube that never touches itself.
+// Cooling vents: { cells, open }. A bent row that never touches itself.
 export function layPipe(S) {
   for (;;) {
     const cells = [Math.floor(rnd(S) * N)];
@@ -106,13 +107,13 @@ export function layPipe(S) {
   }
 }
 
-// The last boss has three parts. Each brings back things the player has met before. The part follows from its energy.
+// The last boss, the admin, has three parts. Each brings back things the player has met before. The part follows from its energy.
 export const FINALE = [
-  { name: 'Spam', acts: ['mail', 'lock', 'virus'] },
-  { name: 'Ad storm', acts: ['popup', 'drain', 'turn'] },
-  { name: 'Meltdown', acts: ['fire', 'heat'] },
+  { name: 'Log files', acts: ['mail', 'lock', 'virus'] },
+  { name: 'Warnings', acts: ['popup', 'drain', 'turn'] },
+  { name: 'Last resort', acts: ['fire', 'heat'] },
 ];
-export const RETURN = 12;   // damage of a letter that goes back to the last boss
+export const RETURN = 12;   // damage of a log file that goes back to the last boss
 export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floor((S.boss.max - S.boss.hp) * FINALE.length / S.boss.max)) : 0;
 
 // Heat of the next move. Water cooling: every 5th move is free.
@@ -123,8 +124,8 @@ export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
   endless: () => 1, timed: () => 1, free: () => 1,   // challenges are never won
   sector: () => S.floor.reduce((a, b) => a + b, 0),
-  virus: () => S.grid.filter(c => c?.t === VIRUS).length,
-  mail: () => letters(S).length,
+  virus: () => S.grid.filter(c => c?.t === SCANNER).length,
+  mail: () => logs(S).length,
   boss: () => Math.max(0, S.boss.hp),
   clear: () => Math.max(0, g.need - g.have),
   mini: () => MINIS[S.mini.k].left(S.mini),
@@ -137,25 +138,25 @@ export const crashed = S => S.heat >= 100 && !won(S);
 const FEW_FANS = 8, UNKNOWN = 1000;
 const fanShort = S => S.moves > 0 && S.heatStep > 0 && S.types.includes(FAN) && S.grid.filter(c => c?.t === FAN).length < FEW_FANS;
 // blind: the coach thinks ahead and must not know what comes next. Such a tile matches nothing.
-export function newTile(S) { return S.blind ? { id: S.next, t: UNKNOWN + S.next++ } : { id: S.next++, t: S.wild && rnd(S) < S.wild ? TEE : fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
+export function newTile(S) { return S.blind ? { id: S.next, t: UNKNOWN + S.next++ } : { id: S.next++, t: S.wild && rnd(S) < S.wild ? JOKER : fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
 
 // Off switches only clear once nothing else is left (bolted blocks do not count).
 const waiting = grid => grid.some(c => c && c.t !== OFF && c.t !== STONE);
-// Runs of 3 or more; crossing runs of the same kind become one group. A T-piece takes the kind of its run and can belong to two.
+// Runs of 3 or more; crossing runs of the same kind become one group. A wildcard takes the kind of its run and can belong to two.
 export function groups(grid) {
   const runs = [], wait = grid.some(c => c?.t === OFF) && waiting(grid);
   for (const [step, startOk] of [[1, i => x(i)], [W, i => y(i)]]) {
     for (let i = 0; i < N; i++) {
       let t = grid[i]?.t;
       const before = startOk(i) ? grid[i - step]?.t : undefined;
-      if (typeof t !== 'number' || (wait && t === OFF) || before === t || before === TEE) continue;
+      if (typeof t !== 'number' || (wait && t === OFF) || before === t || before === JOKER) continue;
       const cells = [i];
       for (let p = startOk(i) + 1, j = i + step; p < W; p++, j += step) {
         const u = grid[j]?.t;
-        if (t === TEE && typeof u === 'number') t = u; else if (u !== t && u !== TEE) break;
+        if (t === JOKER && typeof u === 'number') t = u; else if (u !== t && u !== JOKER) break;
         cells.push(j);
       }
-      if (cells.length >= 3 && !(grid[i].t === TEE && before === t)) runs.push({ t, cells, dirs: [step], long: cells.length });
+      if (cells.length >= 3 && !(grid[i].t === JOKER && before === t)) runs.push({ t, cells, dirs: [step], long: cells.length });
     }
   }
   const out = [];
@@ -183,16 +184,16 @@ export const lanes = S => LANES[S.dir] || LANES.down;
 // Cells of a lane that tiles can fall through. Tiles pass terminators, but pile up on bolted blocks.
 const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE) out.push([]); else if (S.grid[i]?.t !== TERM && S.grid[i]?.t !== HOLE) out.at(-1).push(i); return out; }, [[]]);
 
-// Tiles that go off when they are swapped, even without a match. An endless loop is not one of them: it only starts in a match.
+// Tiles that go off when they are swapped, even without a match. A zip bomb is not one of them: it only starts in a match.
 const lone = c => (!!c.s && c.s !== 'loop') || c.t === CD;
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
-const movable = c => c && !c.lock && c.t !== VIRUS && c.t !== TERM && c.t !== STONE && c.t !== HOLE;
+const movable = c => c && !c.lock && c.t !== SCANNER && c.t !== TERM && c.t !== STONE && c.t !== HOLE;
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B) || blocked(S, a) || blocked(S, b)) return false;
   return [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0;
 }
-// A free swap from a mouse match: any two neighbours, even without a match.
+// A free swap from a patch cable match: any two neighbours, even without a match.
 export const canSlide = (S, a, b) => S.free > 0 && !bonus(S) && adjacent(a, b) && movable(S.grid[a]) && movable(S.grid[b]) && !blocked(S, a) && !blocked(S, b) && !legal(S, a, b);
 export function slide(from, a, b) {   // costs no move and no heat
   const S = clone(from), turn = newTurn(from);
@@ -214,7 +215,7 @@ export function settle(S) {   // shuffles until there is no ready match but at l
     if (!groups(S.grid).length && moves(S).length) return;
     if (tries === 100) {   // hardly a free tile left: a board without any move would be a dead end, so everything that blocks goes
       if (S.popups) S.popups = [];
-      S.grid = S.grid.map(c => [VIRUS, MAIL].includes(c?.t) ? { id: c.id, t: pick(S, S.types) } : c?.lock ? { ...c, lock: 0 } : c);
+      S.grid = S.grid.map(c => [SCANNER, LOG].includes(c?.t) ? { id: c.id, t: pick(S, S.types) } : c?.lock ? { ...c, lock: 0 } : c);
     }
     const idx = S.grid.map((c, i) => i).filter(i => plain(S.grid[i]));
     for (let k = idx.length - 1; k > 0; k--) {
@@ -224,10 +225,10 @@ export function settle(S) {   // shuffles until there is no ready match but at l
     if (tries > 40) for (const i of idx) S.grid[i].t = pick(S, S.types);
   }
 }
-const pace = S => S.level <= CALM_VIRUS ? SLOW : 1;
-export const untilSpread = S => pace(S) - S.moves % pace(S);   // moves until the marked tile is infected
+const pace = S => S.level <= CALM_SCANNER ? SLOW : 1;
+export const untilSpread = S => pace(S) - S.moves % pace(S);   // moves until the marked tile becomes a scanner
 export function aimVirus(S) {
-  const spots = S.grid.flatMap((c, i) => c?.t === VIRUS ? neighbours(i).filter(j => plain(S.grid[j])) : []);
+  const spots = S.grid.flatMap((c, i) => c?.t === SCANNER ? neighbours(i).filter(j => plain(S.grid[j])) : []);
   S.target = spots.length ? S.grid[pick(S, spots)].id : 0;
 }
 // Attacks a boss may know, with the level from which the player has seen the effect.
@@ -253,17 +254,17 @@ function hurt(S, turn, dmg) {   // the last boss always goes through all of its 
   B.hp = Math.max(floor, B.hp - dmg); turn.dealt += dmg;
 }
 
-export function deliver(S, turn) {   // a letter reaches its reader
-  S.heat = Math.max(0, S.heat - MAIL_COOL);
+export function deliver(S, turn) {   // a log file reaches its reader
+  S.heat = Math.max(0, S.heat - LOG_COOL);
   if (S.boss) hurt(S, turn, RETURN);
 }
 
 function removeTile(S, turn, i, c) {
   if (S.floor[i]) S.floor[i]--;
-  if (c.t === VIRUS) { turn.killed++; return; }
+  if (c.t === SCANNER) { turn.killed++; return; }
   if (c.t === TERM) return;
   if (c.t === CD) { S.trial = S.moves + TRIAL; return; }
-  if (c.t === MAIL) {
+  if (c.t === LOG) {
     if (!tray(S).includes(i)) return;   // taken out before: gone, but nobody says thanks
     deliver(S, turn);
     return;
@@ -274,7 +275,7 @@ function removeTile(S, turn, i, c) {
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
   if (c.t === FAN) S.heat = Math.max(0, S.heat - m * (3 + count(S, 'fan')));
   if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + m * (1 + 0.5 * count(S, 'akku')));
-  if (c.t === LASER && c.n) S.energy = Math.min(MAX_ENERGY, S.energy + m * (c.n + 0.5 * count(S, 'akku')));
+  if (c.t === BUFFER && c.n) S.energy = Math.min(MAX_ENERGY, S.energy + m * (c.n + 0.5 * count(S, 'akku')));
   if (S.boss) {
     const dmg = m * (c.t === S.boss.weak ? 3 : 1) * (turn.soft ? 0.5 : 1);   // soft: a program of the AI
     hurt(S, turn, dmg);
@@ -291,7 +292,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
     const c = S.grid[i];
     if (!c || done.has(i) || c.t === HOLE) continue;
     if (c.t === TERM && !blasts.some(b => b.cells.includes(i))) continue;   // only a blast is strong enough
-    if ((c.t === MAIL || blocked(S, i)) && !(c.t === MAIL && S.mail && tray(S).includes(i)) && blasts.some(b => b.k !== 'magnet' && b.cells.includes(i))) continue;   // letters and tiles below an ad window survive blasts
+    if ((c.t === LOG || blocked(S, i)) && !(c.t === LOG && S.mail && tray(S).includes(i)) && blasts.some(b => b.k !== 'magnet' && b.cells.includes(i))) continue;   // log files and tiles below an warning window survive blasts
     if (c.t === STONE || (c.t === OFF && wait)) continue;
     done.add(i);
     if (S.raid && !blocked(S, mirror(i))) queue.push(mirror(i));   // what goes on one disk goes on the other
@@ -313,7 +314,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
   }
   for (const m of made) if (!S.grid[m.i]) S.grid[m.i] = { id: S.next++, t: m.t, ...(m.s && { s: m.s }), ...(m.full && { full: 1 }) };
   const hit = gone.filter(g => g.t !== 'lock').map(g => g.i);
-  for (const i of new Set(hit.flatMap(neighbours))) if (S.grid[i]?.t === LASER) S.grid[i].n = Math.min(MAX_CHARGE, (S.grid[i].n || 0) + 1);
+  for (const i of new Set(hit.flatMap(neighbours))) if (S.grid[i]?.t === BUFFER) S.grid[i].n = Math.min(MAX_CHARGE, (S.grid[i].n || 0) + 1);
   for (const i of hit) turn.lines[channel(i)]++;
   if (S.popups) S.popups = S.popups.filter(p => !hit.some(i => covered(p).some(c => c === i || adjacent(c, i))));
   const open = S.pipe?.cells.filter(i => S.pipe.open.includes(i) || hit.includes(i)), flushed = open?.length === PIPE;
@@ -329,7 +330,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
     snap(S, turn, { k: 'flush' });
   }
   if (S.back) {   // depth: the tile behind moves forward
-    for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = { ...S.back[i], id: S.next++ }; S.back[i] = newTile(S); }   // a new id, so the endless loop knows that it came in this move
+    for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = { ...S.back[i], id: S.next++ }; S.back[i] = newTile(S); }   // a new id, so the zip bomb knows that it came in this move
   } else for (const free of lanes(S).flatMap(lane => parts(S, lane))) {
     const stack = free.map(i => S.grid[i]).filter(Boolean);
     for (const i of free) S.grid[i] = stack.shift() || (bonus(S) ? null : newTile(S));
@@ -338,14 +339,14 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
 }
 
 export function cascade(S, turn, hot = []) {
-  const sent = () => S.mail ? tray(S).filter(i => S.grid[i]?.t === MAIL) : [];   // letters that have reached the tray
+  const sent = () => S.mail ? tray(S).filter(i => S.grid[i]?.t === LOG) : [];   // log files that have reached the tray
   for (let found; ((found = groups(S.grid)).length || sent().length) && turn.chain < 40; hot = []) {
     turn.chain++;
     const hits = sent(), made = [], did = [];
     for (const g of found) {
       hits.push(...g.cells);
-      for (const c of g.cells) if (S.grid[c].t === TEE && g.t !== TEE) { S.grid[c].t = g.t; did.push({ t: TEE, i: c }); }
-      for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === VIRUS) hits.push(n);
+      for (const c of g.cells) if (S.grid[c].t === JOKER && g.t !== JOKER) { S.grid[c].t = g.t; did.push({ t: JOKER, i: c }); }
+      for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === SCANNER) hits.push(n);
       const spots = g.cells.filter(c => !S.cable?.includes(c));   // the ends of a cable are for terminators
       const at = spots.find(c => hot.includes(c)) ?? spots[Math.floor(spots.length / 2)];
       if (S.level < FROM.special || bonus(S)) { /* special tiles are not unlocked yet */ }
@@ -353,19 +354,19 @@ export function cascade(S, turn, hot = []) {
       else if (g.cells.some(c => S.grid[c].full)) made.push({ i: at, t: g.t, s: 'bomb' });
       else if (g.dirs.length > 1) made.push({ i: at, t: g.t, s: 'bomb' });
       else if (g.long === 4) made.push({ i: at, t: g.t, s: g.dirs[0] === 1 ? 'row' : 'col' });
-      else if (turn.chain === 1 && S.moves <= S.trial) made.push({ i: at, t: g.t, s: g.dirs[0] === 1 ? 'row' : 'col' });   // trial CD: the player's own matches of three count as four
-      else if (g.t === MONITOR) made.push({ i: at, t: MONITOR, full: 1 });
-      if (g.t === MONITOR) did.push({ t: MONITOR, i: at });
-      if (g.t === LASER) did.push({ t: LASER, i: at, n: g.cells.reduce((a, c) => a + (S.grid[c].n || 0), 0) });
-      if (g.t === MOUSE) { S.free = Math.min(MAX_FREE, (S.free || 0) + 1); did.push({ t: MOUSE, i: at }); }
-      if (g.t === RAM) { S.twice = Math.max(S.twice || 0, S.moves + 1); did.push({ t: RAM, i: at }); }
-      if (g.t === PAGER) { S.still = S.moves + 1; did.push({ t: PAGER, i: at }); }
-      if (g.t === MODEM) {   // straight across, never a letter or a tile below an ad window
-        const cells = g.cells.map(across).filter(i => !g.cells.includes(i) && S.grid[i].t !== MAIL && S.grid[i].t !== TERM && !blocked(S, i));
-        hits.push(...cells); did.push({ t: MODEM, i: at, cells });
+      else if (turn.chain === 1 && S.moves <= S.trial) made.push({ i: at, t: g.t, s: g.dirs[0] === 1 ? 'row' : 'col' });   // driver CD: the player's own matches of three count as four
+      else if (g.t === SPEAKER) made.push({ i: at, t: SPEAKER, full: 1 });
+      if (g.t === SPEAKER) did.push({ t: SPEAKER, i: at });
+      if (g.t === BUFFER) did.push({ t: BUFFER, i: at, n: g.cells.reduce((a, c) => a + (S.grid[c].n || 0), 0) });
+      if (g.t === PATCH) { S.free = Math.min(MAX_FREE, (S.free || 0) + 1); did.push({ t: PATCH, i: at }); }
+      if (g.t === MONITOR) { S.twice = Math.max(S.twice || 0, S.moves + 1); did.push({ t: MONITOR, i: at }); }
+      if (g.t === PAUSE) { S.still = S.moves + 1; did.push({ t: PAUSE, i: at }); }
+      if (g.t === TAB) {   // straight across, never a log file or a tile below an warning window
+        const cells = g.cells.map(across).filter(i => !g.cells.includes(i) && S.grid[i].t !== LOG && S.grid[i].t !== TERM && !blocked(S, i));
+        hits.push(...cells); did.push({ t: TAB, i: at, cells });
       }
-      if (g.t === STAMP) sendOff(S, turn, hits, did, at);
-      if (g.t === PRINTER && hot.length) did.push({ t: PRINTER, i: at, g });
+      if (g.t === CURSOR) sendOff(S, turn, hits, did, at);
+      if (g.t === WORM && hot.length) did.push({ t: WORM, i: at, g });
       if (g.cells.length >= 4) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'turbo'));
       if (kin(g.t) === TAPE) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'tape'));
       if (kin(g.t) === DISK && g.cells.length >= 4) S.heat = Math.max(0, S.heat - 6 * count(S, 'box'));
@@ -401,24 +402,24 @@ function rig(S, turn) {
   if (cells.length) snap(S, turn, { k: 'loop', cells });
   return cells.length > 0;
 }
-// A stamp sends one nuisance away: a letter, a virus, an ad window, a lock or a fire, in this order.
-const TROUBLE = [c => c.t === MAIL, c => c.t === VIRUS, (c, i, S) => blocked(S, i), c => c.lock, c => c.hot];
+// A cursor sends one nuisance away: a log file, a scanner, an warning window, a lock or a fire, in this order.
+const TROUBLE = [c => c.t === LOG, c => c.t === SCANNER, (c, i, S) => blocked(S, i), c => c.lock, c => c.hot];
 function sendOff(S, turn, hits, did, at) {
   const found = TROUBLE.map(t => S.grid.flatMap((c, i) => !hits.includes(i) && t(c, i, S) ? [i] : [])).find(l => l.length), i = found && pick(S, found);
-  did.push({ t: STAMP, i: at, cells: found ? [i] : [] });
+  did.push({ t: CURSOR, i: at, cells: found ? [i] : [] });
   if (!found) return;
   const c = S.grid[i];
   if (blocked(S, i)) S.popups = S.popups.filter(p => !covered(p).includes(i));
-  else if (c.t === MAIL) { deliver(S, turn); S.grid[i] = { id: c.id, t: pick(S, S.types) }; }
-  else if (c.t === VIRUS) hits.push(i);
+  else if (c.t === LOG) { deliver(S, turn); S.grid[i] = { id: c.id, t: pick(S, S.types) }; }
+  else if (c.t === SCANNER) hits.push(i);
   else if (c.lock) S.grid[i] = { ...c, lock: 0 };
   else S.grid[i] = { ...c, hot: 0 };
 }
-// Printers lined up by hand: tiles around them turn into the kind they were swapped with.
+// Worms lined up by hand: tiles around them turn into the kind they were swapped with.
 function print(S, d, hot, hits) {
   const other = S.grid[hot.find(i => !d.g.cells.includes(i))], free = [...new Set(d.g.cells.flatMap(neighbours))].filter(i => plain(S.grid[i]) && !hits.includes(i) && !blocked(S, i) && S.grid[i].t !== other?.t);
   d.cells = [];
-  if (plain(other)) while (free.length && d.cells.length < PRINTS + count(S, 'toner')) d.cells.push(...free.splice(Math.floor(rnd(S) * free.length), 1));
+  if (plain(other)) while (free.length && d.cells.length < COPIES + count(S, 'toner')) d.cells.push(...free.splice(Math.floor(rnd(S) * free.length), 1));
   for (const i of d.cells) S.grid[i] = { id: S.grid[i].id, t: other.t, ...(S.grid[i].hot && { hot: 1 }) };
   delete d.g;
 }
@@ -452,11 +453,11 @@ function bossTurn(S, turn) {
   else if (act === 'drain') S.energy = Math.max(0, S.energy - force(S, act));
   else if (act === 'turn') S.dir = TURN[S.dir] || 'left';
   else if (act === 'popup') { S.popups ||= []; for (let n = force(S, act); n > 0 && S.popups.length < MAX_POPUPS; n--) cells.push(openPopup(S)); }
-  else if (act === 'mail') for (let n = Math.min(force(S, act), MAX_MAIL - letters(S).length); n > 0; n--) cells.push(post(S, pick(S, lettersFit(S))));
+  else if (act === 'mail') for (let n = Math.min(force(S, act), MAX_LOGS - logs(S).length); n > 0; n--) cells.push(post(S, pick(S, logsFit(S))));
   else for (let n = force(S, act); n > 0; n--) {
     const free = S.grid.flatMap((c, i) => plain(c) ? [i] : []);
     const i = pick(S, free), c = S.grid[i];
-    S.grid[i] = act === 'virus' ? { id: c.id, t: VIRUS } : act === 'fire' ? { ...c, hot: 1 } : { ...c, lock: 1 };
+    S.grid[i] = act === 'virus' ? { id: c.id, t: SCANNER } : act === 'fire' ? { ...c, hot: 1 } : { ...c, lock: 1 };
     cells.push(i);
   }
   B.weak = pick(S, S.types.filter(t => t !== B.weak));
@@ -464,15 +465,15 @@ function bossTurn(S, turn) {
   snap(S, turn, { k: 'boss', act, cells });
 }
 
-const post = (S, i) => { S.grid[i] = { id: S.grid[i].id, t: MAIL }; return i; };
+const post = (S, i) => { S.grid[i] = { id: S.grid[i].id, t: LOG }; return i; };
 // The last boss lost a third of its energy: it sweeps up its mess and starts over with new tricks. The PC gets a short rest.
 function change(S, turn) {
   const n = phase(S), B = S.boss;
   if (n === turn.phase) return false;
   turn.phase = n;
   S.heat = Math.min(S.heat, 20); S.popups = []; S.mail = 0; S.target = 0;
-  S.grid = S.grid.map(c => [MAIL, VIRUS].includes(c.t) ? { id: c.id, t: pick(S, S.types) } : c.lock ? { ...c, lock: 0 } : c);
-  const place = (amount, made) => { for (; amount > 0; amount--) { const i = pick(S, lettersFit(S)); S.grid[i] = made(S.grid[i]); } };
+  S.grid = S.grid.map(c => [LOG, SCANNER].includes(c.t) ? { id: c.id, t: pick(S, S.types) } : c.lock ? { ...c, lock: 0 } : c);
+  const place = (amount, made) => { for (; amount > 0; amount--) { const i = pick(S, logsFit(S)); S.grid[i] = made(S.grid[i]); } };
   if (n === 1) { openPopup(S); openPopup(S); place(2, c => ({ id: c.id, t: CD })); }
   if (n === 2) { S.isdn = 1; S.pipe = layPipe(S); place(3, c => ({ ...c, hot: 1 })); }
   if (groups(S.grid).length) settle(S);
@@ -482,34 +483,34 @@ function change(S, turn) {
   return true;
 }
 
-// Letters copy themselves, open ad windows open more.
+// Log files copy themselves, open warning windows open more.
 function pester(S, turn) {
   if (turn.still) return;
-  if (S.mail && S.moves % COPY === 0 && letters(S).length < MAX_MAIL) {
-    const free = lettersFit(S), spots = letters(S).flatMap(from => neighbours(from).filter(i => free.includes(i)).map(i => [from, i]));
+  if (S.mail && S.moves % COPY === 0 && logs(S).length < MAX_LOGS) {
+    const free = logsFit(S), spots = logs(S).flatMap(from => neighbours(from).filter(i => free.includes(i)).map(i => [from, i]));
     if (spots.length) snap(S, turn, { k: 'copy', cells: [post(S, pick(S, spots)[1])] });
   }
   if (S.popups?.length && S.moves % POPUP === 0 && S.popups.length < MAX_POPUPS) snap(S, turn, { k: 'popup', cells: covered(openPopup(S)) });
 }
 
 function spread(S, turn) {
-  const viruses = () => S.grid.flatMap((c, i) => c?.t === VIRUS ? [i] : []);
-  if (turn.killed && viruses().length && active(S.cards, 'quarantine')) {
-    clear(S, turn, [pick(S, viruses())]);
+  const scanners = () => S.grid.flatMap((c, i) => c?.t === SCANNER ? [i] : []);
+  if (turn.killed && scanners().length && active(S.cards, 'quarantine')) {
+    clear(S, turn, [pick(S, scanners())]);
     cascade(S, turn);
   }
-  if (count(S, 'scan') && S.moves % (6 - count(S, 'scan')) === 0 && viruses().length) {
+  if (count(S, 'scan') && S.moves % (6 - count(S, 'scan')) === 0 && scanners().length) {
     turn.chain ||= 1;
-    clear(S, turn, [pick(S, viruses())], [], []);
+    clear(S, turn, [pick(S, scanners())], [], []);
     cascade(S, turn);
   }
   const i = S.grid.findIndex(c => c.id === S.target);
   if (turn.still) return;
-  if (viruses().length && !turn.killed && i >= 0 && untilSpread(S) === pace(S) && plain(S.grid[i]) && rnd(S) >= 0.25 * count(S, 'wall')) {
-    S.grid[i] = { id: S.grid[i].id, t: VIRUS };
+  if (scanners().length && !turn.killed && i >= 0 && untilSpread(S) === pace(S) && plain(S.grid[i]) && rnd(S) >= 0.25 * count(S, 'wall')) {
+    S.grid[i] = { id: S.grid[i].id, t: SCANNER };
     snap(S, turn, { k: 'spread', i });
     aimVirus(S);
-  } else if (i < 0 || !viruses().length || !plain(S.grid[i])) aimVirus(S);
+  } else if (i < 0 || !scanners().length || !plain(S.grid[i])) aimVirus(S);
 }
 
 export function finish(S, turn) {
@@ -529,11 +530,11 @@ function setOff(S, turn, a, b) {   // a special tile that was swapped but is not
   const loose = [a, b].filter(i => lone(S.grid[i]) && !groups(S.grid).some(g => g.cells.includes(i)));
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
 }
-// The endless loop: a chain of LOOP_CHAIN of your own leaves a marker on one tile, where the chain ended. Match that tile, and LOOP times the tiles fallen in this move turn out to fit.
+// The zip bomb: a chain of LOOP_CHAIN of your own leaves a marker on one tile, where the chain ended. Match that tile, and LOOP times the tiles fallen in this move turn out to fit.
 // No new ones after the compiler: long chains are common then, and with a loop on top they hardly end.
 export const LOOP_CHAIN = 5, LOOP = 3;
 
-export const newTurn = S => ({ from: S.next, steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per ISDN channel
+export const newTurn = S => ({ from: S.next, steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per side of the sheet
 
 // A swap that lines up fans adds no heat. Otherwise a warm level eats up all that three fans cool, and the PC does not get any cooler.
 const linesFans = (S, a, b) => groups(swapped(S.grid, a, b)).some(g => g.t === FAN);
@@ -571,7 +572,7 @@ export function perform(S, turn, a, b) {   // the swap and everything it sets of
   }
   cascade(S, turn, [a, b]);
 }
-export function answer(S, turn) {   // what the boss, viruses, letters and gravity do after a move
+export function answer(S, turn) {   // what the boss, scanners, log files and gravity do after a move
   if (won(S)) return;
   if (!change(S, turn)) { bossTurn(S, turn); spread(S, turn); pester(S, turn); }
   if (S.flip && S.moves % FLIP === 0) { S.dir = TURN[S.dir]; snap(S, turn, { k: 'flip' }); }
@@ -596,7 +597,7 @@ export function canUse(S, tool, i) {
 function compile(S, turn, t) {   // every tile of this kind becomes one of the others, and no new ones come
   const cells = S.grid.flatMap((c, i) => c?.t === t ? [i] : []);
   S.types = S.types.filter(k => k !== t); S.compiled = [...(S.compiled || []), t];
-  const other = c => { if (c.t !== t) return c; const { n, full, ...rest } = c; return { ...rest, t: pick(S, S.types) }; };   // n, full: charge of a laser, bright monitor
+  const other = c => { if (c.t !== t) return c; const { n, full, ...rest } = c; return { ...rest, t: pick(S, S.types) }; };   // n, full: charge of a frame buffer, loud speaker
   S.grid = S.grid.map(other); S.back = S.back?.map(other);
   if (S.boss?.weak === t) S.boss.weak = pick(S, S.types);
   snap(S, turn, { k: 'compile', t, cells });

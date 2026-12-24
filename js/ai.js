@@ -1,15 +1,15 @@
 // The AI, last stage of the workshop. Cleared chips charge it, then it runs one of three programs. Once per level.
-// A whole program counts as one move without heat: the boss, viruses, letters and turning gravity get one turn after it, not one after each step.
+// A whole program counts as one move without heat: the boss, scanners, log files and turning gravity get one turn after it, not one after each step.
 // A boss takes only half the damage of each step. It counts together, so a program that hits hard also holds off the attack. The last boss can lose only the part it is in.
 // Abilities in stock (next move counts double, time stands still) are not used up and stay for the player's next move.
-import { W, N, FAN, VIRUS, MAGNET, MAIL, area, row, col, plain, clone, newTurn, snap, clear, cascade, perform, answer, finish, deliver, settle, pick, moves, lasts, blocked, adjacent, won, left, phase, owns, bonus } from './engine.js';
+import { W, N, FAN, SCANNER, MAGNET, LOG, area, row, col, plain, clone, newTurn, snap, clear, cascade, perform, answer, finish, deliver, settle, pick, moves, lasts, blocked, adjacent, won, left, phase, owns, bonus } from './engine.js';
 import { strong } from './workshop.js';
 
 export const AI = { id: 'mind', name: 'AI', cost: 0, aim: false, text: 'Runs one of three programs. Chips you clear charge it. Once per level.' };
 export const FULL = 30;   // chips to clear in the level
 export const PROGRAMS = [
   { id: 'chain', name: 'Chain reaction', text: 'Five moves, bigger and bigger blasts. Good when it gets hot.' },
-  { id: 'clean', name: 'Clean-up', text: 'Removes locks, fire, viruses, letters and ads. Then four moves.' },
+  { id: 'clean', name: 'Clean-up', text: 'Removes locks, fire, scanners, log files and warnings. Then four moves.' },
   { id: 'build', name: 'Builder', text: 'Two special pairs for you to swap. Good against bosses.' },
 ];
 export const hasAI = S => owns(S, AI.id) && !bonus(S);
@@ -17,19 +17,19 @@ export const charge = S => Math.min(FULL, S.chips || 0);
 export const ready = S => hasAI(S) && !S.mind && charge(S) === FULL;
 
 // Cells with something that the clean-up takes away.
-const isMess = (S, c, i) => !!S.floor[i] || c.t === VIRUS || c.t === MAIL || !!c.lock || !!c.hot || blocked(S, i);
+const isMess = (S, c, i) => !!S.floor[i] || c.t === SCANNER || c.t === LOG || !!c.lock || !!c.hot || blocked(S, i);
 export const mess = S => S.grid.flatMap((c, i) => isMess(S, c, i) ? [i] : []);
 function cleanUp(S, turn) {
-  const cells = mess(S), viruses = cells.filter(i => S.grid[i].t === VIRUS);
+  const cells = mess(S), scanners = cells.filter(i => S.grid[i].t === SCANNER);
   if (S.popups) S.popups = [];
   S.floor = S.floor.map(() => 0); S.spark = 0;   // no new fires in this level
   for (const i of cells) {
     const c = S.grid[i];
-    if (c.t === MAIL) { deliver(S, turn); S.grid[i] = { id: c.id, t: pick(S, S.types) }; }
+    if (c.t === LOG) { deliver(S, turn); S.grid[i] = { id: c.id, t: pick(S, S.types) }; }
     else { const { lock, hot, ...rest } = c; S.grid[i] = rest; }
   }
   snap(S, turn, { k: 'sweep', cells });
-  if (viruses.length) { turn.chain = 1; clear(S, turn, viruses); }
+  if (scanners.length) { turn.chain = 1; clear(S, turn, scanners); }
   cascade(S, turn);
 }
 
@@ -38,7 +38,7 @@ const near = i => [i, i - 1, i + 1, i - W, i + W].filter(j => j === i || (j >= 0
 const BLASTS = [() => [], () => [], near, i => area(i, 1), i => area(i, 2)];
 
 // How much a tile is worth to the player right now.
-const worth = (S, i) => { const c = S.grid[i]; return (S.floor[i] ? 1.6 : 0) + (S.goals.some(g => g.k === 'collect' && g.t === c.t && left(S, g)) ? 1 : 0) + (S.boss ? c.t === S.boss.weak ? 1.5 : 0.5 : 0) + (c.t === VIRUS ? 3 : 0) + (c.t === FAN ? S.heat / 40 : 0) + (c.hot ? 1 : 0); };
+const worth = (S, i) => { const c = S.grid[i]; return (S.floor[i] ? 1.6 : 0) + (S.goals.some(g => g.k === 'collect' && g.t === c.t && left(S, g)) ? 1 : 0) + (S.boss ? c.t === S.boss.weak ? 1.5 : 0.5 : 0) + (c.t === SCANNER ? 3 : 0) + (c.t === FAN ? S.heat / 40 : 0) + (c.hot ? 1 : 0); };
 // Pairs of the builder: what the two tiles become, and which cells go off when they are swapped.
 const PAIRS = [
   { a: { t: MAGNET }, b: { s: 'bomb' }, hits: (S, i) => S.grid.flatMap((c, j) => c.t === S.grid[i].t ? [j] : []) },

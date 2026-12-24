@@ -95,7 +95,7 @@ for (let seed = 1; seed <= 12; seed++) {
 
 // Save codes: results travel along, older codes have none, wrong ones are refused
 {
-  const code = v => 'DISKFEVER1.' + btoa(JSON.stringify(v)), log = history(9, true, 5);
+  const code = v => 'PWNED1.' + btoa(JSON.stringify(v)), log = history(9, true, 5);
   const save = { game: { seed: 7, log, run: null, results: { 1: [9, 0], 8: [12, 33] } }, best: { level: 9, score: 5 }, awards: [] };
   assert.deepEqual(fromCode(toCode({ ...save, game: { ...save.game, replay: { level: 3, run: {} } } })), save, 'the replay itself stays here');
   assert(!('results' in fromCode(code([7, log, 9, 5, []])).game));

@@ -1,5 +1,5 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
-import { NEW, MAX_CHARGE, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, STONE, OFF } from './engine.js';
+import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
 export const PX = 24;
 
@@ -44,53 +44,54 @@ const ART = {
     p('#fff0a3', 6, 4, 2, 18); p('#d9940f', 16, 4, 3, 18); p('#3b2a22', 5, 4, 14, 4); p('#6a5145', 6, 4, 2, 4);
     p('#3b2a22', 12, 9, 3, 4); p('#3b2a22', 10, 12, 4, 2); p('#3b2a22', 9, 13, 7, 2); p('#3b2a22', 10, 15, 3, 4); p('#3b2a22', 9, 18, 2, 2);
   },
-  [MOUSE](p) {   // ball mouse from above, the cord leaves at the top
-    p('#8d9aa0', 11, 0, 2, 3); p('#8d9aa0', 13, 0, 5, 2);
-    for (const [c, d] of [['#5f5646', 1], ['#f6f1df', 0]]) { p(c, 6 + d, 4 + d, 12, 19 - d); p(c, 5 + d, 6 + d, 14, 14); p(c, 8 + d, 3 + d, 8, 20 - d * 2); }
-    p('#c9bfa2', 6, 20, 12, 1); p('#c9bfa2', 8, 21, 8, 1); p('#8f8367', 5, 11, 14, 1); p('#8f8367', 11, 3, 2, 8); p('#ffffff', 8, 4, 2, 5); p('#e5432d', 15, 5, 2, 4);
+  [PATCH](p) {   // network plug with gold pins on a red cable
+    p('#5f5646', 5, 1, 16, 16); p('#f6f1df', 4, 0, 16, 16); p('#ffffff', 4, 0, 16, 1); p('#ffffff', 4, 0, 1, 16); p('#c9bfa2', 4, 14, 16, 2);
+    p('#2b2433', 6, 2, 12, 6); for (let k = 0; k < 4; k++) p('#ffc928', 7 + k * 3, 2, 2, 5); p('#c9bfa2', 9, 10, 6, 6); p('#8f8367', 9, 10, 6, 1);
+    p('#7d1522', 8, 16, 9, 8); p('#e5432d', 8, 16, 8, 8); p('#ff9b98', 9, 16, 2, 8); for (const y of [18, 21]) p('#7d1522', 8, y, 8, 1);
   },
-  [MODEM](p) {   // orange handset lying on its coupler
-    p('#2b2433', 1, 14, 23, 9); p('#8d9aa0', 0, 13, 23, 9); p('#e6ecee', 0, 13, 23, 1); p('#4a5560', 0, 20, 23, 2); for (const x of [3, 7, 11]) p('#ff4b2e', x, 17, 2, 2); p('#6be39a', 18, 17, 2, 2);
-    p('#7a3a12', 1, 3, 23, 6); p('#7a3a12', 1, 5, 7, 9); p('#7a3a12', 17, 5, 7, 9);
-    p('#f08a2c', 2, 2, 20, 6); p('#f08a2c', 0, 4, 7, 9); p('#f08a2c', 16, 4, 7, 9); p('#ffc98a', 2, 2, 20, 1); p('#ffc98a', 0, 4, 1, 8); p('#7a3a12', 1, 12, 5, 1); p('#7a3a12', 17, 12, 5, 1);
+  [TAB](p) {   // key cap with the arrow of the tab key
+    p('#7a3a12', 1, 2, 23, 21); p('#f08a2c', 0, 1, 23, 21); p('#ffc98a', 0, 1, 23, 1); p('#ffc98a', 0, 1, 1, 21); p('#c8611a', 0, 18, 23, 4);
+    p('#ffdcb0', 3, 3, 17, 14); p('#fff2df', 3, 3, 17, 1); p('#4a1f08', 5, 9, 9, 3); for (let k = 0; k < 5; k++) p('#4a1f08', 11 + k, 6 + k, 1, 9 - k * 2); p('#4a1f08', 17, 5, 2, 11);
   },
-  [PRINTER](p) {   // endless paper with holes, coming out of a dark printer
-    p('#8f8367', 4, 0, 17, 14); p('#f4f7f8', 4, 0, 16, 14); for (const y of [2, 8]) p('#a5f0c5', 6, y, 12, 3); for (let y = 1; y < 13; y += 3) { p('#2b2433', 4, y); p('#2b2433', 19, y); } p('#5d5169', 7, 3, 8, 1); p('#5d5169', 7, 9, 6, 1);
-    p('#1c1626', 1, 14, 23, 9); p('#6a5a78', 0, 13, 23, 9); p('#a99bb8', 0, 13, 23, 1); p('#1c1626', 3, 13, 18, 2); p('#3b2b50', 0, 19, 23, 3); p('#ffd447', 17, 17, 3, 1);
+  [WORM](p) {   // worm on its way, back arched
+    const body = [[0, 16], [2, 13], [4, 10], [7, 8], [10, 10], [12, 13]];
+    for (const [x, y] of body) p('#6d2210', x, y, 8, 8);
+    body.forEach(([x, y], k) => p(k % 2 ? '#ffb08c' : '#f0643c', x + 1, y + 1, 6, 6));
+    p('#6d2210', 13, 9, 11, 14); p('#6d2210', 12, 10, 12, 12); p('#ff8a5c', 14, 10, 9, 12); p('#ff8a5c', 13, 11, 10, 10); p('#ffd0bc', 14, 10, 8, 1);
+    for (const x of [14, 19]) { p('#fff8e6', x, 12, 4, 5); p('#1d1428', x + 2, 13, 2, 3); } p('#6d2210', 15, 19, 6, 1); p('#6d2210', 20, 18, 1, 1); p('#6d2210', 14, 5, 1, 5); p('#6d2210', 20, 5, 1, 5); p('#ffd447', 13, 4, 3, 2); p('#ffd447', 19, 4, 3, 2);
   },
-  [MONITOR](p) {   // tube monitor on its foot, dark until it is warm
-    p('#4b4336', 1, 1, 23, 18); p('#d8cba6', 0, 0, 23, 18); p('#fff8e6', 0, 0, 23, 1); p('#fff8e6', 0, 0, 1, 18); p('#8f8367', 0, 16, 23, 2);
-    p('#1d1428', 3, 3, 17, 12); p('#33406a', 4, 3, 15, 12); p('#33406a', 3, 4, 17, 10); p('#6f86c8', 5, 5, 5, 1); p('#6f86c8', 5, 6, 1, 3); p('#8f8367', 8, 18, 7, 2); p('#4b4336', 5, 20, 14, 3); p('#d8cba6', 5, 20, 13, 2);
+  [SPEAKER](p, g) {   // loudspeaker, quiet until it has been matched once
+    p('#1f2740', 2, 1, 21, 23); p('#6f86c8', 1, 0, 21, 23); p('#b4c4f4', 1, 0, 21, 1); p('#b4c4f4', 1, 0, 1, 23); p('#46589a', 1, 21, 21, 2);
+    const ring = (c, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(11.5, y, r, 0, 7); g.fill(); };
+    ring('#1d1428', 15, 7); ring('#46589a', 15, 5.5); ring('#1d1428', 15, 4); ring('#b4c4f4', 15, 1.8); ring('#1d1428', 4.5, 3); ring('#b4c4f4', 4.5, 1.4);
   },
-  [TEE](p) {   // coax T-piece, bare metal
-    for (const [c, d] of [['#2b2433', 1], ['#b9c6cc', 0]]) { p(c, d, 3 + d, 23, 8); p(c, 8 + d, 11 + d, 7, 12 - d); }
-    p('#f4f7f8', 0, 3, 23, 2); p('#6d7c84', 0, 9, 8, 2); p('#6d7c84', 15, 9, 8, 2); p('#f4f7f8', 8, 11, 2, 11); p('#6d7c84', 13, 11, 2, 12);
-    for (const x of [4, 17]) p('#3a4a52', x, 3, 2, 8); p('#3a4a52', 8, 17, 7, 2); p('#ffd447', 10, 6, 3, 3);
+  [JOKER](p) {   // the star of *.*, bare metal
+    for (const [c, d] of [['#2b2433', 1], ['#b9c6cc', 0]]) { p(c, 10 + d, d, 4, 22); for (let k = 0; k < 10; k++) for (const x of [2 + k * 2, 20 - k * 2]) p(c, x - 1 + d, 5 + k + d, 4, 4); }
+    for (let k = 0; k < 5; k++) { p('#f4f7f8', 1 + k * 2, 5 + k, 3, 1); p('#f4f7f8', 19 - k * 2, 5 + k, 3, 1); } p('#f4f7f8', 10, 0, 1, 9); p('#6d7c84', 13, 14, 1, 8); p('#ffd447', 9, 8, 6, 6); p('#fff2b0', 9, 8, 6, 1);
   },
-  [PAGER](p) {   // small black box with a green display, beeping
-    p('#17202b', 2, 7, 19, 16); p('#4a5f7a', 1, 6, 19, 16); p('#a9c3e0', 1, 6, 19, 1); p('#a9c3e0', 1, 6, 1, 16); p('#2b3b50', 1, 20, 19, 2);
-    p('#1c2b06', 4, 9, 14, 7); p('#c5f04a', 4, 9, 13, 6); for (const [x, w] of [[5, 2], [8, 1], [10, 3], [14, 2]]) p('#35590a', x, 11, w, 2);
-    p('#e5432d', 4, 18, 4, 2); p('#a9b8c0', 11, 18, 2, 2); p('#a9b8c0', 15, 18, 2, 2); p('#ffd447', 15, 3, 3, 2); p('#ffd447', 19, 5, 2, 3); p('#fff2b0', 18, 0, 4, 2); p('#fff2b0', 22, 2, 2, 5);
+  [PAUSE](p) {   // dark key cap, two lit bars
+    p('#17202b', 1, 2, 23, 22); p('#4a5f7a', 0, 1, 23, 21); p('#a9c3e0', 0, 1, 23, 1); p('#a9c3e0', 0, 1, 1, 21); p('#2b3b50', 0, 18, 23, 4);
+    p('#1c2b06', 3, 3, 17, 14); for (const x of [6, 13]) { p('#c5f04a', x, 5, 4, 10); p('#efffb0', x, 5, 4, 1); }
   },
-  [STAMP](p) {   // postage stamp with teeth all around and a small sailing boat
-    p('#fff8e6', 2, 1, 20, 22); for (let k = 0; k < 6; k++) { for (const y of [0, 22]) p('#fff8e6', 3 + k * 3, y, 2, 2); }
-    for (let k = 0; k < 6; k++) for (const x of [1, 21]) p('#fff8e6', x, 2 + k * 4 - (k > 2 ? 1 : 0), 2, 2);
-    p('#d43a7c', 4, 3, 16, 18); p('#ff9cc4', 4, 3, 16, 9); p('#7a1c48', 4, 16, 16, 5); p('#fff8e6', 11, 5, 2, 9); for (let k = 0; k < 5; k++) p('#fff8e6', 13, 6 + k, 1 + k, 1); p('#fff8e6', 6, 14, 12, 2); p('#fff8e6', 8, 16, 8, 1);
+  [CURSOR](p) {   // big mouse pointer
+    for (let k = 0; k < 17; k++) p('#fff8e6', 4, k, Math.min(k + 2, 17), 2);
+    for (let k = 0; k < 9; k++) p('#fff8e6', 9 + (k >> 1), 14 + k, 7, 2);
+    for (let k = 0; k < 13; k++) p(k < 5 ? '#ff9cc4' : '#d43a7c', 6, 3 + k, Math.min(k + 1, 11), 1);
+    for (let k = 0; k < 8; k++) p('#d43a7c', 10 + (k >> 1), 13 + k, 4, 2); p('#ffd6e7', 6, 4, 1, 11);
   },
-  [LASER](p, g) {   // lens of the CD drive, three lamps show its charge
-    const disc = (c, r, x = 12, y = 10) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-    p('#17202b', 3, 17, 19, 7); p('#5b6672', 2, 16, 19, 7); p('#9fb0b8', 2, 16, 19, 1); disc('#17202b', 10.2, 12.5, 10.5); disc('#7f8fa8', 9.8); disc('#c9d3e6', 8); disc('#4b1f78', 6.5); disc('#8b3ff0', 4.8); disc('#ffffff', 1.6, 10, 8);
-    for (let k = 0; k < MAX_CHARGE; k++) p('#17202b', 4 + k * 6, 18, 4, 4);
+  [BUFFER](p) {   // graphics memory with a picture in it, three lamps show how full it is
+    p('#24124a', 2, 1, 22, 23); p('#8b5cf0', 1, 0, 22, 23); p('#d0baff', 1, 0, 22, 1); p('#d0baff', 1, 0, 1, 23); p('#5a34ad', 1, 21, 22, 2);
+    p('#1d1033', 3, 2, 18, 13); p('#4b2f8a', 4, 3, 16, 11); p('#ff9cc4', 13, 4, 4, 4); for (let k = 0; k < 6; k++) p('#b98cff', 4 + k, 13 - k, 11 - k * 2 + 1, 1); for (let k = 0; k < 4; k++) p('#e6d8ff', 12 + k, 13 - k, 8 - k * 2, 1);
+    for (let k = 0; k < MAX_CHARGE; k++) p('#17202b', 4 + k * 6, 17, 4, 4);
   },
-  [RAM](p) {   // memory module, lying slanted
-    for (let k = 0; k < 24; k++) { const y = 13 - (k >> 1); p('#07301f', k, y + 1, 1, 11); p('#2f9a50', k, y, 1, 10); p('#8df0a8', k, y, 1, 1); p(k % 3 ? '#ffd447' : '#7a4a05', k, y + 8, 1, 3); }
-    for (const x of [2, 9, 16]) for (let k = 0; k < 5; k++) { const y = 13 - (x + k >> 1); p('#1d1428', x + k, y + 2, 1, 5); p('#7a6f90', x + k, y + 2, 1, 1); }
+  [MONITOR](p) {   // tube monitor on its foot, ready for our message
+    p('#4b4336', 1, 1, 23, 18); p('#e0d5ba', 0, 0, 23, 18); p('#fff8e6', 0, 0, 23, 1); p('#fff8e6', 0, 0, 1, 18); p('#8f8367', 0, 16, 23, 2);
+    p('#0c2b1c', 2, 2, 19, 13); p('#12603a', 3, 3, 17, 11); p('#7deba8', 5, 5, 9, 2); p('#7deba8', 5, 8, 12, 2); p('#7deba8', 5, 11, 4, 2); p('#d8ffe8', 10, 11, 3, 2); p('#8f8367', 8, 18, 7, 2); p('#4b4336', 5, 20, 14, 3); p('#d8cba6', 5, 20, 13, 2);
   },
-  [VIRUS](p) {
-    for (const [a, b] of [[11, 0], [11, 21], [0, 11], [21, 11], [3, 3], [18, 3], [3, 18], [18, 18]]) p('#7fbf1f', a, b, 3, 3);
-    p('#4d7d0c', 10, 2, 4, 20); p('#4d7d0c', 2, 10, 20, 4); p('#35590a', 6, 5, 13, 15); p('#a4e02e', 6, 5, 12, 13); p('#a4e02e', 5, 7, 14, 9);
-    p('#dcff7a', 7, 6, 4, 2); p('#1c2b06', 7, 9, 4, 5); p('#1c2b06', 13, 9, 4, 5); p('#ff4d3a', 9, 11, 2, 2); p('#ff4d3a', 13, 11, 2, 2);
-    p('#1c2b06', 8, 16, 8, 2); p('#f6f1df', 9, 16); p('#f6f1df', 12, 16); p('#f6f1df', 14, 16);
+  [SCANNER](p) {   // virus scanner: a shield with one big eye
+    const shield = (c, d) => { for (let y = 0; y < 23 - d * 2; y++) { const half = y < 12 - d ? 10 - d : Math.max(1, 10 - d - Math.round((y - 12 + d) * 0.85)); p(c, 12 - half, y + d, half * 2, 1); } };
+    shield('#35590a', 0); shield('#a4e02e', 1); p('#dcff7a', 3, 1, 18, 1); p('#dcff7a', 3, 1, 1, 11); p('#7fbf1f', 12, 3, 8, 8);
+    p('#1c2b06', 5, 6, 14, 8); p('#1c2b06', 7, 5, 10, 10); p('#fff8e6', 6, 7, 12, 6); p('#fff8e6', 8, 6, 8, 8); p('#e5432d', 9, 7, 6, 6); p('#1c2b06', 11, 8, 3, 4); p('#ffffff', 10, 8, 2, 2);
   },
   [MAGNET](p, g) {
     g.lineWidth = 6; g.strokeStyle = '#6d0f1c'; g.beginPath(); g.arc(12.5, 13, 7, Math.PI, 0, true); g.stroke();
@@ -103,10 +104,9 @@ const ART = {
     p('#4b5a60', 4, 18, 16, 3); for (const k of [6, 10, 14]) p('#b9c6cc', k, 7, 2, 11);
     p('#7d1522', 7, 7, 11, 11); p('#e8394a', 7, 7, 10, 10); p('#ffb3b0', 7, 7, 10, 2); p('#fff8e6', 11, 10, 2, 5);
   },
-  [MAIL](p) {   // envelope with a round seal
-    p('#5f5646', 2, 5, 21, 16); p('#f6f1df', 2, 4, 20, 16); p('#ffffff', 2, 4, 20, 1); p('#c9bfa2', 2, 19, 20, 1);
-    for (let k = 0; k < 9; k++) { p('#8f8367', 3 + k, 5 + k, 1, 2); p('#8f8367', 20 - k, 5 + k, 1, 2); }
-    p('#b8402a', 9, 10, 6, 6); p('#e5432d', 9, 10, 5, 5); p('#ff9b98', 10, 11, 2, 1);
+  [LOG](p) {   // sheet with a bent corner and a red record light
+    p('#5f5646', 4, 1, 18, 23); p('#f6f1df', 3, 0, 18, 23); p('#ffffff', 3, 0, 12, 1); p('#c9bfa2', 3, 21, 18, 2); p('#8f8367', 15, 0, 6, 6); for (let k = 0; k < 6; k++) p('#1d1428', 16 + k, 0, 5 - k, k + 1 > 5 ? 0 : 1); p('#d8cfb4', 15, 1, 5, 5);
+    for (const [y, w] of [[4, 8], [7, 9], [10, 13], [19, 6]]) p('#8f8367', 5, y, w, 1); p('#b8402a', 8, 12, 9, 7); p('#e5432d', 8, 12, 8, 6); p('#ff9b98', 9, 13, 3, 1);
   },
   [CD](p, g) {
     const disc = (c, r, a = 0, b = 6.3) => { g.fillStyle = c; g.beginPath(); g.moveTo(12, 12); g.arc(12, 12, r, a, b); g.fill(); };
@@ -124,13 +124,21 @@ const ART = {
     p('#2b2433', 11, 4, 2, 9);
   },
 };
+// The player: the virus itself.
+const drawBug = p => {
+    for (const [a, b] of [[11, 0], [11, 21], [0, 11], [21, 11], [3, 3], [18, 3], [3, 18], [18, 18]]) p('#7fbf1f', a, b, 3, 3);
+    p('#4d7d0c', 10, 2, 4, 20); p('#4d7d0c', 2, 10, 20, 4); p('#35590a', 6, 5, 13, 15); p('#a4e02e', 6, 5, 12, 13); p('#a4e02e', 5, 7, 14, 9);
+    p('#dcff7a', 7, 6, 4, 2); p('#1c2b06', 7, 9, 4, 5); p('#1c2b06', 13, 9, 4, 5); p('#ff4d3a', 9, 11, 2, 2); p('#ff4d3a', 13, 11, 2, 2);
+    p('#1c2b06', 8, 16, 8, 2); p('#f6f1df', 9, 16); p('#f6f1df', 12, 16); p('#f6f1df', 14, 16);
+};
+export const bug = sheet(PX, drawBug);
 export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
-// Tiles that show a state: a warm monitor, and lasers with one to three lamps on.
-export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[MONITOR], 0, 0); ['#ff6b75', '#ffd447', '#6be39a', '#8df1fb', '#a9b8ff'].forEach((c, k) => p(c, 4 + k * 3, 4, 3, 10)); p('#ffffff', 5, 5, 6, 1); });
-export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => sheet(PX, (p, g) => { g.drawImage(tiles[LASER], 0, 0); for (let k = 0; k < n; k++) { p('#ffc928', 4 + k * 6, 18, 4, 4); p('#fff2b0', 4 + k * 6, 18, 4, 1); } }));
-export const face = c => c.full ? warm : c.t === LASER ? charged[c.n || 0] : tiles[c.t];
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [MOUSE]: '#f6f1df', [MODEM]: '#ffb04a', [PRINTER]: '#a5f0c5', [MONITOR]: '#6f86c8', [TEE]: '#b9c6cc', [PAGER]: '#c5f04a', [STAMP]: '#ff9cc4', [LASER]: '#b98cff', [RAM]: '#6be39a', [VIRUS]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [MAIL]: '#f6f1df', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
-export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [MOUSE]: 'Mice', [MODEM]: 'Modems', [PRINTER]: 'Printers', [MONITOR]: 'Monitors', [TEE]: 'T-pieces', [PAGER]: 'Pagers', [STAMP]: 'Stamps', [LASER]: 'Lasers', [RAM]: 'Memory sticks', [OFF]: 'Off switches' };
+// Tiles that show a state: a loud speaker, and frame buffers with one to three lamps on.
+export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[SPEAKER], 0, 0); for (const [x, w] of [[4, 2], [18, 2]]) { p('#ffd447', x, 9, w, 12); p('#fff2b0', x, 9, 1, 12); } p('#ffd447', 7, 13, 9, 4); p('#ff6b75', 9, 11, 5, 8); p('#ffffff', 10, 13, 3, 3); p('#ffd447', 9, 3, 5, 3); });
+export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => sheet(PX, (p, g) => { g.drawImage(tiles[BUFFER], 0, 0); for (let k = 0; k < n; k++) { p('#ffc928', 4 + k * 6, 17, 4, 4); p('#fff2b0', 4 + k * 6, 17, 4, 1); } }));
+export const face = c => c.full ? warm : c.t === BUFFER ? charged[c.n || 0] : tiles[c.t];
+export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [PATCH]: '#f6f1df', [TAB]: '#ffb04a', [WORM]: '#ff9a78', [SPEAKER]: '#b4c4f4', [JOKER]: '#b9c6cc', [PAUSE]: '#c5f04a', [CURSOR]: '#ff9cc4', [BUFFER]: '#b98cff', [MONITOR]: '#7deba8', [SCANNER]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [LOG]: '#f6f1df', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
+export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [PATCH]: 'Patch cables', [TAB]: 'Tab keys', [WORM]: 'Worms', [SPEAKER]: 'Speakers', [JOKER]: 'Wildcards', [PAUSE]: 'Pause keys', [CURSOR]: 'Cursors', [BUFFER]: 'Frame buffers', [MONITOR]: 'Monitors', [OFF]: 'Off switches' };
 
 // Tiles the player cannot move are drawn in grey.
 export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (p, g) => {
@@ -146,20 +154,20 @@ export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM,
 }))]));
 export const headArt = sheet(PX, (p, g) => { g.drawImage(tiles[CHIP], 0, 0); p('#fff8e6', 0, 7, 24, 2); p('#fff8e6', 0, 14, 24, 2); });   // tile with a read head, for the rules
 export const tiltArt = sheet(PX, p => { for (const x of [3, 9, 15]) for (let k = 0; k < 7; k++) p(x > 9 ? '#fff8e6' : '#8f7aa8', x + k, 5 + k, 1, 14 - k * 2); });   // tiles slide sideways
-export const sector = [1, 2].map(n => sheet(26, p => {
-  p(n === 2 ? '#c07a3a' : '#8a3a2c', 0, 0, 26, 26); p('#5a1d22', 1, 1, 24, 24);
-  for (let k = 0; k < 24; k += 6) for (let q = 0; q < 24; q++) p('#83302b', 1 + (k + q) % 24, 1 + q, 2, 1);
+export const sector = [1, 2].map(n => sheet(26, p => {   // firewall: bricks, two layers have a bright edge
+  p(n === 2 ? '#c07a3a' : '#8a3a2c', 0, 0, 26, 26); p('#431219', 1, 1, 24, 24);
+  for (let y = 0; y < 4; y++) for (let x = -1; x < 3; x++) { const l = Math.max(1, x * 12 + (y % 2 ? 7 : 1)), r = Math.min(25, x * 12 + (y % 2 ? 18 : 12)); if (r > l) { p('#7a2a28', l, 1 + y * 6, r - l, 5); p('#98403a', l, 1 + y * 6, r - l, 1); } }
 }));
-// Ad window: a frame over four tiles with a title bar. Only the cross has a colour.
+// Warning window: a frame over four tiles with a title bar. Only the cross has a colour.
 export const popup = sheet(52, p => {
   p('rgba(29,20,40,.35)', 1, 1, 50, 50); p('#5b6672', 0, 0, 52, 1); p('#5b6672', 0, 0, 1, 52); p('#2a333b', 51, 0, 1, 52); p('#2a333b', 0, 51, 52, 1);
   p('#5b6672', 1, 1, 50, 9); p('#9fb0b8', 1, 1, 50, 1);
   for (const [x, w] of [[4, 5], [11, 9], [22, 4]]) p('#c9d3d8', x, 5, w, 2);
   p('#b8402a', 42, 2, 8, 7); for (let k = 0; k < 4; k++) { p('#fff8e6', 44 + k, 4 + k); p('#fff8e6', 47 - k, 4 + k); }
 });
-// Pictures for the rules: two channels, a bent heat pipe.
+// Pictures for the rules: a sheet printed on both sides, a bent row of vents.
 export const rules = {
-  isdn: sheet(PX, p => { for (const [x, n] of [[2, 4], [13, 3]]) { p('#8d9aa0', x, 4, 9, 16); p('#1d2831', x + 1, 5, 7, 14); for (let k = 0; k < 4; k++) p(k < n ? '#6be39a' : '#4a5560', x + 2, 16 - k * 3, 5, 2); } }),
+  isdn: sheet(PX, p => { for (const [x, y, c] of [[9, 1, '#c9bfa2'], [2, 5, '#f6f1df']]) { p('#1d1428', x, y, 14, 18); p(c, x + 1, y + 1, 12, 16); for (let k = 0; k < 4; k++) p('#5d5169', x + 3, y + 4 + k * 3, k % 2 ? 6 : 8, 1); } }),
   pipe: sheet(PX, p => { p('#36b9cd', 0, 4, 17, 9); p('#36b9cd', 8, 4, 9, 20); p('#17363f', 0, 6, 15, 5); p('#17363f', 10, 6, 5, 18); for (const [x, y] of [[2, 8], [7, 8], [12, 12], [12, 18]]) p('#c9f6fb', x, y, 2, 2); }),
 };
 // Icons of the mini-games: file parts, closed sector, warning label, two linked cards, back of a card.
@@ -198,23 +206,20 @@ export const icons = {
   menu: sheet(PX, p => { for (const y of [4, 10, 16]) { p('#2a1f1a', 3, y, 18, 4); p('#6d624c', 3, y + 3, 18, 1); } }),
 };
 
-// Bosses: random mirrored pattern from the seed, plus eyes and mouth.
+// Bosses are security programs: a shield with a pattern, crest and look from the seed, and eyes that watch us.
 export function boss(seed, hurt = false) {
   let h = seed | 1;
   const r = () => ((h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D) + 0x9E37 | 0) >>> 0) / 2 ** 32;
-  const [dark, mid, light] = [['#5a1238', '#d43a7c', '#ff9cc4'], ['#143f52', '#2f9fb5', '#a5f0f5'], ['#5e2a08', '#ea7a24', '#ffc98a'], ['#35590a', '#8fcb25', '#dcff7a']][Math.floor(r() * 4)];
+  const [dark, mid, light] = [['#5a1238', '#d43a7c', '#ff9cc4'], ['#143f52', '#2f9fb5', '#a5f0f5'], ['#5e2a08', '#ea7a24', '#ffc98a'], ['#1f2f6d', '#5577e8', '#b4c4f4']][Math.floor(r() * 4)];
   return sheet(PX, p => {
-    const on = [];
-    for (let y = 0; y < 12; y++) for (let x = 0; x < 6; x++) {
-      const core = Math.hypot((5.5 - x) / 5, (y - 6) / 5);
-      if (core < 0.75 || r() > core * 0.72) on.push([x, y]);
-    }
-    const mirror = (c, x, y, w, hh) => { p(c, x, y, w, hh); p(c, PX - x - w, y, w, hh); };
-    for (const [x, y] of on) mirror(hurt ? '#ffffff' : dark, x * 2, y * 2, 2, 2);
+    const mirror = (c, x, y, w, hh) => { p(c, x, y, w, hh); p(c, PX - x - w, y, w, hh); }, half = y => y < 14 ? 5.5 : Math.max(0.5, 5.5 - (y - 13) * 0.62), crest = Math.floor(r() * 3);
+    for (let y = 3; y < 23; y++) mirror(hurt ? '#ffffff' : dark, 12 - Math.round(half(y) * 2), y, Math.round(half(y) * 2), 1);
+    [() => mirror(hurt ? '#ffffff' : light, 1, 0, 4, 5), () => { p(hurt ? '#ffffff' : light, 9, 0, 6, 4); }, () => { mirror(hurt ? '#ffffff' : dark, 5, 1, 2, 3); mirror(hurt ? '#ffffff' : '#ffd447', 5, 0, 2, 2); }][crest]();
     if (hurt) return;
-    for (const [x, y] of on) if (x > 0 && y < 11) mirror(y < 4 ? light : mid, x * 2, y * 2, 2, r() < 0.8 ? 2 : 1);
-    mirror('#fff8e6', 5, 9, 5, 5); mirror('#1d1428', 7, 10, 3, 3); mirror(dark, 4, 8, 6, 1);
-    p('#1d1428', 7, 17, 10, 3); for (let k = 8; k < 16; k += 2) p('#fff8e6', k, 17, 1, 2);
+    for (let y = 4; y < 21; y++) mirror(y < 6 ? light : mid, 13 - Math.round(half(y) * 2), y, Math.round(half(y) * 2) - 1, 1);
+    for (let y = 5; y < 9; y += 2) for (let x = 2; x < 12; x += 2) if (r() < 0.4) mirror(r() < 0.5 ? light : dark, x, y, 2, 1);
+    for (let x = 6; x < 12; x += 2) if (r() < 0.5) mirror(light, x, 19, 2, 1);
+    mirror('#fff8e6', 4, 9, 6, 5); mirror('#1d1428', 7, 10, 3, 3); mirror(dark, 3, 8, 7, 1); p('#1d1428', 8, 16, 8, 2); if (r() < 0.5) mirror('#1d1428', 7, 17, 2, 2); else mirror('#1d1428', 7, 15, 2, 2);
   });
 }
 
@@ -233,6 +238,8 @@ export function machine(heat) {
     p('#f4f7f8', 12, 36, 14, 3); p('#e5432d', 24 - Math.round(heat / 10), 37, 2 + Math.round(heat / 10), 1); p('#e5432d', 9, 35, 4, 5); p('#ff9b98', 10, 36);
   });
 }
+// The PC once we are in: our own face on its screen.
+export const infected = sheet(48, (p, g) => { g.drawImage(machine(0), 0, 0); p('#0a1a12', 8, 6, 30, 19); p('#12402a', 8, 6, 30, 1); g.drawImage(bug, 0, 0, PX, PX, 14, 7, 18, 18); });
 // Atto: a plain silver paper clip. Two frames side by side: quiet, and a small hop while talking.
 export const atto = (() => {
   const F = 48, c = document.createElement('canvas');
@@ -295,19 +302,19 @@ const CARD = {
   tape(p) { box(p, 1, 3, 22, 18, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 3, 6, 18, 9); for (const x of [4, 14]) { p('#c8702f', x, 7, 6, 7); p('#fff8e6', x + 2, 9, 2, 3); } p('#c8702f', 10, 13, 4, 1); p('#e5432d', 4, 17, 3, 2); p('#8d9aa0', 9, 17, 11, 2); },
   turbo(p) { for (const [x, c, l] of [[2, '#e5432d', '#ff9b98'], [9, '#f08a2c', '#ffc98a'], [16, '#ffc928', '#fff2b0']]) for (let k = 0; k < 9; k++) { const w = Math.min(k, 8 - k) + 1; p(O, x + w - 1, 3 + k * 2, 5, 2); p(c, x + w - 1, 3 + k * 2, 3, 2); p(l, x + w - 1, 3 + k * 2, 1, 2); } },
   scan(p) { p(O, 3, 2, 12, 14); p(O, 2, 3, 14, 12); p('#f4f7f8', 4, 3, 10, 12); p('#f4f7f8', 3, 4, 12, 10); p('#8df1fb', 5, 5, 8, 8); p('#c9f6fb', 5, 5, 4, 2); p('#7a2fa0', 7, 7, 4, 4); p('#7a2fa0', 6, 6); p('#7a2fa0', 11, 6); p('#7a2fa0', 6, 11); p('#7a2fa0', 11, 11); for (let k = 0; k < 8; k++) p(O, 13 + k, 13 + k, 4, 3); for (let k = 0; k < 7; k++) p('#c8702f', 14 + k, 14 + k, 2, 2); },
-  wall(p) { p(O, 1, 8, 22, 15); for (const [y, off] of [[9, 0], [13, 4], [17, 0]]) for (let x = 2 - off; x < 22; x += 7) { const l = Math.max(2, x), r = Math.min(22, x + 6); if (r > l) { p('#b8402a', l, y, r - l, 3); p('#ff8a6a', l, y, r - l, 1); } } p('#f08a2c', 4, 4, 4, 4); p('#ffd447', 5, 5, 2, 3); p('#f08a2c', 10, 1, 4, 7); p('#ffd447', 11, 4, 2, 4); p('#f08a2c', 16, 3, 4, 5); p('#ffd447', 17, 5, 2, 3); },
+  wall(p) { p(O, 1, 7, 22, 10); p(O, 3, 5, 7, 14); p(O, 14, 5, 7, 14); p('#4b2f8a', 2, 8, 20, 7); p('#4b2f8a', 4, 6, 5, 12); p('#4b2f8a', 15, 6, 5, 12); p('#a98be8', 4, 6, 5, 1); p('#a98be8', 15, 6, 5, 1); for (const x of [5, 14]) { p('#fff8e6', x, 10, 5, 4); p(O, x + 2, 11, 2, 2); } },   // mask
   box(p) { for (const [x, y, c] of [[5, 2, '#e8394a'], [8, 4, '#ffc928'], [11, 6, '#36b9cd']]) { p(O, x - 1, y - 1, 11, 12); p(c, x, y, 9, 10); p('#fff8e6', x + 2, y, 5, 2); } box(p, 2, 12, 20, 9, '#8d9aa0', '#f4f7f8', '#4a5560'); p('#fff8e6', 8, 14, 8, 4); p('#4a5560', 10, 16, 4, 1); },
-  toner(p) { box(p, 2, 8, 20, 10, '#4a5560', '#9fb0b8', '#2a333b'); box(p, 5, 4, 14, 3, '#8d9aa0', '#e6ecee', '#4a5560'); p('#36b9cd', 5, 11, 4, 4); p('#e5432d', 10, 11, 4, 4); p('#ffc928', 15, 11, 4, 4); p('#f6f1df', 6, 18, 12, 4); p('#8d9aa0', 8, 20, 8, 1); },
-  defrag(p) { box(p, 2, 2, 20, 20, '#fff8e6', '#ffffff', '#b8ab8c'); const rows = ['bbbbbb', 'bbbrrr', 'rryy..', '.y..r.', 'b..y.b', '......']; rows.forEach((r, y) => [...r].forEach((k, x) => k !== '.' && p({ b: '#3f6df0', r: '#e5432d', y: '#e0a010' }[k], 3 + x * 3, 3 + y * 3, 2, 2))); },
+  toner(p) { p(O, 4, 1, 16, 5); p('#8d9aa0', 5, 2, 14, 3); p(O, 2, 5, 20, 18); p('#c9f6fb', 3, 6, 18, 16); p('#8a5a30', 3, 14, 18, 8); p('#5e3f34', 3, 18, 18, 4); p('#ff8a5c', 6, 10, 9, 3); p('#ff8a5c', 13, 8, 3, 5); p('#ffd0bc', 13, 8, 3, 1); p(O, 14, 9); p('#ff8a5c', 10, 17, 8, 2); p('#ffffff', 4, 7, 1, 8); },   // jar with worms
+  defrag(p) { for (const [y, o] of [[13, 0], [17, 3], [21, 0]]) for (let x = o; x < 24; x += 7) { p(O, x, y - 1, 7, 5); p('#b8402a', x, y, 6, 3); p('#ff8a6a', x, y, 6, 1); } for (let k = 0; k < 14; k++) { p(O, 18 - k, 2 + k, 5, 4); } for (let k = 0; k < 14; k++) p('#9fb0b8', 19 - k, 2 + k, 3, 3); p('#f4f7f8', 19, 1, 4, 2); p('#9fb0b8', 21, 1, 2, 5); },   // crowbar in the firewall
   psu(p) { p(O, 7, 1, 3, 7); p(O, 14, 1, 3, 7); p('#d9dfe2', 8, 2, 1, 6); p('#d9dfe2', 15, 2, 1, 6); box(p, 5, 8, 14, 7, '#e0d5ba', '#fff8e6', '#8f8367'); p(O, 7, 15, 10, 3); p('#8f8367', 8, 15, 8, 2); p(O, 10, 17, 4, 7); p('#c9d3d8', 11, 17, 2, 6); p('#e5432d', 11, 10, 2, 3); },
   gfx(p, g) {   // painter's palette with a brush
     for (const [r, c] of [[1, O], [0, '#e09a68']]) for (const [x, y, w, h] of [[5, 5, 13, 16], [3, 7, 18, 12], [2, 9, 20, 8]]) p(c, x - r, y - r, w + r * 2, h + r * 2);
     p('#ffc98a', 5, 5, 13, 1); p(O, 13, 15, 4, 3); ['#e5432d', '#ffd447', '#1fa35a', '#3f6df0', '#b04ac4'].forEach((c, k) => p(c, [5, 9, 14, 4, 7][k], [8, 6, 8, 12, 16][k], 3, 3)); for (let k = 0; k < 7; k++) p(k > 4 ? '#e5432d' : '#fff8e6', 22 - k * 1.5 | 0, k * 1.5 | 0, 2, 2);
   },
   board(p) { for (let k = 0; k < 10; k++) { p(O, 11 - k, 2 + k * 2, 3 + k * 2, 2); } p(O, 0, 20, 24, 3); for (let k = 1; k < 9; k++) p('#ffc928', 12 - k, 3 + k * 2, k * 2, 2); p('#ffc928', 2, 20, 20, 2); p(O, 12, 7, 3, 2); p(O, 10, 9, 4, 2); p(O, 9, 11, 7, 2); p(O, 12, 13, 3, 2); p(O, 11, 15, 3, 2); p(O, 10, 17, 2, 2); },
-  pad(p) { box(p, 1, 6, 22, 15, '#3f6df0', '#a9b8ff', '#142a72'); p('#ff9cc4', 3, 8, 7, 4); p('#ffd447', 14, 14, 6, 5); p('#6be39a', 4, 15, 5, 3); for (let k = 0; k < 9; k++) p(O, 9 + (k >> 1), 1 + k, 9 - k, 1); for (let k = 0; k < 9; k++) p('#fff8e6', 10, 2 + k, Math.max(1, 8 - k), 1); p(O, 12, 9, 4, 6); p('#fff8e6', 13, 8, 2, 6); },
+  pad(p) { box(p, 1, 4, 22, 13, '#4a5560', '#9fb0b8', '#2a333b'); for (const y of [6, 11]) for (let k = 0; k < 4; k++) { p(O, 3 + k * 5, y, 4, 4); p('#ffd447', 4 + k * 5, y, 2, 1); } p('#e5432d', 9, 13, 2, 10); p('#3f6df0', 14, 8, 2, 13); p('#3f6df0', 14, 20, 8, 2); p('#e5432d', 2, 21, 9, 2); },
   himem(p) { box(p, 2, 3, 20, 18, '#4b2f8a', '#a98be8', '#24124a'); p('#24124a', 4, 6, 16, 12); p('#6be39a', 5, 7, 5, 4); p('#6be39a', 5, 13, 5, 4); for (const [x, y] of [[12, 8], [14, 8], [13, 9], [12, 10], [14, 10]]) p('#fff8e6', x, y + 2); p('#ffd447', 16, 9, 3, 1); p('#ffd447', 18, 10, 1, 2); p('#ffd447', 16, 12, 3, 1); p('#ffd447', 16, 13, 1, 2); p('#ffd447', 16, 15, 3, 1); },
-  tees(p) { box(p, 2, 11, 20, 11, '#c89a5c', '#f0cd94', '#7d5726'); p(O, 0, 7, 8, 5); p('#f0cd94', 1, 8, 6, 3); p(O, 16, 7, 8, 5); p('#f0cd94', 17, 8, 6, 3); p('#36b9cd', 9, 1, 2, 9); p('#36b9cd', 13, 3, 2, 7); p('#e5432d', 8, 0, 4, 3); p('#e5432d', 12, 2, 4, 3); p('#7d5726', 6, 15, 12, 4); p('#fff2d0', 7, 16, 10, 2); },
+  tees(p) { box(p, 2, 11, 20, 11, '#c89a5c', '#f0cd94', '#7d5726'); for (const [x, y, c] of [[5, 5, '#36b9cd'], [12, 3, '#ffd447'], [18, 6, '#e5432d']]) { p(c, x - 1, y - 3, 2, 8); p(c, x - 4, y, 8, 2); p(c, x - 3, y - 2, 2, 2); p(c, x + 1, y - 2, 2, 2); p(c, x - 3, y + 2, 2, 2); p(c, x + 1, y + 2, 2, 2); } p('#7d5726', 6, 15, 12, 4); p('#fff2d0', 11, 15, 2, 4); p('#fff2d0', 10, 16, 4, 2); },
   compiler(p) {   // a sheet of code with two curly brackets, many colours go in and one comes out
     box(p, 2, 2, 20, 20, '#142a72', '#7fa4ff', '#0a1440');
     for (const [x, d] of [[5, 1], [17, -1]]) { p('#fff8e6', x + d, 5, 2, 5); p('#fff8e6', x, 10, 2, 3); p('#fff8e6', x + d, 13, 2, 5); p('#fff8e6', x + d * 2, 5, 2, 2); p('#fff8e6', x + d * 2, 16, 2, 2); }
@@ -366,7 +373,7 @@ tools.robot = stages.robot; tools.mind = stages.mind;
 
 // Pictures of the boss attacks, and a white outline for tiles that hit its weak spot.
 export const attackArt = {
-  virus: tiles[VIRUS], mail: tiles[MAIL], popup,
+  virus: tiles[SCANNER], mail: tiles[LOG], popup,
   heat: sheet(PX, p => { p('#1d1428', 8, 1, 8, 15); p('#1d1428', 6, 13, 12, 10); p('#fff8e6', 9, 2, 6, 14); p('#fff8e6', 7, 14, 10, 8); p('#e5432d', 11, 5, 2, 12); p('#e5432d', 8, 15, 8, 6); p('#ff9b98', 9, 16, 2, 2); }),
   drain: sheet(PX, p => { p('#1d1428', 2, 5, 13, 17); p('#1d1428', 6, 2, 5, 4); p('#c9d3d8', 7, 3, 3, 2); p('#6a5a78', 3, 6, 11, 15); p('#ffc928', 4, 17, 9, 3); p('#1d1428', 15, 6, 8, 12); p('#ff6b75', 18, 7, 2, 7); p('#ff6b75', 16, 12, 6, 2); p('#ff6b75', 17, 14, 4, 1); p('#ff6b75', 18, 15, 2, 1); }),
   lock: sheet(PX, p => { p('#1d1428', 5, 1, 14, 11); p('#c9d0d4', 7, 3, 10, 2); p('#c9d0d4', 7, 3, 2, 8); p('#c9d0d4', 15, 3, 2, 8); p('#1d1428', 3, 9, 18, 14); p('#f4f7f8', 4, 10, 16, 12); p('#1d1428', 11, 13, 2, 5); }),
@@ -378,21 +385,5 @@ export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, ...O
   g.globalCompositeOperation = 'source-in'; p('#ffffff', 0, 0, PX + 4, PX + 4);
 })]));
 
-// Closing scene: night at the desk, the PC sleeps off its fever, Atto sits next to it.
-export const closing = () => sheet(144, (p, g) => {
-  p('#2d2140', 0, 0, 144, 78); for (let x = 0; x < 144; x += 12) p('#352849', x, 0, 6, 62);
-  p('#1d1428', 8, 5, 42, 36); p('#8f8367', 6, 3, 46, 3); p('#8f8367', 6, 39, 46, 3); p('#8f8367', 6, 3, 3, 39); p('#8f8367', 49, 3, 3, 39);
-  p('#142a72', 9, 6, 40, 33); p('#1c3a8f', 9, 24, 40, 15); for (const [x, y, w, h] of [[35, 9, 4, 1], [37, 10, 4, 1], [38, 11, 4, 5], [37, 16, 5, 1], [35, 17, 6, 1], [33, 18, 7, 1], [34, 19, 4, 1]]) p('#fff2b0', x, y, w, h);
-  for (const [x, y] of [[14, 11], [22, 19], [18, 29], [44, 27], [27, 9], [38, 33], [12, 22]]) p('#f4f7f8', x, y);
-  p('#0c2228', 9, 34, 12, 5); p('#0c2228', 15, 31, 5, 4); p('#0c2228', 30, 35, 19, 4); p('#ffd447', 17, 33); p('#ffd447', 36, 37); p('#8f8367', 28, 6, 2, 33);
-  p('#e0d5ba', 116, 8, 20, 24); p('#d8361f', 116, 8, 20, 5); for (let y = 16; y < 30; y += 4) for (let x = 119; x < 133; x += 4) p(y > 26 && x > 126 ? '#e5432d' : '#8f8367', x, y, 2, 2);   // calendar
-  p('#5e2a08', 0, 62, 144, 16); p('#c8702f', 0, 61, 144, 4); p('#ffc98a', 0, 61, 144, 1); for (const [x, y, w] of [[8, 69, 30], [60, 72, 44], [112, 68, 22]]) p('#7a3a12', x, y, w, 1);
-  g.drawImage(machine(0), 50, 16);
-  p('#1f7f73', 62, 25, 26, 7); for (const x of [63, 77]) { p('#fff8e6', x, 28, 6, 1); p('#fff8e6', x, 27); p('#fff8e6', x + 5, 27); }   // eyes closed
-  p('#8df1fb', 98, 14, 6, 1); p('#8df1fb', 102, 15, 1, 1); p('#8df1fb', 101, 16); p('#8df1fb', 100, 17); p('#8df1fb', 98, 18, 6, 1);
-  p('#8df1fb', 106, 6, 5, 1); p('#8df1fb', 109, 7); p('#8df1fb', 108, 8); p('#8df1fb', 106, 9, 5, 1);
-  p('#3f6df0', 30, 52, 11, 11); p('#7fa4ff', 30, 52, 11, 1); p('#3f6df0', 41, 54, 3, 2); p('#3f6df0', 43, 56, 2, 3); p('#3f6df0', 41, 59, 3, 2); p('#c9f6fb', 33, 47, 1, 3); p('#c9f6fb', 34, 44, 1, 3); p('#c9f6fb', 37, 48, 1, 2); p('#c9f6fb', 38, 45, 1, 3);   // tea
-  g.drawImage(atto, 0, 0, 48, 48, 95, 17, 48, 48);
-}, 78);
 const urls = new WeakMap();
 export function url(c) { if (!urls.has(c)) urls.set(c, c.toDataURL()); return urls.get(c); }

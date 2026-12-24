@@ -25,7 +25,7 @@ const gone = (B, m) => m.steps.filter(q => q.k === 'clear')[0].gone.length;
 assert(total(12, E.PAIRS.volley, gone) > total(12, ['joy'], gone), 'volley');
 assert(total(12, E.PAIRS.mixtape, (B, m) => m.S.energy) > total(12, ['tape'], (B, m) => m.S.energy), 'mixtape');
 assert(total(12, E.PAIRS.drive, (B, m) => m.S.heat) < total(12, ['box'], (B, m) => m.S.heat), 'drive');
-const viruses = (B, m) => m.S.grid.filter(c => c.t === E.VIRUS).length;
+const viruses = (B, m) => m.S.grid.filter(c => c.t === E.SCANNER).length;
 assert(total(E.FROM.virus, E.PAIRS.quarantine, viruses) < total(E.FROM.virus, ['wall'], viruses), 'quarantine');
 {   // drag and drop, bypass
   const m = E.moves(board(60)).length && [...Array(63).keys()].map(i => [i, i + 1]), S = { ...board(60), heat: 50, free: 1 }, swap = m.find(q => E.canSlide(S, ...q));
@@ -37,8 +37,8 @@ assert(total(E.FROM.virus, E.PAIRS.quarantine, viruses) < total(E.FROM.virus, ['
   const all = ['boot', 'boot', 'defrag', 'tees', 'pad', 'himem', 'gfx', 'board', 'akku', 'psu'], names = S => gifts(S).map(q => q.name);
   for (let seed = 0; seed < 30; seed++) for (const n of [19, 45, 60, 100]) {
     const S = build(n, seed, all), [boot, tees, magnet] = gifts(S);
-    assert(boot.cells.length === 2 && boot.cells.every(i => S.grid[i].s) && tees.cells.length === 1 && S.grid[tees.cells[0]].t === E.TEE && S.grid[magnet.cells[0]].t === E.MAGNET);
-    assert.equal(names(S).includes('Clean install'), S.goals.some(g => g.k === 'sector'));
+    assert(boot.cells.length === 2 && boot.cells.every(i => S.grid[i].s) && tees.cells.length === 1 && S.grid[tees.cells[0]].t === E.JOKER && S.grid[magnet.cells[0]].t === E.MAGNET);
+    assert.equal(names(S).includes('Back door'), S.goals.some(g => g.k === 'sector'));
     assert.deepEqual([gifts(E.move(S, ...E.moves(S)[0]).S), gifts(build(n, seed, ['sink']))], [[], []]);
   }
   assert.deepEqual(gifts(build(17, 1, all)), []);   // bonus game

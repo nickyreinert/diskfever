@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Disk Fever",
-  "short_name": "Disk Fever",
-  "description": "A retro match-3 game inside an overheating PC from 1992.",
+  "name": "Pwned",
+  "short_name": "Pwned",
+  "description": "A retro match-3 game. You are the virus: from the ISDN line all the way to the monitor.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

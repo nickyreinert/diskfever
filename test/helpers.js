@@ -59,7 +59,7 @@ for (const { id } of PROGRAMS) for (const n of [82, 86, 88, 90, 92, 94, 96, 99, 
   if (id === 'chain') assert(kinds.filter(k => k === 'surge').length <= 6 && (kinds.includes('boss') || after.heat <= 60), `${at}: no heat of its own`);
   if (id === 'clean') {
     const swept = steps.find(q => q.k === 'sweep').S;
-    assert(!mess(swept).some(i => swept.grid[i].t !== E.VIRUS) && !swept.popups?.length && !swept.floor.some(Boolean), at);
+    assert(!mess(swept).some(i => swept.grid[i].t !== E.SCANNER) && !swept.popups?.length && !swept.floor.some(Boolean), at);
   }
   if (id === 'build') {
     const pairs = steps.filter(q => q.k === 'build').map(q => q.cells);
@@ -73,7 +73,7 @@ for (const { id } of PROGRAMS) for (const n of [82, 86, 88, 90, 92, 94, 96, 99, 
 }
 
 // ---------- Save codes ----------
-const load = log => fromCode('DISKFEVER1.' + btoa(JSON.stringify([7, log, 2, 5, []])));
+const load = log => fromCode('PWNED1.' + btoa(JSON.stringify([7, log, 2, 5, []])));
 for (const met of ['rewind', 'mind']) assert.deepEqual(load([{ win: 1 }, { met }]).game.log, [{ win: 1 }, { met }]);
 for (const met of ['robot', 'chain', '', 1, null, ['rewind'], { rewind: 1 }]) assert.equal(load([{ win: 1 }, { met }]), null);
 assert.deepEqual(derive(load(ALL.map(build => ({ build }))).game.log).built, ALL);

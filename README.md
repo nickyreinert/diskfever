@@ -1,6 +1,6 @@
-# Disk Fever
+# Pwned
 
-A retro match-3 game inside an overheating PC from 1992. Play it at https://diskfever.nickyreinert.de/
+A retro match-3 game. You are the virus: out of the internet, over the ISDN line, into an office PC of the nineties and onto its monitor. Play it at https://pwned.institut-fdh.de/
 
 Plain JavaScript modules, no build step, no dependencies. The game is saved in the browser and works offline.
 
@@ -10,17 +10,36 @@ Plain JavaScript modules, no build step, no dependencies. The game is saved in t
 
 Then open http://localhost:8000. Opening `index.html` directly does not work, because browsers block modules on `file://`.
 
+## The story
+
+Ten places with ten levels each. The bosses are the good ones: security programs, and the admin at the end.
+
+| Levels | Place | New there |
+| --- | --- | --- |
+| 1 to 10 | ISDN line | the basics, first boss |
+| 11 to 20 | Network card | patch cables (free swap), firewalls |
+| 21 to 30 | Mainboard | worms (copy the swapped tile) |
+| 31 to 40 | Sound card | virus scanners, speakers |
+| 41 to 50 | Hard disk | wildcards, SCSI cable |
+| 51 to 60 | Keyboard | pause keys, tab keys |
+| 61 to 70 | Mouse | log files, cursors, burning tiles |
+| 71 to 80 | Graphics card | driver CD, frame buffers, mirrored screen, warnings |
+| 81 to 90 | Printer | duplex, double locks, turning gravity |
+| 91 to 100 | Monitor | vents, monitors, the admin |
+
+Some keys in the code are older than the story: `virus` is a scanner, `mail` a log file, `isdn` duplex printing, `pipe` the vents.
+
 ## Level card
 
 Every level is described by the same four rows: goal, heat, rules, reward. Red entries make it harder, green ones help. On the map a tap on an entry explains it. Before a level with a special rule, or with more or less heat than usual, the card opens with all explanations, but only on the way in from the map (and in the daily level), and not where Atto explains the level. The menu shows it at any time (Level card).
 
 ## Start of a level
 
-What the cards add to a level (special tiles, T-pieces, a magnet, free swaps, double moves, energy, repaired sectors) is installed in front of the player before the first move, one card after the other. A tap skips it. `gifts()` in `js/cards.js` reads it from the new board.
+What the cards add to a level (special tiles, wildcards, a magnet, free swaps, double moves, energy, holes in the firewall) is installed in front of the player before the first move, one card after the other. A tap skips it. `gifts()` in `js/cards.js` reads it from the new board.
 
 ## The map
 
-From level 6 on, a map of the PC shows between two levels. Each world is a part of the PC with ten steps, one per level. From level 11 on the traces split wherever a level brings nothing new, and the player picks one of two or three nodes. Bosses, bonus games and new features are places where all traces meet.
+From level 6 on, a map of the office shows between two levels. Each world is a place in it with ten steps, one per level. From level 11 on the traces split wherever a level brings nothing new, and the player picks one of two or three nodes. Bosses, bonus games and new features are places where all traces meet.
 
 | Node | Level | Reward |
 | --- | --- | --- |
@@ -43,7 +62,7 @@ From the workshop on, the next stage is shown in the menu, on the map and after 
 
 ## Workshop
 
-It opens at level 19. When a level is won, the chips cleared in it flow into the current computer part (chips count from level 18 on, memory sticks too). A part with all its chips is finished at once, nobody has to buy it. Only the server comes in two versions, there the player picks one.
+It opens at level 19. When a level is won, the chips cleared in it flow into the current computer part (chips count from level 18 on, monitors too). A part with all its chips is finished at once, nobody has to buy it. Only the server comes in two versions, there the player picks one.
 
 | Part | Chips | What it does | Typical level |
 | --- | --- | --- | --- |
@@ -58,13 +77,13 @@ It opens at level 19. When a level is won, the chips cleared in it flow into the
 
 The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and chips survive a fall back to the save point.
 
-## Endless loop
+## Zip bomb
 
-A chain of 5 leaves a loop marker on a tile where the chain ended. The marker starts only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times.
+A chain of 5 leaves a zip bomb on a tile where the chain ended. The bomb unpacks only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times.
 
 ## Compiler
 
-An expansion card from level 12 on. It adds a tool that takes one kind of tile out until the level ends: its tiles turn into the other kinds, and no new ones come. Each rank is one more use per level, for 10 and 15 energy. Four kinds always stay, because with three the chains hardly end. A kind that a goal still needs cannot go. No new endless loops appear after the first use.
+An expansion card from level 12 on. It adds a tool that takes one kind of tile out until the level ends: its tiles turn into the other kinds, and no new ones come. Each rank is one more use per level, for 10 and 15 energy. Four kinds always stay, because with three the chains hardly end. A kind that a goal still needs cannot go. No new zip bombs appear after the first use.
 
 ## Daily level
 
@@ -80,7 +99,7 @@ Its own menu entry, next to the challenges: no heat, no goals, no end, no cards 
 
 ## Board shapes
 
-From level 14 on every third level has another outline, see `js/shapes.js`. Levels with a cable, letters, ad windows, ISDN, a heat pipe or tiles from behind stay square.
+From level 14 on every third level has another outline, see `js/shapes.js`. Levels with a cable, log files, warnings, duplex, vents or tiles from behind stay square.
 
 ## Statistics, playback, ghost and coach
 
@@ -100,7 +119,7 @@ Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blo
 
 ## God mode
 
-Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). Trainer modules: jump to the attic, open the map, choose Whole PC and tap the hatch at the top. Later levels have more modules there. It has its own saved game, so real progress is never touched.
+Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. Later levels have more modules there. It has its own saved game, so real progress is never touched.
 
 ## Check the difficulty
 
@@ -118,12 +137,12 @@ A bot plays the generated levels, far better than people do, and prints its succ
 
 With `ONLY=65,75` in front it plays just these levels and counts all others as won.
 
-`node test/combos.js` checks every card combo, `node test/cable.js` the coax cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
+`node test/combos.js` checks every card combo, `node test/cable.js` the SCSI cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
 
 `node test/sheet.js` checks the level card: always four rows, every rule of the board on it, every entry explained.
 `node test/fans.js` checks that lining up fans always cools the PC.
 
-`node test/loop.js` checks the endless loop and the compiler.
+`node test/loop.js` checks the zip bomb and the compiler.
 
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
 
@@ -155,6 +174,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/record.js`, `js/coach.js`: recordings with records and playback, and the best move
 - `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
+- `js/office.js`: the office as a picture: the map of the whole way, and the closing scene
 - `js/replay.js`: boards of earlier levels, best results
 - `js/workshop.js`: the workshop, from circuit board to AI: parts, costs, chips
 - `js/ai.js`: the AI: charge and its three programs

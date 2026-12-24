@@ -1,14 +1,14 @@
 // Offline mode: network first, so updates arrive at once; the cache answers when there is no connection.
 // New files that the game needs at start must be added to FILES.
-const CACHE = 'disk-fever-1';
+const CACHE = 'pwned-1';
 const FILES = ['./', 'style.css', 'manifest.json',
-  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'themes', 'worlds', 'minis', 'solder', 'defrag', 'scan', 'chain', 'table', 'minigame', 'map', 'mapart', 'atlas', 'replay', 'challenge', 'free', 'shapes', 'version', 'sheet', 'record', 'coach'].map(f => `js/${f}.js`),
+  ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'themes', 'worlds', 'minis', 'solder', 'defrag', 'scan', 'chain', 'table', 'minigame', 'map', 'mapart', 'atlas', 'replay', 'challenge', 'free', 'shapes', 'version', 'sheet', 'record', 'coach', 'office'].map(f => `js/${f}.js`),
   'fonts/jersey-10-latin-400-normal.woff2', 'fonts/pixelify-sans-latin-700-normal.woff2', 'icons/favicon-32.png', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
   .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
-  .then(keys => Promise.all(keys.filter(k => k.startsWith('disk-fever-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+  .then(keys => Promise.all(keys.filter(k => k.startsWith('pwned-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const { request } = e;
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;

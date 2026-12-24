@@ -8,7 +8,7 @@ import { SECTOR, isBoss, isBonus } from './levels.js';
 export const ATTIC = 5;   // first area whose boss leaves a module
 export const TRAINER_FROM = ATTIC * SECTOR + 1;   // not in FROM of the engine: it changes no board and no step on the map
 export const CHEATS = [
-  { id: 'cool', name: 'No heat', text: 'Your PC stays at 0°.', fits: n => n >= FROM.heat },
+  { id: 'cool', name: 'No heat', text: 'The PC stays at 0°.', fits: n => n >= FROM.heat },
   { id: 'energy', name: 'Free tools', text: 'Tools that need energy cost nothing.', fits: n => n >= FROM.tools },
   { id: 'calm', name: 'Boss asleep', text: 'The boss never attacks.', fits: isBoss },
 ];

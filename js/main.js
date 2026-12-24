@@ -7,8 +7,9 @@ import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
 import { coach } from './coach.js';
+import { playScene } from './office.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, infected, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -64,9 +65,9 @@ const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', BOOK ? 'Skip'
 // Boss attacks: name, and what they do with strength n.
 const many = n => `${n} ${n === 1 ? 'tile' : 'tiles'}`;
 const ATTACK = {
-  virus: ['Viruses', n => `Turns ${many(n)} into viruses.`], lock: ['Locks', n => `Locks ${many(n)}.`], heat: ['Heat wave', n => `Heats your PC by ${n}°.`],
+  virus: ['Scan', n => `Turns ${many(n)} into scanners.`], lock: ['Locks', n => `Locks ${many(n)}.`], heat: ['Heat wave', n => `Heats the PC by ${n}°.`],
   drain: ['Energy drain', n => `Takes ${n} energy from your tools.`], turn: ['Gravity turn', () => 'Tiles then come from another side.'], fire: ['Fire', n => `Sets ${many(n)} on fire.`],
-  mail: ['Chain letters', n => `Sends up to ${n} chain letters.`], popup: ['Ad windows', n => `Opens up to ${n} ad windows.`],
+  mail: ['Log files', n => `Writes up to ${n} log files.`], popup: ['Warnings', n => `Opens up to ${n} warning windows.`],
 };
 function hud(s, chain = 0) {
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
@@ -77,7 +78,7 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = sectorName(sectorOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || ['repair', 'trader', 'mystery'].includes(spot?.kind);
-  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, s.raid ? 'RAID 1: mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(CHALLENGE ? s.score : p.score + s.score)}</b>points`;
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
@@ -100,7 +101,7 @@ function hud(s, chain = 0) {
         <p class="you">${pic(tiles[b.weak])}<span><b>You: ${NAME[b.weak]}</b><br>triple damage</span></p>
         ${s.cheat === 'calm' ? `<p class="foe">${pic(cartridge)}<span><b>Boss: asleep</b><br>with trainer</span></p>` : `<p class="foe ${left === 1 ? 'soon' : ''}">${pic(attackArt[act])}<span><b>Boss: ${what}</b><br>${left === 1 ? 'after this move!' : `in ${left} moves`}</span></p>`}</div>`;
     }
-    const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], mail: () => [tiles[E.MAIL], 'Chain letters'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
+    const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Firewall'], virus: () => [tiles[E.SCANNER], 'Scanners'], mail: () => [tiles[E.LOG], 'Log files'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
   if (watching()) $('tools').innerHTML = [['pause', roll.paused ? 'Play' : 'Pause'], ['speed', `Speed ×${roll.fast ? 2 : 1}`], ['skip', 'Skip ahead'], ['stop', 'Stop']].map(([id, name]) => `<button data-tool="${id}"><b>${name}</b></button>`).join('');
@@ -150,20 +151,20 @@ const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>
 const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. ${['left', 'right'].includes(s.dir) ? `Tiles slide to the ${s.dir}.` : 'Each swap must line up three.'}` : 'Dead end: it cannot be solved from here. Undo your last swap.';
 // Abilities waiting to be used: picture, amount, and what they do.
 const held = s => [
-  s.free > 0 && [E.MOUSE, s.free, 'Free swap: swap any two neighbours, even without a match.'],
-  E.lasts(s, 'twice') && [E.RAM, '×2', 'Your next move counts double.'],
-  E.lasts(s, 'still') && [E.PAGER, '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
+  s.free > 0 && [E.PATCH, s.free, 'Free swap: swap any two neighbours, even without a match.'],
+  E.lasts(s, 'twice') && [E.MONITOR, '×2', 'Your next move counts double.'],
+  E.lasts(s, 'still') && [E.PAUSE, '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
 ].filter(Boolean);
 const inMoves = (every, s) => { const n = every - s.moves % every; return `${n} ${n === 1 ? 'move' : 'moves'}`; };
-const virusTip = s => s.grid.some(c => c?.t === E.VIRUS) && !s.boss ? `Match next to a virus to delete it. ${s.target ? `The marked tile is infected ${E.untilSpread(s) > 1 ? `in ${E.untilSpread(s)} moves` : 'after this move'}.` : ''}` : '';
+const virusTip = s => s.grid.some(c => c?.t === E.SCANNER) && !s.boss ? `Match next to a scanner to delete it. ${s.target ? `The marked tile becomes a scanner ${E.untilSpread(s) > 1 ? `in ${E.untilSpread(s)} moves` : 'after this move'}.` : ''}` : '';
 // The most urgent of the later rules, if one applies.
-const lateTip = s => E.trialLeft(s) ? `Trial CD: matches leave a read head for ${E.trialLeft(s)} more ${E.trialLeft(s) === 1 ? 'move' : 'moves'}.`
-  : s.popups?.length ? s.popups.length < E.MAX_POPUPS ? `Next ad window in ${inMoves(E.POPUP, s)}. Clear a tile next to a window to close it.` : 'Clear a tile next to an ad window to close it.'
-  : s.mail && s.grid.some(c => c.t === E.MAIL) ? `New tiles come ${source(s)}. A chain letter copies itself in ${inMoves(E.COPY, s)}.`
-  : s.pipe ? `Heat pipe: ${s.pipe.open.length} of ${E.PIPE} pieces open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move to bundle the channels.` : '';
+const lateTip = s => E.trialLeft(s) ? `Driver CD: matches leave a read head for ${E.trialLeft(s)} more ${E.trialLeft(s) === 1 ? 'move' : 'moves'}.`
+  : s.popups?.length ? s.popups.length < E.MAX_POPUPS ? `Next warning in ${inMoves(E.POPUP, s)}. Clear a tile next to a window to close it.` : 'Clear a tile next to a warning window to close it.'
+  : s.mail && s.grid.some(c => c.t === E.LOG) ? `New tiles come ${source(s)}. A log file copies itself in ${inMoves(E.COPY, s)}.`
+  : s.pipe ? `Vents: ${s.pipe.open.length} of ${E.PIPE} open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move: duplex.` : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.cable && !E.linkUp(s) ? 'A terminator is missing! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -305,7 +306,7 @@ function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
   record(save.game, s); r.run = null; store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash');
   const best = save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
-  const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Overheated' : 'Not this time'}</h2>
+  const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}` : 'Only practice.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
     <div class="bar"><button class="go" data-do="leave">Back to level ${derive(log).level}</button><button data-do="again">Play again</button><button data-do="map">Map</button></div>`,
   { leave: backToGame, again: () => replay(s.level, s.cheat, r.k), map: () => atlas.open(done) });
@@ -347,8 +348,8 @@ function dailyTitle() {
 function dailyResult() {
   const { won, moves, heat, score } = save.game.result;
   const bar = '\u25A0'.repeat(Math.round(Math.min(100, heat) / 10)).padEnd(10, '\u25A1');
-  const text = `Disk Fever ${save.game.day}\n${won ? `Cleared in ${moves} moves` : `Crashed after ${moves} moves`}, ${num(score)} points\nHeat ${bar} ${Math.round(heat)}°\nhttps://diskfever.nickyreinert.de/#daily`;
-  screen(`<h2>${won ? 'Daily level cleared' : 'Overheated'}</h2><p>${moves} moves, ${num(score)} points. A new level comes at midnight.</p><textarea id="code" readonly aria-label="Your result"></textarea>
+  const text = `Pwned ${save.game.day}\n${won ? `Cleared in ${moves} moves` : `Crashed after ${moves} moves`}, ${num(score)} points\nHeat ${bar} ${Math.round(heat)}°\nhttps://pwned.institut-fdh.de/#daily`;
+  screen(`<h2>${won ? 'Daily level cleared' : 'Plug pulled'}</h2><p>${moves} moves, ${num(score)} points. A new level comes at midnight.</p><textarea id="code" readonly aria-label="Your result"></textarea>
     <p id="result" role="status"></p><div class="bar"><button class="go" data-do="copy">Copy result</button><button data-do="leave">Main game</button></div>`, { copy, leave: () => goTo('') });
   $('code').value = text;
 }
@@ -393,7 +394,7 @@ function challengeTitle() {
 }
 function challengeResult() {
   const { score, moves, used, best } = save.game.result;
-  screen(`<h2>${CHALLENGE === 'timed' && used >= MODES.timed.limit ? 'Time is up' : 'Overheated'}</h2><p>${num(score)} points in ${moves} moves and ${minutes(used)}. ${best ? 'A new best!' : `Best: ${num(save.best.score)} points.`}</p>
+  screen(`<h2>${CHALLENGE === 'timed' && used >= MODES.timed.limit ? 'Time is up' : 'Plug pulled'}</h2><p>${num(score)} points in ${moves} moves and ${minutes(used)}. ${best ? 'A new best!' : `Best: ${num(save.best.score)} points.`}</p>
     ${RECORDS}<div class="bar"><button class="go" data-do="again">Play again</button><button data-do="leave">Main game</button></div>`, { again: () => startChallenge(), stats: () => statistics(title), settings, leave: () => goTo('') });
 }
 function challengeOver(s) {
@@ -569,12 +570,15 @@ function collection(back = title, id) {
 
 // ---------- Ending ----------
 function ending() {
-  const p = progress(), ranks = [...new Set(p.cards)].map(id => [id, levelOf(p.cards, id)]).sort((a, b) => b[1] - a[1]), top = ranks[0], scene = closing();
+  const p = progress(), ranks = [...new Set(p.cards)].map(id => [id, levelOf(p.cards, id)]).sort((a, b) => b[1] - a[1]), top = ranks[0];
   audio.compose(hash(save.game.seed, FINAL, 9), false, 3); audio.setHeat(0); audio.play('ending');
   const stats = [['Levels cleared', num(p.level - 1)], ['Points', num(p.score)], ['Crashes', num(p.allCrashes)], ['Favourite card', top ? `${card(top[0]).name}, rank ${top[1]}` : 'None'], ['Achievements', `${save.awards.length} of ${AWARDS.length}`]];
-  const lines = ["Shh, it's asleep. Listen to that fan: calm as a cat.", 'I came as a lost paper clip. Now I hold this place together.', 'Well, you did most of it. Thank you! Stay if you like.'];
-  const talk = n => {
-    screen(`<img class="scene" src="${url(scene)}" alt="Night. The computer sleeps on its desk with a smile, Atto sits next to it."><h2>Fever's gone</h2>${note(lines[n])}<div class="bar"><button class="go" data-do="on">Next</button></div>`, { on: () => lines[n + 1] ? talk(n + 1) : report() });
+  const lines = ['Out of the internet, over the ISDN line, onto every screen in this office. And listen to that printer!', 'They thought I was a lost paper clip.', 'Well, you did most of it. There are more offices out there. Stay if you like.'];
+  screen(`<canvas class="scene" role="img" aria-label="The office at night. The monitor says: This PC has been pwned. The printer prints the same message again and again."></canvas><h2>Pwned!</h2><div class="talk"></div><div class="bar"><button class="go" data-do="on">Next</button></div>`, { on: () => lines[++said] ? talk(said) : report() });
+  playScene($('over').querySelector('.scene'), opts.motion === 0);
+  let said = 0;
+  const talk = n => {   // the picture goes on while Atto talks
+    $('over').querySelector('.talk').innerHTML = note(lines[n]);
     audio.play('talk', { size: lines[n].length });
   };
   const report = () => screen(`<h2>Final report</h2><dl>${stats.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><div class="bar"><button class="go" data-do="go">Keep playing</button></div>`, {
@@ -621,7 +625,7 @@ function modes() {
 function modeMenu() {
   screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
 }
-const LOOP_TEXT = `Endless loop: line it up with two of its kind. Then the falling tiles fit together ${E.LOOP} times.`;
+const LOOP_TEXT = `Zip bomb: line it up with two of its kind. It unpacks ${E.LOOP} times, and the falling tiles fit together.`;
 const loopHelp = () => ({ text: `A chain of ${E.LOOP_CHAIN}! ${LOOP_TEXT}`, look: s => s.grid.flatMap((c, i) => c?.s === 'loop' ? [i] : []) });
 // What Atto told about the level on the screen, to hear it again from the menu.
 function levelHelp(s) {
@@ -643,9 +647,9 @@ function title() {
   const p = progress(), going = save.game.log.length || S();
   const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '';
   const s = S(), now = s ? entry(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card') + entry(s.moves && !E.bonus(s), 'restart', 'Restart level') : '';
-  screen(`<p class="logo">Disk Fever</p><img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
-    <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
-    <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button></div>${now && `<div class="grid">${now}</div>`}${shopButton()}
+  screen(`<p class="logo">Pwned</p><img class="big" src="${url(infected)}" alt="A virus on the screen of a computer"><h2>${going ? `Level ${p.level}` : 'You are the virus'}</h2>
+    <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Get in over the ISDN line, take over the PC, and stay below 100°.'}</p>
+    <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Dial in'}</button></div>${now && `<div class="grid">${now}</div>`}${shopButton()}
     <div class="grid">${entry(going, 'map', 'Map')}${entry(modes().length, 'modes', 'Game modes')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}</div>
     <div class="grid">${entry(1, 'awards', 'Achievements')}${entry(1, 'stats', 'Statistics')}</div>
     <div class="grid">${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}</div>
@@ -653,7 +657,7 @@ function title() {
   { go: resume, restart: askRestart, explain: () => {
     const tips = () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); };
     E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
-  }, help: () => help(title), awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  }, help: () => help(title), awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Delete yourself?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Moves your game to another device.</p>
@@ -676,12 +680,12 @@ function help(back) {
   const li = (img, text) => `<li>${pic(img)}<span>${text}</span></li>`;
   screen(`<h2>How to play</h2><ul>
     ${li(tiles[E.DISK], 'Swap neighbours to line up three. Reach all goals.')}
-    ${level < E.FROM.heat ? '' : li(tiles[E.FAN], 'Moves add heat, fans cool 3° each. A swap that lines up fans adds no heat. 100° is a crash.')}
+    ${level < E.FROM.heat ? '' : li(tiles[E.FAN], 'Moves add heat, fans cool 3° each. A swap that lines up fans adds no heat. At 100° somebody pulls the plug.')}
    
     ${level < E.FROM.tools ? '' : li(tiles[E.BAT], 'Batteries charge energy. Tools cost energy, not moves.')}
     ${level < E.FROM.special ? '' : li(tiles[E.MAGNET], '4 in a row clears a line, L or T clears 3×3, 5 takes one kind. Two specials: stronger.')}
-    ${level < E.FROM.virus ? '' : li(tiles[E.VIRUS], `Match next to a virus. Every ${E.SLOW} moves (after level ${E.CALM_VIRUS}: every move) the marked tile gets infected.`)}
-    ${level < E.FROM.sector ? '' : li(sector[0], 'Bad sectors: match on top of them.')}
+    ${level < E.FROM.virus ? '' : li(tiles[E.SCANNER], `Match next to a scanner to delete it. Every ${E.SLOW} moves (after level ${E.CALM_SCANNER}: every move) the marked tile becomes one.`)}
+    ${level < E.FROM.sector ? '' : li(sector[0], 'Firewall: match on top of the bricks to break them.')}
     ${Object.keys(E.NEW).filter(k => level >= E.FROM[k]).map(k => li(tiles[E.NEW[k]], TILE[E.NEW[k]])).join('')}
     ${level < E.FROM.workshop ? '' : li(stages.pc, 'Workshop: won chips build parts that make you stronger for good.')}
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
@@ -691,16 +695,16 @@ function help(back) {
     ${level < E.FROM.raid ? '' : li(tiles[E.DISK], RAID_TEXT)}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'New tiles can come from any side, or from behind.')}
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
-    ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `Coax: plugged, each cleared cable tile cools ${E.LINK_COOL}°. Unplugged: +${E.LINK_HEAT}° a move.`)}
+    ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `SCSI cable: with both terminators, each tile cleared on it cools ${E.LINK_COOL}°. Without: +${E.LINK_HEAT}° a move.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
-    ${level < E.FROM.special ? '' : li(swaps, `Make a chain of ${E.LOOP_CHAIN} for an endless loop tile. ${LOOP_TEXT}`)}
-    ${level < E.FROM.mail ? '' : li(tiles[E.MAIL], `Letters: drop them into the tray (${E.MAIL_COOL}° cooler). One copies itself every ${E.COPY} moves.`)}
-    ${level < E.FROM.trial ? '' : li(tiles[E.CD], `Trial CD: swap it, then matches leave read heads for ${E.TRIAL} moves.`)}
-    ${level < E.FROM.popup ? '' : li(popup, `Ad windows: clear next to one to close it. They spread every ${E.POPUP} moves.`)}
-    ${level < E.FROM.isdn ? '' : li(rules.isdn, `ISDN: ${E.CHANNEL}+ tiles left and right in one move: -${E.BUNDLE_COOL}°, +${E.BUNDLE_ENERGY} energy.`)}
+    ${level < E.FROM.special ? '' : li(swaps, `Make a chain of ${E.LOOP_CHAIN} for a zip bomb. ${LOOP_TEXT}`)}
+    ${level < E.FROM.mail ? '' : li(tiles[E.LOG], `Log files: drop them into the trash (${E.LOG_COOL}° cooler). One copies itself every ${E.COPY} moves.`)}
+    ${level < E.FROM.trial ? '' : li(tiles[E.CD], `Driver CD: swap it, then matches leave read heads for ${E.TRIAL} moves.`)}
+    ${level < E.FROM.popup ? '' : li(popup, `Warnings: clear next to one to close it. They spread every ${E.POPUP} moves.`)}
+    ${level < E.FROM.isdn ? '' : li(rules.isdn, `Duplex: ${E.CHANNEL}+ tiles left and right in one move: -${E.BUNDLE_COOL}°, +${E.BUNDLE_ENERGY} energy.`)}
     ${level < E.FROM.twin ? '' : li(lockedArt[E.CHIP][1], 'Two padlocks: this tile needs two matches.')}
-    ${level < E.FROM.pipe ? '' : li(rules.pipe, `Heat pipe: open all ${E.PIPE} pieces to lose ${E.PIPE_COOL}°.`)}
-    ${level < E.FROM.finale ? '' : li(bossArt(7), `The last boss has ${E.FINALE.length} parts.`)}
+    ${level < E.FROM.pipe ? '' : li(rules.pipe, `Vents: open all ${E.PIPE} slats to lose ${E.PIPE_COOL}°.`)}
+    ${level < E.FROM.finale ? '' : li(bossArt(7), `The admin has ${E.FINALE.length} parts.`)}
     ${level < E.FROM.bonus ? '' : li(minis.bonus, 'Solder: connect the power below to the lamp. Win: a card.')}
     ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with few swaps. Win: a card.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: line up each file in order. Win: a card.')}
@@ -843,7 +847,7 @@ function finish() {
   save.game.log.push({ crash: 1 });
   const p = progress();
   store(save); audio.play('crash'); buzz(opts, [80, 60, 120]);
-  soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Overheated</h2><p>${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. A new board, a bit cooler.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`That happens. Backups refill every ${SAVE_POINT} levels.`) : ''}<div class="bar"><button class="go" data-do="go">Restore backup</button>${p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Trainer</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) }), 1100);
+  soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Plug pulled</h2><p>Too hot, somebody noticed. ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. A new board, a bit cooler.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`That happens. Backups refill every ${SAVE_POINT} levels.`) : ''}<div class="bar"><button class="go" data-do="go">Restore backup</button>${p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Trainer</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) }), 1100);
 }
 async function run(act) {   // act: what the player does, see perform in record.js
   const from = S(), { S: after, steps, paid } = perform(from, mode(), act), { rec } = slot();

@@ -3,7 +3,7 @@ import * as E from '../js/engine.js';
 import { build, newTileAt, isBonus, isBoss, bonusKind } from '../js/levels.js';
 import assert from 'node:assert';
 
-const { FROM, W, N, MAIL, CD } = E, PICK = E.TOOLS[0];
+const { FROM, W, N, LOG, CD } = E, PICK = E.TOOLS[0];
 const quiet = S => { S.grid = S.grid.map((c, i) => ({ id: c.id, t: i % 2 + (i / W | 0) % 2 * 2 })); return S; };   // board without matches
 const bare = (n, change = {}) => quiet({ ...build(n, 5, []), dir: 'down', back: undefined, flip: false, spark: 0, wild: 0, cable: undefined, mail: 0, popups: undefined, isdn: 0, pipe: undefined, floor: Array(N).fill(0), goals: [{ k: 'collect', t: 0, have: 0, need: 99 }], heat: 50, energy: 20, ...change });
 const step = (turn, k) => turn.steps.find(q => q.k === k);
@@ -19,7 +19,7 @@ for (let n = 1; n <= 140; n++) for (let seed = 0; seed < 30; seed++) {
     if (n === FROM[k]) assert(on, `${k} missing in level ${n}`);
   }
   if (n >= FROM.mail && !isBonus(n)) assert(hazards <= 2 && helpers <= 1 && (!first || hazards + helpers === (calm ? 0 : 1)), `level ${n} seed ${seed}: ${hazards} hazards, ${helpers} helpers`);
-  if (S.mail) assert(!S.flip && !S.back && !E.tray(S).some(i => S.grid[i].t === MAIL), 'letters start away from the tray');
+  if (S.mail) assert(!S.flip && !S.back && !E.tray(S).some(i => S.grid[i].t === LOG), 'letters start away from the tray');
   if (S.pipe) assert(new Set(S.pipe.cells).size === E.PIPE && S.pipe.cells.every((c, i, l) => !i || E.adjacent(c, l[i - 1])), 'pipe is one tube');
   if (!isBonus(n)) assert(E.moves(S).length && !E.won(S) && !E.groups(S.grid).length, 'playable');
 }
@@ -28,19 +28,19 @@ assert.deepEqual([7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127].map(bonu
 // Chain letters
 {
   const S = bare(FROM.mail, { mail: 1 });
-  S.grid[48] = { id: 900, t: MAIL };
+  S.grid[48] = { id: 900, t: LOG };
   const sent = E.use(S, PICK, 56);
   assert(!sent.S.grid.some(c => c.id === 900) && step(sent, 'clear').S.grid[48].id === 900, 'a letter that reaches the tray is delivered');
-  assert(sent.S.heat <= 50 - E.MAIL_COOL, 'and cools');
+  assert(sent.S.heat <= 50 - E.LOG_COOL, 'and cools');
   const torn = E.use({ ...S, heat: 50 }, PICK, 48);
-  assert(!torn.S.grid.some(c => c.t === MAIL) && step(torn, 'clear').S.heat === 50, 'a letter removed before gives nothing');
+  assert(!torn.S.grid.some(c => c.t === LOG) && step(torn, 'clear').S.heat === 50, 'a letter removed before gives nothing');
   const near = bare(FROM.mail, { mail: 1 });
-  near.grid[20] = { id: 900, t: MAIL }; near.grid[29].s = 'bomb';
-  assert(E.use(near, PICK, 29).S.grid.some(c => c.t === MAIL), 'a blast does not remove it');
+  near.grid[20] = { id: 900, t: LOG }; near.grid[29].s = 'bomb';
+  assert(E.use(near, PICK, 29).S.grid.some(c => c.t === LOG), 'a blast does not remove it');
   const T = ready(bare(FROM.mail, { mail: 1, moves: E.COPY - 1 }));
-  T.grid[3] = { id: 901, t: MAIL };
-  assert.equal(E.move(T, ...pair).S.grid.filter(c => c.t === MAIL).length, 2, 'it copies itself');
-  assert.equal(E.move({ ...T, moves: 1 }, ...pair).S.grid.filter(c => c.t === MAIL).length, 1);
+  T.grid[3] = { id: 901, t: LOG };
+  assert.equal(E.move(T, ...pair).S.grid.filter(c => c.t === LOG).length, 2, 'it copies itself');
+  assert.equal(E.move({ ...T, moves: 1 }, ...pair).S.grid.filter(c => c.t === LOG).length, 1);
 }
 // Trial CD
 {
@@ -103,7 +103,7 @@ for (let seed = 0; seed < 40; seed++) {
 // A board full of viruses is no dead end
 {
   const S = bare(95, { popups: [0, 20] });
-  S.grid = S.grid.map((c, i) => i < 60 ? { id: c.id, t: E.VIRUS } : c); S.grid[63].s = 'bomb';
+  S.grid = S.grid.map((c, i) => i < 60 ? { id: c.id, t: E.SCANNER } : c); S.grid[63].s = 'bomb';
   assert(E.moves(E.use({ ...S, target: 0 }, PICK, 63).S).length, 'there is always a move');
 }
 // Games saved before these rules existed go on

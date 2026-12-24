@@ -1,5 +1,5 @@
 // Level generator: same number + same seed = same level.
-import { CALM_VIRUS, NEW, KIN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, lettersFit, openPopup, layPipe } from './engine.js';
+import { CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
@@ -30,26 +30,26 @@ export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9),
 
 export const sectorKind = s => WORLDS[(s - 1) % WORLDS.length].name;   // look and jingle of each kind: themes.js
 export const sectorName = s => sectorKind(s) + (s > WORLDS.length ? ` ${Math.ceil(s / WORLDS.length)}` : '');
-const FRONT = ['Glitch', 'Buzz', 'Crackle', 'Flicker', 'Stutter', 'Static', 'Jam', 'Fuzz'];
-const BACK = ['worm', 'maw', 'beard', 'fang', 'jelly', 'toad', 'moth', 'spud'];
+const FRONT = ['Boot', 'Net', 'Disk', 'File', 'Data', 'Port', 'Root', 'Byte'];
+const BACK = ['guard', 'shield', 'warden', 'doctor', 'sentry', 'marshal', 'keeper', 'sheriff'];
 
 const FINALE_HP = 1980;   // three parts of the same size, so it must divide by three
-const FAMILIES = [[DISK, MONITOR], [CHIP, RAM], [JOY, MOUSE, PRINTER, PAGER], [TAPE, MODEM, STAMP], [BAT, LASER]];
+const FAMILIES = [[DISK, SPEAKER], [CHIP, MONITOR], [JOY, PATCH, WORM, PAUSE], [TAPE, TAB, CURSOR], [BAT, BUFFER]];
 const since = t => FROM[Object.keys(NEW).find(k => NEW[k] === t)] || 0;
 export const newTileAt = n => NEW[Object.keys(NEW).find(k => FROM[k] === n)];
 export function world(n) {   // tiles next to the fans. After the last world every block of ten draws its own mix
   const S = { rng: hash(block(n), 64) };
-  return (WORLDS[block(n)]?.tiles || [...FAMILIES.map(f => pick(S, f)), ...(rnd(S) < 0.5 ? [TEE] : [])]).map(t => n < since(t) ? KIN[t] : t).filter(t => t !== undefined);
+  return (WORLDS[block(n)]?.tiles || [...FAMILIES.map(f => pick(S, f)), ...(rnd(S) < 0.5 ? [JOKER] : [])]).map(t => n < since(t) ? KIN[t] : t).filter(t => t !== undefined);
 }
 export const kinds = n => {   // normal types on the board, never more than six
   const [a, b, c, d, e] = isBonus(n) ? WORLDS[0].tiles : world(n);
   return [a, b, c, d, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [e] : [])];
 };
-const WILD = 0.03;   // share of T-pieces among new tiles
-const virusTurn = n => (n - FROM.virus) % 3 === 0;   // viruses only every third level, so never several in a row
+const WILD = 0.03;   // share of wildcards among new tiles
+const virusTurn = n => (n - FROM.virus) % 3 === 0;   // scanners only every third level, so never several in a row
 const isFirst = n => Object.values(FROM).includes(n);   // something is new here
 
-// Later features of a level. A new one comes alone. From the mailbox on there are at most two hazards and one helper, those of the same sector more often.
+// Later features of a level. A new one comes alone. From the mouse world on there are at most two hazards and one helper, those of the same world more often.
 const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup'], HELPERS = ['cable', 'trial', 'isdn', 'pipe'];
 const some = (S, n, list, amount) => list.filter(k => FROM[k] <= n && (k !== 'virus' || virusTurn(n))).map(k => ({ k, r: rnd(S) + (block(FROM[k]) === block(n) ? 0.5 : 0) })).sort((a, b) => b.r - a.r).slice(0, amount).map(q => q.k);
 function mix(S, n) {
@@ -97,7 +97,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   const parts = mix(D, n), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe'].some(has);   // too much to read on two layers
   // Where new tiles come from: sideways and from behind each have a first level, from any side after that
   const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.side || isFirst(n) ? 'down' : n < FROM.depth ? pick(D, ['down', 'right']) : pick(D, ['down', 'up', 'left', 'right', ...(flat ? [] : ['back'])]));
-  if (has('flip') && !has('mail')) S.flip = true;   // letters need a tray that stays where it is
+  if (has('flip') && !has('mail')) S.flip = true;   // log files need a tray that stays where it is
   if (has('hot')) S.spark = Math.min(0.08, 0.03 + (n - FROM.hot) / 1000);
   if (dir === 'back') S.back = S.grid.map(() => newTile(S)); else S.dir = dir;
 
@@ -116,7 +116,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (has('mail')) {
     S.mail = 1;
     S.goals.push({ k: 'mail' });
-    for (let k = isFirst(n) ? 3 : 4 + (wave(n) >> 1); k > 0; k--) { const i = pick(S, lettersFit(S)); S.grid[i] = { id: S.grid[i].id, t: MAIL }; }
+    for (let k = isFirst(n) ? 3 : 4 + (wave(n) >> 1); k > 0; k--) { const i = pick(S, logsFit(S)); S.grid[i] = { id: S.grid[i].id, t: LOG }; }
   }
   if (has('popup')) { S.popups = []; for (let k = isFirst(n) ? 1 : 2; k > 0; k--) openPopup(S); }
   if (has('trial')) place(2, i => { S.grid[i] = { id: S.grid[i].id, t: CD }; });
@@ -131,7 +131,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(D) * known.length), 1));
     S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + pick(D, BACK), face: hash(plan, n, 7), plan: nextIntent(acts) };
     if (n === FROM.finale) {
-      Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'The Fever', acts: FINALE[0].acts, plan: nextIntent(FINALE[0].acts) });
+      Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'The Admin', acts: FINALE[0].acts, plan: nextIntent(FINALE[0].acts) });
       S.mail = 1;
     }
     S.goals.push({ k: 'boss' });
@@ -140,7 +140,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     const kinds = ['collect', 'collect', ...(n >= FROM.sector && !calm && !S.pipe ? ['sector', 'sector'] : []), ...(n >= FROM.virus && n < FROM.mail && virusTurn(n) ? ['virus', 'virus'] : [])];
     const fresh = has('virus') ? 'virus' : { [FROM.sector]: 'sector', [FROM.virus]: 'virus' }[n];   // a new mechanic is guaranteed the first time
     const want = Math.min(3, n < 12 ? 1 : n < 45 || calm ? 2 : n >= FROM.mail ? 2 + (wave(n) > 0) : 2 + Math.round(rnd(D)));
-    const colours = S.types.filter(t => t !== FAN && t !== BAT && t !== LASER);
+    const colours = S.types.filter(t => t !== FAN && t !== BAT && t !== BUFFER);
     for (let k = S.goals.length; k < want; k++) {
       const kind = calm && !fresh ? 'collect' : !S.goals.some(g => g.k === fresh) && fresh ? fresh : pick(D, kinds.filter(q => q === 'collect' || !S.goals.some(g => g.k === q)));
       if (kind === 'collect') {
@@ -152,13 +152,13 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
         const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i) && S.grid[i].t !== HOLE);
         for (let a = Math.min(48, Math.round(long(n) * (6 + block(n) * 3 + wave(n) * 2))); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < (n < FROM.mail ? 0.35 : 0.5) ? 2 : 1;
       }
-      if (kind === 'virus') place(Math.min(9, n > CALM_VIRUS ? 1 + block(n) : block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: VIRUS }; });
+      if (kind === 'virus') place(Math.min(9, n > CALM_SCANNER ? 1 + block(n) : block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: SCANNER }; });
     }
     if (has('lock') || n === FROM.lock || (!isFirst(n) && n > FROM.lock && n < FROM.mail && rnd(D) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
   }
   S.free = count(S, 'pad'); S.twice = count(S, 'himem');
-  for (const c of S.grid) if (c.t === LASER) c.n = Math.floor(rnd(S) * 3);   // some charge to start with
-  if (world(n).includes(TEE)) S.wild = WILD;
+  for (const c of S.grid) if (c.t === BUFFER) c.n = Math.floor(rnd(S) * 3);   // some charge to start with
+  if (world(n).includes(JOKER)) S.wild = WILD;
   if (active(cards, 'plant')) S.energy = Math.min(MAX_ENERGY, S.energy + 8);
   if (active(cards, 'clean')) {
     const bad = S.floor.flatMap((f, i) => f ? [i] : []);
@@ -169,8 +169,8 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (n === FROM.hot) place(4, i => { S.grid[i].hot = 1; });
   if (n === FROM.special) place(1, i => { S.grid[i].s = 'row'; });   // one to try out
   settle(S);
-  for (let k = count(S, 'tees') + (n === FROM.tee ? 4 : S.wild ? 1 : 0); k > 0; k--) {   // T-pieces fit anywhere, so they go where they do not match at once
-    const put = i => S.grid.map((c, j) => i === j ? { id: c.id, t: TEE } : c), spots = lettersFit(S).filter(i => S.grid[i].t !== TEE && !groups(put(i)).length);
+  for (let k = count(S, 'tees') + (n === FROM.joker ? 4 : S.wild ? 1 : 0); k > 0; k--) {   // wildcards fit anywhere, so they go where they do not match at once
+    const put = i => S.grid.map((c, j) => i === j ? { id: c.id, t: JOKER } : c), spots = logsFit(S).filter(i => S.grid[i].t !== JOKER && !groups(put(i)).length);
     if (spots.length) S.grid = put(pick(S, spots));
   }
   aimVirus(S);

@@ -58,7 +58,7 @@ export function typical(level) {
   return built;
 }
 
-// Abilities won with mice, memory and pagers.
+// Abilities won with patch cables, monitors and pause keys.
 const stock = S => (S.free || 0) + lasts(S, 'twice') + lasts(S, 'still');
 // The best move as far as it can be seen: looks only at the first clear, so it never gives away tiles you cannot see yet.
 export function strong(S) {

@@ -11,7 +11,7 @@ import { taped, onTape, rewind } from '../js/rewind.js';
 const SEE = 4, OFTEN = 0.7, NOW = process.env.HELP === '0' ? 0 : 0.25;   // matches noticed per move. How likely a player thinks of the spray when it is hot, and of any other helper
 const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, mail: 4, boss: 0.5 })[g.k], 0);
 // What a glance at the board tells: letters closer to the tray, fewer ad windows, open pieces of the pipe.
-const sight = S => (S.mail ? E.lanes(S).reduce((a, lane) => a - lane.reduce((s, i, k) => s + (S.grid[i]?.t === E.MAIL ? k * 0.5 : 0), 0), 0) : 0) - (S.popups?.length || 0) * 2 + (S.pipe?.open.length || 0);
+const sight = S => (S.mail ? E.lanes(S).reduce((a, lane) => a - lane.reduce((s, i, k) => s + (S.grid[i]?.t === E.LOG ? k * 0.5 : 0), 0), 0) : 0) - (S.popups?.length || 0) * 2 + (S.pipe?.open.length || 0);
 const any = list => list[Math.floor(Math.random() * list.length)], maybe = p => Math.random() < p;
 function step(S) {
   const [, solder, spray] = E.TOOLS, tools = S.level >= E.FROM.tools;
