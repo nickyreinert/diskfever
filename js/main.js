@@ -570,7 +570,7 @@ function help(back) {
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built }).length} for tools, M for the map.</p><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back });
 }
 // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
-function select(head, cards, more, done, back = choose) {
+function select(head, cards, more, done, back = choose, also) {
   let marked;
   const mark = id => {
     marked = id;
@@ -578,7 +578,7 @@ function select(head, cards, more, done, back = choose) {
     $('confirm').disabled = false;
     audio.play('select');
   };
-  screen(`${head}<div class="cards">${cards}</div><div class="bar"><button id="confirm" class="go" data-do="ok" disabled>Confirm</button>${more}</div>`, { take: mark, swap: mark, back, shop: () => workshop(back), ok: () => done(marked) });
+  screen(`${head}<div class="cards">${cards}</div><div class="bar"><button id="confirm" class="go" data-do="ok" disabled>Confirm</button>${more}</div>`, { ...also, take: mark, swap: mark, back, shop: () => workshop(back), ok: () => done(marked) });
 }
 // ---------- Workshop ----------
 // Parts are finished as soon as they have all their chips, nobody has to buy them. Only a choice asks. then: what comes after, done: parts finished just now.
@@ -638,7 +638,7 @@ function choose() {
   const tag = (id, n) => have.includes(id) ? `<i class="tag up">Upgrade to rank ${n}</i>` : full ? '<i class="tag swap">Replaces a card</i>' : '<i class="tag">New card</i>';
   const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}${action === 'take' ? tag(id, n) : `, rank ${n}`}</b><span>${cardText(id, n)}</span>${pairing(id, action)}</button>`;
   // Every slot with what is in it, so the choice can be made with the whole set in sight.
-  const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li>${pic(cardArt[have[i]])}<span>${card(have[i]).name}, rank ${levelOf(p.cards, have[i])}</span></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>`;
+  const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li><button data-do="about" data-id="${have[i]}" aria-pressed="false">${pic(cardArt[have[i]])}<span>${card(have[i]).name}, rank ${levelOf(p.cards, have[i])}</span></button></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>${have.length ? '<p class="about" role="status">Tap a slot to see what it does.</p>' : ''}`;
   slots();
   select(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${shopButton()}${(p.level - 1) % SAVE_POINT === 0 ? '<p>Backups refilled.</p>' : ''}
     <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
@@ -647,7 +647,11 @@ function choose() {
     if (!id) { save.game.log.push({ skip: 1 }); return next(); }
     if (!full || have.includes(id)) return put(id);
     select(`<h2>All slots are full</h2><p>Which card makes room for ${card(id).name}?</p>`, have.map(h => btn(h, 'swap', levelOf(p.cards, h))).join(''), '<button data-do="back">Back</button>', out => put(id, out));
-  });
+  }, choose, { about: id => {   // what is already built in, without choosing anything
+    const c = comboOf(id, p.cards);
+    for (const b of $('over').querySelectorAll('.rack button')) b.setAttribute('aria-pressed', b.dataset.id === id);
+    $('over').querySelector('.about').innerHTML = `<b>${card(id).name}:</b> ${cardText(id, levelOf(p.cards, id))}${c?.on ? ` <em>${c.name} with ${card(c.partner).name}: ${c.text}</em>` : ''}`;
+  } });
 }
 function finish() {
   const s = S();
