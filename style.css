@@ -60,6 +60,7 @@ h1 { display: none; }
 #heat li.next { box-shadow: inset 0 0 0 2px var(--c); }   /* what the next move adds */
 #heat b { font-size: var(--number); font-weight: 400; }
 #heat.hot b:first-of-type { color: #9c1606; }
+#heat.crit { outline: 4px solid var(--red); animation: look .4s steps(1) 4; }
 
 #screen { position: relative; align-self: center; margin: auto -10px; width: calc(var(--board) + 20px); padding: 6px; background: #3a3128; border: 4px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); border-radius: 10px; image-rendering: pixelated; }
 #board { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; touch-action: none; cursor: pointer; outline: none; background: var(--dark); }
@@ -75,7 +76,7 @@ h1 { display: none; }
 @keyframes talk { 50% { background-position: 100% 0; } }
 .look { outline: 4px solid var(--red); outline-offset: 3px; animation: look 1.2s steps(1) infinite; }
 @keyframes look { 50% { outline-color: #ffd447; } }
-@media (prefers-reduced-motion: reduce) { #guide .atto, .look { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #guide .atto, .look, #heat.crit { animation: none; } }
 
 #support { display: flex; align-items: center; gap: 12px; height: 38px; font-size: 19px; line-height: 1; text-align: center; }   /* always two lines high, so nothing jumps */
 #msg, #over:not(.map) > p { text-wrap: balance; }

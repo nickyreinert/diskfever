@@ -79,7 +79,8 @@ function hud(s, chain = 0) {
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s);
-  $('heat').className = heat >= 70 ? 'hot' : '';
+  const wave = s.boss?.plan.act === 'heat' && s.boss.plan.in === 1 && s.cheat !== 'calm' ? E.force(s, 'heat') : 0;
+  $('heat').className = [heat >= 70 && 'hot', heat + add + wave >= 100 && 'crit'].filter(Boolean).join(' ');   // crit: the next move can crash the PC
   $('heat').title = `+${add}° per move, crash at 100°`;
   $('heat').innerHTML = `<ol aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<li class="${heat > i * 5 ? 'on' : heat + add > i * 5 ? 'next' : ''}" style="--c:${i < 8 ? '#4fc98a' : i < 14 ? '#ffc928' : '#ff4b2e'}"></li>`).join('')}</ol><b>${heat}°</b><span aria-label="plus ${add} degrees per move">+${add}°</span>`;
   $('case').classList.toggle('boss', !!s.boss);
