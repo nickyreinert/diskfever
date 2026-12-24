@@ -1,9 +1,9 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { LOOP, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
-import { tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR } from './sprites.js';
+import { tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR, NAME } from './sprites.js';
 import { theme } from './themes.js';
 import { sectorOf } from './levels.js';
 import { PROGRAMS } from './ai.js';
@@ -127,6 +127,7 @@ export function createView(canvas, audio, opts, covered) {
       if (next.popups?.length < S.popups?.length) audio.play('close');
       if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Trial started!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
       if (next.isdn) { if (Math.min(...q.lines) >= CHANNEL && Math.min(...lines) < CHANNEL) audio.play('plug'); lines = q.lines; }
+      if (q.gone.some(({ i, t }) => t !== 'lock' && S.grid[i]?.s === 'loop')) { audio.play('trial'); say('Endless loop starts!', SIZE / 2, SIZE / 2 + 30, '#8df1fb', 20); }
       for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
       if (q.gone.length && !prog) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
@@ -252,8 +253,13 @@ export function createView(canvas, audio, opts, covered) {
       S = next; await wait(120);
     },
     async build({ cells }, next) { audio.play('made'); S = next; show(next); for (const i of cells) burst(i, MAGNET, 12); await wait(420); },
-    async loop({ cells }) { audio.play('made'); say('Loop!', SIZE / 2, SIZE / 2, '#8df1fb', 24); for (const i of cells) burst(i, S.grid[i].t, 5); await wait(280); },
-    async armed({ i }) { audio.play('trial'); say('Endless loop ready!', SIZE / 2, SIZE / 2, '#8df1fb', 22); burst(i, S.grid[i].t, 12); await wait(400); },
+    async compile({ t, cells }, next) { audio.play('sweep'); for (const i of cells) burst(i, t, 8); S = next; say(`${NAME[t]} compiled!`, SIZE / 2, SIZE / 2, '#8df1fb', 24); await wait(500); },
+    async loop({ cells }, next) { audio.play('made'); say(`Loop ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, SIZE / 2, '#8df1fb', 24); for (const i of cells) burst(i, S.grid[i].t, 5); await wait(280); },
+    async armed({ i, chain }, next) {   // where it comes from: the chain is named and everything but the new tile goes dark for a moment
+      S = next; audio.play('trial'); burst(i, S.grid[i].t, 12);
+      say(`Chain ×${chain}: endless loop!`, SIZE / 2, i < N / 2 ? SIZE * 0.75 : SIZE * 0.3, '#8df1fb', 16);
+      ui.look = [i]; await wait(1100); ui.look = null;
+    },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
   };

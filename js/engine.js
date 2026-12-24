@@ -28,6 +28,9 @@ export const TOOLS = [
   { id: 'spray', name: 'Ice spray', cost: 12, aim: false, text: 'Cools by 25° right away.' },
 ];
 export const ROBOT = { id: 'robot', name: 'Robot', cost: 0, aim: false, text: 'Makes one good move without heat. Once per level.' };
+export const COMPILER = { id: 'compiler', name: 'Compiler', cost: 10, aim: true, text: 'Takes one kind of tile out until the level ends. Its tiles turn into the others.' };   // from the card with the same id, each rank is one use per level
+export const COMPILE_MORE = 5;   // each use in a level costs that much more
+export const FEW_KINDS = 4;   // the compiler always leaves that many kinds. With three, about every tenth move runs into the limit of cascade()
 export const POCKET_COST = 6;   // energy for the solder iron with the pocket board
 export const owns = (S, id) => !!S.built?.includes(id);   // stages from the workshop, see workshop.js
 
@@ -115,7 +118,7 @@ export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floo
 // Heat of the next move. Water cooling: every 5th move is free. Sprint: the first two moves are free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || (active(S.cards, 'sprint') && S.moves < 2) || lasts(S, 'still') > 0;
 export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock') + (S.goals[0]?.k === 'endless' ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
-export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : 0)) - 2 * count(S, 'psu'));
+export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : tool.id === 'compiler' ? COMPILE_MORE * (S.compiled || []).length : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
   endless: () => 1, timed: () => 1, free: () => 1,   // challenges are never won
@@ -179,12 +182,14 @@ export const lanes = S => LANES[S.dir] || LANES.down;
 // Cells of a lane that tiles can fall through. Tiles pass terminators, but pile up on bolted blocks.
 const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE) out.push([]); else if (S.grid[i]?.t !== TERM && S.grid[i]?.t !== HOLE) out.at(-1).push(i); return out; }, [[]]);
 
+// Tiles that go off when they are swapped, even without a match. An endless loop is not one of them: it only starts in a match.
+const lone = c => (!!c.s && c.s !== 'loop') || c.t === CD;
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
 const movable = c => c && !c.lock && c.t !== VIRUS && c.t !== TERM && c.t !== STONE && c.t !== HOLE;
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B) || blocked(S, a) || blocked(S, b)) return false;
-  return !!(A.s || B.s || [A.t, B.t].some(t => t === MAGNET || t === CD)) || groups(swapped(S.grid, a, b)).length > 0;
+  return [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0;
 }
 // A free swap from a mouse match: any two neighbours, even without a match.
 export const canSlide = (S, a, b) => S.free > 0 && !bonus(S) && adjacent(a, b) && movable(S.grid[a]) && movable(S.grid[b]) && !blocked(S, a) && !blocked(S, b) && !legal(S, a, b);
@@ -322,7 +327,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
     snap(S, turn, { k: 'flush' });
   }
   if (S.back) {   // depth: the tile behind moves forward
-    for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = S.back[i]; S.back[i] = newTile(S); }
+    for (let i = 0; i < N; i++) if (!S.grid[i]) { S.grid[i] = { ...S.back[i], id: S.next++ }; S.back[i] = newTile(S); }   // a new id, so the endless loop knows that it came in this move
   } else for (const free of lanes(S).flatMap(lane => parts(S, lane))) {
     const stack = free.map(i => S.grid[i]).filter(Boolean);
     for (const i of free) S.grid[i] = stack.shift() || (bonus(S) ? null : newTile(S));
@@ -423,10 +428,10 @@ function combo(S, a, b) {
   if (mag === 2) return { hits: all, blasts: [{ k: 'magnet', i: b, cells: all }] };
   if (mag === 1) {
     const other = A.t === MAGNET ? B : A, cells = S.grid.flatMap((c, i) => c?.t === other.t ? [i] : []);
-    if (other.s) for (const i of cells) if (plain(S.grid[i])) S.grid[i].s = other.s;
+    if (other.s && other.s !== 'loop') for (const i of cells) if (plain(S.grid[i])) S.grid[i].s = other.s;
     return { hits: cells, blasts: [{ k: 'magnet', i: b, cells }], spent: A.t === MAGNET ? a : b };
   }
-  if (A.s && B.s) {
+  if (A.s && B.s && ![A.s, B.s].includes('loop')) {
     const bombs = [A, B].filter(c => c.s === 'bomb').length;
     const cells = bombs === 2 ? area(b, 2 + count(S, 'board')) : [...row(b, bombs), ...col(b, bombs)];
     return { hits: cells, blasts: [{ k: bombs === 2 ? 'bomb' : 'cross', i: b, cells }] };
@@ -514,15 +519,16 @@ export function finish(S, turn) {
   if (!won(S) && S.heat >= 100 && count(S, 'ups') && !S.upsUsed) {
     S.upsUsed = true; S.heat = active(S.cards, 'bypass') ? 30 : 60; snap(S, turn, { k: 'ups' });
   }
-  if (!won(S) && !moves(S).length) { settle(S); snap(S, turn, { k: 'shuffle' }); }
+  if (!won(S) && (!moves(S).length || groups(S.grid).length)) { settle(S); snap(S, turn, { k: 'shuffle' }); }   // no move left, or a chain that reached its limit
   snap(S, turn, { k: 'end' });
   return { S, steps: turn.steps };
 }
 function setOff(S, turn, a, b) {   // a special tile that was swapped but is not part of a match
-  const loose = [a, b].filter(i => (S.grid[i].s || S.grid[i].t === CD) && !groups(S.grid).some(g => g.cells.includes(i)));
+  const loose = [a, b].filter(i => lone(S.grid[i]) && !groups(S.grid).some(g => g.cells.includes(i)));
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
 }
-// The endless loop: a chain of LOOP_CHAIN of your own leaves a marker on one tile. Set it off, and LOOP times the tiles fallen in this move turn out to fit.
+// The endless loop: a chain of LOOP_CHAIN of your own leaves a marker on one tile, where the chain ended. Match that tile, and LOOP times the tiles fallen in this move turn out to fit.
+// No new ones after the compiler: long chains are common then, and with a loop on top they hardly end.
 export const LOOP_CHAIN = 5, LOOP = 3;
 
 export const newTurn = S => ({ from: S.next, steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per ISDN channel
@@ -534,9 +540,10 @@ export function move(from, a, b, free = false) {
   S.moves++;
   S.heat += cost;
   perform(S, turn, a, b);
-  if (turn.own >= LOOP_CHAIN && S.level >= FROM.special && !bonus(S) && !S.grid.some(c => c?.s === 'loop')) {
+  if (!S.compiled && turn.own >= LOOP_CHAIN && S.level >= FROM.special && !bonus(S) && !S.grid.some(c => c?.s === 'loop')) {
     const free = S.grid.flatMap((c, i) => plain(c) && S.types.includes(c.t) ? [i] : []);
-    if (free.length) { const i = pick(S, free); S.grid[i].s = 'loop'; snap(S, turn, { k: 'armed', i }); }
+    const end = turn.steps.findLast(q => q.k === 'clear').gone.map(g => g.i), near = free.filter(i => end.includes(i));
+    if (free.length) { const i = pick(S, near.length ? near : free); S.grid[i].s = 'loop'; snap(S, turn, { k: 'armed', i, chain: turn.own }); }
   }
   if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
   answer(S, turn);
@@ -573,16 +580,29 @@ export function reach(S, i) {
     : owns(S, 'pocket') ? block : owns(S, 'board') ? row(i) : owns(S, 'chip') ? block : owns(S, 'silicon') ? [i, i + right] : [i];
   return cells.filter(j => plain(S.grid[j]) && !blocked(S, j));
 }
+// Kinds the compiler can take out now: not one that a goal still wants.
+export const spare = S => S.types.length <= FEW_KINDS || compiles(S) === 0 ? [] : S.types.filter(t => !S.goals.some(g => g.k === 'collect' && g.t === t && left(S, g)));
+export const compiles = S => Math.max(0, count(S, 'compiler') - (S.compiled || []).length);   // uses left. S.compiled: the kinds taken out in this level
 export function canUse(S, tool, i) {
   if (tool.id === 'robot') return owns(S, 'robot') && !S.robot;
   if (S.energy < toolCost(S, tool)) return false;
+  if (tool.id === 'compiler') return tool.aim ? spare(S).includes(S.grid[i]?.t) : spare(S).length > 0;
   return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && S.grid[i].t !== TERM && S.grid[i].t !== HOLE : reach(S, i).length > 0);
+}
+function compile(S, turn, t) {   // every tile of this kind becomes one of the others, and no new ones come
+  const cells = S.grid.flatMap((c, i) => c?.t === t ? [i] : []);
+  S.types = S.types.filter(k => k !== t); S.compiled = [...(S.compiled || []), t];
+  const other = c => { if (c.t !== t) return c; const { n, full, ...rest } = c; return { ...rest, t: pick(S, S.types) }; };   // n, full: charge of a laser, bright monitor
+  S.grid = S.grid.map(other); S.back = S.back?.map(other);
+  if (S.boss?.weak === t) S.boss.weak = pick(S, S.types);
+  snap(S, turn, { k: 'compile', t, cells });
 }
 export function use(from, tool, i) {   // tools cost energy but no move
   const S = clone(from), turn = newTurn(from);
   S.energy -= toolCost(S, tool); S.used++;
   if (tool.id === 'spray') { S.heat = Math.max(0, S.heat - 25); snap(S, turn, { k: 'spray' }); }
   if (tool.id === 'solder') { const cells = reach(S, i); for (const j of cells) S.grid[j].s = 'bomb'; S.soldered = 1; snap(S, turn, { k: 'solder', cells }); }
+  if (tool.id === 'compiler') { compile(S, turn, S.grid[i].t); cascade(S, turn); change(S, turn); }
   if (tool.id === 'pick') { S.picked = (S.picked || 0) + 1; turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); change(S, turn); }
   return finish(S, turn);
 }

@@ -66,12 +66,13 @@ function mix(S, n) {
 export const RELIEF = 0.07, MAX_RELIEF = 5;
 // People do not play like the bot: how much of the heat above they get, per block of ten levels, and in the boss fight at its end. Tuned with test/human.js.
 const GENTLE = [[1, 1], [1.05, 1.25], [1.05, 1.35], [0.8, 1.05], [0.94, 1.2], [0.9, 1.12], [0.65, 0.62], [0.6, 0.62], [0.6, 0.57], [0.67, 0.6], [0.56, 0.5]];
+const HEAT = 0.75;   // share of that heat every level gets, so cooling needs attention less often
 const gentle = n => GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
 export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}, crashes = 0) {
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, chips: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round((hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5)) };
+    heatStep: n < FROM.heat ? 0 : Math.round((HEAT * hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5)) };
   const again = Math.min(MAX_RELIEF, crashes);
   if (S.heatStep) S.heatStep = Math.max(2, S.heatStep - Math.max(again, Math.round(S.heatStep * RELIEF * again)));   // at least 1° for each crash
   if (isPuzzle(n)) {
