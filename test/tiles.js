@@ -128,8 +128,12 @@ const clear = turn => turn.steps.find(q => q.k === 'clear'), did = (turn, t) => 
   assert.equal(clear(line(CURSOR, {}, { 5: { t: 1, hot: 1 } })).S.grid[5].hot, 0);
   assert.deepEqual(did(line(CURSOR), CURSOR).cells, []);
 }
-// Families: workshop and cards count the later tiles too
-assert.equal(line(MONITOR, { chips: 0 }).S.chips >= 3, true);
+// Code: a match next to it mines it. It never matches itself
+assert.equal(line(MONITOR, { code: 0 }, { 49: { t: E.CODE } }).S.code, 1);
+assert.equal(E.groups(Array.from({ length: 64 }, () => ({ t: E.CODE }))).length, 0);
+for (const n of [18, 19, 50, 100]) assert.equal(!!build(n, 3, []).mine, n >= E.FROM.workshop);
+assert(build(19, 3, []).grid.filter(c => c.t === E.CODE).length >= 3);
+// Families: cards count the later tiles too
 assert.equal(clear(line(TAB, { cards: ['tape'] })).S.energy >= 6, true);
 // Cards
 {

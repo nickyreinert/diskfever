@@ -38,13 +38,13 @@ assert(longest < 5000, `the tape stays small: ${longest}`);
 }
 
 // ---------- AI ----------
-for (const bad of [{}, { chips: FULL - 1 }, { chips: FULL, mind: 1 }, { chips: FULL, built: ALL.filter(id => id !== AI.id) }]) assert(!ready({ ...level(94, 1), ...bad }));
-assert(ready({ ...level(94, 1), chips: FULL }) && charge({ chips: 500 }) === FULL && !hasAI(build(97, 1, [], ALL)));
+for (const bad of [{}, { code: FULL - 1 }, { code: FULL, mind: 1 }, { code: FULL, built: ALL.filter(id => id !== AI.id) }]) assert(!ready({ ...level(94, 1), ...bad }));
+assert(ready({ ...level(94, 1), code: FULL }) && charge({ code: 500 }) === FULL && !hasAI(build(97, 1, [], ALL)));
 for (const { id } of PROGRAMS) for (const n of [82, 86, 88, 90, 92, 94, 96, 99, 100, 130]) for (let seed = 1; seed <= 5; seed++) {
   let S = level(n, seed);
   for (let k = 0; k < 2 && !over(S); k++) S = play(S);
   if (over(S)) continue;
-  S = { ...S, chips: FULL, heat: 60 };
+  S = { ...S, code: FULL, heat: 60 };
   const before = json(S), { S: after, steps } = program(S, id), kinds = steps.map(q => q.k), at = `${id} ${n}/${seed}`;
   assert.deepEqual(json(S), before, 'the old state is not touched');
   assert.deepEqual(json(program(before, id).S), json(after), 'the same board gives the same result, also after a reload');
@@ -68,7 +68,7 @@ for (const { id } of PROGRAMS) for (const n of [82, 86, 88, 90, 92, 94, 96, 99, 
   }
 }
 {   // abilities in stock are still there after a program
-  const S = { ...level(94, 2), chips: FULL }; S.twice = S.moves + 1;
+  const S = { ...level(94, 2), code: FULL }; S.twice = S.moves + 1;
   assert.equal(E.lasts(program(S, 'chain').S, 'twice'), E.lasts(S, 'twice'));
 }
 

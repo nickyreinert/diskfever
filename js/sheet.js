@@ -1,5 +1,5 @@
 // The level card: what a level wants, how hot it is, which rules it has and what it pays. Always the same four rows in the same order, on the map and before a level starts.
-import { FROM, BAT, CHIP, DISK, TERM, CD, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
+import { FROM, BAT, CHIP, CODE, DISK, TERM, CD, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
 import { build, bonusKind, source } from './levels.js';
 import { reward, traits, KINDS } from './map.js';
 import { nodes as nodeArt, layers } from './mapart.js';
@@ -30,10 +30,10 @@ function pays(node, n, p) {
   if (node.kind === 'boss') return [cards(3), full, ...(n < 100 ? [{ art: icons.slots, name: 'A card slot', text: 'Room for one more kind of card.', mood: 'good' }] : [])];
   if (node.kind === 'bonus') return [cards(3)];
   const r = reward({ ...node, gift: undefined }, n, p);
-  const out = [r.cards && cards(r.cards), r.extra && { art: tiles[CHIP], name: `+${r.extra} chips`, text: `${r.extra} extra chips for your workshop.`, mood: 'good' }, r.charge && { art: tiles[BAT], name: 'Tool charge', text: 'The next level starts with more energy.', mood: 'good' },
+  const out = [r.cards && cards(r.cards), r.extra && { art: tiles[CODE], name: `+${r.extra} code`, text: `${r.extra} extra code for your workshop.`, mood: 'good' }, r.charge && { art: tiles[BAT], name: 'Tool charge', text: 'The next level starts with more energy.', mood: 'good' },
     r.fix && { art: tiles[DISK], name: '1 backup', text: p.backups > 2 ? 'Fixes one backup, but you have all of them.' : 'Fixes one backup.', mood: 'good' }, node.kind === 'trader' && { art: nodeArt.trader, name: 'A deal', text: 'After the level you can spend points here.', mood: 'good' },
     node.kind === 'mystery' && { art: nodeArt.mystery, name: 'A surprise', text: 'You find out after the level.', mood: 'good' }, n % 5 === 0 && full, !r.points && { name: 'No cooling bonus', text: 'A cool PC gives no extra points here.', mood: 'bad' },
-    n >= FROM.workshop && r.chips < 1 && { art: tiles[CHIP], name: r.chips ? 'Half the chips' : 'No chips', text: `${r.chips ? 'Only half' : 'None'} of the chips you clear reach your workshop.`, mood: 'bad' }].filter(Boolean);
+    n >= FROM.workshop && r.code < 1 && { art: tiles[CODE], name: r.code ? 'Half the code' : 'No code', text: `${r.code ? 'Only half' : 'None'} of the code you mine reaches your workshop.`, mood: 'bad' }].filter(Boolean);
   return out.length ? out : [{ name: 'Points', text: 'Points, and more of them the cooler the PC is.' }];
 }
 // The four rows. S: the board, or nothing for a node that keeps its secret. attacks: names and texts from main.js.

@@ -4,11 +4,11 @@ import { FROM, CD, rnd } from './engine.js';
 import { SECTOR, isBoss, isBonus, picksCard, hash } from './levels.js';
 import { offers, card, levelOf } from './cards.js';
 import { holdsTrainer } from './trainer.js';
-import { SWEEP, MAX_CHIPS, nextStage } from './workshop.js';
+import { SWEEP, MAX_CODE, nextStage } from './workshop.js';
 
 export const MAP_FROM = 6, FORK_FROM = 11;   // first level with a map, first level with a choice
 export const MAX_NODES = 3;
-export const EXTRA = 40, TRADE = 60, CHARGE = 8;   // chips of an overclocked node, of a deal; extra energy at the start of a charged level
+export const EXTRA = 15, TRADE = 20, CHARGE = 8;   // code of an overclocked node, of a deal; extra energy at the start of a charged level
 
 // tilt: how much harder (1) or easier (-1) a level is, see build() in levels.js. The kinds below only exist where traces split.
 export const KINDS = {
@@ -19,7 +19,7 @@ export const KINDS = {
   trader: { name: 'Trader', text: 'After the level you can spend points here.' },
   mystery: { name: 'Mystery node', text: 'Easy or hard? You find out inside.' },
 };
-const GIFTS = ['cards', 'chips', 'charge', 'fix'];   // what a mystery node can hold
+const GIFTS = ['cards', 'code', 'charge', 'fix'];   // what a mystery node can hold
 
 // Steps without a choice: everything new, bonus games and bosses. All traces meet there.
 const NOVEL = new Set(Object.values(FROM));
@@ -97,21 +97,21 @@ export function ahead(seed, n, open) {
 }
 
 // ---------- Rewards ----------
-// What a node gives on top of points and chips. p is the derived progress. cards: how many to pick from, 0 for none.
+// What a node gives on top of points and code. p is the derived progress. cards: how many to pick from, 0 for none.
 export function reward(node, n, p) {
-  const due = picksCard(n), open = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.kind === 'hot' ? due ? 'cards' : open ? 'chips' : 'charge' : node.gift === 'chips' && !open ? 'charge' : node.gift;
+  const due = picksCard(n), open = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.kind === 'hot' ? due ? 'cards' : open ? 'code' : 'charge' : node.gift === 'code' && !open ? 'charge' : node.gift;
   return {
     cards: gift === 'cards' ? 3 : node.kind === 'bonus' ? 3 : due ? node.kind === 'cool' ? 2 : 3 : 0,
-    chips: node.kind === 'cool' ? 0.5 : node.kind === 'repair' ? 0 : 1,   // share of the cleared chips that reach the workshop
+    code: node.kind === 'cool' ? 0.5 : node.kind === 'repair' ? 0 : 1,   // share of the mined code that reaches the workshop
     points: node.kind === 'repair' ? 0 : 1,                               // share of the cooling bonus
-    extra: gift === 'chips' ? EXTRA : 0,
+    extra: gift === 'code' ? EXTRA : 0,
     charge: gift === 'charge', fix: node.kind === 'repair' || gift === 'fix', trainer: gift === 'trainer',
   };
 }
 // The entry in the log for a level that was won. points: bonus for a cool PC.
 export function spoils(node, S, points, p) {
   const r = reward(node, S.level, p);
-  return { win: S.score + Math.round(points * r.points), ...(S.chips >= 0 && { chips: Math.min(MAX_CHIPS, Math.floor(S.chips * r.chips) + r.extra) }),
+  return { win: S.score + Math.round(points * r.points), ...(S.code >= 0 && { code: Math.min(MAX_CODE, Math.floor(S.code * r.code) + r.extra) }),
     ...(r.cards && !picksCard(S.level) && { prize: 1 }), ...(r.fix && { fix: 1 }), ...(r.charge && { charge: 1 }), ...(r.trainer && { trainer: 1 }) };
 }
 
@@ -122,7 +122,7 @@ export function deals(seed, p) {
   return [
     ...(up ? [{ id: 'card', pay: 2500 * n, card: up.id, name: `${card(up.id).name}, rank ${levelOf(p.cards, up.id) + 1}`, text: card(up.id).text(levelOf(p.cards, up.id) + 1) }] : []),
     { id: 'charge', pay: 500 * n, charge: 1, name: 'Tool charge', text: `The next level starts with ${CHARGE} more energy, crash or not.` },
-    ...(p.built.length && nextStage(p.built) ? [{ id: 'chips', pay: 1200 * n, chips: TRADE, name: `${TRADE} chips`, text: `For your workshop: ${nextStage(p.built).map(q => q.name).join(' or ')}.` }] : []),
+    ...(p.built.length && nextStage(p.built) ? [{ id: 'code', pay: 1200 * n, code: TRADE, name: `${TRADE} code`, text: `For your workshop: ${nextStage(p.built).map(q => q.name).join(' or ')}.` }] : []),
   ];
 }
 // Is the player still standing at a trader without a deal?

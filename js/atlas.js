@@ -62,7 +62,7 @@ export function createAtlas(over, game) {
   function details() {
     const { p, seed, log, settled } = state(), box = $('.info'), { n, k } = marked || {}, open = choices(seed, log, p.level), next = n === p.level && open.includes(k);
     const last = p.level > 1 && stepAt(seed, p.level - 1).nodes[here(p.level - 1)], gain = log.findLast(e => 'win' in e);
-    const got = look || last?.kind !== 'mystery' ? '' : `The mystery node held ${gain.fix ? 'a backup' : gain.trainer ? 'a trainer module: it turns on one cheat for one level' : gain.charge ? 'a tool charge' : last.gift === 'cards' ? 'a card pick' : 'extra chips'}. `;
+    const got = look || last?.kind !== 'mystery' ? '' : `The mystery node held ${gain.fix ? 'a backup' : gain.trainer ? 'a trainer module: it turns on one cheat for one level' : gain.charge ? 'a tool charge' : last.gift === 'cards' ? 'a card pick' : 'extra code'}. `;
     if (!marked) {
       box.innerHTML = look || page !== sectorOf(p.level) ? `<p>${PLACES[placeOf(page)]}</p>` : log.some(e => 'node' in e) ? `<p>${got}Pick your way to level ${p.level}.</p>` : game.note('Traces split: tap a node, then confirm.');
       box.innerHTML += `<ul class="legend">${['hot', 'cool', 'repair', 'trader', 'mystery'].map(q => `<li>${pic(nodeArt[q])}${KINDS[q].name.replace(' node', '')}</li>`).join('')}</ul>`;

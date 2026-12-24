@@ -112,10 +112,18 @@ export function createAudio(opts) {
 
   // Every level gets the next style, plus its own key, chords and tunes from the seed.
   function compose(seed, boss, level) {
-    now = { seed, n: boss ? STYLES.length + (level / 10 % BOSSES.length | 0) : (level - 1) % STYLES.length };
+    const all = heard(), own = all.filter(n => n >= STYLES.length === boss), list = own.length ? own : all;
+    now = { seed, n: list[(boss ? level / 10 | 0 : level - 1) % list.length] };
     write();
   }
-  function next() { now.n = (now.n + 1) % TRACKS.length; write(); }   // the player skips, until the next level brings its own track
+  const silent = n => (opts.hidden || []).includes(TRACKS[n].name), heard = () => [...TRACKS.keys()].filter(n => !silent(n));   // hidden tracks only play when somebody picks them
+  function choose(n) { now.n = n; write(); }   // until the next level brings its own track
+  function next() { const all = heard(); choose(all.find(n => n > now.n) ?? all[0]); }
+  function hide(n) {   // or bring it back. One track always stays
+    const { name } = TRACKS[n];
+    if (silent(n)) opts.hidden = opts.hidden.filter(q => q !== name);
+    else if (heard().length > 1) { opts.hidden = [...(opts.hidden || []), name]; if (now.n === n) next(); }
+  }
   function write() {
     let h = now.seed | 1;
     const r = n => { h = Math.imul(h ^ (h >>> 13), 0x5BD1E995) + 0x3039 | 0; return ((h >>> 8) & 0xffff) % n; };
@@ -229,7 +237,7 @@ export function createAudio(opts) {
     win: () => [0, 2, 4, 7, 4, 7, 9, 14].forEach((d, k) => { tone(sfx, { t: k * 0.09, f: freq(d, 0), len: 0.22, vol: 0.2, wave: 1 }); tone(sfx, { t: k * 0.09, f: freq(d, -1), len: 0.2, vol: 0.25, wave: 'triangle' }); }),
     crash: () => { for (let k = 0; k < 9; k++) tone(sfx, { t: k * 0.08, f: 520 - k * 50, to: 60, len: 0.12, vol: 0.18, wave: 'sawtooth' }); hiss(sfx, { t: 0.7, f: 1500, to: 60, type: 'lowpass', len: 0.9, vol: 0.7 }); },
     card: () => { hiss(sfx, { f: 700, type: 'bandpass', len: 0.09, vol: 0.9 }); tone(sfx, { t: 0.09, f: 120, to: 60, len: 0.09, vol: 0.6, wave: 'triangle' }); [0, 4, 7].forEach((d, k) => tone(sfx, { t: 0.18 + k * 0.06, f: freq(d, 1), len: 0.18, vol: 0.14, wave: 1 })); },
-    build: ({ n }) => {   // workshop: chips rattle, a hammer, then a run that climbs higher with every stage
+    build: ({ n }) => {   // workshop: parts rattle, a hammer, then a run that climbs higher with every stage
       for (let k = 0; k < 6; k++) hiss(sfx, { t: k * 0.045, f: 5200 - k * 500, type: 'bandpass', len: 0.06, vol: 0.3 });
       for (const t of [0.32, 0.46, 0.6]) { tone(sfx, { t, f: 1450, to: 900, len: 0.07, vol: 0.13 }); hiss(sfx, { t, f: 2600, type: 'bandpass', len: 0.05, vol: 0.5 }); }
       for (let k = 0; k <= n + 1; k++) tone(sfx, { t: 0.76 + k * 0.07, f: freq(k * 2, 0), len: k > n ? 0.6 : 0.12, vol: 0.16, wave: 1, vib: k > n });
@@ -242,7 +250,6 @@ export function createAudio(opts) {
     },
     sweep: () => { for (const t of [0, 0.17, 0.34]) hiss(sfx, { t, f: 1200, to: 4200, type: 'bandpass', len: 0.13, vol: 0.4 }); tone(sfx, { t: 0.45, f: freq(9, 1), len: 0.2, vol: 0.1, wave: 'sine' }); },
     rewind: () => { hiss(sfx, { f: 700, type: 'bandpass', len: 0.03, vol: 0.7 }); for (let k = 0; k < 9; k++) tone(sfx, { t: 0.03 + k * 0.035, f: 700 + (k * 5 % 4) * 230 + k * 60, to: 1500 + (k * 3 % 5) * 160, len: 0.034, vol: 0.09, wave: 'sawtooth' }); },   // spools squeal
-    robot: () => { for (const [t, f, to] of [[0, 220, 330], [0.14, 330, 247], [0.28, 294, 588]]) tone(sfx, { t, f, to, len: 0.11, vol: 0.14, wave: 0 }); hiss(sfx, { t: 0.42, f: 1800, type: 'bandpass', len: 0.05, vol: 0.5 }); },
     trainer: () => [0, 7, 12, 3, 10, 15, 0, 7, 12].forEach((d, k) => tone(sfx, { t: k * 0.055, f: 220 * 2 ** (d / 12), len: 0.05, vol: 0.12, wave: 1 })),   // menu of an old cheat module
     award: () => [4, 7, 6, 9, 11].forEach((d, k) => { tone(sfx, { t: k * 0.075, f: freq(d, 1), len: k === 4 ? 0.5 : 0.1, vol: 0.15, wave: 0, vib: k === 4 }); tone(sfx, { t: k * 0.075, f: freq(d, 0), len: 0.16, vol: 0.14, wave: 'triangle' }); }),
     mail: () => { hiss(sfx, { f: 1100, type: 'bandpass', len: 0.05, vol: 0.6 }); [4, 9].forEach((d, k) => tone(sfx, { t: 0.05 + k * 0.08, f: freq(d, 1), len: 0.16, vol: 0.14, wave: 'sine' })); },
@@ -261,8 +268,8 @@ export function createAudio(opts) {
     boot: () => { tone(sfx, { f: 1000, len: 0.13, vol: 0.14 }); for (let k = 0; k < 7; k++) hiss(sfx, { t: 0.25 + k * 0.07 + (k % 3) * 0.02, f: 500 + (k * 7 % 5) * 160, type: 'bandpass', len: 0.045, vol: 0.7 }); },
   };
   return {
-    start, apply, compose, next,
-    get track() { return TRACKS[now.n].name; },
+    start, apply, compose, next, choose, hide,
+    get tracks() { return TRACKS.map(({ name }, n) => ({ name, on: now?.n === n, hidden: silent(n), last: !silent(n) && heard().length === 1 })); },
     play(name, arg = {}) { if (ctx?.state === 'running' && song && opts.sfx) FX[name](arg); },
     setHeat(v) { heat = v; if (ctx) fan.gain.setTargetAtTime(0.03 + v / 100 * 0.16, ctx.currentTime, 0.3); },
     stopFan() { if (ctx) fan.gain.setTargetAtTime(0, ctx.currentTime, 0.3); },

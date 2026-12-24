@@ -4,7 +4,7 @@
 import * as E from '../js/engine.js';
 import { build, isBonus } from '../js/levels.js';
 import { history, derive } from '../js/progress.js';
-import { typical, robotMove, strong } from '../js/workshop.js';
+import { typical, strong } from '../js/workshop.js';
 import { ready, mess, program } from '../js/ai.js';
 import { taped, onTape, rewind } from '../js/rewind.js';
 
@@ -16,7 +16,6 @@ const any = list => list[Math.floor(Math.random() * list.length)], maybe = p => 
 function step(S) {
   const [, solder, spray] = E.TOOLS, tools = S.level >= E.FROM.tools;
   if (tools && S.heat > 70 && E.canUse(S, spray) && maybe(OFTEN)) return E.use(S, spray).S;
-  if (S.heat > 60 && E.canUse(S, E.ROBOT) && maybe(NOW)) return robotMove(S).S;
   if (S.heat > 50 && ready(S) && maybe(NOW)) return program(S, mess(S).length > 12 ? 'clean' : S.boss ? 'build' : 'chain').S;
   if (S.heat > 85 && taped(S) === 3 && maybe(NOW)) return rewind(S).S;
   if (tools && S.heat < 70 && S.energy > 14 && maybe(NOW)) { const i = any([...Array(E.N).keys()].filter(i => E.canUse(S, solder, i))); if (i !== undefined) return E.use(S, solder, i).S; }

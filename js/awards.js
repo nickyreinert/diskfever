@@ -2,6 +2,7 @@
 // test gets { s, steps, won, p, log }: the level in play, the steps of the last move, whether the level is cleared, the derived progress, and the played part of its log.
 import { FROM, SCANNER, MAGNET, PAIRS } from './engine.js';
 import { card, levelOf } from './cards.js';
+import { AGI } from './workshop.js';
 
 const clears = steps => steps.filter(q => q.k === 'clear');
 const chain = steps => Math.max(0, ...clears(steps).map(q => q.chain));
@@ -27,6 +28,6 @@ export const AWARDS = [
   { id: 'dizzy', metal: 1, name: 'Sea legs', text: 'Clear a level in which gravity turns.', test: ({ s, won }) => won && !!s.flip },
   { id: 'chill', metal: 2, name: 'Frosty finish', text: 'Clear a level after level 30 with less than 20° on the meter.', test: ({ s, won }) => won && s.level > 30 && !!s.heatStep && s.heat < 20 },
   { id: 'match', metal: 2, name: 'Perfect fit', text: 'Own both cards of a combo at full rank.', test: ({ p, log }) => Object.values(PAIRS).some(ids => log.some(e => ids.includes(e.card)) && ids.every(id => levelOf(p.cards, id) >= card(id).max)) },
-  { id: 'robot', metal: 2, name: 'Soldered by hand', text: 'Build the robot in the workshop.', test: ({ p }) => p.built.includes('robot') },
+  { id: 'agi', metal: 2, name: 'It is alive', text: 'Build the AGI in the workshop.', test: ({ p }) => p.built.includes(AGI) },
   { id: 'hundred', metal: 2, name: 'Three digits', text: 'Reach level 100.', test: ({ p }) => p.level >= 100 },
 ];

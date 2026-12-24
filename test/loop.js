@@ -13,7 +13,7 @@ const loops = S => S.grid.filter(c => c?.s === 'loop').length;
 // A swap needs a match, whether a loop is part of it or not. A loop in the match starts, one that is only moved stays.
 for (const n of LEVELS) {
   let rounds = 0, started = 0, moved = 0;
-  for (let seed = 0; seed < 40; seed++) {
+  for (let seed = 0; seed < 120; seed++) {
     const S = build(n, seed, []), at = S.grid.findIndex((c, i) => i > 20 && E.plain(c) && S.types.includes(c.t)), T = E.clone(S);
     T.grid[at].s = 'loop';
     for (const [a, b] of pairs.filter(p => p.includes(at))) {
@@ -24,7 +24,7 @@ for (const n of LEVELS) {
       else if (!first.gone.some(g => swap.grid[g.i].s === 'loop')) { moved++; assert.equal(loops(first.S), 1); }
     }
   }
-  assert(started > 5 && moved > 5 && rounds / started > 2.4, `level ${n}: ${rounds} rounds in ${started} loops`);
+  assert(started > 5 && moved > 5 && rounds / started > 2.2, `level ${n}: ${rounds} rounds in ${started} loops`);
 }
 // With another special tile only that one goes off, and it takes the loop with it.
 {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { FROM } from '../js/engine.js';
 import { build, isBoss, isBonus, SECTOR } from '../js/levels.js';
 import { derive, fallBack, history, toCode, fromCode, BACKUPS } from '../js/progress.js';
-import { STAGES, MAX_CHIPS, TYPICAL } from '../js/workshop.js';
+import { STAGES, MAX_CODE, TYPICAL } from '../js/workshop.js';
 import { area, stepAt, single, route, choices, ahead, nodeAt, reward, spoils, deals, trading, KINDS, MAP_FROM, FORK_FROM, MAX_NODES, EXTRA, TRADE } from '../js/map.js';
 
 const SEEDS = 400, wins = n => Array.from({ length: n }, () => ({ win: 10 }));
@@ -67,11 +67,11 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
   const p = { built: ['sand'] }, all = { built: STAGES.map(q => q[0].id) }, of = (kind, n, q = p) => reward({ kind }, n, q);
   assert.deepEqual([of('normal', 28).cards, of('hot', 28).cards, of('cool', 28).cards, of('normal', 29).cards, of('new', 24).cards, of('bonus', 27).cards], [3, 3, 2, 0, 3, 3]);
   assert.deepEqual([of('hot', 29).extra, of('hot', 29, all).extra, of('hot', 29, all).charge, of('hot', 15).charge], [EXTRA, 0, true, true]);
-  const S = { score: 100, level: 29, chips: 30 }, win = kind => spoils({ kind }, S, 1000, p);
-  assert.deepEqual([win('normal'), win('cool'), win('repair'), win('hot')], [{ win: 1100, chips: 30 }, { win: 1100, chips: 15 }, { win: 100, chips: 0, fix: 1 }, { win: 1100, chips: 30 + EXTRA }]);
-  assert.equal(spoils({ kind: 'hot' }, { ...S, chips: 99 }, 0, p).chips, MAX_CHIPS);
-  assert.deepEqual(spoils({ kind: 'mystery', gift: 'cards' }, S, 0, p), { win: 100, chips: 30, prize: 1 });
-  assert.equal(spoils({ kind: 'mystery', gift: 'chips' }, S, 0, all).charge, 1);
+  const S = { score: 100, level: 29, code: 30 }, win = kind => spoils({ kind }, S, 1000, p);
+  assert.deepEqual([win('normal'), win('cool'), win('repair'), win('hot')], [{ win: 1100, code: 30 }, { win: 1100, code: 15 }, { win: 100, code: 0, fix: 1 }, { win: 1100, code: 30 + EXTRA }]);
+  assert.equal(spoils({ kind: 'hot' }, { ...S, code: 99 }, 0, p).code, MAX_CODE);
+  assert.deepEqual(spoils({ kind: 'mystery', gift: 'cards' }, S, 0, p), { win: 100, code: 30, prize: 1 });
+  assert.equal(spoils({ kind: 'mystery', gift: 'code' }, S, 0, all).charge, 1);
 }
 // Backups: a repair shop brings one back, never more than there were
 {
@@ -87,10 +87,10 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
   const log = [...way(), { card: 'fan' }], offers = deals(seed, derive(log));
   assert(trading(seed, log) && !trading(seed, wins(14)) && offers.map(d => d.id).join() === 'card,charge');
   for (const more of [{ pay: 5, charge: 1 }, { node: 0 }, { crash: 1 }, { win: 1 }]) assert(!trading(seed, [...log, more]));
-  assert(deals(seed, { ...derive(log), level: 30, built: ['sand'] }).some(d => d.chips === TRADE));
+  assert(deals(seed, { ...derive(log), level: 30, built: ['sand'] }).some(d => d.code === TRADE));
   const after = derive([...log, { pay: 500, card: 'fan' }]);
   assert.deepEqual([after.cards, after.score, after.choosing], [['fan', 'fan'], derive(log).score - 500, false]);
-  assert.equal(derive([...wins(25), { pay: 5, chips: TRADE }]).chips, derive(wins(25)).chips + TRADE);
+  assert.equal(derive([...wins(25), { pay: 5, code: TRADE }]).code, derive(wins(25)).code + TRADE);
 }
 // Falling back to the save point: the choices after it are open again, the ones before stay
 {
@@ -101,13 +101,13 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
 // Save codes
 {
   const code = v => 'PWNED1.' + btoa(JSON.stringify(v)), ok = log => fromCode(code([7, log, 2, 5, []]));
-  const log = [...wins(10), { node: 2 }, { crash: 1 }, { win: 5, chips: 60, fix: 1, charge: 1, prize: 1 }, { card: 'fan' }, { pay: 900, charge: 1 }, { node: 0 }, { win: 5 }, { pay: 900, card: 'fan' }, ...wins(1), { pay: 9, chips: TRADE }];
+  const log = [...wins(10), { node: 2 }, { crash: 1 }, { win: 5, code: 40, fix: 1, charge: 1, prize: 1 }, { card: 'fan' }, { pay: 900, charge: 1 }, { node: 0 }, { win: 5 }, { pay: 900, card: 'fan' }, ...wins(1), { pay: 9, code: TRADE }];
   const save = { game: { seed: 7, log, run: null }, best: { level: 2, score: 5 }, awards: [] };
   assert.deepEqual(fromCode(toCode(save)), save);
   assert(ok(history(80, true, 3)));   // from before the map
   const at = e => [...wins(12), ...[e].flat()];
   for (const e of [{ node: 3 }, { node: -1 }, { node: '1' }, { node: 0.5 }, { node: null }, { node: '<img>' }, { node: 1, win: 5 }, { node: 1, kind: 'hot' }, [{ node: 1 }, { node: 1 }], [{ node: 1 }, { crash: 1 }, { node: 0 }],
-    { fix: 1 }, { crash: 1, fix: 1 }, { win: 1, fix: 2 }, { charge: 1 }, { win: 1, charge: '1' }, { pay: 5 }, { pay: 0, charge: 1 }, { pay: -5, charge: 1 }, { pay: 5, chips: 100 }, { pay: 5, chips: TRADE, charge: 1 }, { pay: 5, card: 'nope' }, { pay: 5, fix: 1 }, { pay: 5, win: 9 }]) assert.equal(ok(at(e)), null, JSON.stringify(e));
+    { fix: 1 }, { crash: 1, fix: 1 }, { win: 1, fix: 2 }, { charge: 1 }, { win: 1, charge: '1' }, { pay: 5 }, { pay: 0, charge: 1 }, { pay: -5, charge: 1 }, { pay: 5, code: 100 }, { pay: 5, code: TRADE, charge: 1 }, { pay: 5, card: 'nope' }, { pay: 5, fix: 1 }, { pay: 5, win: 9 }]) assert.equal(ok(at(e)), null, JSON.stringify(e));
   assert.equal(ok([...wins(5), { node: 0 }]), null, 'no choice before the traces split');
 }
 console.log(`Map: ${SEEDS} seeds, ${forks.length} steps with a choice, ${(100 * forks.filter(k => k > 2).length / forks.length).toFixed(0)} % with three nodes. Per area: ${Object.entries(kinds).map(([k, v]) => `${k} ${(v / SEEDS / 12).toFixed(1)}`).join(', ')}`);

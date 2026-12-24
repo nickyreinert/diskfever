@@ -2,7 +2,7 @@
 // Win, crash and open goals are derived from S, not stored.
 import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
-export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
+export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', CODE = 'k', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
 // Some keys are older than the story and stayed: virus is a virus scanner (we are the virus here), mail are log files, trial is the driver CD, isdn is duplex printing, pipe are the vents.
 // Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The wildcard has no family.
 export const PATCH = 7, SPEAKER = 8, TAB = 9, MONITOR = 10, WORM = 11, BUFFER = 12, PAUSE = 13, JOKER = 14, CURSOR = 15;
@@ -28,7 +28,6 @@ export const TOOLS = [
   { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
   { id: 'spray', name: 'Ice spray', cost: 12, aim: false, text: 'Cools by 25° right away.' },
 ];
-export const ROBOT = { id: 'robot', name: 'Robot', cost: 0, aim: false, text: 'Makes one good move without heat. Once per level.' };
 export const COMPILER = { id: 'compiler', name: 'Compiler', cost: 10, aim: true, text: 'Takes one kind of tile out until the level ends. Its tiles turn into the others.' };   // from the card with the same id, each rank is one use per level
 export const COMPILE_MORE = 5;   // each use in a level costs that much more
 export const FEW_KINDS = 4;   // the compiler always leaves that many kinds. With three, about every tenth move runs into the limit of cascade()
@@ -138,7 +137,7 @@ export const crashed = S => S.heat >= 100 && !won(S);
 const FEW_FANS = 8, UNKNOWN = 1000;
 const fanShort = S => S.moves > 0 && S.heatStep > 0 && S.types.includes(FAN) && S.grid.filter(c => c?.t === FAN).length < FEW_FANS;
 // blind: the coach thinks ahead and must not know what comes next. Such a tile matches nothing.
-export function newTile(S) { return S.blind ? { id: S.next, t: UNKNOWN + S.next++ } : { id: S.next++, t: S.wild && rnd(S) < S.wild ? JOKER : fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
+export function newTile(S) { return S.blind ? { id: S.next, t: UNKNOWN + S.next++ } : { id: S.next++, t: S.mine && rnd(S) < S.mine ? CODE : S.wild && rnd(S) < S.wild ? JOKER : fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
 
 // Off switches only clear once nothing else is left (bolted blocks do not count).
 const waiting = grid => grid.some(c => c && c.t !== OFF && c.t !== STONE);
@@ -263,13 +262,13 @@ function removeTile(S, turn, i, c) {
   if (S.floor[i]) S.floor[i]--;
   if (c.t === SCANNER) { turn.killed++; return; }
   if (c.t === TERM) return;
+  if (c.t === CODE) { S.code = (S.code || 0) + 1; return; }
   if (c.t === CD) { S.trial = S.moves + TRIAL; return; }
   if (c.t === LOG) {
     if (!tray(S).includes(i)) return;   // taken out before: gone, but nobody says thanks
     deliver(S, turn);
     return;
   }
-  if (kin(c.t) === CHIP) S.chips = (S.chips || 0) + 1;
   for (const g of S.goals) if (g.k === 'clear') g.have++;
   const m = turn.twice ? 2 : 1, twice = m * (rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1);
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
@@ -346,7 +345,7 @@ export function cascade(S, turn, hot = []) {
     for (const g of found) {
       hits.push(...g.cells);
       for (const c of g.cells) if (S.grid[c].t === JOKER && g.t !== JOKER) { S.grid[c].t = g.t; did.push({ t: JOKER, i: c }); }
-      for (const c of g.cells) for (const n of neighbours(c)) if (S.grid[n]?.t === SCANNER) hits.push(n);
+      for (const c of g.cells) for (const n of neighbours(c)) if ([SCANNER, CODE].includes(S.grid[n]?.t)) hits.push(n);
       const spots = g.cells.filter(c => !S.cable?.includes(c));   // the ends of a cable are for terminators
       const at = spots.find(c => hot.includes(c)) ?? spots[Math.floor(spots.length / 2)];
       if (S.level < FROM.special || bonus(S)) { /* special tiles are not unlocked yet */ }
@@ -589,7 +588,6 @@ export function reach(S, i) {
 export const spare = S => S.types.length <= FEW_KINDS || compiles(S) === 0 ? [] : S.types.filter(t => !S.goals.some(g => g.k === 'collect' && g.t === t && left(S, g)));
 export const compiles = S => Math.max(0, count(S, 'compiler') - (S.compiled || []).length);   // uses left. S.compiled: the kinds taken out in this level
 export function canUse(S, tool, i) {
-  if (tool.id === 'robot') return owns(S, 'robot') && !S.robot;
   if (S.energy < toolCost(S, tool)) return false;
   if (tool.id === 'compiler') return tool.aim ? spare(S).includes(S.grid[i]?.t) : spare(S).length > 0;
   return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && S.grid[i].t !== TERM && S.grid[i].t !== HOLE : reach(S, i).length > 0);

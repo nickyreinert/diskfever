@@ -1,9 +1,10 @@
 // Level generator: same number + same seed = same level.
-import { CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
+import { CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
 import { WORLDS } from './worlds.js';
+import { FULL } from './ai.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
@@ -46,6 +47,7 @@ export const kinds = n => {   // normal types on the board, never more than six
   return [a, b, c, d, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [e] : [])];
 };
 const WILD = 0.03;   // share of wildcards among new tiles
+export const MINE = 0.04;   // share of code, from the workshop on
 const virusTurn = n => (n - FROM.virus) % 3 === 0;   // scanners only every third level, so never several in a row
 const isFirst = n => Object.values(FROM).includes(n);   // something is new here
 
@@ -71,7 +73,7 @@ const gentle = n => GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
 export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}, crashes = 0) {
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
-    grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, chips: 0, score: 0, goals: [], boss: null, target: 0,
+    grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, code: 0, score: 0, goals: [], boss: null, target: 0,
     heatStep: n < FROM.heat ? 0 : Math.round((HEAT * hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5)) };
   const again = Math.min(MAX_RELIEF, crashes);
   if (S.heatStep) S.heatStep = Math.max(2, S.heatStep - Math.max(again, Math.round(S.heatStep * RELIEF * again)));   // at least 1° for each crash
@@ -91,6 +93,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     return S;
   }
   if (isRaid(n)) S.raid = 1;
+  if (n >= FROM.workshop) S.mine = MINE;
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
@@ -166,6 +169,8 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   }
   if (active(cards, 'overkill')) place(1, i => { S.grid[i] = { id: S.grid[i].id, t: MAGNET }; });
   place(count(S, 'boot'), i => { S.grid[i].s = pick(S, ['row', 'col', 'bomb']); });
+  if (n === FROM.workshop) place(3, i => { S.grid[i] = { id: S.grid[i].id, t: CODE }; });
+  if (n === FROM.finale) S.code = FULL;   // the AGI has waited for this day: charged from the first move
   if (n === FROM.hot) place(4, i => { S.grid[i].hot = 1; });
   if (n === FROM.special) place(1, i => { S.grid[i].s = 'row'; });   // one to try out
   settle(S);

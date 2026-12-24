@@ -49,7 +49,7 @@
     <button id="menu">Menu</button>
     <button id="note" popovertarget="player" aria-label="Music"></button>
   </nav>
-  <div id="player" popover role="group" aria-label="Music"><button id="sound" aria-label="Music on or off"></button><b id="track" role="status"></b><button id="skip" aria-label="Next track"></button></div>
+  <div id="player" popover role="group" aria-label="Music"><button id="sound" aria-label="Music on or off"></button><button id="track" popovertarget="tracks" aria-label="All tracks"></button><button id="skip" aria-label="Next track"></button><div id="tracks" popover role="group" aria-label="All tracks"></div></div>
 
   <div id="over" hidden></div>
 </main>

@@ -33,7 +33,7 @@ export function createGod(box, game) {
     crash: game.crash,
     map: game.map,
     again: () => game.jump(null),
-    energy: () => game.change(s => { s.energy = MAX_ENERGY; s.chips = Math.max(s.chips || 0, FULL); s.robot = s.mind = s.rewound = 0; }),
+    energy: () => game.change(s => { s.energy = MAX_ENERGY; s.code = Math.max(s.code || 0, FULL); s.mind = s.rewound = 0; }),
     cool: () => game.change(s => { s.heat = 0; }),
     hot: () => game.change(s => { s.heat = 90; }),
     leave: () => { location.hash = ''; },

@@ -100,7 +100,12 @@ button.go { background: var(--red); color: #fff; border-color: #ff8a70 #7d1a0c #
 
 #player { position: fixed; inset: auto 12px calc(var(--bar, 48px) + 16px) auto; margin: 0; width: min(300px, 100vw - 24px); padding: 5px; background: #bcae8a; color: var(--ink); border: 3px solid var(--ink); border-radius: 6px; }
 #player:popover-open { display: flex; align-items: center; gap: 6px; }
-#player b { flex: 1; font-weight: 400; text-align: center; line-height: 1; }
+#player #track { flex: 1; background: none; border-color: transparent; line-height: 1; }
+#tracks { position: fixed; inset: auto; margin: 0; padding: 5px; box-sizing: border-box; overflow-y: auto; background: #bcae8a; color: var(--ink); border: 3px solid var(--ink); border-radius: 6px; }
+#tracks div { display: flex; gap: 4px; }
+#tracks [data-pick] { flex: 1; place-items: center start; padding-left: 10px; background: none; border-color: transparent; line-height: 1; text-align: left; }
+#tracks [data-pick][aria-pressed=true] { background: var(--red); color: #fff; }
+#tracks .hidden [data-pick] { opacity: .5; text-decoration: line-through; }
 #player button, #note { display: grid; place-items: center; padding: 4px; min-width: 44px; }
 #player img, #note img { width: 24px; height: 24px; }
 #tools, nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
@@ -466,9 +471,9 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   #case > * { grid-column: 2; }
   #tools:is(.five, .six) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
   #note { display: none; }
-  #player { display: flex; align-items: center; gap: 6px; position: static; width: auto; border: 0; }   /* room enough, so always open */
+  #player { display: flex; align-items: center; gap: 6px; position: static; grid-row: 7; align-self: end; width: auto; border: 0; }   /* room enough, so always open, at the bottom */
   #screen { grid-area: 1 / 1 / 8 / 2; margin: 0 0 0 -10px; align-self: start; }
-  body:has(#over[hidden]) #earned { inset: auto 24px 4px auto; }   /* the free corner, not the board */
+  body:has(#over[hidden]) #earned { inset: auto 24px 84px auto; }   /* the free corner above the player, not the board */
 }
 @media (min-aspect-ratio: 1/1) and (min-height: 600px) {
   #case { --gap: 16px; }

@@ -1,7 +1,7 @@
 // Replays: any level that was won can be played again for fun, on the same board, with the cards, tools and node of that time.
 // The nodes on the way that were not taken can be played too, as practice under the same rules. Then the replay also has k, the index of that node.
 // Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run, k },
-// and never writes to the log: no points, cards, chips, backups or achievements. It only records the best result per level, separately for a node that was not taken.
+// and never writes to the log: no points, cards, code, backups or achievements. The one exception is needAGI() in main.js. It only records the best result per level, separately for a node that was not taken.
 import { MAX_ENERGY, bonus, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';

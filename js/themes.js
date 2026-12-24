@@ -43,7 +43,7 @@ const THEMES = {
     frame: p => { p('#3a3128', 0, 0, 8, 8); },
     badge: p => { p('#3f6df0', 1, 1, 14, 14); p('#c9d3e6', 4, 1, 8, 5); p('#142a72', 9, 2, 2, 3); p('#f6f1df', 3, 8, 10, 7); } },
   'Monitor': { floor: ['#331a22', '#3f2029'], line: '#5a2a30', on: [[0, 0, 26, 1], [0, 0, 1, 26], [0, 0, 3, 3]], jingle: [0, 0, 7, 0, 0, 8, 7],
-    hello: 'The monitor. Last hop. All their base are belong to us!',
+    hello: 'The monitor, hop 10! The admin sits right in front of it. To outsmart them we need our AGI.',
     frame: p => { p('#4d0f16', 0, 0, 8, 8); p('#d8361f', 0, 0, 4, 4); p('#d8361f', 4, 4, 4, 4); p('#ffb04a', 1, 1, 2, 2); p('#ffb04a', 5, 5, 2, 2); },
     badge: p => { p('#e5432d', 1, 1, 14, 14); p('#4d0f16', 3, 3, 10, 10); p('#ffb04a', 5, 5, 6, 6); p('#fff2b0', 7, 7, 2, 2); } },
 };

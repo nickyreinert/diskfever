@@ -4,7 +4,7 @@ import { SECTOR, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
 import { pick, FROM, NEW } from './engine.js';
 import { AWARDS } from './awards.js';
-import { shop, inOrder, part, MAX_CHIPS } from './workshop.js';
+import { shop, inOrder, part, MAX_CODE } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
 import { MAX_NODES, FORK_FROM, TRADE } from './map.js';
 const GONE = ['overclock'];   // cards that are no longer in the game. Old saves stay valid, and the slot is free again
@@ -18,7 +18,7 @@ export const FINAL = 100, BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // back
 
 // start: a new game from a later level begins with that many events nobody played.
 export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
-export const aside = e => !!(e.build || e.met || e.find || e.plug);   // can happen at any time and changes no board
+export const aside = e => !!(e.build || e.met || e.find || e.plug || e.mine);   // can happen at any time and changes no board
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
   let nth = 0;
@@ -26,7 +26,7 @@ export function derive(log) {
   const last = log.filter(e => !e.crash && !e.lost && !aside(e)).at(-1) || {};
   const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []).filter(id => !GONE.includes(id));
   const refill = Math.max(point, log.findLastIndex(e => e.buy) + 1);   // bought backups count like a save point
-  const { built, mined, chips } = shop(log), lastWin = log.findLastIndex(e => 'win' in e);
+  const { built, mined, code } = shop(log), lastWin = log.findLastIndex(e => 'win' in e);
   const since = log.slice(refill), crashes = since.filter(e => e.crash).length;
   return {
     level: wins + 1, cards, checkpoint: point, crashes,
@@ -36,17 +36,17 @@ export function derive(log) {
     score: log.reduce((s, e) => s + (e.win || 0) - (e.buy || 0) - (e.pay || 0), 0),   // pay: a deal with the trader
     price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
     choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
-    built, mined, chips, ...stock(log),
+    built, mined, code, ...stock(log),
     met: log.flatMap(e => e.met || []),   // tiles and late tools Atto has explained
     charged: lastWin >= 0 && log.slice(lastWin).some(e => e.charge),   // the current level starts with more energy
     started: log.slice(lastWin + 1).some(e => 'node' in e || e.crash),   // the node of the current level is settled
     ending: wins === FINAL && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
   };
 }
-// All backups gone: forget everything since the save point, except how often it crashed, the parts built, their chips and what was in the attic.
+// All backups gone: forget everything since the save point, except how often it crashed, the parts built, their code and what was in the attic.
 export function fallBack(log) {
   const { checkpoint, allCrashes, mined } = derive(log), kept = log.slice(0, checkpoint), then = derive(kept);
-  return [...kept, ...log.slice(checkpoint).filter(e => e.build || e.met || e.find), { lost: allCrashes - then.allCrashes, chips: mined - then.mined }];
+  return [...kept, ...log.slice(checkpoint).filter(e => e.build || e.met || e.find), { lost: allCrashes - then.allCrashes, code: mined - then.mined }];
 }
 export const fresh = () => ({ seed: Math.floor(Math.random() * 2 ** 31), log: [], run: null });
 
@@ -99,10 +99,10 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v) || GONE.includes(v);
-  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { prize: one, end: one, fix: one, charge: one, trainer: one, out: known, chips: whole };
+  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { prize: one, end: one, fix: one, charge: one, trainer: one, out: known, code: whole, chips: whole };   // chips: what the workshop took before there was code
   const valid = { ...kinds, ...extras };
-  const amount = e => e.chips === undefined || 'lost' in e || ('win' in e && e.chips <= MAX_CHIPS) || ('pay' in e && e.chips === TRADE);
-  const deal = e => (!('fix' in e) || 'win' in e) && (!('charge' in e) || 'win' in e || 'pay' in e) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'chips', 'charge'].some(k => k in e));
+  const amount = e => e.code === undefined || 'lost' in e || ('win' in e && e.code <= MAX_CODE) || ('pay' in e && e.code === TRADE);
+  const deal = e => (!('fix' in e) || 'win' in e) && (!('charge' in e) || 'win' in e || 'pay' in e) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
   // Choices on the map: one per level, none before the traces split. Whether the node exists is up to route() in map.js, because the map may change with new features.
   const once = log => log.every((e, i) => {
     if (!('node' in e)) return true;

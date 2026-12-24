@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -21,7 +21,7 @@ export const RAID_TEXT = 'Mirrored screen: the two halves are the same. What you
 const TOUR = {
   1: [
     { text: "CONNECT 64000. w00t, you made it! I'm Atto, your h4x0r sensei." },
-    { text: 'Mission: get root on that Personal Computer. ISDN is hop 1, the monitor is hop 10. All their base are belong to us!' },
+    { text: 'Mission: get root on that Personal Computer. ISDN is hop 1. We go on until hop 10, until all their base are belong to us!' },
     { text: 'Your target: clear that many of these tiles. Counter at zero, level 0wned.', point: 'goals' },
     { text: 'Swap neighbours to line up three. Try these!', look: S => moves(S)[0] },
   ],
@@ -101,7 +101,7 @@ const TOUR = {
   ],
   [FROM.pipe]: [{ text: `The vents: open all ${PIPE} slats to lose ${PIPE_COOL}°.`, look: S => S.pipe?.cells || [] }],
   [FROM.finale]: [
-    { text: 'Level 100: the admin is here, in person.', point: 'goals' },
+    { text: 'Level 100: the admin sits right in front of the PC. They do not know about our AGI!', point: 'goals' },
     { text: `${FINALE.length} parts. The PC cools down between them.`, point: 'goals' },
     { text: 'Drop the log files into the trash to hurt them.' },
   ],
@@ -123,7 +123,7 @@ export const TILE = {
 // Tools that join late, explained once.
 export const HELPER = {
   rewind: { text: 'Rewind: takes back three moves, once per level.', point: 'tools' },
-  mind: { text: 'AI: clear chips to charge it, then tap.', point: 'tools' },
+  mind: { text: 'AGI: mine code to charge it, then tap.', point: 'tools' },
   compiler: { text: 'Compiler: tap it, then a kind of tile you do not need. It is gone until the level ends.', point: 'tools' },
 };
 export const strangers = (S, met) => tour(S).length ? [] : Object.values(NEW).reverse().filter(t => !met.includes(t) && S.grid.some(c => c?.t === t)).slice(0, 2);
@@ -140,9 +140,9 @@ export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(
 
 // Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
 export const WORKSHOP = [
-  { text: 'Welcome to the workshop!' },
-  { text: 'Every win, your chips build the next part.' },
-  { text: 'Finished parts help you for good.', point: 'menu' },
+  { text: 'See the </>? That is code. We mine crypto on their PC, LOL. Match next to it to grab it.', look: kind(CODE) },
+  { text: 'Every win sends the code home. In my workshop it grows into a rig, part by part.' },
+  { text: 'We start with one tiny microcontroller. Every part helps you, and one day it will be an AGI.', point: 'menu' },
 ];
 
 // A hint for the current board.

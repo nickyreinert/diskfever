@@ -43,16 +43,16 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 
 | Node | Level | Reward |
 | --- | --- | --- |
-| Normal | as usual | card on even levels, points, chips |
-| Overclocked | harder | even levels: pick from 3 cards, odd levels: extra chips or a tool charge |
-| Cool lane | easier | pick from 2 cards, half the chips |
-| Repair shop | as usual | one backup back, but no chips and no cooling bonus |
-| Trader | as usual | one deal for points: card rank, tool charge or chips |
-| Mystery | unknown | cards, chips, tool charge or a backup |
+| Normal | as usual | card on even levels, points, code |
+| Overclocked | harder | even levels: pick from 3 cards, odd levels: extra code or a tool charge |
+| Cool lane | easier | pick from 2 cards, half the code |
+| Repair shop | as usual | one backup back, but no code and no cooling bonus |
+| Trader | as usual | one deal for points: card rank, tool charge or code |
+| Mystery | unknown | cards, code, tool charge or a backup |
 
 The map follows from the seed of the game, the way from the log. The log stores only the choice.
 
-The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, chips or achievements. Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
+The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
 ## The screen
 
@@ -62,24 +62,25 @@ From the workshop on, the next stage is shown in the menu, on the map and after 
 
 ## Music
 
-Eight tracks, each with a name, generated live. Every level starts its own one. The player (next to the menu, on wide screens always open) turns the music off and on and skips to the next track.
+Eight tracks, each with a name, generated live. Every level starts its own one. The player (next to the menu, on wide screens always open) turns the music off and on and skips to the next track. A click on the title opens the list of all tracks: pick one, or hide it with the eye, then it never starts by itself again (`opts.hidden`).
 
 ## Workshop
 
-It opens at level 19. When a level is won, the chips cleared in it flow into the current computer part (chips count from level 18 on, monitors too). A part with all its chips is finished at once, nobody has to buy it. Only the server comes in two versions, there the player picks one.
+It opens at level 19. From then on `</>` tiles lie between the others: code, which stands for mined crypto. A match next to one mines it, so does a blast. It never matches itself. When a level is won, the code is sent home and flows into the current part. A part with all its code is finished at once, nobody has to buy it. Only the server comes in two versions, there the player picks one.
 
-| Part | Chips | What it does | Typical level |
+| Part | Code | What it does | Typical level |
 | --- | --- | --- | --- |
-| Circuit board | 0 | solder iron: one short circuit | 19 |
-| Processor | 110 | first use per level: two tiles | 22 |
-| Video card | 230 | first use: a block of four | 28 |
-| Server or Mini server | 285 | first use: a whole row, or every use for 6 energy | 36 |
-| Data centre | 300 | first use: row and column (Mini server: a row) | 45 |
-| Assistant | 390 | marks a strong move | 56 |
-| Robot | 470 | one good move per level without heat | 69 |
-| AI | 750 | three programs, charged by chips | 91 |
+| Microcontroller | 0 | solder iron: one short circuit | 19 |
+| Processor | 45 | first use per level: two tiles | 23 |
+| Graphics card | 70 | first use: a block of four | 28 |
+| Server rack or Mini server | 90 | first use: a whole row, or every use for 6 energy | 34 |
+| Data centre | 110 | first use: row and column (Mini server: a row) | 42 |
+| AI | 220 | marks a strong move | 58 |
+| AGI | 415 | three programs, charged by code | 87 |
 
-The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and chips survive a fall back to the save point.
+Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Until it is finished, replays of won levels send their code home as well (`{ mine: n }` in the log), so nobody gets stuck.
+
+The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and code survive a fall back to the save point.
 
 ## Zip bomb
 
@@ -123,7 +124,7 @@ Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blo
 
 ## God mode
 
-Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. On wide screens the panel floats in the corner, a click on its title folds it. Later levels have more modules there. It has its own saved game, so real progress is never touched.
+Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind and the AGI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. On wide screens the panel floats in the corner, a click on its title folds it. Later levels have more modules there. It has its own saved game, so real progress is never touched.
 
 ## Check the difficulty
 
@@ -135,7 +136,7 @@ prints how many tries a simple human player needs per level. This is the measure
 
     sh test/curve.sh 30 0.4
 
-A bot plays the generated levels, far better than people do, and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison, `REWIND=0` and `AI=0` leave these helpers alone, `PROGRAM=chain`, `clean` or `build` fixes the program of the AI.
+A bot plays the generated levels, far better than people do, and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison, `REWIND=0` and `AI=0` leave these helpers alone, `PROGRAM=chain`, `clean` or `build` fixes the program of the AGI.
 
 `ROUTE=safe`, `hard`, `smart` or `random` in front lets the bot choose nodes on the map, without it the bot stays on the normal ones. `SUM=1` in front of `node test/bot.js` adds crashes and deals.
 
@@ -150,9 +151,9 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
 
-`node test/workshop.js` checks the workshop: chips, costs, every part, old saves and save codes.
+`node test/workshop.js` checks the workshop: code, costs, every part, old saves and save codes.
 
-`node test/helpers.js` checks the late helpers: rewind and the three programs of the AI. `node test/trainer.js` checks the trainer modules.
+`node test/helpers.js` checks the late helpers: rewind and the three programs of the AGI. `node test/trainer.js` checks the trainer modules.
 
 `node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, nodes that were not taken, best results.
 
@@ -180,8 +181,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/office.js`: the office as a picture: the map of the whole way, and the closing scene
 - `js/replay.js`: boards of earlier levels, best results
-- `js/workshop.js`: the workshop, from circuit board to AI: parts, costs, chips
-- `js/ai.js`: the AI: charge and its three programs
+- `js/workshop.js`: the workshop, from microcontroller to AGI: parts, costs, code
+- `js/ai.js`: the AGI: charge and its three programs
 - `js/trainer.js`, `js/attic.js`: trainer modules, one cheat for one level: rules, and the attic and menu
 - `js/rewind.js`: the tape of the last moves
 - `js/awards.js`: achievements

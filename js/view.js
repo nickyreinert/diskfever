@@ -42,9 +42,9 @@ export function createView(canvas, audio, opts, covered) {
   }
   const ro = new ResizeObserver(fit);
   ro.observe(canvas);
-  // While the AI runs: prog = { n: step, pace, damage, cool, shots, skipped }. Its steps are squeezed into a fixed time, and one sum is shown at the end instead of a number for each match.
+  // While the AGI runs: prog = { n: step, pace, damage, cool, shots, skipped }. Its steps are squeezed into a fixed time, and one sum is shown at the end instead of a number for each match.
   let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the scan line, tape: stripes while rewinding
-  const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100;   // the AI never runs faster: it would flicker
+  const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100;   // the AGI never runs faster: it would flicker
   const speed = () => (prog?.pace ?? 1) / tempo();
   const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
 
@@ -240,7 +240,6 @@ export function createView(canvas, audio, opts, covered) {
     async shuffle(q, next) { audio.play('swap'); say('Shuffled', SIZE / 2, SIZE / 2, '#fff8e6', 22); await act.fall(q, next); },
     async spray() { audio.play('spray'); say('−25°', SIZE / 2, SIZE / 2, '#8df1fb', 30); await wait(250); },
     async solder(q) { audio.play('made'); for (const i of q.cells) burst(i, MAGNET, q.cells.length > 4 ? 5 : 10); await wait(150); },
-    async robot(q) { audio.play('robot'); ui.best = q.cells; say('Robot!', SIZE / 2, SIZE / 2, '#8df1fb', 26); await wait(550); ui.best = null; },
     async rewind(q, next) {   // tiles run back to where they were
       audio.play('rewind'); tape = 1;
       const alive = new Set(next.grid.map(c => c.id)), items = [];
@@ -254,7 +253,7 @@ export function createView(canvas, audio, opts, covered) {
       await tween(240, smooth, items);
       await wait(60);
     },
-    async mind({ id }) {   // the AI looks at the board
+    async mind({ id }) {   // the AGI looks at the board
       audio.play('mind'); buzz(opts, 30);
       veil = 0.55;
       say(NAMES[id], SIZE / 2, 40, '#8df1fb', 26);
@@ -298,7 +297,7 @@ export function createView(canvas, audio, opts, covered) {
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
   };
-  // How long a step of the AI takes on its own, and how long the AI may take for all steps up to the next one: about 5 seconds in total.
+  // How long a step of the AGI takes on its own, and how long the AGI may take for all steps up to the next one: about 5 seconds in total.
   const LONG = { swap: 120, clear: 420, fall: 420, flush: 420, shuffle: 420 }, FAST = ['mind', 'surge', 'sweep', 'build', ...Object.keys(LONG)];
   const pace = (steps, at) => {
     let sum = 0;
@@ -459,7 +458,7 @@ export function createView(canvas, audio, opts, covered) {
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
       for (const i of ui.look) bracket(i, '#ffd447', Math.floor(now / 600) % 2);
     }
-    if (ui.best) {   // move chosen by the AI or the robot: one small link between the two tiles
+    if (ui.best) {   // move marked by the AI or chosen by the AGI: one small link between the two tiles
       const [x, y] = [px, py].map(f => (f(ui.best[0]) + f(ui.best[1])) / 2 + 13), flat = px(ui.best[0]) !== px(ui.best[1]), [w, h] = flat ? [10, 4] : [4, 10];
       g.fillStyle = '#1d1428'; g.fillRect(x - w / 2 - 1, y - h / 2 - 1, w + 2, h + 2);
       g.fillStyle = '#8df1fb'; g.fillRect(x - w / 2, y - h / 2, w, h);
