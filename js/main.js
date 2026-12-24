@@ -4,6 +4,7 @@ import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js'
 import { card, offers, levelOf, comboOf } from './cards.js';
 import { derive, aside, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
 import { MODES, board, minutes } from './challenge.js';
+import { BOARDS, KINDS as SORTS, DEFAULT, deliver, second, worth } from './free.js';
 import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, closing, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
@@ -70,7 +71,7 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = sectorName(sectorOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || ['repair', 'trader', 'mystery'].includes(spot?.kind);
-  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : CHALLENGE ? [MODES[CHALLENGE].name, 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : 'Just for fun'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? `${BOARDS[s.setup.board].name}, ${s.setup.kinds} kinds` : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${s.level}`, special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(CHALLENGE ? s.score : p.score + s.score)}</b>points`;
   $('mhz').innerHTML = clock(chain);
@@ -103,7 +104,10 @@ function hud(s, chain = 0) {
   $('held').innerHTML = held(s).map(([t, n, text]) => `<span title="${text}">${pic(tiles[t])}<b>${n}</b></span>`).join('');
   audio.setHeat(heat);
 }
+const setupKey = ({ board, kinds }) => `${board}:${kinds}`;   // free play keeps one best score for each
+const freeBest = setup => save.best.free?.[setupKey(setup)] || 0;
 function challengeGoals(s) {
+  if (CHALLENGE === 'free') return `<div>${pic(tiles[s.order.t])}<span><b>${s.order.left} s</b><br>Wanted</span></div><div><span><b>+${num(worth(s.order))}</b><br>Bonus</span></div><div><span><b>${num(freeBest(s.setup))}</b><br>Best</span></div>`;
   const { limit } = MODES[CHALLENGE], used = save.game.used || 0;
   const list = [limit ? [minutes(Math.max(0, limit - used)), 'Time left'] : [minutes(used), 'Time'], [s.moves, 'Moves'], [num(save.best.score), 'Best']];
   return list.map(([n, label]) => `<div><span><b>${n}</b><br>${label}</span></div>`).join('');
@@ -138,7 +142,7 @@ const lateTip = s => E.trialLeft(s) ? `Trial CD: matches leave a read head for $
   : s.pipe ? `Heat pipe: ${s.pipe.open.length} of ${E.PIPE} pieces open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move to bundle the channels.` : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -310,12 +314,24 @@ async function copy() {
 }
 
 // ---------- Challenges ----------
-function startChallenge() {
+function startChallenge(setup = S()?.setup) {
   const seed = fresh().seed, log = mainLog(), p = derive(log);
-  save.game = { seed, log, used: 0, run: board(CHALLENGE, seed, p.cards, p.built) };
+  save.game = { seed, log, used: 0, run: board(CHALLENGE, seed, p.cards, p.built, setup) };
   store(save); enter();
 }
+function freeTitle() {
+  const list = (id, label, options) => `<p><label for="${id}">${label}</label> <select id="${id}">${options.map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select></p>`;
+  const picked = () => ({ board: +$('setup-board').value, kinds: +$('setup-kinds').value });
+  const tell = () => { $('setup-best').textContent = freeBest(picked()) ? `Best with this setup: ${num(freeBest(picked()))} points.` : ''; };
+  screen(`<h2>${MODES.free.name}</h2><p>${MODES.free.text}</p>${list('setup-board', 'Board', BOARDS.map((b, k) => [k, b.name]))}${list('setup-kinds', 'Kinds of tiles', SORTS.map(n => [n, n]))}<p id="setup-best"></p>
+    <div class="bar">${S() ? '<button class="go" data-do="go">Continue</button>' : ''}<button ${S() ? '' : 'class="go"'} data-do="fresh">New board</button><button data-do="leave">Main game</button></div>`, { go: next, fresh: () => startChallenge(picked()), leave: () => goTo('') });
+  const now = S()?.setup || DEFAULT;
+  $('setup-board').value = now.board; $('setup-kinds').value = now.kinds;
+  for (const id of ['setup-board', 'setup-kinds']) $(id).onchange = tell;
+  tell();
+}
 function challengeTitle() {
+  if (CHALLENGE === 'free') return freeTitle();
   screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>${MODES[CHALLENGE].name}</h2><p>${MODES[CHALLENGE].text} Your cards and workshop come with you.</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}
     <div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: next, leave: () => goTo('') });
 }
@@ -335,6 +351,7 @@ function challengeOver(s) {
 function tick() {
   const s = S();
   if (!s || document.hidden || guide.open || !$('over').hidden || !(s.moves || s.score)) return;
+  if (CHALLENGE === 'free') { if (!busy) { second(s); store(save); $('goals').innerHTML = challengeGoals(s); } return; }   // the order waits while a move is played out
   if (timeUp()) { if (!busy) { audio.stopFan(); challengeOver(s); } return; }   // a move that was started is played out first
   save.game.used++; store(save); $('goals').innerHTML = challengeGoals(s);
 }
@@ -469,7 +486,7 @@ function title() {
     <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button></div>${shopButton()}
     <div class="grid">${entry(going, 'map', 'Map')}${entry(p.level >= DAILY_FROM, 'daily', 'Daily level')}${Object.entries(MODES).map(([id, m]) => entry(p.level > SECTOR, id, m.name)).join('')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Puzzle book')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}${entry(1, 'help', 'How to play')}${entry(1, 'awards', 'Achievements')}${entry(1, 'settings', 'Settings')}</div>
     <div class="rare">${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div>`,
-  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), endless: () => goTo('endless'), timed: () => goTo('timed'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), endless: () => goTo('endless'), timed: () => goTo('timed'), free: () => goTo('free'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>
@@ -645,10 +662,13 @@ function finish() {
 async function run({ S: after, steps }) {
   busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
+  const paid = CHALLENGE === 'free' ? deliver(after, steps) : 0;
+  if (CHALLENGE === 'free' && after.score > freeBest(after.setup)) (save.best.free ||= {})[setupKey(after.setup)] = after.score;
   slot().run = after = onTape(S(), after); store(save);   // save at once, reloading does not undo a move
   const got = earn(after, steps[0].k === 'mind' ? [] : steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
-  hud(after); say(steps.some(q => q.k === 'boss') && !E.won(after) ? `The weak spot has moved: ${NAME[after.boss.weak]} hit hardest now.` : defaultTip(after));
+  hud(after); say(steps.some(q => q.k === 'boss') && !E.won(after) ? `The weak spot has moved: ${NAME[after.boss.weak]} hit hardest now.` : paid ? `Order filled: ${num(paid)} extra points.` : defaultTip(after));
+  if (paid) audio.play('made');
   if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
   show(got, S() ? 0 : 900);
   busy = false;
@@ -790,7 +810,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; 
 if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
 
 // ---------- God mode ----------
-addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY || ['#endless', '#timed'].includes(location.hash) || CHALLENGE || BOOK || location.hash.endsWith('puzzles')) location.reload(); });
+addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY || ['#endless', '#timed', '#free'].includes(location.hash) || CHALLENGE || BOOK || location.hash.endsWith('puzzles')) location.reload(); });
 if (GOD) {
   const { createGod } = await import('./god.js');
   const ready = fn => () => { if (!busy && S()) { guide.close(); close(); fn(S()); } };

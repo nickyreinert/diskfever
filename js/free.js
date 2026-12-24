@@ -1,0 +1,41 @@
+// Free play: no heat, no goals, no end. Orders pay a bonus: clear the wanted tile with your next swap before the time is up.
+// The state keeps setup { board, kinds } and order { t: wanted tile, left: seconds, streak: orders filled in a row }.
+import { build } from './levels.js';
+import { N, DISK, CHIP, JOY, TAPE, BAT, FAN, HOLE, newTile, groups, moves, settle, pick } from './engine.js';
+import { SHAPES, NAMES, gaps } from './shapes.js';
+
+export const SECONDS = 10, BONUS = 200, TOP = 5;   // TOP: the longest streak that still raises the bonus
+export const KINDS = [4, 5, 6];
+const SMALL = Array.from({ length: 8 }, (_, y) => y % 7 ? '#......#' : '########');
+export const BOARDS = [['Square', []], ['Small', SMALL], ...SHAPES.map((mask, k) => [NAMES[k], mask])].map(([name, mask]) => ({ name, holes: gaps(mask) }));
+export const DEFAULT = { board: 0, kinds: 5 };
+export const worth = order => BONUS * Math.min(TOP, order.streak + 1);   // what filling this order pays
+
+export function freeBoard(setup, seed) {
+  const S = build(4, seed, []);   // an early level: special tiles, but no heat and no tools
+  S.types = [DISK, CHIP, JOY, TAPE, BAT, FAN].slice(0, setup.kinds);
+  S.goals = [{ k: 'free' }];
+  S.setup = setup;
+  for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
+  for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
+  for (const i of BOARDS[setup.board].holes) S.grid[i] = { id: S.grid[i].id, t: HOLE };
+  settle(S);
+  S.order = order(S, 0);
+  return S;
+}
+function order(S, streak) {   // a kind that one swap can clear right now, and another one than before if possible
+  const open = moves(S).flatMap(([a, b]) => { const g = S.grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return groups(g).map(r => r.t); });
+  const all = [...new Set(open.filter(t => S.types.includes(t)))], others = all.filter(t => t !== S.order?.t);
+  return { t: pick(S, others.length ? others : all.length ? all : S.types), left: SECONDS, streak };
+}
+// After a move: fills the order if the swap itself cleared the wanted tile. Returns the bonus paid.
+export function deliver(S, steps) {
+  if (!steps.find(q => q.k === 'clear')?.gone.some(c => c.t === S.order.t)) return 0;
+  const paid = worth(S.order);
+  S.score += paid;
+  S.order = order(S, S.order.streak + 1);
+  return paid;
+}
+export function second(S) {   // one second of the clock
+  S.order = S.order.left > 1 ? { ...S.order, left: S.order.left - 1 } : order(S, 0);
+}

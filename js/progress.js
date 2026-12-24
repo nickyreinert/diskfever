@@ -11,7 +11,7 @@ const HELPERS = ['rewind', 'mind'];   // late tools, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
-export const CHALLENGE = { '#endless': 'endless', '#timed': 'timed' }[globalThis.location?.hash];   // see challenge.js
+export const CHALLENGE = { '#endless': 'endless', '#timed': 'timed', '#free': 'free' }[globalThis.location?.hash];   // see challenge.js
 const MAIN = 'diskfieber.v1', KEY = GOD ? 'diskfieber.god' : DAILY ? 'diskfieber.daily' : CHALLENGE ? `diskfieber.${CHALLENGE}` : BOOK ? `diskfieber.${location.hash.slice(1)}` : MAIN;
 export const FINAL = 100, BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 

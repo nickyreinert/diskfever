@@ -58,6 +58,10 @@ The log keeps `{ build: id }` for each finished part. The ids are older than the
 
 The first bonus game, from level 7 on. Put board parts down so that a trace leads from the power source below to the lamp above. Parts turn and come off again for free. Capacitors block cells, and every needed part is really needed. It gets one step harder every twenty levels.
 
+## Free play
+
+Its own menu entry, next to the challenges: no heat, no goals, no end, no cards or tools. Pick the board and 4 to 6 kinds of tiles, each setup keeps its own best score. An order asks for one kind: clear it with a swap within 10 seconds for 200 points, up to five times that for orders in a row. See `js/free.js`, `node test/free.js` checks it.
+
 ## Board shapes
 
 From level 14 on every third level has another outline, see `js/shapes.js`. Levels with a cable, letters, ad windows, ISDN, a heat pipe or tiles from behind stay square.
