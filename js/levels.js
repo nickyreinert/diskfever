@@ -1,7 +1,8 @@
 // Level generator: same number + same seed = same level.
-import { CALM_VIRUS, NEW, KIN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active, lettersFit, openPopup, layPipe } from './engine.js';
+import { CALM_VIRUS, NEW, KIN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active, lettersFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
+import { holes } from './shapes.js';
 import { WORLDS } from './worlds.js';
 
 export const SECTOR = 10;
@@ -104,6 +105,9 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (has('hot')) S.spark = Math.min(0.08, 0.03 + (n - FROM.hot) / 1000);
   if (dir === 'back') S.back = S.grid.map(() => newTile(S)); else S.dir = dir;
 
+  // Another outline, but not together with a rule that needs particular cells
+  if (!['cable', 'mail', 'pipe', 'popup', 'isdn'].some(has) && !S.back) for (const i of holes(n)) S.grid[i] = { id: S.grid[i].id, t: HOLE };
+
   if (has('cable')) {
     const at = 2 + Math.floor(rnd(S) * 4);
     S.cable = n === FROM.cable || rnd(S) < 0.5 ? [at * W, at * W + W - 1] : [at, N - W + at];
@@ -149,7 +153,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
         S.goals.push({ k: 'collect', t, have: 0, need: Math.round(long(n) * extra(n) * Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1) * goalTilt(n, tilt)) });
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
-        const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i));
+        const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i) && S.grid[i].t !== HOLE);
         for (let a = Math.min(48, Math.round(long(n) * (6 + block(n) * 3 + wave(n) * 2))); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < (n < FROM.mail ? 0.35 : 0.5) ? 2 : 1;
       }
       if (kind === 'virus') place(Math.min(9, n > CALM_VIRUS ? 1 + block(n) : block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: VIRUS }; });

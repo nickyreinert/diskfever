@@ -2,7 +2,7 @@
 // Win, crash and open goals are derived from S, not stored.
 import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
-export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't', MAIL = 'l', CD = 'c', STONE = 'x', OFF = 6;   // bolted block and off switch: only in the puzzle book
+export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, VIRUS = 'v', MAGNET = 'm', TERM = 't', MAIL = 'l', CD = 'c', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
 // Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The T-piece has no family.
 export const MOUSE = 7, MONITOR = 8, MODEM = 9, RAM = 10, PRINTER = 11, LASER = 12, PAGER = 13, TEE = 14, STAMP = 15;
 export const NEW = { mouse: MOUSE, modem: MODEM, printer: PRINTER, monitor: MONITOR, tee: TEE, pager: PAGER, stamp: STAMP, laser: LASER, ram: RAM };   // by key in FROM
@@ -176,7 +176,7 @@ const LANES = {
 const TURN = { down: 'left', left: 'up', up: 'right', right: 'down' };
 export const lanes = S => LANES[S.dir] || LANES.down;
 // Cells of a lane that tiles can fall through. Tiles pass terminators, but pile up on bolted blocks.
-const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE) out.push([]); else if (S.grid[i]?.t !== TERM) out.at(-1).push(i); return out; }, [[]]);
+const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE) out.push([]); else if (S.grid[i]?.t !== TERM && S.grid[i]?.t !== HOLE) out.at(-1).push(i); return out; }, [[]]);
 
 // Bonus game rule: three or more of a kind that touch side by side count in any shape, corners included.
 export function clusters(grid) {
@@ -192,7 +192,7 @@ export function clusters(grid) {
 }
 
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
-const movable = c => c && !c.lock && c.t !== VIRUS && c.t !== TERM && c.t !== STONE;
+const movable = c => c && !c.lock && c.t !== VIRUS && c.t !== TERM && c.t !== STONE && c.t !== HOLE;
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B) || blocked(S, a) || blocked(S, b)) return false;
@@ -294,7 +294,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
   const wait = waiting(S.grid), heat = S.heat, score = S.score, cable = S.cable && linkUp(S) ? cableCells(S) : [];
   for (let i; (i = queue.shift()) !== undefined;) {
     const c = S.grid[i];
-    if (!c || done.has(i)) continue;
+    if (!c || done.has(i) || c.t === HOLE) continue;
     if (c.t === TERM && !blasts.some(b => b.cells.includes(i))) continue;   // only a blast is strong enough
     if ((c.t === MAIL || blocked(S, i)) && !(c.t === MAIL && S.mail && tray(S).includes(i)) && blasts.some(b => b.k !== 'magnet' && b.cells.includes(i))) continue;   // letters and tiles below an ad window survive blasts
     if (c.t === STONE || (c.t === OFF && wait)) continue;
@@ -555,7 +555,7 @@ export function reach(S, i) {
 export function canUse(S, tool, i) {
   if (tool.id === 'robot') return owns(S, 'robot') && !S.robot;
   if (S.energy < toolCost(S, tool)) return false;
-  return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && S.grid[i].t !== TERM : reach(S, i).length > 0);
+  return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && S.grid[i].t !== TERM && S.grid[i].t !== HOLE : reach(S, i).length > 0);
 }
 export function use(from, tool, i) {   // tools cost energy but no move
   const S = clone(from), turn = newTurn(from);

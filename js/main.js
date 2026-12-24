@@ -680,7 +680,7 @@ function tap(i) {
     if (E.canUse(S(), tool, i)) run(E.use(S(), tool, i)); else { audio.play('nope'); say('That tile will not work.'); }
     return;
   }
-  if (!S().grid[i]) { view.ui.sel = -1; return; }   // empty cell in a puzzle
+  if (!S().grid[i] || S().grid[i].t === E.HOLE) { view.ui.sel = -1; return; }   // empty cell in a puzzle, or a hole
   const { sel } = view.ui;
   if (sel < 0 && S().grid[i].t === E.STONE) { audio.play('nope'); return say(whyNot(S().grid[i])); }
   if (sel >= 0 && E.adjacent(sel, i)) trySwap(sel, i);

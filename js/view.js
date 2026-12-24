@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, aimed, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, aimed, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -280,7 +280,7 @@ export function createView(canvas, audio, opts, covered) {
     for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
   }
   async function refuse(a, b) {
-    if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock || S.grid[a].t === STONE || S.grid[b].t === STONE) { audio.play('nope'); return; }
+    if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock || S.grid[a].t === STONE || S.grid[b].t === STONE || S.grid[a].t === HOLE || S.grid[b].t === HOLE) { audio.play('nope'); return; }
     audio.play('swap');
     await swapTween(a, b);
     audio.play('nope');
@@ -354,6 +354,7 @@ export function createView(canvas, audio, opts, covered) {
     const { cells } = theme(sectorOf(S.level));
     if (shake > 0) { g.translate(0, Math.round(shake)); shake -= dt * 14; }
     for (let i = 0; i < N; i++) {
+      if (S.grid[i]?.t === HOLE) { g.fillStyle = '#1d1428'; g.fillRect(px(i), py(i), CELL, CELL); continue; }
       g.drawImage(cells[1 - (i + Math.floor(i / W)) % 2], px(i), py(i));
       if (S.floor[i]) g.drawImage(sector[S.floor[i] - 1], px(i), py(i));
       if (S.puzzle && ['left', 'right'].includes(S.dir) && !S.grid[i] && (i + Math.floor(i / W)) % 2) {   // small arrow: tiles slide this way
@@ -368,7 +369,7 @@ export function createView(canvas, audio, opts, covered) {
     const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
     S.grid.forEach((c, i) => {
       const sp = c && sprites.get(c.id);
-      if (!sp || sp.z <= 0) return;
+      if (!sp || sp.z <= 0 || c.t === HOLE) return;
       if (sp.kx || sp.ky) { const slow = Math.exp(-dt * 11); sp.kx = Math.abs(sp.kx) < 0.2 ? 0 : sp.kx * slow; sp.ky = Math.abs(sp.ky) < 0.2 ? 0 : sp.ky * slow; }
       let x = Math.round(sp.x + (sp.kx || 0)) + 1, y = Math.round(sp.y + (sp.ky || 0)) + 1;
       if (c.t === VIRUS && !calm.matches) y += Math.round(Math.sin(now / 220 + i));

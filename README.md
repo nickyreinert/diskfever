@@ -54,6 +54,10 @@ The log keeps `{ build: id }` for each finished part. The ids are older than the
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
 
+## Board shapes
+
+From level 14 on every third level has another outline, see `js/shapes.js`. Levels with a cable, letters, ad windows, ISDN, a heat pipe or tiles from behind stay square.
+
 ## Challenges
 
 `#endless` is one board without goals that gets hotter every 10 moves. `#timed` gives three minutes. Both count points, keep their own saved game and best score, and take the cards and workshop of the main game without writing to it. The title screen offers them after the first boss.
