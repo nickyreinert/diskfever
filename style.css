@@ -14,9 +14,9 @@ img { image-rendering: pixelated; flex: none; }
 [hidden] { display: none !important; }
 
 /* In play, one column: what to look at above the board, what to tap below it. --used: height of everything but the board. */
-#case { --used: 338px; --bar: 48px; --board: max(240px, min(100vw - 24px, 100dvh - var(--used)));
+#case { --used: 348px; --bar: 48px; --board: max(240px, min(100vw - 24px, 100dvh - var(--used)));
   position: relative; width: max(var(--board) + 24px, min(100vw, 460px)); min-height: 100dvh; margin: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: var(--gap); background: var(--case); box-shadow: -3px 0 var(--lit), 3px 0 var(--shade); }
-#case.boss { --used: 390px; }
+#case.boss { --used: 400px; }
 #case:has(> #over:not([hidden])) > :not(#over) { visibility: hidden; }   /* also keeps the keyboard out of what is covered */
 header { display: flex; align-items: center; gap: var(--gap); height: 44px; }
 #where { flex: 1; }
@@ -60,8 +60,6 @@ h1 { display: none; }
 #heat li.next { box-shadow: inset 0 0 0 2px var(--c); }   /* what the next move adds */
 #heat b { font-size: var(--number); font-weight: 400; }
 #heat.hot b:first-of-type { color: #9c1606; }
-#heat .stock { display: flex; align-items: center; gap: 2px; padding-left: var(--gap); border-left: 2px solid var(--shade); }
-#heat .stock img { width: 24px; height: 24px; }
 
 #screen { position: relative; align-self: center; margin: auto -10px; width: calc(var(--board) + 20px); padding: 6px; background: #3a3128; border: 4px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); border-radius: 10px; image-rendering: pixelated; }
 #board { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; touch-action: none; cursor: pointer; outline: none; background: var(--dark); }
@@ -81,10 +79,13 @@ h1 { display: none; }
 
 #support { display: flex; align-items: center; justify-content: center; gap: 12px; height: 38px; font-size: 19px; line-height: 1; text-align: center; }   /* always two lines high, so nothing jumps */
 #msg, #over:not(.map) > p { text-wrap: balance; }
-#held { flex: none; display: flex; gap: 6px; }
+#held { flex: none; display: flex; gap: 4px; }
 #held:empty { display: none; }
-#held span { display: grid; justify-items: center; font-size: var(--small); line-height: .8; }
+#held button { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--dark); color: var(--glow); border: 0; font-size: var(--number); line-height: 1; }
 #held img { width: 24px; height: 24px; }
+/* What you have and what you can use it on, in one box. */
+#kit { display: grid; gap: var(--gap); }
+#kit:has(#held:not(:empty), #tools:not([hidden])) { padding: 5px; background: #bcae8a; border-radius: 6px; }
 
 button { font: inherit; color: var(--ink); min-height: 44px; padding: 4px 12px; background: #ddd2b3; border: 3px solid; border-color: var(--lit) var(--shade) var(--shade) var(--lit); border-radius: 4px; cursor: pointer; }
 button:active, button[aria-pressed=true] { border-color: var(--shade) var(--lit) var(--lit) var(--shade); background: #b9ad8c; }
@@ -347,8 +348,8 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 
 /* Short screens: phones with browser bars, small phones. */
 @media (max-height: 770px) {
-  #case { --used: 296px; --bar: 44px; --gap: 5px; padding: 5px 12px 4px; }
-  #case.boss { --used: 338px; }
+  #case { --used: 306px; --bar: 44px; --gap: 5px; padding: 5px 12px 4px; }
+  #case.boss { --used: 348px; }
   header, #face { height: 36px; }
   #face { width: 36px; }
   #goals > div { min-height: 40px; padding: 3px 6px; }
@@ -360,7 +361,7 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   #over { gap: 10px; padding-top: 10px; }
 }
 @media (max-height: 690px) and (max-aspect-ratio: 1/1) {   /* a boss fight on a small phone: the head shrinks, not the board */
-  #case.boss { --used: 322px; }
+  #case.boss { --used: 332px; }
   .boss :is(header, #face) { height: 26px; }
   .boss #face { width: 26px; }
   .boss header :is(#where, #points) { display: flex; gap: 6px; align-items: center; flex-direction: row; }
@@ -379,18 +380,18 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 }
 /* Tall screens: the free space goes into bigger things to tap. */
 @media (min-height: 860px) {
-  #case { --used: 380px; --bar: 56px; --gap: 12px; }
-  #case.boss { --used: 440px; }
+  #case { --used: 392px; --bar: 56px; --gap: 12px; }
+  #case.boss { --used: 452px; }
   #goals > div { min-height: 56px; }
   #tools > * { min-height: 64px; }
 }
 /* Wide screens: board on the left, everything else in one column on the right. */
 @media (min-aspect-ratio: 1/1) {
   body { display: grid; align-content: safe center; }
-  #case, #case.boss { --board: max(240px, min(100dvh - 44px, 100vw - 340px)); width: auto; min-height: 0; padding: 12px 22px; display: grid; grid-template: repeat(7, auto) 1fr / calc(var(--board) + 20px) clamp(240px, 100vw - var(--board) - 90px, 340px); column-gap: 24px; border-radius: 10px; box-shadow: -4px -4px var(--lit), 5px 5px var(--shade); }
+  #case, #case.boss { --board: max(240px, min(100dvh - 44px, 100vw - 340px)); width: auto; min-height: 0; padding: 12px 22px; display: grid; grid-template: repeat(6, auto) 1fr / calc(var(--board) + 20px) clamp(240px, 100vw - var(--board) - 90px, 340px); column-gap: 24px; border-radius: 10px; box-shadow: -4px -4px var(--lit), 5px 5px var(--shade); }
   #case > * { grid-column: 2; }
   #tools:is(.five, .six) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
-  #screen { grid-area: 1 / 1 / 9 / 2; margin: 0 0 0 -10px; align-self: start; }
+  #screen { grid-area: 1 / 1 / 8 / 2; margin: 0 0 0 -10px; align-self: start; }
   .god #case { min-height: 100dvh; }
   body:has(#over[hidden]) #earned { inset: auto 24px 4px auto; }   /* the free corner, not the board */
 }

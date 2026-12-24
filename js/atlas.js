@@ -88,15 +88,15 @@ export function createAtlas(over, game) {
     const last = p.level > 1 && stepAt(seed, p.level - 1).nodes[here(p.level - 1)], gain = log.findLast(e => 'win' in e);
     const got = look || last?.kind !== 'mystery' ? '' : `The mystery node held ${gain.fix ? 'a backup' : gain.trainer ? 'a trainer module: it turns on one cheat for one level' : gain.charge ? 'a tool charge' : last.gift === 'cards' ? 'a card pick' : 'extra chips'}. `;
     if (!marked) {
-      box.innerHTML = look || page !== sectorOf(p.level) ? `<p>${PLACES[placeOf(page)]}</p>` : log.some(e => 'node' in e) ? `<p>${got}Pick your way to level ${p.level}.</p>` : game.note('Here the traces split! Tap a node to see what is inside, then confirm.<br>Look ahead: each way leads to other nodes.');
+      box.innerHTML = look || page !== sectorOf(p.level) ? `<p>${PLACES[placeOf(page)]}</p>` : log.some(e => 'node' in e) ? `<p>${got}Pick your way to level ${p.level}.</p>` : game.note('Traces split: tap a node, then confirm.');
       box.innerHTML += `<ul class="legend">${['hot', 'cool', 'repair', 'trader', 'mystery'].map(q => `<li>${pic(nodeArt[q])}${KINDS[q].name.replace(' node', '')}</li>`).join('')}</ul>`;
     } else {
       const node = stepAt(seed, n).nodes[k], boss = node.kind === 'boss' && build(n, 1, [], [], node).boss, fresh = news(sectorOf(n)).find(([first]) => first === n);
       const text = boss ? `${boss.name}, ${boss.max} energy.` : node.kind === 'new' ? seen(n) && fresh ? `You met them here first: ${fresh[1]}.` : 'All traces meet here.' : node.kind === 'bonus' ? 'A break. All traces meet here.' : quip(node) || (KINDS[node.kind].text);
       const again = n < p.level, hidden = boss && page > sectorOf(p.level), where = won(n, k) ? 'Done. Replay it for fun, it costs nothing.' : again ? 'You went another way. Play it for practice, it costs nothing.' : n === p.level && settled ? 'You are here.' : next ? '' : !reachable(n).includes(k) ? 'No trace leads there from your way.' : '';
       const intro = n === MAP_FROM && next && !look;
-      if (hidden) box.innerHTML = `<h3>Level ${n}: Boss</h3><p>Something guards the way out. You will see it when you get there.</p>`;
-      else box.innerHTML = `${intro ? game.note('This is your PC from above. We follow the trace, and a boss waits at the end.') : ''}<h3>${pic(boss ? bossArt(boss.face) : nodeArt[node.kind])}Level ${n}: ${nameOf(node, n)}</h3>
+      if (hidden) box.innerHTML = `<h3>Level ${n}: Boss</h3><p>Something guards the way out.</p>`;
+      else box.innerHTML = `${intro ? game.note('Follow the trace. A boss waits at the end.') : ''}<h3>${pic(boss ? bossArt(boss.face) : nodeArt[node.kind])}Level ${n}: ${nameOf(node, n)}</h3>
         ${intro ? '' : `<p>${next ? got : ''}${where} ${again && !boss ? '' : text}</p>`}<dl>${(again ? memory(node, n, k) : facts(node, n, p)).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
     }
     box.scrollTop = 0;
