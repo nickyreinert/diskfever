@@ -42,9 +42,10 @@ const CABLES = [
 function cable(p, points, lit) {
   for (const [c, r] of [[O, 2], [lit ? '#7deba8' : '#5b4a74', 1]]) points.slice(1).forEach(([u, v], k) => { const [x, y] = points[k]; p(c, Math.min(x, u) - r, Math.min(y, v) - r, Math.abs(x - u) + r * 2 + 1, Math.abs(y - v) + r * 2 + 1); });
 }
+const grey = c => { const [r, g, b] = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)), v = Math.round((r * 0.3 + g * 0.59 + b * 0.11) * 0.62); return `rgb(${v}, ${v}, ${v})`; };
 // w, h: size of the picture, at least that of the art. now: the stop the player is at, from 0. The rest of the room fills what is left.
 export function office(g, w, h, now) {
-  const ox = w - ART_W >> 1, top = h - ART_H, p = pen(g), wall = top + 106;
+  const ox = w - ART_W >> 1, top = h - ART_H, p = pen(g), wall = top + 106, part = k => k > now ? (c, ...at) => p(grey(c), ...at) : p, pc = part(1), board = part(2), disk = part(4), keys = part(5), mouse = part(6), printer = part(8), screen = part(9);   // parts we have not reached yet are monochrome
   g.save();
   p('#2d2140', 0, 0, w, wall); for (let y = 0; y < wall; y += 12) p('#30244a', 0, y, w, 1); p('#231938', 0, wall - 5, w, 5);
   p(O, 0, wall, w, 46); p('#a87848', 0, wall + 1, w, 38); p('#c99a62', 0, wall + 1, w, 1); for (const y of [14, 27]) p('#9c6e40', 0, wall + y, w, 1); p('#7a5230', 0, wall + 39, w, 5);   // desk
@@ -52,25 +53,25 @@ export function office(g, w, h, now) {
   g.translate(ox, top);
   sky(p, 8, 14, 46, 40); p('#5e3f34', 30, 14, 2, 40); p(O, 16, 24, 3, 30); p('#7a5230', 17, 24, 1, 30); p('#7a5230', 12, 28, 11, 1);   // the pole outside, where the line comes from
   // the PC, open at the side: back on the left, drives on the right
-  p(O, 17, 155, 138, 142); p('#b8ab8c', 18, 156, 136, 140); p('#e0d5ba', 18, 156, 136, 2); p('#241a33', 23, 161, 126, 130);
-  p(O, 51, 163, 72, 126); p('#14532f', 52, 164, 70, 124); p('#1f7f4a', 52, 164, 70, 1);
-  for (const [x, y, u, v] of [[56, 200, 40, 1], [56, 200, 1, 80], [70, 196, 1, 84], [56, 280, 60, 1], [104, 266, 1, 20], [82, 270, 30, 1]]) p('#2f9a5e', x, y, u, v);
-  box(p, '#9fb0b8', '#e6ecee', '#6b7a82', 25, 163, 23, 27); p(O, 29, 168, 15, 15); p('#c9d3d8', 36, 170, 1, 11); p('#c9d3d8', 31, 175, 11, 1);   // power supply
-  for (const x of [56, 63]) { p(O, x - 1, 165, 6, 32); p('#1f7f73', x, 166, 4, 30); for (let k = 0; k < 4; k++) p('#4a4358', x + 1, 168 + k * 7, 2, 4); }   // memory
-  p(O, 73, 167, 29, 29); p('#8d9aa0', 75, 169, 25, 25); for (let k = 0; k < 5; k++) p('#c9d3d8', 76 + k * 5, 169, 2, 25);   // processor
-  cream(p, 126, 164, 22, 10); p(O, 128, 168, 18, 2); cream(p, 126, 180, 22, 10); p(O, 129, 184, 16, 2); p('#3f6df0', 132, 184, 9, 2);   // CD and floppy drive
-  box(p, '#8d9aa0', '#e6ecee', '#4b5a60', 126, 249, 22, 27); p('#c9d3d8', 128, 252, 17, 17); p(O, 135, 259, 3, 3); p('#4b5a60', 138, 255, 8, 2); p('#d8361f', 143, 271, 3, 2);   // hard disk
-  const card = (y, c, lit, chips) => { p(O, 23, y - 1, 78, 15); p(c, 24, y, 76, 12); p(lit, 24, y, 76, 1); for (let x = 54; x < 96; x += 3) p('#ffd447', x, y + 11, 2, 2); p('#c9d3d8', 21, y - 2, 3, 16); for (const [x, q] of chips) { p('#1d1830', x, y + 3, q, 5); p('#8d9aa0', x, y + 2, q, 1); } };
-  card(204, '#7a1f2c', '#e5636e', [[32, 12], [76, 8], [88, 8]]); card(226, '#23489a', '#7fa4ff', [[34, 9], [76, 14]]); card(248, '#1f7f4a', '#6be39a', [[34, 14], [78, 10]]);
+  pc(O, 17, 155, 138, 142); pc('#b8ab8c', 18, 156, 136, 140); pc('#e0d5ba', 18, 156, 136, 2); pc('#241a33', 23, 161, 126, 130);
+  board(O, 51, 163, 72, 126); board('#14532f', 52, 164, 70, 124); board('#1f7f4a', 52, 164, 70, 1);
+  for (const [x, y, u, v] of [[56, 200, 40, 1], [56, 200, 1, 80], [70, 196, 1, 84], [56, 280, 60, 1], [104, 266, 1, 20], [82, 270, 30, 1]]) board('#2f9a5e', x, y, u, v);
+  box(board, '#9fb0b8', '#e6ecee', '#6b7a82', 25, 163, 23, 27); board(O, 29, 168, 15, 15); board('#c9d3d8', 36, 170, 1, 11); board('#c9d3d8', 31, 175, 11, 1);   // power supply
+  for (const x of [56, 63]) { board(O, x - 1, 165, 6, 32); board('#1f7f73', x, 166, 4, 30); for (let k = 0; k < 4; k++) board('#4a4358', x + 1, 168 + k * 7, 2, 4); }   // memory
+  board(O, 73, 167, 29, 29); board('#8d9aa0', 75, 169, 25, 25); for (let k = 0; k < 5; k++) board('#c9d3d8', 76 + k * 5, 169, 2, 25);   // processor
+  cream(board, 126, 164, 22, 10); board(O, 128, 168, 18, 2); cream(board, 126, 180, 22, 10); board(O, 129, 184, 16, 2); board('#3f6df0', 132, 184, 9, 2);   // CD and floppy drive
+  box(disk, '#8d9aa0', '#e6ecee', '#4b5a60', 126, 249, 22, 27); disk('#c9d3d8', 128, 252, 17, 17); disk(O, 135, 259, 3, 3); disk('#4b5a60', 138, 255, 8, 2); disk('#d8361f', 143, 271, 3, 2);   // hard disk
+  const card = (p, y, c, lit, chips) => { p(O, 23, y - 1, 78, 15); p(c, 24, y, 76, 12); p(lit, 24, y, 76, 1); for (let x = 54; x < 96; x += 3) p('#ffd447', x, y + 11, 2, 2); p('#c9d3d8', 21, y - 2, 3, 16); for (const [x, q] of chips) { p('#1d1830', x, y + 3, q, 5); p('#8d9aa0', x, y + 2, q, 1); } };
+  card(part(7), 204, '#7a1f2c', '#e5636e', [[32, 12], [76, 8], [88, 8]]); card(part(3), 226, '#23489a', '#7fa4ff', [[34, 9], [76, 14]]); card(pc, 248, '#1f7f4a', '#6be39a', [[34, 14], [78, 10]]);
   for (let k = CABLES.length - 1; k > now; k--) cable(p, CABLES[k], false);
   for (let k = Math.min(now, CABLES.length - 1); k >= 0; k--) cable(p, CABLES[k], true);
   isdnBox(p, 10, 68, 24);
-  p(O, 78, 102, 34, 15); p('#b8ab8c', 79, 102, 32, 14); cream(p, 64, 40, 62, 62); p(O, 69, 46, 52, 44); p('#0a1a12', 71, 48, 48, 40); for (let y = 48; y < 88; y += 2) p('#0d2418', 71, y, 48, 1); p('#c9bfa2', 66, 94, 58, 3);
+  screen(O, 78, 102, 34, 15); screen('#b8ab8c', 79, 102, 32, 14); cream(screen, 64, 40, 62, 62); screen(O, 69, 46, 52, 44); screen('#0a1a12', 71, 48, 48, 40); for (let y = 48; y < 88; y += 2) screen('#0d2418', 71, y, 48, 1); screen('#c9bfa2', 66, 94, 58, 3);
   if (now >= STOPS.length) MESSAGE.forEach((text, k) => write(p, '#7deba8', 95 - (wide(text) >> 1), 56 + k * 9, text));
-  else for (const [y, w] of [[54, 22], [60, 34], [66, 16], [78, 4]]) p('#2f6b4c', 76, y, w, 2);   // still somebody else's work
-  p('#f6f1df', 137, 72, 24, 12); cream(p, 132, 84, 34, 26); p(O, 136, 89, 26, 3); p('#f6f1df', 139, 102, 20, 20); for (let k = 0; k < 4; k++) p('#8d9aa0', 142, 106 + k * 4, 14, 1);
-  cream(p, 44, 126, 64, 14); for (let y = 0; y < 3; y++) for (let k = 0; k < 12; k++) p('#8f8367', 47 + k * 5 + y % 2, 128 + y * 4, 4, 2);
-  p(O, 123, 123, 14, 20); p('#e0d5ba', 124, 124, 12, 18); p('#fff8e6', 124, 124, 12, 1); p('#8f8367', 124, 131, 12, 1); p('#8f8367', 129, 124, 1, 7);
+  else for (const [y, w] of [[54, 22], [60, 34], [66, 16], [78, 4]]) screen('#2f6b4c', 76, y, w, 2);   // still somebody else's work
+  printer('#f6f1df', 137, 72, 24, 12); cream(printer, 132, 84, 34, 26); printer(O, 136, 89, 26, 3); printer('#f6f1df', 139, 102, 20, 20); for (let k = 0; k < 4; k++) printer('#8d9aa0', 142, 106 + k * 4, 14, 1);
+  cream(keys, 44, 126, 64, 14); for (let y = 0; y < 3; y++) for (let k = 0; k < 12; k++) keys('#8f8367', 47 + k * 5 + y % 2, 128 + y * 4, 4, 2);
+  mouse(O, 123, 123, 14, 20); mouse('#e0d5ba', 124, 124, 12, 18); mouse('#fff8e6', 124, 124, 12, 1); mouse('#8f8367', 124, 131, 12, 1); mouse('#8f8367', 129, 124, 1, 7);
   g.restore();
 }
 
