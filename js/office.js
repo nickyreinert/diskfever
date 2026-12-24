@@ -76,6 +76,7 @@ export function office(g, w, h, now) {
 
 // ---------- The end ----------
 export const SCENE_W = 320, SCENE_H = 200;
+const PASS = 14;    // pictures the print head takes from one side to the other
 const TYPED = 20;   // pictures until the message stands on the screen
 function scene(g, f) {
   const p = pen(g);
@@ -108,11 +109,15 @@ function scene(g, f) {
   p(O, 120, 150, 44, 26); p('#6a2f86', 121, 151, 42, 24); p('#8c4aa8', 121, 151, 42, 2); p(O, 139, 176, 6, 12); p(O, 126, 188, 32, 4);   // chair
 }
 // Plays on a canvas for as long as it is on the page. Without motion: the finished picture.
-export function playScene(canvas, still) {
+export function playScene(canvas, still, line) {   // line: the print head starts across the paper, with the text and how often it did so before
   const g = canvas.getContext('2d');
   canvas.width = SCENE_W; canvas.height = SCENE_H;
   if (still || matchMedia('(prefers-reduced-motion: reduce)').matches) return scene(g, 140);
   let f = 0;
   scene(g, f);
-  const timer = setInterval(() => canvas.isConnected ? scene(g, ++f) : clearInterval(timer), 130);
+  const timer = setInterval(() => {
+    if (!canvas.isConnected) return clearInterval(timer);
+    scene(g, ++f);
+    if (f >= TYPED && f % PASS === 0) line(MESSAGE.join(' '), Math.floor((f - TYPED) / PASS));
+  }, 130);
 }

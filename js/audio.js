@@ -260,6 +260,18 @@ export function createAudio(opts) {
     expire: () => tone(sfx, { f: 900, to: 90, len: 0.45, vol: 0.13, wave: 'sine' }),
     flush: () => { hiss(sfx, { f: 500, to: 5000, type: 'bandpass', len: 0.6, vol: 0.5 }); for (let k = 0; k < 6; k++) tone(sfx, { t: k * 0.06, f: freq(k * 2, 0), len: 0.16, vol: 0.13, wave: 'sine' }); },
     phase: () => { tone(sfx, { f: 70, to: 30, len: 0.9, vol: 0.8, wave: 'triangle' }); [0, 1, 0, 6, 7].forEach((d, k) => { tone(sfx, { t: 0.15 + k * 0.14, f: freq(d, -1), len: k === 4 ? 0.7 : 0.13, vol: 0.22, wave: 'sawtooth' }); tone(sfx, { t: 0.15 + k * 0.14, f: freq(d, 0), len: k === 4 ? 0.7 : 0.13, vol: 0.14, wave: 1, vib: k === 4 }); }); },
+    needles: ({ text, n }) => {   // dot matrix printer: the pins hammer one letter after the other, spaces stay silent, then the paper moves up. After a few lines it steps back
+      const vol = n < 4 ? 1 : 0.4, pitch = n % 2 ? 0.93 : 1;   // the way back sounds a bit lower
+      [...text].forEach((c, k) => {
+        if (c !== ' ') for (let h = 0; h < 3; h++) {
+          const t = k * 0.066 + h * 0.015, f = pitch * (1150 + c.charCodeAt() * 7 % 5 * 90);
+          hiss(sfx, { t, f: f * 2.4, type: 'bandpass', len: 0.012, vol: 0.9 * vol }); tone(sfx, { t, f, to: f * 0.6, len: 0.012, vol: 0.09 * vol });
+        }
+      });
+      const end = text.length * 0.066 + 0.04;
+      for (let k = 0; k < 4; k++) hiss(sfx, { t: end + k * 0.028, f: 900, type: 'bandpass', len: 0.02, vol: 0.6 * vol });
+      tone(sfx, { t: end + 0.12, f: 130, to: 60, len: 0.07, vol: 0.2 * vol, wave: 'triangle' });
+    },
     ending: () => {   // the fever goes down: a slow fall, then a warm chord
       [11, 9, 10, 7, 8, 5, 4].forEach((d, k) => { tone(sfx, { t: k * 0.16, f: freq(d, 0), len: 0.3, vol: 0.18, wave: 1, vib: true }); tone(sfx, { t: k * 0.16 + 0.08, f: freq(d - 3, 0), len: 0.2, vol: 0.09, wave: 'sine' }); });
       [0, 4, 7, 9, 14].forEach((d, k) => tone(sfx, { t: 1.2 + k * 0.05, f: freq(d, 0), len: 1.6, vol: 0.13, wave: 'triangle' }));
