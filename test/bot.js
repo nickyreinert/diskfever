@@ -73,14 +73,6 @@ function play(S) {
     for (let opts; (opts = E.moves(S)).length;) S = E.solveMove(S, ...(Math.random() >= SLOPPY && solve(S.grid, S.puzzle.left) || opts[Math.floor(Math.random() * opts.length)])).S;
     return S;
   }
-  if (S.stack) {
-    while (!E.bonusOver(S)) {
-      const opts = [0, 1, 2, 3].flatMap(k => { let P = S; for (; k > 0; k--) P = E.turnPiece(P); return [...Array(8).keys()].filter(at => E.canDrop(P, at)).map(at => E.drop(P, at).S); });
-      const v = q => q.goals[0].have * 3 - Math.max(...[...Array(8).keys()].map(c => q.grid.filter((t, i) => t && i % 8 === c).length));
-      S = Math.random() < SLOPPY ? opts[Math.floor(Math.random() * opts.length)] : opts.sort((a, b) => v(b) - v(a))[0];
-    }
-    return S;
-  }
   check(S);
   const fate = m => E.move({ ...S, rng: S.rng ^ 12345 }, ...m).S;
   for (let now = S, played = [], avoid; !E.won(S) && !E.crashed(S);) {

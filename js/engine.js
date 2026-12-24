@@ -32,7 +32,7 @@ export const owns = (S, id) => !!S.built?.includes(id);   // stages from the wor
 
 // Manual copy instead of structuredClone: called many times per move.
 export const clone = S => ({ ...S, grid: S.grid.map(c => c && { ...c }), floor: S.floor.slice(), back: S.back?.map(c => ({ ...c })), goals: S.goals.map(g => ({ ...g })),
-  boss: S.boss && { ...S.boss, plan: { ...S.boss.plan } }, stack: S.stack && { ...S.stack } });
+  boss: S.boss && { ...S.boss, plan: { ...S.boss.plan } } });
 
 export function rnd(S) {
   S.rng = (S.rng + 0x6D2B79F5) | 0;
@@ -126,7 +126,7 @@ export const left = (S, g) => ({
   mini: () => MINIS[S.mini.k].left(S.mini),
 })[g.k]();
 export const won = S => S.goals.every(g => left(S, g) === 0);
-export const bonus = S => !!(S.stack || S.puzzle || S.mini);   // bonus games: no heat, no refill, no special tiles
+export const bonus = S => !!(S.puzzle || S.mini);   // bonus games: no heat, no refill, no special tiles
 export const crashed = S => S.heat >= 100 && !won(S);
 
 // During a level with heat, new tiles are more often fans while the board holds only a few, so cooling never runs dry. The help fades out by level 50.
@@ -177,19 +177,6 @@ const TURN = { down: 'left', left: 'up', up: 'right', right: 'down' };
 export const lanes = S => LANES[S.dir] || LANES.down;
 // Cells of a lane that tiles can fall through. Tiles pass terminators, but pile up on bolted blocks.
 const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE) out.push([]); else if (S.grid[i]?.t !== TERM && S.grid[i]?.t !== HOLE) out.at(-1).push(i); return out; }, [[]]);
-
-// Bonus game rule: three or more of a kind that touch side by side count in any shape, corners included.
-export function clusters(grid) {
-  const seen = new Set(), out = [];
-  for (let i = 0; i < N; i++) {
-    if (!grid[i] || seen.has(i)) continue;
-    const cells = [i];
-    seen.add(i);
-    for (const c of cells) for (const n of neighbours(c)) if (!seen.has(n) && grid[n]?.t === grid[i].t) { seen.add(n); cells.push(n); }
-    if (cells.length >= 3) out.push({ t: grid[i].t, cells, dirs: [], long: 0 });
-  }
-  return out;
-}
 
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
 const movable = c => c && !c.lock && c.t !== VIRUS && c.t !== TERM && c.t !== STONE && c.t !== HOLE;
@@ -342,7 +329,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
 
 export function cascade(S, turn, hot = []) {
   const sent = () => S.mail ? tray(S).filter(i => S.grid[i]?.t === MAIL) : [];   // letters that have reached the tray
-  for (let found; ((found = (S.stack ? clusters : groups)(S.grid)).length || sent().length) && turn.chain < 40; hot = []) {
+  for (let found; ((found = groups(S.grid)).length || sent().length) && turn.chain < 40; hot = []) {
     turn.chain++;
     const hits = sent(), made = [], did = [];
     for (const g of found) {
@@ -566,46 +553,9 @@ export function use(from, tool, i) {   // tools cost energy but no move
   return finish(S, turn);
 }
 
-// Bonus game: no swaps, no heat. Straight modules of three tiles drop in from above.
-// A piece is { cells: [[column, row], ...], t: [kind, ...] }. Every tile falls on its own until it lands.
-const turned = p => {   // a quarter turn, shifted back to the top left corner
-  const c = p.cells.map(([a, b]) => [-b, a]), x0 = Math.min(...c.map(q => q[0])), y0 = Math.min(...c.map(q => q[1]));
-  return { cells: c.map(([a, b]) => [a - x0, b - y0]), t: p.t };
-};
-export const newPiece = S => {
-  let p = { cells: [[0, 0], [1, 0], [2, 0]], t: [0, 0, 0].map(() => pick(S, S.types)) };
-  for (let n = Math.floor(rnd(S) * 4); n > 0; n--) p = turned(p);
-  return p;
-};
-export const width = p => Math.max(...p.cells.map(c => c[0])) + 1;
-export const landing = (S, at) => {   // board index for each tile of the piece, -1 if the column is full
-  const { cells } = S.stack.piece;
-  return cells.map(([a, b]) => LANES.down[at + a].filter(i => !S.grid[i])[cells.filter(q => q[0] === a && q[1] > b).length] ?? -1);
-};
-export const canDrop = (S, at) => at >= 0 && at + width(S.stack.piece) <= W && !landing(S, at).includes(-1);
-// The column the preview shows: the aimed one, and before any aim the free one closest to the middle.
-export const aimed = (S, at) => at >= 0 ? at : [...Array(W).keys()].sort((a, b) => Math.abs(2 * a + width(S.stack.piece) - W) - Math.abs(2 * b + width(S.stack.piece) - W)).find(x => canDrop(S, x)) ?? -1;
-export function turnPiece(from) {
-  const S = clone(from);
-  S.stack.piece = turned(S.stack.piece);
-  return S;
-}
 export function bonusOver(S) {
   if (S.mini) return won(S) || lostMini(S.mini);
-  if (S.puzzle) return won(S);   // stuck is not over: undo and restart always help
-  if (won(S) || S.stack.left === 0) return true;
-  for (let n = 0; n < 4; n++, S = turnPiece(S)) if (LINE.some(at => canDrop(S, at))) return false;
-  return true;
-}
-export function drop(from, at) {
-  const S = clone(from), turn = newTurn(from);
-  S.moves++; S.stack.left--;
-  landing(S, at).forEach((i, k) => { S.grid[i] = { id: S.next++, t: S.stack.piece.t[k] }; });
-  S.stack.piece = S.stack.next; S.stack.next = newPiece(S);
-  snap(S, turn, { k: 'fall' });
-  cascade(S, turn);
-  snap(S, turn, { k: 'end' });
-  return { S, steps: turn.steps };
+  return won(S);   // a puzzle: stuck is not over, undo and restart always help
 }
 
 // Puzzle bonus game: a few tiles, a fixed number of swaps. Each state links to the one before, so undo just steps back.

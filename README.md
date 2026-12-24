@@ -54,6 +54,10 @@ The log keeps `{ build: id }` for each finished part. The ids are older than the
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
 
+## Solder
+
+The first bonus game, from level 7 on. Put board parts down so that a trace leads from the power source below to the lamp above. Parts turn and come off again for free. Capacitors block cells, and every needed part is really needed. It gets one step harder every twenty levels.
+
 ## Board shapes
 
 From level 14 on every third level has another outline, see `js/shapes.js`. Levels with a cable, letters, ad windows, ISDN, a heat pipe or tiles from behind stay square.
@@ -111,7 +115,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/engine.js`: rules. No display, no sound. `FROM` sets the level where each feature unlocks.
 - `js/levels.js`: level generator
 - `js/worlds.js`: the worlds: name of the place, its tiles, and which ones are new there. `js/themes.js` passes this table on.
-- `js/defrag.js`, `js/scan.js`, `js/chain.js`: rules, generators and solvers of the mini-games Defrag, Sector scan and Daisy Chain, collected in `js/minis.js`. `js/table.js` draws them, `js/minigame.js` handles input.
+- `js/solder.js`, `js/defrag.js`, `js/scan.js`, `js/chain.js`: rules, generators and solvers of the mini-games Solder, Defrag, Sector scan and Daisy Chain, collected in `js/minis.js`. `js/table.js` draws them, `js/minigame.js` handles input.
 - `js/puzzle.js`: builds and solves the boards of the puzzle bonus game and the puzzle book
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)

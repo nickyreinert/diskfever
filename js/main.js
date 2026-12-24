@@ -34,7 +34,7 @@ const CHAIN_MHZ = [16, 25, 33, 40, 50, 66, 80, 100, 133];
 const clock = (chain = 0) => `${Math.round(CHAIN_MHZ[Math.min(chain, 8)] * opts.tempo / 100)} <small>MHz</small>`;   // follows the speed in the settings
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
-let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, dragged = false, idle, bossPics = {};
+let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, idle, bossPics = {};
 
 // The level on the screen: the running one, or a replay of an earlier one next to it. A replay sees the log of its time.
 const slot = () => save.game.replay || save.game;
@@ -54,7 +54,6 @@ const usable = (s, t) => t === AI ? ready(s) : t === REWIND ? taped(s) > 0 : t =
 const priced = t => ![AI, REWIND, E.ROBOT].includes(t);
 const stateOf = (s, t) => t === AI ? s.mind ? 'Done' : ready(s) ? 'Ready' : `${charge(s)}/${FULL}` : t === REWIND ? s.rewound ? 'Done' : `${taped(s)} back` : s.robot ? 'Done' : 'Ready';
 const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', BOOK ? 'Skip' : 'Give up']];   // buttons of the puzzle
-const piece = p => `<span class="piece">${p.cells.map(([x, y], k) => `<img src="${url(tiles[p.t[k]])}" alt="" style="grid-area:${y + 1}/${x + 1}">`).join('')}</span>`;
 // Boss attacks: name, and what they do with strength n.
 const many = n => `${n} ${n === 1 ? 'tile' : 'tiles'}`;
 const ATTACK = {
@@ -97,9 +96,8 @@ function hud(s, chain = 0) {
     const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], mail: () => [tiles[E.MAIL], 'Chain letters'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
-  if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
+  if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && !['turn', 'quit'].includes(id) ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
-  else if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><b>Turn</b>${piece(s.stack.piece)}</button><div><b>Next</b>${piece(s.stack.next)}</div><div>${s.stack.left} modules left</div><button data-tool="drop" class="go"><b>Drop</b></button>`;
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(t) ? `costs ${E.toolCost(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six'][Math.max(0, $('tools').children.length - 4)];
   $('held').innerHTML = held(s).map(([t, n, text]) => `<span title="${text}">${pic(tiles[t])}<b>${n}</b></span>`).join('');
@@ -140,7 +138,7 @@ const lateTip = s => E.trialLeft(s) ? `Trial CD: matches leave a read head for $
   : s.pipe ? `Heat pipe: ${s.pipe.open.length} of ${E.PIPE} pieces open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move to bundle the channels.` : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to move, tap to turn, then press Drop.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -203,7 +201,7 @@ function trader() {
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
-  reading = null; tool = null; view.ui.sel = -1; view.ui.ghost = -1; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null;
+  reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
   view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
   banner();
@@ -223,7 +221,7 @@ function enter(mapped) {   // show the current level, new or loaded
     rest(); $('board').focus({ preventScroll: true });
   });
   else if (opens) openWorkshop(s);
-  else if (E.bonus(s)) view.announce(s.mini ? MINI_NAME[s.mini.k] : s.puzzle ? BOOK ? `${isMaster(s.puzzle.n) ? 'Master puzzle' : 'Puzzle'} ${s.puzzle.n}` : 'Puzzle' : 'Bonus game');
+  else if (E.bonus(s)) view.announce(s.mini ? MINI_NAME[s.mini.k] : BOOK ? `${isMaster(s.puzzle.n) ? 'Master puzzle' : 'Puzzle'} ${s.puzzle.n}` : 'Puzzle');
   else if (s.cheat) view.announce(`Trainer: ${cheatName(s.cheat)}`);
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
 }
@@ -517,7 +515,7 @@ function help(back) {
     ${level < E.FROM.twin ? '' : li(lockedArt[E.CHIP][1], 'Two padlocks: this tile needs two matches.')}
     ${level < E.FROM.pipe ? '' : li(rules.pipe, `Heat pipe: clear the tile on each of its ${E.PIPE} pieces. Once all are open, it carries ${E.PIPE_COOL}° away and starts over.`)}
     ${level < E.FROM.finale ? '' : li(bossArt(7), `The last boss has ${E.FINALE.length} parts. Each uses other attacks, and the PC cools down in between.`)}
-    ${level < E.FROM.bonus ? '' : li(tiles[E.TAPE], 'Bonus game: turn and drop modules. Three or more touching tiles of a kind clear in any shape. Clear enough, win an extra card. You cannot crash there.')}
+    ${level < E.FROM.bonus ? '' : li(minis.bonus, 'Solder: put board parts down so that a trace leads from the power source below to the lamp. Turn and move them as often as you like. Connect it to win an extra card.')}
     ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with a fixed number of swaps to win an extra card. Each swap must line up three or more in a straight line. Undo and restart are free. The puzzle book in the menu has many more.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: move file parts to empty spots until each file lies in one row, in order. Tidy all files within the move limit to win an extra card.')}
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good sectors. A number counts the bad ones among its eight neighbours. Put labels on the bad ones. No guessing needed.')}
@@ -627,12 +625,12 @@ function finish() {
   if (CHALLENGE) return challengeOver(s);
   save.game.run = null; record(save.game, s);
   if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
-    const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.stack ? s.stack.left * 100 : s.cheat ? 0 : Math.round((100 - s.heat) * 5 * s.level);
+    const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.cheat ? 0 : Math.round((100 - s.heat) * 5 * s.level);
     save.game.log.push(extra ? { win: s.score + bonus, ...(s.chips >= 0 && { chips: s.chips }), ...(E.won(s) && { prize: 1 }) } : spoils(node(progress()), s, bonus, progress()));
     const p = progress();
     save.best = { level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
-    say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No extra card this time.` : s.puzzle ? 'Puzzle skipped. No extra card this time.' : 'Out of modules. No extra card this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && node({ level: s.level }).kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
+    say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No extra card this time.` : 'Puzzle skipped. No extra card this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && node({ level: s.level }).kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
     const chips = p.built.length ? save.game.log.at(-1).chips : 0;
     flow(chips);
     if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : `Level ${s.level} cleared`);
@@ -689,15 +687,6 @@ function tap(i) {
   if (sel >= 0 && E.adjacent(sel, i)) trySwap(sel, i);
   else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
 }
-function turnModule() {
-  slot().run = E.turnPiece(S()); store(save);
-  if (view.ui.ghost >= 0) view.ui.ghost = Math.min(view.ui.ghost, E.W - E.width(S().stack.piece));
-  view.show(S()); hud(S()); audio.play('select'); }
-const aimAt = i => { const w = E.width(S().stack.piece); return Math.max(0, Math.min(E.W - w, i % E.W - (w >> 1))); };
-function release() {
-  const at = E.aimed(S(), view.ui.ghost);
-  if (E.canDrop(S(), at)) { view.ui.ghost = -1; run(E.drop(S(), at)); } else audio.play('nope');
-}
 function showPuzzle() {   // after undo or restart
   store(save);
   view.ui.sel = -1; view.ui.hint = null;
@@ -729,7 +718,6 @@ function askAI() {
 }
 function arm(id) {
   if (S()?.puzzle || S()?.mini) { if (!locked()) puzzleButton(id); return; }
-  if (S()?.stack) { if (!locked()) id === 'drop' ? release() : turnModule(); return; }
   const t = S() && toolsOf(S()).find(q => q.id === id);
   if (!t || locked() || !E.canUse(S(), { ...t, aim: false })) return;
   if (!usable(S(), t)) return;
@@ -747,7 +735,6 @@ $('board').addEventListener('pointerdown', e => {
   rest(); view.ui.hint = null; view.ui.cursor = -1;
   down = view.cellAt(e);
   $('board').setPointerCapture(e.pointerId);
-  if (S().stack) { dragged = false; return; }
   if (S().mini) { if (down >= 0) mini.tap(S().mini, down, view.ui.mark || e.button === 2); return; }
   if (down >= 0) tap(down);
 });
@@ -755,11 +742,9 @@ $('board').addEventListener('pointermove', e => {
   if (down < 0 || locked() || tool) return;
   if (S().mini) return mini.drag(S().mini, down, e);
   const i = view.cellAt(e);
-  if (S().stack) { if (i >= 0 && (dragged ||= i % E.W !== down % E.W)) view.ui.ghost = aimAt(i); return; }   // a finger that stays in its column is a tap
   if (i >= 0 && i !== down && E.adjacent(down, i)) { const a = down; down = -1; trySwap(a, i); }
 });
 for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, e => {
-  if (t === 'pointerup' && down >= 0 && !dragged && !locked() && S().stack) turnModule();
   if (down >= 0 && !locked() && S().mini) mini.drop(S().mini, e);
   down = -1;
 });
@@ -768,14 +753,6 @@ $('board').addEventListener('keydown', e => {
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -E.W, ArrowDown: E.W }[e.key];
   if (locked()) return;
   audio.start();
-  if (S().stack) {
-    const g = E.aimed(S(), view.ui.ghost);
-    if (step) e.preventDefault();
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') view.ui.ghost = Math.max(0, Math.min(E.W - E.width(S().stack.piece), g + step));
-    else if (e.key === 'ArrowUp') turnModule();
-    else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); release(); }
-    return;
-  }
   if (S().mini && !'123'.includes(e.key)) return mini.key(S().mini, e);
   if (step) {
     e.preventDefault();

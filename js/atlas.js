@@ -41,7 +41,7 @@ const news = a => [...(a > SECTOR ? [] : WORLDS[a - 1]?.news || []).map(q => [q.
 const NEWS = places.flatMap((_, i) => news(i + 1));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
-const nameOf = (node, n) => node.kind === 'bonus' ? { bonus: 'Module drop', puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
+const nameOf = (node, n) => node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
 const bosses = new Map();   // building a boss level is work, and the map asks for all ten
 const bossOf = (seed, a) => { const id = `${seed},${a}`; if (!bosses.has(id)) bosses.set(id, build(a * SECTOR, 1, [], [], stepAt(seed, a * SECTOR).nodes[0]).boss); return bosses.get(id); };
 

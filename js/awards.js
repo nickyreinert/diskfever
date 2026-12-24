@@ -15,7 +15,7 @@ export const AWARDS = [
   { id: 'spark', metal: 0, name: 'First spark', text: 'Make a special tile with a match.', test: ({ steps }) => clears(steps).some(q => q.made.length) },
   { id: 'steps', metal: 0, name: 'Down the stairs', text: 'Get a chain of 4.', test: ({ steps }) => chain(steps) >= 4 },
   { id: 'breeze', metal: 0, name: 'Light breeze', text: `Clear a level with less than 10° on the meter, from level ${FROM.heat} on.`, test: ({ s, won }) => won && !!s.heatStep && s.heat < 10 },
-  { id: 'stack', metal: 0, name: 'Well stacked', text: 'Win a bonus game.', test: ({ s, won, log }) => (won && !!s.stack) || log.some(e => e.prize) },
+  { id: 'stack', metal: 0, name: 'Well stacked', text: 'Win a bonus game.', test: ({ s, won, log }) => (won && !!s.mini) || log.some(e => e.prize) },
   { id: 'pair', metal: 0, name: 'Two of a kind', text: 'Swap two special tiles with each other.', test: ({ steps: [q] }) => q?.k === 'swap' && special(q.S.grid[q.a]) && special(q.S.grid[q.b]) },
   { id: 'boss', metal: 0, name: 'Bug squasher', text: 'Defeat a boss.', test: ({ s, won, p }) => (won && !!s.boss) || p.level > FROM.boss },
   { id: 'close', metal: 1, name: 'Singed eyebrows', text: 'Clear a level at 90° or more.', test: ({ s, won }) => won && s.heat >= 90 },

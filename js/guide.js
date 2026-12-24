@@ -34,9 +34,8 @@ const TOUR = {
     { text: 'Swap a special tile with any neighbour to set it off. Swap two special tiles for a bigger bang.', look: special },
   ],
   [FROM.bonus]: [
-    { text: 'Bonus game! No heat, no crash. You get modules of three tiles and drop them in from above.', point: 'tools' },
-    { text: 'Drag left or right to move the module, tap the board to turn it. Nothing falls until you press Drop. Here, three or more of a kind clear in any shape: lines, corners, zigzags. They only have to touch.', point: 'tools' },
-    { text: 'Clear enough tiles before the modules run out and you win an extra card.', point: 'goals' },
+    { text: 'Bonus game! No heat, no crash. Time to solder: lead the power from below up to the lamp.', point: 'goals' },
+    { text: 'Pick a part, tap it again to turn it, then tap the board. A part you tap on the board comes off again. Connect the lamp and you win an extra card.', point: 'tools' },
   ],
   [FROM.tools]: [
     { text: 'Batteries! Match them to charge energy.', look: kind(BAT) },
@@ -156,7 +155,6 @@ export function advice(S, step = 1) {
     for (let s = undo(S); !ways(s); s = undo(s)) back++;
     return { text: `It cannot be solved from here. Undo ${back === 1 ? 'one swap' : `${back} swaps`} and try another way.`, point: 'tools', more: ['Undo for me', 'back'] };
   }
-  if (S.stack) return { text: 'Try turning the module first. Aim so that two of a kind already lie next to the landing spot. Keep the columns level, a full column blocks you.' };
   const spray = TOOLS.find(t => t.id === 'spray');
   if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
   const best = strong(S);
@@ -165,6 +163,12 @@ export function advice(S, step = 1) {
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
 }
 function miniAdvice(m) {
+  if (m.k === 'bonus') {
+    const way = MINIS.bonus.solve(m);
+    if (!way) return { text: 'With these parts where they are, there is no way up. Take one off, or undo.', point: 'tools' };
+    const [p, r, at] = way[0];
+    return { text: 'This part goes here. Turn it until it looks like the trace needs it.', look: () => [at, m.w * m.h + p] };
+  }
   if (m.k === 'scan') {
     const i = provable(m).safe[0];
     return { text: !m.bad ? 'Start anywhere you like, for example here. The first one is always good.' : m.marks.includes(i) ? 'This label is wrong. The numbers around it say that this sector is good.' : 'This one must be good. Compare the numbers around it and count the labels.', look: () => [i] };

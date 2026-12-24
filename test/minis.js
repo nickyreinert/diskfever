@@ -39,7 +39,7 @@ for (let n = 1; n <= TOP; n++) {
       if (k === 'defrag' && cells(S.mini).filter(Boolean).length !== S.mini.disk.filter(Boolean).length) fail('lost a part');
       // hint after random moves: either a way on, or an undo that helps
       let m = start.mini;
-      for (let r = 0; r < 6; r++) { const free = k === 'chain' ? MINIS.chain.moves(m) : [[cells(m).findIndex((c, i) => c && !c.fix && i % 5 === (r + seed) % 5), cells(m).indexOf(null)]]; m = play(m, free[(r * 7 + seed) % free.length]) || m; }
+      for (let r = 0; r < 6; r++) { const free = k === 'bonus' ? m.parts.flatMap((_, p) => { const q = MINIS.bonus.fit(m, p, (r + p) % 4, (r * 5 + seed + p) % (m.w * m.h)); return q && play(m, q) ? [q] : []; }) : k === 'chain' ? MINIS.chain.moves(m) : [[cells(m).findIndex((c, i) => c && !c.fix && i % 5 === (r + seed) % 5), cells(m).indexOf(null)]]; if (!free.length) break; m = play(m, free[(r * 7 + seed) % free.length]) || m; }
       if (MINIS[k].left(m)) { const q = performance.now(); while (hint(m) === undefined) { if (!m.log.length) fail('undo does not help'); m = { ...m, log: m.log.slice(0, -1) }; } tips.push(performance.now() - q); }
       moves.push(count);
     }

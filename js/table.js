@@ -1,7 +1,8 @@
-// Draws the mini-games on the board canvas and tells which spot was hit. A spot is a cell, or a column of Daisy Chain (COLS and up: spare cards).
+// Draws the mini-games on the board canvas and tells which spot was hit. A spot is a cell, a column of Daisy Chain (COLS and up: spare cards) or, past the cells of Solder, a part in its tray.
 import { cells as diskCells, isDone, files } from './defrag.js';
 import { number, lost } from './scan.js';
 import { state } from './chain.js';
+import { shape, placed, layout, trace } from './solder.js';
 import { tiles, sector, COLOUR } from './sprites.js';
 
 const SIZE = 208, INK = '#1d1428', CREAM = '#fff8e6';
@@ -24,10 +25,15 @@ export function createTable(g, ui, calm) {
   const cell = (m, i) => { const { c, x0, y0 } = grid(m); return { x: x0 + i % m.w * c, y: y0 + Math.floor(i / m.w) * c, w: c, h: c }; };
   const column = (n, i) => ({ x: 3 + i * 34, y: 4 + Math.max(0, n - 1) * STEP, w: CARD, h: TALL });
   const SPARE = { x: 173, y: LOW, w: CARD, h: TALL };
-  const spot = (m, i) => m.k !== 'chain' ? cell(m, i) : i >= COLS || i < 0 ? SPARE : column(state(m).cols[i].length, i);
+  // Solder: the board between the lamp and the power source, below it the tray with two rows of parts.
+  const bench = m => { const c = Math.min(Math.floor(124 / m.h), Math.floor(200 / m.w)); return { c, x0: (SIZE - c * m.w) >> 1, y0: 12 + ((124 - c * m.h) >> 1) }; };
+  const tray = p => ({ x: 4 + p % 5 * 40, y: 148 + Math.floor(p / 5) * 30, w: 40, h: 29 });
+  const bay = (m, i) => { const { c, x0, y0 } = bench(m); return i < m.w * m.h ? { x: x0 + i % m.w * c, y: y0 + Math.floor(i / m.w) * c, w: c, h: c } : tray(i - m.w * m.h); };
+  const spot = (m, i) => m.k === 'bonus' ? bay(m, i) : m.k !== 'chain' ? cell(m, i) : i >= COLS || i < 0 ? SPARE : column(state(m).cols[i].length, i);
   const middle = (m, i) => { const r = spot(m, i); return [r.x + r.w / 2, r.y + r.h / 2]; };
   function spotAt(m, x, y) {   // -1: nothing there
     if (m.k === 'chain') return y > LOW - 12 ? x > 150 ? COLS : -1 : Math.max(0, Math.min(COLS - 1, Math.floor((x - 2) / 34)));
+    if (m.k === 'bonus') { const n = m.w * m.h + m.parts.length; for (let i = 0; i < n; i++) { const r = bay(m, i); if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return i; } return -1; }
     const { c, h, x0, y0 } = grid(m), a = Math.floor((x - x0) / c), b = Math.floor((y - y0) / c);
     return a >= 0 && b >= 0 && a < m.w && b < h ? b * m.w + a : -1;
   }
@@ -126,11 +132,54 @@ export function createTable(g, ui, calm) {
     bracket({ x: 96, y: LOW, w: CARD, h: TALL }, '#ffd447', 1);
   }
 
+  function piece({ cells, ends }, x, y, c, live) {   // a bit of circuit board with its trace
+    const has = (a, b) => cells.some(q => q[0] === a && q[1] === b), wide = Math.max(2, c >> 2);
+    for (const [a, b] of cells) {
+      const u = x + a * c, v = y + b * c, l = has(a - 1, b) ? 0 : 2, r = has(a + 1, b) ? 0 : 2, t = has(a, b - 1) ? 0 : 2, d = has(a, b + 1) ? 0 : 2;
+      box(CREAM, u + l / 2, v + t / 2, c - l / 2 - r / 2, c - t / 2 - d / 2); box('#1fa35a', u + l, v + t, c - l - r, c - t - d);
+    }
+    cells.forEach(([a, b], k) => {
+      const u = x + a * c + ((c - wide) >> 1), v = y + b * c + ((c - wide) >> 1), half = (c + wide) >> 1;
+      const sides = [k ? cells[k - 1] : null, cells[k + 1]].map((q, e) => q ? (q[0] > a ? 1 : q[0] < a ? 3 : q[1] > b ? 2 : 0) : ends[e]);
+      for (const s of sides) {
+        const colour = live ? '#ffd447' : '#d99a5b';
+        if (s === 0) box(colour, u, y + b * c, wide, half); else if (s === 2) box(colour, u, v, wide, y + b * c + c - v);
+        else if (s === 3) box(colour, x + a * c, v, half, wide); else box(colour, u, v, x + a * c + c - u, wide);
+      }
+    });
+  }
+  function solder(m) {
+    const { c, x0, y0 } = bench(m), on = placed(m), grid = layout(m), power = trace(m);
+    for (let i = 0; i < m.w * m.h; i++) {
+      const { x, y } = bay(m, i);
+      box('#2a1e3d', x, y, c, c); box('#3f3158', x, y, c, 1); box('#3f3158', x, y, 1, c);
+      if (grid[i] < 0 && !m.block.includes(i)) box('#6d5a8c', x + (c >> 1) - 1, y + (c >> 1) - 1, 2, 2);
+      if (m.block.includes(i)) {   // a capacitor in the way
+        const a = x + (c >> 2), s = c >> 1;
+        box(INK, a - 1, y + (c >> 3), s + 2, c - (c >> 2)); box('#3f6df0', a, y + (c >> 3) + 1, s, c - (c >> 2) - 2); box('#d9e2f5', a, y + (c >> 3) + 1, s, 3); box('#142a72', a + s - 3, y + (c >> 3) + 4, 3, c - (c >> 2) - 5);
+      }
+    }
+    // the lamp above, the power source below
+    const lamp = x0 + m.to * c + (c >> 1), foot = x0 + m.from * c + (c >> 1), top = y0, low = y0 + m.h * c;
+    box('#d99a5b', lamp - 2, top - 4, 4, 4); box(INK, lamp - 6, top - 12, 12, 9); box(power.done ? '#ffd447' : '#6d5a8c', lamp - 5, top - 11, 10, 7); box(power.done ? CREAM : '#8d9ab8', lamp - 3, top - 10, 3, 2);
+    box('#ffd447', foot - 2, low, 4, 4); box(INK, foot - 8, low + 3, 16, 9); box('#d8361f', foot - 7, low + 4, 14, 7); box(CREAM, foot - 4, low + 7, 5, 1); box(CREAM, foot - 2, low + 5, 1, 5); box(CREAM, foot + 3, low + 7, 3, 1);
+    for (const [p, { r, at }] of on) { const q = bay(m, at); piece(shape(m.parts[p], r), q.x, q.y, c, power.parts.includes(p)); }
+    box('#173a3a', 0, 146, SIZE, SIZE - 146);
+    m.parts.forEach((part, p) => {
+      const r = tray(p);
+      box(ui.sel === p ? '#2a5a5a' : '#122e2e', r.x + 1, r.y, r.w - 2, r.h);
+      if (on.has(p)) return;
+      const q = shape(part, ui.turns[p] || 0), across = Math.max(...q.cells.map(a => a[0])) + 1, down = Math.max(...q.cells.map(a => a[1])) + 1;
+      piece(q, r.x + ((r.w - across * 9) >> 1), r.y + ((r.h - down * 9) >> 1), 9, false);
+      if (ui.sel === p) bracket({ x: r.x + 1, y: r.y, w: r.w - 2, h: r.h }, CREAM, 0);
+    });
+  }
+
   let deal = null;
   function draw(m, now, dt) {
-    if (deal !== (m.disk || m.table)) { deal = m.disk || m.table; shown.clear(); }   // another game
+    if (deal !== (m.disk || m.table || m.parts)) { deal = m.disk || m.table || m.parts; shown.clear(); }   // another game
     box(INK, 0, 0, SIZE, SIZE);
-    if (m.k === 'defrag') defrag(m, now, dt); else if (m.k === 'scan') scan(m); else chain(m, dt);
+    if (m.k === 'bonus') solder(m); else if (m.k === 'defrag') defrag(m, now, dt); else if (m.k === 'scan') scan(m); else chain(m, dt);
     const on = Math.floor(now / 600) % 2;
     for (const i of ui.hint || []) bracket(spot(m, i), '#ffd447', on);
     for (const i of ui.look || []) bracket(spot(m, i), '#ffd447', on);

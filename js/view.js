@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, landing, canDrop, aimed, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, W, N, VIRUS, MAGNET, TERM, MAIL, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -24,7 +24,7 @@ export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, notice: null, ghost: -1, best: null, mark: false, drag: null };   // mark, drag: mini-games
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, notice: null, turns: {}, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
   const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
   // No flicker, for people with epilepsy: the board never flashes, it bounces once instead of trembling, nothing blinks fast. node tools/calm.cjs measures it.
@@ -395,12 +395,6 @@ export function createView(canvas, audio, opts, covered) {
     if (S.mail) letterTray();
     if (S.isdn) channels();
     for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
-    const aim = S.stack ? aimed(S, ui.ghost) : -1;
-    if (S.stack && canDrop(S, aim)) landing(S, aim).forEach((i, n) => {
-      g.fillStyle = 'rgba(255,248,230,.12)'; g.fillRect(px(i), 0, CELL, SIZE);
-      g.globalAlpha = 0.65; g.drawImage(tiles[S.stack.piece.t[n]], px(i) + 1, py(i) + 1); g.globalAlpha = 1;
-      bracket(i, '#8df1fb', 0);
-    });
     if (ui.look) {   // Atto points at tiles: dim everything else
       g.fillStyle = 'rgba(29,20,40,.72)';
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);

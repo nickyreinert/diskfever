@@ -1,5 +1,5 @@
 // Level generator: same number + same seed = same level.
-import { CALM_VIRUS, NEW, KIN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, clusters, newPiece, FROM, ATTACKS, MAX_ENERGY, active, lettersFit, openPopup, layPipe } from './engine.js';
+import { CALM_VIRUS, NEW, KIN, MOUSE, MONITOR, MODEM, RAM, PRINTER, LASER, PAGER, TEE, STAMP, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, VIRUS, MAGNET, TERM, MAIL, CD, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, lettersFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
@@ -7,7 +7,7 @@ import { WORLDS } from './worlds.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
-// Bonus games, named after their key in FROM: each new one gets its own first level, module drops fill the gap, after the last one they take turns.
+// Bonus games, named after their key in FROM: each new one gets its own first level, soldering fills the gap, after the last one they take turns.
 const BONUS = ['bonus', 'puzzle', 'defrag', 'scan', 'chain'];
 export const bonusKind = n => !isBonus(n) ? null : n < FROM.puzzle ? 'bonus' : BONUS.find(k => FROM[k] === n) || (n < FROM.chain ? 'bonus' : BONUS[((n - FROM.chain) / 10 - 1) % BONUS.length]);
 export const isPuzzle = n => bonusKind(n) === 'puzzle';
@@ -84,15 +84,8 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (MINIS[bonusKind(n)]) {
     const k = bonusKind(n);
     S.heatStep = 0; S.cards = [];
-    S.mini = MINIS[k].make(() => rnd(S), Math.round((n - FROM[k]) / 50));   // one step harder each time it comes back
+    S.mini = MINIS[k].make(() => rnd(S), k === 'bonus' ? Math.floor((n - 1) / 20) : Math.round((n - FROM[k]) / 50));   // one step harder each time it comes back, soldering every twenty levels
     S.goals.push({ k: 'mini' });
-    return S;
-  }
-  if (isBonus(n)) {
-    S.dir = 'down'; S.heatStep = 0;
-    S.stack = { left: 16, piece: newPiece(S), next: newPiece(S) };
-    S.goals.push({ k: 'clear', have: 0, need: Math.min(50, 24 + Math.round(block(n) * 2.5)) });
-    do for (let i = N - 16; i < N; i++) S.grid[i] = newTile(S); while (clusters(S.grid).length);
     return S;
   }
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
