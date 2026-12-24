@@ -405,6 +405,7 @@ export function createView(canvas, audio, opts, covered) {
       if (c.id === S.target) bracket(i, Math.floor(now / 600) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     });
     if (veil > 0) { g.fillStyle = `rgba(13,8,28,${veil})`; g.fillRect(0, 0, SIZE, SIZE); }
+    if (S.raid) { g.fillStyle = '#8df1fb'; for (let y = 0; y < SIZE; y += 8) g.fillRect(SIZE / 2 - 1, y + 1, 2, 5); }   // the mirror between the two disks
     if (S.cable) cable(now);
     if (S.pipe) heatPipe(S.pipe);
     if (S.mail) letterTray();

@@ -11,7 +11,8 @@ export const kin = t => KIN[t] ?? t;
 export const MAX_FREE = 3, PRINTS = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps you can keep, tiles a printer match turns, charge of a laser
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
 // From level 11 on something new comes every two to four levels, never two in a row (see test/pace.js). Bonus games keep the levels ending in 7, bosses the tens.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, mouse: 13, sector: 16, workshop: 19, side: 22, printer: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, monitor: 39, tee: 42, cable: 45, pager: 54, scan: 57, modem: 59, mail: 62, stamp: 64, chain: 67, hot: 69, trial: 72, laser: 74, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, ram: 94, finale: 100 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, mouse: 13, sector: 16, workshop: 19, side: 22, printer: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, monitor: 39, tee: 42, cable: 45, pager: 54, scan: 57, modem: 59, mail: 62, stamp: 64, chain: 67, hot: 69, trial: 72, laser: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, ram: 94, finale: 100 };
+export const mirror = i => i - x(i) + W - 1 - x(i);   // RAID 1: the same spot on the other half
 export const CALM_VIRUS = 60, SLOW = 2;   // up to this level viruses need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves
 export const LINK_COOL = 2, LINK_HEAT = 3;   // coax cable: cooling per cleared tile while up, extra heat per move while down
@@ -286,6 +287,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
     if ((c.t === MAIL || blocked(S, i)) && !(c.t === MAIL && S.mail && tray(S).includes(i)) && blasts.some(b => b.k !== 'magnet' && b.cells.includes(i))) continue;   // letters and tiles below an ad window survive blasts
     if (c.t === STONE || (c.t === OFF && wait)) continue;
     done.add(i);
+    if (S.raid && !blocked(S, mirror(i))) queue.push(mirror(i));   // what goes on one disk goes on the other
     if (c.lock) { S.grid[i] = { ...c, lock: c.lock - 1 }; gone.push({ i, t: 'lock' }); continue; }
     gone.push({ i, t: c.t });
     if (c.s === 'loop') S.loop = LOOP;

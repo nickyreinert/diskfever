@@ -24,6 +24,7 @@ const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : full(n) ? 0.7 : 0.2)
 // How much longer a level lasts: more to do and as much less heat per move. Level 1 stays short, from level 9 on it is the full length.
 const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   // the last boss stays as it was
 export const isBoss = n => n % SECTOR === 0;
+export const isRaid = n => n >= FROM.raid && [3, 6].includes(n % 10);   // mirrored boards: twice in every ten levels, on endings that are free of bonus games and bosses
 export const sectorOf = n => Math.ceil(n / SECTOR);
 export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9), 0x5BD1E995) ^ (h >>> 13), 0x2F0B4C47) | 0;
 
@@ -56,7 +57,7 @@ function mix(S, n) {
   const odds = { flip: 0.35, hot: 0.5, cable: isBoss(n) || isFirst(n) ? 0 : 0.33 };
   if (n < FROM.mail) return Object.keys(odds).filter(k => n === FROM[k] || (n > FROM[k] && rnd(S) < odds[k]));
   if (isFirst(n)) return n === FROM.twin ? ['lock'] : Object.keys(FROM).filter(k => FROM[k] === n);
-  return [...some(S, n, isBoss(n) ? ['flip', 'hot'] : HAZARDS, isBoss(n) || wave(n) < 1 ? 1 : 2), ...some(S, n, isBoss(n) ? HELPERS.slice(1) : HELPERS, rnd(S) < 0.6 ? 1 : 0)];
+  return [...some(S, n, isBoss(n) ? ['flip', 'hot'] : HAZARDS, isBoss(n) || wave(n) < 1 ? 1 : 2), ...some(S, n, isBoss(n) ? HELPERS.slice(1) : HELPERS, rnd(S) < 0.6 && !isRaid(n) ? 1 : 0)];   // the mirror is already help enough
 }
 
 // node: from the map, see map.js. Its seed decides what the level is about (goals, hazards, direction, boss), so the map can show it in advance.
@@ -88,6 +89,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     S.goals.push({ k: 'mini' });
     return S;
   }
+  if (isRaid(n)) S.raid = 1;
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
@@ -171,6 +173,11 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     if (spots.length) S.grid = put(pick(S, spots));
   }
   aimVirus(S);
+  if (S.raid) {   // one move clears both halves, so there is much more to do: measured with a player who takes the best single move
+    for (const g of S.goals) if (g.k === 'collect') g.need *= 4;
+    S.floor = S.floor.map(f => f && 2);
+    S.heatStep = Math.round(S.heatStep * 1.5);
+  }
   return S;
 }
 
