@@ -24,7 +24,7 @@ export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, notice: null, turns: {}, best: null, mark: false, drag: null };   // mark, drag: mini-games
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, turns: {}, best: null, mark: false, drag: null };   // mark, drag: mini-games
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
   const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
   // No flicker, for people with epilepsy: the board never flashes, it bounces once instead of trembling, nothing blinks fast. node tools/calm.cjs measures it.
@@ -41,6 +41,7 @@ export function createView(canvas, audio, opts, covered) {
 
   function show(state) {   // adopt without animation
     S = state; lines = [0, 0]; sprites.clear();
+    if (!S.boss) journal = [];
     S.grid.forEach((c, i) => c && sprites.set(c.id, { x: px(i), y: py(i), z: 1 }));
   }
   function burst(i, t, n = 7, [x, y] = [px(i) + 13, py(i) + 13]) {
@@ -50,7 +51,14 @@ export function createView(canvas, audio, opts, covered) {
       parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 45, s: 1 + Math.random() * 3 | 0, c: Math.random() < 0.3 ? '#fff8e6' : COLOUR[t], life: 0.35 + Math.random() * 0.4 });
     }
   }
-  const say = (text, x, y, c = '#fff8e6', size = 16) => floats.push({ text, x, y, c, size, life: 1 });
+  const float = (text, x, y, c = '#fff8e6', size = 16) => floats.push({ text, x, y, c, size, life: 1 });
+  // In a boss fight much happens at once: what has a name goes into one journal, line under line, and each line fades on its own.
+  let journal = [];
+  function say(text, x, y, c = '#fff8e6', size = 16) {
+    if (!S?.boss) return float(text, x, y, c, size);
+    if (text.startsWith('Chain ×') && journal.at(-1)?.text.startsWith('Chain ×')) journal.pop();   // one line that counts up
+    journal = [...journal, { text, c, life: 1 }].slice(-4);
+  }
 
   function tween(ms, ease, items) {
     return new Promise(done => {
@@ -85,7 +93,7 @@ export function createView(canvas, audio, opts, covered) {
       });
       if (q.blasts.length) {
         nudge(5 + power * 1.5);
-        if (power > 2) { if (!prog) say(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
+        if (power > 2) { if (!prog) float(booms.word(), SIZE / 2, SIZE / 2 - 24, '#ffd447', 20 + power * 3); }
         booms.shatter(q.gone, from);
         const hit = new Set(q.gone.map(c => c.i));
         S.grid.forEach((c, i) => { if (c && !hit.has(i) && sprites.has(c.id)) booms.kick(sprites.get(c.id), i, from, power); });
@@ -122,9 +130,9 @@ export function createView(canvas, audio, opts, covered) {
       for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
       if (q.gone.length && !prog) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
-        say(`+${q.pts}`, px(m) + 13, py(m) + 10);
+        float(`+${q.pts}`, px(m) + 13, py(m) + 10);
         if (q.chain > 1) say(`Chain ×${q.chain}`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
-        if (q.cool > 0) say(`−${q.cool}°`, px(m) + 13, py(m) + 26, '#8df1fb');
+        if (q.cool > 0) float(`−${q.cool}°`, px(m) + 13, py(m) + 26, '#8df1fb');
       }
       if (q.chain > 2) nudge(3);
       const dying = q.gone.flatMap(({ i, t }) => t === 'lock' || !S.grid[i] ? [] : [{ sp: sprites.get(S.grid[i].id), to: { z: 0 } }]).filter(d => d.sp);
@@ -160,15 +168,15 @@ export function createView(canvas, audio, opts, covered) {
     async boss(q, next) {
       audio.play('boss'); buzz(opts, [40, 50, 40]);
       const n = q.cells.length;
-      say(`${next.boss.name} attacks!`, SIZE / 2, 40, '#ff6b75', 22);
+      say(`${next.boss.name} attacks!`, 0, 0, '#ff6b75');
       await duel.strike(attackArt[q.act], q.cells, { heat: 'heat', drain: 'tools' }[q.act]);
       S = next;
       nudge(8);
-      // What the attack did and what follows from it. It stays up long enough to be read.
-      ui.notice = { virus: () => [`${n} ${n === 1 ? 'virus' : 'viruses'}!`, 'Match next to them.'], lock: () => [`${n} tiles locked!`, 'A match opens a lock.'], heat: () => [`+${force(next, 'heat')}° heat!`, 'Your PC is hotter now.'], drain: () => [`−${force(next, 'drain')} energy!`, 'Your tools lose power.'], turn: () => ['Gravity turns!', 'Tiles come from a new side.'], fire: () => [`${n} tiles on fire!`, 'Fire adds heat each move.'], mail: () => ['Chain letters!', 'Bring them to the tray.'], popup: () => ['Ad windows!', 'Match next to them.'] }[q.act]();
+      // What the attack did and what follows from it.
+      const told = { virus: () => [`${n} ${n === 1 ? 'virus' : 'viruses'}!`, 'Match next to them.'], lock: () => [`${n} tiles locked!`, 'A match opens a lock.'], heat: () => [`+${force(next, 'heat')}° heat!`, 'Your PC is hotter now.'], drain: () => [`−${force(next, 'drain')} energy!`, 'Your tools lose power.'], turn: () => ['Gravity turns!', 'Tiles come from a new side.'], fire: () => [`${n} tiles on fire!`, 'Fire adds heat each move.'], mail: () => ['Chain letters!', 'Bring them to the tray.'], popup: () => ['Ad windows!', 'Match next to them.'] }[q.act]();
+      say(told.join(' '), 0, 0);
       for (const i of q.cells) burst(i, q.act === 'virus' ? VIRUS : 'lock', 12);
-      await wait(1800);
-      ui.notice = null;
+      await wait(900);
     },
     async copy(q) { audio.play('copy'); for (const i of q.cells) burst(i, MAIL, 10); await wait(200); },
     async popup(q, next) { audio.play('popup'); S = next; for (const i of q.cells) burst(i, 'lock', 3); await wait(220); },
@@ -230,11 +238,11 @@ export function createView(canvas, audio, opts, covered) {
         veil = 0; booms.nova(9); buzz(opts, [60, 30, 160]);
         for (const late of [0, 0.16, 0.32]) audio.play('bomb', { power: 6, late });
         nudge(18);
-        say('KA-BOOM!', SIZE / 2, SIZE / 2, '#ffd447', 44);
+        float('KA-BOOM!', SIZE / 2, SIZE / 2, '#ffd447', 44);
         return;
       }
       ui.best = cells;
-      if (of > 2) { say(`${n}`, x, Math.max(y - 4, n === 1 ? 90 : 0), ['#8df1fb', '#a5f0c5', '#ffd447', '#ff9a4a', '#ff6b75'][n - 1], 24 + n * 7); veil = 0.1 + n * 0.08; }
+      if (of > 2) { float(`${n}`, x, Math.max(y - 4, n === 1 ? 90 : 0), ['#8df1fb', '#a5f0c5', '#ffd447', '#ff9a4a', '#ff6b75'][n - 1], 24 + n * 7); veil = 0.1 + n * 0.08; }
       await wait(110); ui.best = null;
       if (of > 2) { booms.add({ k: 'bomb', i: cells[1], cells: q3(cells[1]) }, n + 1, 0.05); nudge(2 + n * 2); }
     },
@@ -261,7 +269,7 @@ export function createView(canvas, audio, opts, covered) {
     prog = null; veil = 0; scan = -1; ui.best = ui.look = null;
     if (skipped) { show(S); booms.nova(6); audio.play('bomb', { power: 5 }); }
     if (damage > 0) { duel.hit(shots, Math.round(damage), true); audio.play('hurt'); }
-    if (cool > 0) { say(`−${Math.round(cool)}°`, SIZE / 2, SIZE - 30, '#8df1fb', 30); audio.play('cool'); }
+    if (cool > 0) { float(`−${Math.round(cool)}°`, SIZE / 2, SIZE - 30, '#8df1fb', 30); audio.play('cool'); }
   }
   async function play(steps, onStep) {
     lines = [0, 0];
@@ -433,10 +441,14 @@ export function createView(canvas, audio, opts, covered) {
       g.strokeText(f.text, x, y); g.fillStyle = f.c; g.fillText(f.text, x, y);
     }
     floats = floats.filter(f => f.life > 0);
-    if (ui.notice) {
-      g.fillStyle = 'rgba(29,20,40,.9)'; g.fillRect(0, SIZE / 2 - 34, SIZE, 62);
-      ui.notice.forEach((text, n) => { g.font = `${n ? 18 : 32}px "Jersey 10", monospace`; g.fillStyle = n ? '#fff8e6' : '#ff6b75'; g.fillText(text, SIZE / 2, SIZE / 2 - 4 + n * 22, SIZE - 8); });
+    for (const [n, line] of journal.entries()) {
+      line.life -= dt / 6;
+      g.globalAlpha = Math.max(0, Math.min(1, line.life * 2.5));   // the last bit of its time it fades
+      g.fillStyle = 'rgba(29,20,40,.88)'; g.fillRect(0, n * 15, SIZE, 15);
+      g.font = '14px "Jersey 10", monospace'; g.fillStyle = line.c; g.fillText(line.text, SIZE / 2, n * 15 + 11, SIZE - 8);
     }
+    g.globalAlpha = 1;
+    journal = journal.filter(line => line.life > 0);
     if (scan >= 0) { g.fillStyle = 'rgba(91,216,232,.25)'; g.fillRect(0, scan - 18, SIZE, 18); g.fillStyle = '#8df1fb'; g.fillRect(0, scan, SIZE, 2); }
     if (tape > 0) {   // rewinding: torn stripes like on an old tape
       tape -= dt * 3;
