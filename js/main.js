@@ -904,6 +904,9 @@ tapped(matchMedia('(pointer: coarse)').matches);
 addEventListener('pointerdown', () => tapped(true), true);
 addEventListener('keydown', () => tapped(false), true);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });
+// Android's back gesture starts at the edge like a swipe and would leave the game: it only uses up this entry. Browsers count an entry only after a tap, so each tap puts it back.
+const guard = () => { if (self === top && !window.history.state?.guard) window.history.pushState({ guard: true }, ''); };
+for (const type of ['pointerup', 'keydown']) addEventListener(type, guard, true);
 if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
 
 // ---------- God mode ----------
