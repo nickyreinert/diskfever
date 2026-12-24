@@ -34,7 +34,7 @@ const CHAIN_MHZ = [16, 25, 33, 40, 50, 66, 80, 100, 133];
 const clock = (chain = 0) => `${Math.round(CHAIN_MHZ[Math.min(chain, 8)] * opts.tempo / 100)} <small>MHz</small>`;   // follows the speed in the settings
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
-let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, idle, bossPics = {};
+let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, dragged = false, idle, bossPics = {};
 
 // The level on the screen: the running one, or a replay of an earlier one next to it. A replay sees the log of its time.
 const slot = () => save.game.replay || save.game;
@@ -99,7 +99,7 @@ function hud(s, chain = 0) {
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
   if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
-  else if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><b>Turn</b>${piece(s.stack.piece)}</button><div><b>Next</b>${piece(s.stack.next)}</div><div>${s.stack.left} modules left</div>`;
+  else if (s.stack) $('tools').innerHTML = `<button data-tool="turn"><b>Turn</b>${piece(s.stack.piece)}</button><div><b>Next</b>${piece(s.stack.next)}</div><div>${s.stack.left} modules left</div><button data-tool="drop" class="go"><b>Drop</b></button>`;
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(t) ? `costs ${E.toolCost(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six'][Math.max(0, $('tools').children.length - 4)];
   $('held').innerHTML = held(s).map(([t, n, text]) => `<span title="${text}">${pic(tiles[t])}<b>${n}</b></span>`).join('');
@@ -140,7 +140,7 @@ const lateTip = s => E.trialLeft(s) ? `Trial CD: matches leave a read head for $
   : s.pipe ? `Heat pipe: ${s.pipe.open.length} of ${E.PIPE} pieces open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move to bundle the channels.` : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to aim, let go to drop.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.stack ? 'Drag to move, tap to turn, then press Drop.' : held(s).length ? held(s).at(-1)[2] : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Swap two neighbours to line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -729,7 +729,7 @@ function askAI() {
 }
 function arm(id) {
   if (S()?.puzzle || S()?.mini) { if (!locked()) puzzleButton(id); return; }
-  if (S()?.stack) { if (!locked() && id === 'turn') turnModule(); return; }
+  if (S()?.stack) { if (!locked()) id === 'drop' ? release() : turnModule(); return; }
   const t = S() && toolsOf(S()).find(q => q.id === id);
   if (!t || locked() || !E.canUse(S(), { ...t, aim: false })) return;
   if (!usable(S(), t)) return;
@@ -747,7 +747,7 @@ $('board').addEventListener('pointerdown', e => {
   rest(); view.ui.hint = null; view.ui.cursor = -1;
   down = view.cellAt(e);
   $('board').setPointerCapture(e.pointerId);
-  if (S().stack) { view.ui.ghost = down >= 0 ? aimAt(down) : -1; return; }
+  if (S().stack) { dragged = false; return; }
   if (S().mini) { if (down >= 0) mini.tap(S().mini, down, view.ui.mark || e.button === 2); return; }
   if (down >= 0) tap(down);
 });
@@ -755,11 +755,11 @@ $('board').addEventListener('pointermove', e => {
   if (down < 0 || locked() || tool) return;
   if (S().mini) return mini.drag(S().mini, down, e);
   const i = view.cellAt(e);
-  if (S().stack) { if (i >= 0) view.ui.ghost = aimAt(i); return; }
+  if (S().stack) { if (i >= 0 && (dragged ||= i % E.W !== down % E.W)) view.ui.ghost = aimAt(i); return; }   // a finger that stays in its column is a tap
   if (i >= 0 && i !== down && E.adjacent(down, i)) { const a = down; down = -1; trySwap(a, i); }
 });
 for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, e => {
-  if (t === 'pointerup' && down >= 0 && !locked() && S().stack) release();
+  if (t === 'pointerup' && down >= 0 && !dragged && !locked() && S().stack) turnModule();
   if (down >= 0 && !locked() && S().mini) mini.drop(S().mini, e);
   down = -1;
 });

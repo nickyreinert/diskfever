@@ -35,7 +35,7 @@ const TOUR = {
   ],
   [FROM.bonus]: [
     { text: 'Bonus game! No heat, no crash. You get modules of three tiles and drop them in from above.', point: 'tools' },
-    { text: 'Drag left or right to aim, let go to drop. Turn rotates the module. Here, three or more of a kind clear in any shape: lines, corners, zigzags. They only have to touch.', point: 'tools' },
+    { text: 'Drag left or right to move the module, tap the board to turn it. Nothing falls until you press Drop. Here, three or more of a kind clear in any shape: lines, corners, zigzags. They only have to touch.', point: 'tools' },
     { text: 'Clear enough tiles before the modules run out and you win an extra card.', point: 'goals' },
   ],
   [FROM.tools]: [
