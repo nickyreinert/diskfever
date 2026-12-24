@@ -111,7 +111,7 @@ const TOUR = {
 export const TILE = {
   [PATCH]: 'Patch cable: match three for a free swap, even without a match.',
   [SPEAKER]: 'Speaker: a match leaves a loud one. Match that again and it blasts.',
-  [TAB]: 'Tab key: a match also clears straight across.',
+  [TAB]: 'Esc key: a match also clears straight across.',
   [MONITOR]: 'Monitor: your next move counts double.',
   [WORM]: `Worm: swap it to line up three. It copies the tile you swapped with it onto ${COPIES} tiles next to the line.`,
   [BUFFER]: 'Frame buffer: fills up when neighbours clear. Full ones give lots of energy.',
@@ -187,7 +187,7 @@ function miniAdvice(m) {
   if (m.k === 'defrag') { const c = diskCells(m)[next[0]]; return { text: `Move part ${String.fromCharCode(65 + c.f)}${c.p + 1} over to the empty spot. From there you can still make it.`, look: () => next }; }
   return { text: next < 0 ? 'Take a spare card now. That keeps the way open.' : 'Take this card. From there you can still clear the table.', look: () => [next] };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Firewalls', FROM.sector], ['Tilted gravity', FROM.side], ['Scanners', FROM.virus], ['The workshop', FROM.workshop], ['Patch cables', FROM.patch], ['Tab keys', FROM.tab], ['Worms', FROM.worm], ['Speakers', FROM.speaker], ['Wildcards', FROM.joker], ['Pause keys', FROM.pause], ['Cursors', FROM.cursor], ['Frame buffers', FROM.buffer], ['Monitors', FROM.monitor], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Mirrored screens', FROM.raid], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['SCSI cables', FROM.cable], ['Sector scans', FROM.scan], ['Rewind', REWIND_FROM], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Log files', FROM.mail], ['Driver CDs', FROM.trial], ['Warnings', FROM.popup], ['Duplex printing', FROM.isdn], ['Double locks', FROM.twin], ['Vents', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Firewalls', FROM.sector], ['Tilted gravity', FROM.side], ['Scanners', FROM.virus], ['The workshop', FROM.workshop], ['Patch cables', FROM.patch], ['Esc keys', FROM.tab], ['Worms', FROM.worm], ['Speakers', FROM.speaker], ['Wildcards', FROM.joker], ['Pause keys', FROM.pause], ['Cursors', FROM.cursor], ['Frame buffers', FROM.buffer], ['Monitors', FROM.monitor], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Mirrored screens', FROM.raid], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['SCSI cables', FROM.cable], ['Sector scans', FROM.scan], ['Rewind', REWIND_FROM], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Log files', FROM.mail], ['Driver CDs', FROM.trial], ['Warnings', FROM.popup], ['Duplex printing', FROM.isdn], ['Double locks', FROM.twin], ['Vents', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;

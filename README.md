@@ -21,13 +21,13 @@ Ten places with ten levels each. The bosses are the good ones: security programs
 | 21 to 30 | Mainboard | worms (copy the swapped tile) |
 | 31 to 40 | Sound card | virus scanners, speakers |
 | 41 to 50 | Hard disk | wildcards, SCSI cable |
-| 51 to 60 | Keyboard | pause keys, tab keys |
+| 51 to 60 | Keyboard | pause keys, Esc keys |
 | 61 to 70 | Mouse | log files, cursors, burning tiles |
 | 71 to 80 | Graphics card | driver CD, frame buffers, mirrored screen, warnings |
 | 81 to 90 | Printer | duplex, double locks, turning gravity |
 | 91 to 100 | Monitor | vents, monitors, the admin |
 
-Some keys in the code are older than the story: `virus` is a scanner, `mail` a log file, `isdn` duplex printing, `pipe` the vents.
+Some keys in the code are older than the story: `virus` is a scanner, `mail` a log file, `isdn` duplex printing, `pipe` the vents, `tab` the Esc key.
 
 ## Level card
 

@@ -3,7 +3,7 @@
 import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', CODE = 'k', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
-// Some keys are older than the story and stayed: virus is a virus scanner (we are the virus here), mail are log files, trial is the driver CD, isdn is duplex printing, pipe are the vents.
+// Some keys are older than the story and stayed: virus is a virus scanner (we are the virus here), mail are log files, trial is the driver CD, isdn is duplex printing, pipe are the vents, tab is the Esc key.
 // Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The wildcard has no family.
 export const PATCH = 7, SPEAKER = 8, TAB = 9, MONITOR = 10, WORM = 11, BUFFER = 12, PAUSE = 13, JOKER = 14, CURSOR = 15;
 export const NEW = { patch: PATCH, tab: TAB, worm: WORM, speaker: SPEAKER, joker: JOKER, pause: PAUSE, cursor: CURSOR, buffer: BUFFER, monitor: MONITOR };   // by key in FROM
