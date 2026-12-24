@@ -23,6 +23,7 @@ import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM
 import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
+import { about, curious } from './about.js';
 import { sheet, page, remarkable, nameOf } from './sheet.js';
 import { STAGES, part, nextStage, filled, assemble, solderText, typical, strong, sealed, AGI, MAX_CODE } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, mess, program } from './ai.js';
@@ -876,7 +877,7 @@ function finish() {
 }
 async function run(act) {   // act: what the player does, see perform in record.js
   const from = S(), { S: after, steps, paid } = perform(from, mode(), act), { rec } = slot();
-  busy = true; clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
+  busy = true; hideTip(); clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
   if (CHALLENGE === 'free' && after.score > freeBest(after.setup)) (save.best.free ||= {})[setupKey(after.setup)] = after.score;
   if (rec) { noteAct(rec, from, after, steps, act); noteMove(rec, from, after, steps, act); }
@@ -978,9 +979,29 @@ function arm(id) {
   view.ui.aim = !!tool; view.ui.sel = -1;
   hud(S()); say(tool ? `${toolText(S(), t)} Pick a target.` : defaultTip(S())); audio.play('select');
 }
+// Small help on what is under the finger or the mouse: long press, right click, or rest the mouse there. It goes away with the next touch, or when the mouse moves on.
+let asking, over = -1;
+const hideTip = () => { clearTimeout(asking); $('tip').hidden = true; over = -1; };
+function showTip(e, i) {
+  if (locked() || S().mini) return;
+  const lines = about(S(), i), tip = $('tip'), box = $('screen').getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  if (!lines.length) return;
+  tip.innerHTML = lines.map(text => `<p>${text}</p>`).join(''); tip.hidden = false;
+  tip.style.left = `${Math.max(2, Math.min(box.width - tip.offsetWidth - 10, x - tip.offsetWidth / 2))}px`;
+  tip.style.top = `${y > box.height / 2 ? y - tip.offsetHeight - 36 : y + 36}px`;   // never below the finger
+  over = i;
+}
+addEventListener('pointerdown', hideTip, true);
+addEventListener('keydown', hideTip, true);
+$('board').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
 $('board').addEventListener('pointerdown', e => {
   audio.start();
   if (locked()) return;
+  if (!S().mini) {
+    if (e.button === 2 || e.ctrlKey) return;   // contextmenu follows
+    const i = view.cellAt(e);
+    asking = setTimeout(() => { if (down !== i || tool) return; down = -1; view.ui.sel = -1; showTip(e, i); }, 450);
+  }
   rest(); view.ui.hint = null; view.ui.cursor = -1;
   down = view.cellAt(e);
   $('board').setPointerCapture(e.pointerId);
@@ -988,6 +1009,10 @@ $('board').addEventListener('pointerdown', e => {
   if (down >= 0) tap(down);
 });
 $('board').addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && !e.buttons && !locked() && !S().mini) {
+    const i = view.cellAt(e);
+    if (i !== over) { hideTip(); over = i; asking = setTimeout(() => { if (i >= 0 && view.ui.sel < 0 && !locked() && curious(S(), i)) showTip(e, i); }, 700); }
+  }
   if (down < 0 || locked() || tool) return;
   if (S().mini) return mini.drag(S().mini, down, e);
   const i = view.cellAt(e);
@@ -995,9 +1020,13 @@ $('board').addEventListener('pointermove', e => {
 });
 for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, e => {
   if (down >= 0 && !locked() && S().mini) mini.drop(S().mini, e);
+  if (down >= 0) clearTimeout(asking);
   down = -1;
 });
-$('board').addEventListener('contextmenu', e => { if (S()?.mini) e.preventDefault(); });   // right button: put a label on a sector
+$('board').addEventListener('contextmenu', e => {   // right button: put a label on a sector, or what is this?
+  e.preventDefault();
+  if (S() && !S().mini && e.pointerType !== 'touch') { clearTimeout(asking); showTip(e, view.cellAt(e)); }
+});
 $('board').addEventListener('keydown', e => {
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -E.W, ArrowDown: E.W }[e.key];
   if (locked()) return;

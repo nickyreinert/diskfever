@@ -56,7 +56,7 @@ The Map button (or M) opens the map at any time, only to look around. M or Escap
 
 ## The screen
 
-During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
+During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
 
 From the workshop on, the next stage is shown in the menu, on the map and after a win when you pick a card.
 
@@ -175,6 +175,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
+- `js/about.js`: the small help for one cell of the board
 - `js/sheet.js`: the level card with goal, heat, rules and reward, small on the map and large before a level
 - `js/record.js`, `js/coach.js`: recordings with records and playback, and the best move
 - `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.

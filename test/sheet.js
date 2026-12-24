@@ -1,5 +1,6 @@
 // The level card: always the same four rows, every entry explained, and nothing revealed about a mystery node. Usage: node test/sheet.js
 import assert from 'node:assert/strict';
+import { moves, move } from '../js/engine.js';
 import { build } from '../js/levels.js';
 import { stepAt, traits, MAP_FROM } from '../js/map.js';
 import { derive, history } from '../js/progress.js';
@@ -8,6 +9,7 @@ import { derive, history } from '../js/progress.js';
 const pen = new Proxy({}, { get: () => () => pen, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => pen, toDataURL: () => '' }) };
 const { sheet, FEATURE, remarkable } = await import('../js/sheet.js');
+const { about } = await import('../js/about.js');
 
 const attacks = new Proxy({}, { get: (_, k) => [k, n => `${k} ${n}`] }), moods = { hot: 0, cool: 0 };
 let cards = 0;
@@ -27,4 +29,22 @@ for (let seed = 1; seed <= 6; seed++) for (let n = MAP_FROM; n <= 120; n++) {
   }
 }
 assert(moods.hot && moods.cool, 'hot and cool nodes are marked');
+// The help for a single cell: every tile and every state has words, and nothing is left undefined
+{
+  const seen = new Set();
+  for (let n = 1; n <= 110; n++) for (let seed = 0; seed < 12; seed++) {
+    let S = build(n, seed, []);
+    if (S.mini) continue;
+    for (let m = 0; m < 3; m++) {
+      S.grid.forEach((c, i) => {
+        const lines = about(S, i);
+        assert(!c || c.t === 'h' || lines.length > 0 && lines.every(q => q.length < 130 && !/undefined|NaN|null/.test(q)), `level ${n}: ${c?.t} ${lines}`);
+        for (const q of lines) seen.add(q.split(/[:. ]/)[0]);
+      });
+      if (S.puzzle || !moves(S).length) break;
+      S = move({ ...S, heat: 0 }, ...moves(S)[0]).S;
+    }
+  }
+  for (const word of ['Warning', 'Log', 'Driver', 'Code', 'Virus', 'Terminator', 'Locked', 'Two', 'On', 'Marked', 'Firewall', 'Vent', 'SCSI', 'Trash', 'Behind', 'Gravity', 'Weak', 'Read', 'Esc', 'Worm', 'Charge']) assert(seen.has(word), word);
+}
 console.log(`${cards} level cards, ${moods.hot} marked hot, ${moods.cool} marked cool: ok`);
