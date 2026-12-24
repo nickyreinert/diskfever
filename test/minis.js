@@ -58,7 +58,7 @@ for (let n = 1; n <= 200; n++) {
   for (const move of solve(m)) on = play(on, move);
   for (const [p, { r, at }] of placed(on)) {
     const cell = spots(on, p, r, at)[0], move = turnOn(on, p, cell), turned = move && play(on, move);
-    if (move && (!turned || layout(turned).filter(q => q === p).length !== m.parts[p].cells.length || placed(turned).size !== placed(on).size)) fail('turned badly');
-    if (land(on, p, r, at % m.w + 0.3, Math.floor(at / m.w) - 0.3)?.[2] !== at) fail('does not snap back');
+    if (move && (!turned || layout(turned).filter(q => q === p).length !== m.parts[p].cells.length || placed(turned).size !== placed(on).size)) throw Error(`Solder ${n}: turned badly`);
+    if (land(on, p, r, at % m.w + 0.3, Math.floor(at / m.w) - 0.3)?.[2] !== at) throw Error(`Solder ${n}: does not snap back`);
   }
 }
