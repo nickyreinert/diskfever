@@ -17,7 +17,7 @@ From level 6 on, a map of the PC shows between two levels. Each world is a part 
 | Node | Level | Reward |
 | --- | --- | --- |
 | Normal | as usual | card on even levels, points, chips |
-| Overclocked | harder | even levels: pick from 5 cards, odd levels: extra chips or a tool charge |
+| Overclocked | harder | even levels: pick from 3 cards, odd levels: extra chips or a tool charge |
 | Cool lane | easier | pick from 2 cards, half the chips |
 | Repair shop | as usual | one backup back, but no chips and no cooling bonus |
 | Trader | as usual | one deal for points: card rank, tool charge or chips |

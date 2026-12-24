@@ -101,7 +101,7 @@ export function ahead(seed, n, open) {
 export function reward(node, n, p) {
   const due = picksCard(n), open = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.kind === 'hot' ? due ? 'cards' : open ? 'chips' : 'charge' : node.gift === 'chips' && !open ? 'charge' : node.gift;
   return {
-    cards: gift === 'cards' ? due ? 5 : 3 : node.kind === 'bonus' ? 3 : due ? node.kind === 'cool' ? 2 : 3 : 0,
+    cards: gift === 'cards' ? 3 : node.kind === 'bonus' ? 3 : due ? node.kind === 'cool' ? 2 : 3 : 0,
     chips: node.kind === 'cool' ? 0.5 : node.kind === 'repair' ? 0 : 1,   // share of the cleared chips that reach the workshop
     points: node.kind === 'repair' ? 0 : 1,                               // share of the cooling bonus
     extra: gift === 'chips' ? EXTRA : 0,

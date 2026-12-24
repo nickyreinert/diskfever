@@ -584,7 +584,7 @@ function flow(chips) {
 }
 function choose() {
   const p = progress(), have = [...new Set(p.cards)], full = have.length >= p.slots;
-  const list = offers(p.level - 1, p.cards, hash(save.game.seed, p.level, 99), reward(nodeAt(save.game.seed, save.game.log, p.level - 1), p.level - 1, p).cards || 3, new Set(p.cards).size >= p.slots);
+  const list = offers(p.level - 1, p.cards, hash(save.game.seed, p.level, 99), reward(nodeAt(save.game.seed, save.game.log, p.level - 1), p.level - 1, p).cards || 3);
   const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); audio.play('card'); show(earn(), 900); next(); };
   const pairing = (id, action) => {
     const c = comboOf(id, p.cards);
@@ -595,8 +595,11 @@ function choose() {
   // What taking it means is on every offer: a better card you own, a new one, or one that needs the place of another.
   const tag = (id, n) => have.includes(id) ? `<i class="tag up">Upgrade to rank ${n}</i>` : full ? '<i class="tag swap">Replaces a card</i>' : '<i class="tag">New card</i>';
   const btn = (id, action, n) => `<button data-do="${action}" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}${action === 'take' ? tag(id, n) : `, rank ${n}`}</b><span>${cardText(id, n)}</span>${pairing(id, action)}</button>`;
+  // Every slot with what is in it, so the choice can be made with the whole set in sight.
+  const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li>${pic(cardArt[have[i]])}<span>${card(have[i]).name}, rank ${levelOf(p.cards, have[i])}</span></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>`;
   slots();
   select(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${shopButton()}<p>${(p.level - 1) % SAVE_POINT === 0 ? 'Backups refilled. ' : ''}Pick an expansion card. ${full ? `All ${p.slots} slots are full.` : `${have.length} of ${p.slots} slots used.`}</p>
+    ${rack}
     ${p.cards.length ? '' : note('Take one! Cards make your PC stronger for good. If you pick the same card again later, it ranks up.')}`,
   `${list.map(c => btn(c.id, 'take', levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Install nothing</button>`, '', id => {
     if (!id) { save.game.log.push({ skip: 1 }); return next(); }

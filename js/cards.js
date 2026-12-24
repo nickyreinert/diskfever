@@ -46,11 +46,11 @@ export function comboOf(id, cards) {
 export const card = id => CARDS.find(c => c.id === id);
 export const levelOf = (cards, id) => cards.filter(c => c === id).length;
 
-// full: all slots are taken. Then at least one offer is an upgrade, as long as there is one.
-export function offers(level, cards, seed, amount = 3, full = false) {
+// At least one offer is an upgrade of an installed card, as long as there is one.
+export function offers(level, cards, seed, amount = 3) {
   const S = { rng: seed }, own = c => cards.includes(c.id);
   const list = CARDS.filter(c => c.from <= level && levelOf(cards, c.id) < c.max)
     .map(c => ({ c, r: rnd(S) + (cards.includes(c.id) ? 0.15 : cards.includes(comboOf(c.id, cards)?.partner) ? 0.2 : 0) }))
     .sort((a, b) => b.r - a.r).map(o => o.c), top = list.slice(0, amount), up = list.find(own);
-  return full && up && !top.some(own) ? [...top.slice(0, -1), up] : top;
+  return up && !top.some(own) ? [...top.slice(0, -1), up] : top;
 }
