@@ -488,6 +488,17 @@ function modes() {
 function modeMenu() {
   screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
 }
+// What Atto told about the level on the screen, to hear it again from the menu.
+function levelHelp(s) {
+  const hello = s.level % SECTOR === 1 && theme(sectorOf(s.level)).hello;
+  return [...(hello ? [{ text: hello }] : []), ...tour(s), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet)];
+}
+function askRestart() {
+  screen(`<h2>Restart level?</h2><p>A new board. It costs one backup.</p><div class="bar"><button class="go" data-do="no">Keep playing</button><button data-do="yes">Restart</button></div>`, { no: title, yes: () => {
+    record(save.game, S()); save.game.run = null; save.game.log.push({ crash: 1 }); store(save);
+    progress().backups <= 0 ? outOfBackups() : startLevel();
+  } });
+}
 function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   if (BOOK) return bookTitle();
@@ -495,13 +506,14 @@ function title() {
   if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
   const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '';
+  const s = S(), now = s ? entry(levelHelp(s).length, 'explain', 'Level help') + entry(s.moves && !E.bonus(s), 'restart', 'Restart level') : '';
   screen(`<p class="logo">Disk Fever</p><img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
-    <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button></div>${shopButton()}
+    <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button></div>${now && `<div class="grid">${now}</div>`}${shopButton()}
     <div class="grid">${entry(going, 'map', 'Map')}${entry(modes().length, 'modes', 'Game modes')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}</div>
     <div class="grid three">${entry(1, 'help', 'How to play')}${entry(1, 'awards', 'Achievements')}${entry(1, 'settings', 'Settings')}</div>
     <div class="rare">${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div>`,
-  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  { go: next, restart: askRestart, explain: () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); }, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Moves your game to another device.</p>

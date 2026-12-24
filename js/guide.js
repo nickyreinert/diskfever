@@ -109,7 +109,7 @@ export const TILE = {
   [MONITOR]: 'Monitor: a match leaves a bright one. Match that again and it blasts.',
   [MODEM]: 'Modem: a match also clears straight across.',
   [RAM]: 'Memory stick: your next move counts double.',
-  [PRINTER]: `Printer: swap one into a line of three and ${PRINTS} tiles around copy the other tile.`,
+  [PRINTER]: `Printer: swap it to line up three. ${PRINTS} tiles next to the line turn into the tile you swapped with it.`,
   [LASER]: 'Laser: charges when neighbours clear. Full ones give lots of energy.',
   [PAGER]: 'Pager: your next move adds no heat, nobody attacks.',
   [STAMP]: 'Stamp: removes one letter, virus, window, lock or fire.',
