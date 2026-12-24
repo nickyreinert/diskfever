@@ -1,6 +1,6 @@
 # Pwned
 
-A retro match-3 game. You are the virus: out of the internet, over the ISDN line, into an office PC of the nineties and onto its monitor. Play it at https://pwned.institut-fdh.de/
+A retro match-3 game. Get in from outside, over the ISDN line, and take over a PC of the nineties, all the way to its monitor. Play it at https://pwned.institut-fdh.de/
 
 Plain JavaScript modules, no build step, no dependencies. The game is saved in the browser and works offline.
 
@@ -59,6 +59,10 @@ The Map button (or M) opens the map at any time, only to look around. M or Escap
 During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
 
 From the workshop on, the next stage is shown in the menu, on the map and after a win when you pick a card.
+
+## Music
+
+Eight tracks, each with a name, generated live. Every level starts its own one. The player (next to the menu, on wide screens always open) turns the music off and on and skips to the next track.
 
 ## Workshop
 

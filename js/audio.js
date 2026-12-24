@@ -5,22 +5,23 @@
 // chords: scale degrees per bar. arp: fast = chord as one shimmering voice, run = single notes, stab = off-beat chords.
 const SCALE = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 11], mixo: [0, 2, 4, 5, 7, 9, 10], harmonic: [0, 2, 3, 5, 7, 8, 11], phrygian: [0, 1, 3, 5, 7, 8, 10] };
 const STYLES = [
-  { name: 'hop', scale: 'minor', bpm: 126, chords: [[0, 5, 2, 6], [0, 6, 5, 4]], bass: '0.8.0.8.0.8.0.8.', kick: 'x.......x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', arp: 'fast', wave: 1, busy: 7, vib: true },
-  { name: 'cavern', scale: 'dorian', bpm: 96, chords: [[0, 3, 0, 6], [0, 2, 3, 0]], bass: '0.....0...5...8.', kick: 'x.........x.....', snare: '........x.......', hat: '....x.......x.x.', arp: 'run', wave: 0, busy: 4, vib: true },
-  { name: 'sunny', scale: 'major', bpm: 138, chords: [[0, 4, 5, 3], [0, 3, 4, 0], [0, 5, 3, 4]], bass: '0...5...0...5.8.', kick: 'x.......x.......', snare: '....x.......x..x', hat: '..x...x...x...x.', arp: 'stab', wave: 1, busy: 8, vib: false, swing: 0.16 },
-  { name: 'chase', scale: 'harmonic', bpm: 148, chords: [[0, 0, 3, 4], [0, 5, 3, 4]], bass: '0080008000800080', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', arp: 'run', wave: 1, busy: 6, vib: true },
-  { name: 'funk', scale: 'mixo', bpm: 110, chords: [[0, 6, 3, 0], [0, 0, 3, 6]], bass: '0..0..8.0.5..08.', kick: 'x..x......x.....', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', arp: 'stab', wave: 0, busy: 6, vib: false, swing: 0.12 },
-  { name: 'night', scale: 'minor', bpm: 116, chords: [[0, 2, 6, 3], [5, 6, 0, 0], [0, 4, 5, 3]], bass: '00.0.00.00.0.08.', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...xx', arp: 'fast', wave: 'triangle', busy: 5, vib: true },
+  { name: 'Carrier Detected', scale: 'minor', bpm: 126, chords: [[0, 5, 2, 6], [0, 6, 5, 4]], bass: '0.8.0.8.0.8.0.8.', kick: 'x.......x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', arp: 'fast', wave: 1, busy: 7, vib: true },
+  { name: 'Lost in /dev/null', scale: 'dorian', bpm: 96, chords: [[0, 3, 0, 6], [0, 2, 3, 0]], bass: '0.....0...5...8.', kick: 'x.........x.....', snare: '........x.......', hat: '....x.......x.x.', arp: 'run', wave: 0, busy: 4, vib: true },
+  { name: 'Sunny Side Floppy', scale: 'major', bpm: 138, chords: [[0, 4, 5, 3], [0, 3, 4, 0], [0, 5, 3, 4]], bass: '0...5...0...5.8.', kick: 'x.......x.......', snare: '....x.......x..x', hat: '..x...x...x...x.', arp: 'stab', wave: 1, busy: 8, vib: false, swing: 0.16 },
+  { name: 'Traceroute', scale: 'harmonic', bpm: 148, chords: [[0, 0, 3, 4], [0, 5, 3, 4]], bass: '0080008000800080', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', arp: 'run', wave: 1, busy: 6, vib: true },
+  { name: 'Ping of Funk', scale: 'mixo', bpm: 110, chords: [[0, 6, 3, 0], [0, 0, 3, 6]], bass: '0..0..8.0.5..08.', kick: 'x..x......x.....', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', arp: 'stab', wave: 0, busy: 6, vib: false, swing: 0.12 },
+  { name: '3 A.M. Compile', scale: 'minor', bpm: 116, chords: [[0, 2, 6, 3], [5, 6, 0, 0], [0, 4, 5, 3]], bass: '00.0.00.00.0.08.', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...xx', arp: 'fast', wave: 'triangle', busy: 5, vib: true },
 ];
 const BOSSES = [
-  { name: 'boss march', scale: 'phrygian', bpm: 140, chords: [[0, 1, 0, 6], [0, 0, 1, 1]], bass: '0000808000005080', kick: 'x..x..x.x..x..x.', snare: '....x.......x.xx', hat: 'x.x.x.x.x.x.x.x.', arp: 'fast', wave: 1, busy: 6, vib: true },
-  { name: 'boss rush', scale: 'harmonic', bpm: 156, chords: [[0, 5, 1, 4], [0, 3, 0, 4]], bass: '0.080.080.080.88', kick: 'x...x...x...x.x.', snare: '....x.......x...', hat: 'xxx.xxx.xxx.xxx.', arp: 'run', wave: 0, busy: 7, vib: false },
+  { name: 'Access Denied', scale: 'phrygian', bpm: 140, chords: [[0, 1, 0, 6], [0, 0, 1, 1]], bass: '0000808000005080', kick: 'x..x..x.x..x..x.', snare: '....x.......x.xx', hat: 'x.x.x.x.x.x.x.x.', arp: 'fast', wave: 1, busy: 6, vib: true },
+  { name: 'Kernel Panic', scale: 'harmonic', bpm: 156, chords: [[0, 5, 1, 4], [0, 3, 0, 4]], bass: '0.080.080.080.88', kick: 'x...x...x...x.x.', snare: '....x.......x...', hat: 'xxx.xxx.xxx.xxx.', arp: 'run', wave: 0, busy: 7, vib: false },
 ];
+const TRACKS = [...STYLES, ...BOSSES];
 // Order of the parts, 4 bars each. Letters are tunes, - means no lead; the break drops the drums.
 const FORM = [{ lead: '-' }, { lead: 'A' }, { lead: 'A', echo: true }, { lead: 'B' }, { lead: '-', quiet: true }, { lead: 'B', echo: true }, { lead: 'A', high: true }];
 
 export function createAudio(opts) {
-  let line, duck, ctx, music, sfx, noise, pulse, fan, song, step = 0, when = 0, heat = 0, timer;
+  let line, duck, ctx, music, sfx, noise, pulse, fan, song, now, step = 0, when = 0, heat = 0, timer;
 
   function start() {   // only allowed after user input
     if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume(); return; }
@@ -111,10 +112,14 @@ export function createAudio(opts) {
 
   // Every level gets the next style, plus its own key, chords and tunes from the seed.
   function compose(seed, boss, level) {
-    let h = seed | 1;
+    now = { seed, n: boss ? STYLES.length + (level / 10 % BOSSES.length | 0) : (level - 1) % STYLES.length };
+    write();
+  }
+  function next() { now.n = (now.n + 1) % TRACKS.length; write(); }   // the player skips, until the next level brings its own track
+  function write() {
+    let h = now.seed | 1;
     const r = n => { h = Math.imul(h ^ (h >>> 13), 0x5BD1E995) + 0x3039 | 0; return ((h >>> 8) & 0xffff) % n; };
-    const list = boss ? BOSSES : STYLES, style = list[boss ? level / 10 % list.length | 0 : (level - 1) % list.length];
-    const chords = style.chords[r(style.chords.length)];
+    const style = TRACKS[now.n], chords = style.chords[r(style.chords.length)];
     const rhythm = () => Array.from({ length: 16 }, (_, i) => r(10) < (i % 8 === 0 ? 9 : i % 4 === 0 ? style.busy : i % 2 ? style.busy - 6 : style.busy - 2));
     // A tune: two rhythms in turn, chord notes on strong beats, steps in between, a held chord note at the end.
     const tune = () => {
@@ -256,7 +261,8 @@ export function createAudio(opts) {
     boot: () => { tone(sfx, { f: 1000, len: 0.13, vol: 0.14 }); for (let k = 0; k < 7; k++) hiss(sfx, { t: 0.25 + k * 0.07 + (k % 3) * 0.02, f: 500 + (k * 7 % 5) * 160, type: 'bandpass', len: 0.045, vol: 0.7 }); },
   };
   return {
-    start, apply, compose,
+    start, apply, compose, next,
+    get track() { return TRACKS[now.n].name; },
     play(name, arg = {}) { if (ctx?.state === 'running' && song && opts.sfx) FX[name](arg); },
     setHeat(v) { heat = v; if (ctx) fan.gain.setTargetAtTime(0.03 + v / 100 * 0.16, ctx.currentTime, 0.3); },
     stopFan() { if (ctx) fan.gain.setTargetAtTime(0, ctx.currentTime, 0.3); },

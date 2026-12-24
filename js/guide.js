@@ -19,9 +19,9 @@ const special = S => cells(S, c => c.s || c.t === MAGNET);
 export const RAID_TEXT = 'Mirrored screen: the two halves are the same. What you clear on one side goes on the other too.';
 const TOUR = {
   1: [
-    { text: "Psst! I'm Atto. You are a virus now, fresh from the internet." },
-    { text: 'We want into that office PC, all the way to its monitor. This is the ISDN line.' },
-    { text: 'Your goal.', point: 'goals' },
+    { text: "CONNECT 64000. w00t, you made it! I'm Atto, your h4x0r sensei." },
+    { text: 'Mission: get root on that Personal Computer. ISDN is hop 1, the monitor is hop 10. All their base are belong to us!' },
+    { text: 'Your target: clear that many of these tiles. Counter at zero, level 0wned.', point: 'goals' },
     { text: 'Swap neighbours to line up three. Try these!', look: S => moves(S)[0] },
   ],
   2: [{ text: 'Chains give more points.' }],
@@ -51,7 +51,7 @@ const TOUR = {
   [FROM.sector]: [{ text: 'The firewall. Match on top of the bricks to break them.', look: S => cells(S, (c, i) => S.floor[i]) }],
   [FROM.side]: [{ text: 'Tilted! New tiles come from the left.' }],
   [FROM.virus]: [
-    { text: 'Virus scanners are looking for us! Match next to one to delete it.', look: kind(SCANNER) },
+    { text: 'Virus scanners are hunting us! Match next to one to delete it.', look: kind(SCANNER) },
     { text: `Every ${SLOW} moves the marked tile becomes a scanner. Clear it first.`, look: S => cells(S, c => c.id === S.target) },
   ],
   [FROM.lock]: [{ text: 'Write protection: grey tiles are locked. A match opens them.', look: S => cells(S, c => c.lock) }],

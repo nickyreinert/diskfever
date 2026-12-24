@@ -8,21 +8,21 @@ import { before, resultKey, clean, resultText } from './replay.js';
 import { waiting, helped, options, TRAINER_FROM } from './trainer.js';
 import { theme, WORLDS } from './themes.js';
 import { sheet, chips, nameOf, FEATURE } from './sheet.js';
-import { tiles, bug, sector, boss as bossArt, url, NAME } from './sprites.js';
+import { tiles, hacker, sector, boss as bossArt, url, NAME } from './sprites.js';
 import { office, STOPS, ART_W, ART_H } from './office.js';
 
 // One line about each place, in the order of the worlds.
 const PLACES = [
-  'A white box on the wall, and a line out into the night. 64 kilobits per second, and one of them is us.',
-  'The first card in the PC. Everything from outside comes through here, and a firewall stands right behind it.',
-  'Processor and memory. Whoever runs here gives the orders.',
-  'It would beep if it saw us. So this one first, quietly.',
-  '540 megabytes of holiday photos and invoices. Plenty of room to hide, even from a restart.',
-  'Every key they press passes by here. The password is the name of the cat.',
-  'Click on OK. No, really, click on OK. From now on we do the clicking.',
-  'All the pictures for the monitor are painted here. Soon they are ours.',
-  'Endless paper with holes on both sides, and nobody in the office until eight. Time for some spam.',
-  'The last stop. The whole office looks at this screen every morning.',
+  'The white box on the wall. 64 kilobits per second into the night, and one packet of it is us.',
+  'First hop inside the box. Every packet comes through here. Firewall right behind it, obviously.',
+  'CPU and RAM. Whoever gets ring 0 here owns the machine.',
+  'One warning beep and we are busted. So: mute first, ask questions later.',
+  '540 MB of holiday photos and WAREZ. We hide in the boot sector. Reboot all you want.',
+  'Keylogger running. Their password is the name of the cat. PEBKAC.',
+  'Click OK. No, really, click OK. From now on we do the clicking.',
+  '1 MB of VRAM. Every pixel they see gets drawn here. Soon by us.',
+  'PC LOAD LETTER? No, 1000 pages of spam. Nobody is AFK longer than an empty office at night.',
+  'Last hop. Tomorrow morning everybody reads this screen. Make it count.',
 ];
 const placeOf = a => (a - 1) % PLACES.length;
 const QUIPS = {   // picked by the seed of the node
@@ -154,7 +154,7 @@ export function createAtlas(over, game) {
   function arrive() {
     const box = document.createElement('button');
     box.className = 'arrive'; box.dataset.do = 'none';
-    box.innerHTML = `${pic(places[placeOf(page)])}<span class="wire" style="--c:${CABLE}">${pic(bug)}</span><b>${sectorName(page)}</b><span class="news">${newsList(page)}</span>`;
+    box.innerHTML = `${pic(places[placeOf(page)])}<span class="wire" style="--c:${CABLE}">${pic(hacker)}</span><b>${sectorName(page)}</b><span class="news">${newsList(page)}</span>`;
     const end = () => { box.remove(); (marked ? $('[data-do=ok]') : $('.node.open'))?.focus({ preventScroll: true }); };
     box.onclick = e => { e.stopPropagation(); end(); };
     over.append(box); box.focus({ preventScroll: true });
@@ -185,7 +185,7 @@ export function createAtlas(over, game) {
     const node = (s, q, k) => `<button class="node${page > now && q.kind === 'boss' ? ' veiled' : ''}" data-do="mark" data-id="${s.n},${k}" data-n="${s.n}" data-k="${k}" aria-label="Level ${s.n}, ${nameOf(q, s.n)}${won(s.n, k) ? `, won${!clean(result(s.n, k)) && used.has(s.n) ? ', with trainer' : ''}` : missed(s.n, k) ? ', not taken' : ''}${result(s.n, k) ? `, best ${resultText(result(s.n, k))}` : ''}${clean(result(s.n, k)) ? ', clean' : ''}">${clean(result(s.n, k)) ? pic(tick, 'class="tick"') : won(s.n, k) && used.has(s.n) ? pic(cartridge, 'class="tick"') : ''}${q.kind === 'boss' ? pic(bossArt(build(s.n, 1, [], [], q).boss.face), 'class="face"') : pic(nodeArt[q.kind])}</button>`;
     game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}${page ? '<button data-do="page" data-id="0">The office</button>' : now > SECTOR ? `<button data-do="round">Level ${round ? '1 to 100' : '101 and up'}</button>` : ''}</div>
       ${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : '<p></p>'}
-      <div class="board"><canvas aria-hidden="true"></canvas>${page ? steps.map(s => `<i class="num" aria-hidden="true">${s.n}</i>${s.nodes.map((q, k) => node(s, q, k)).join('')}`).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(bug, 'class="token"') : ''}</div>
+      <div class="board"><canvas aria-hidden="true"></canvas>${page ? steps.map(s => `<i class="num" aria-hidden="true">${s.n}</i>${s.nodes.map((q, k) => node(s, q, k)).join('')}`).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(hacker, 'class="token"') : ''}</div>
       <div class="side"><div class="info" aria-live="polite"></div><div class="bar"><button data-do="menu">${look ? 'Back' : 'Menu'}</button>${page ? '<button class="go" data-do="again" hidden>Replay</button><button data-do="trainer" hidden>Trainer</button>' : '<span class="inside"></span>'}${game.shopButton(true)}${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}${look ? '' : mine ? '<button class="go" data-do="ok" disabled>Confirm</button>' : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}</div></div>`, {
       menu: leave, deal: game.deal, shop: () => game.shop(() => open(page, look, round)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(sectorOf(m.n), look); marked = m; drawArea(); details(); }); }, round: () => { game.audio.play('select'); open(0, look, round ? 0 : Math.floor((now - 1) / SECTOR)); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside

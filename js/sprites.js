@@ -124,14 +124,6 @@ const ART = {
     p('#2b2433', 11, 4, 2, 9);
   },
 };
-// The player: the virus itself.
-const drawBug = p => {
-    for (const [a, b] of [[11, 0], [11, 21], [0, 11], [21, 11], [3, 3], [18, 3], [3, 18], [18, 18]]) p('#7fbf1f', a, b, 3, 3);
-    p('#4d7d0c', 10, 2, 4, 20); p('#4d7d0c', 2, 10, 20, 4); p('#35590a', 6, 5, 13, 15); p('#a4e02e', 6, 5, 12, 13); p('#a4e02e', 5, 7, 14, 9);
-    p('#dcff7a', 7, 6, 4, 2); p('#1c2b06', 7, 9, 4, 5); p('#1c2b06', 13, 9, 4, 5); p('#ff4d3a', 9, 11, 2, 2); p('#ff4d3a', 13, 11, 2, 2);
-    p('#1c2b06', 8, 16, 8, 2); p('#f6f1df', 9, 16); p('#f6f1df', 12, 16); p('#f6f1df', 14, 16);
-};
-export const bug = sheet(PX, drawBug);
 export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
 // Tiles that show a state: a loud speaker, and frame buffers with one to three lamps on.
 export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[SPEAKER], 0, 0); for (const [x, w] of [[4, 2], [18, 2]]) { p('#ffd447', x, 9, w, 12); p('#fff2b0', x, 9, 1, 12); } p('#ffd447', 7, 13, 9, 4); p('#ff6b75', 9, 11, 5, 8); p('#ffffff', 10, 13, 3, 3); p('#ffd447', 9, 3, 5, 3); });
@@ -205,6 +197,15 @@ export const icons = {
   map: sheet(PX, p => { p('#2a1f1a', 5, 5, 3, 14); p('#2a1f1a', 5, 10, 14, 3); p('#2a1f1a', 16, 5, 3, 8); for (const [x, y, c] of [[2, 1, '#3f6df0'], [13, 1, '#d8361f'], [2, 15, '#1b7065']]) { p('#2a1f1a', x, y, 9, 8); p(c, x + 1, y + 1, 7, 6); } }),
   menu: sheet(PX, p => { for (const y of [4, 10, 16]) { p('#2a1f1a', 3, y, 18, 4); p('#6d624c', 3, y + 3, 18, 1); } }),
 };
+// More buttons in the same look, for the menu and the music player.
+export const signs = {
+  explain: sheet(PX, p => { p('#2a1f1a', 3, 1, 18, 22); p('#fff8e6', 4, 2, 16, 20); for (const [y, c] of [[4, '#d8361f'], [10, '#3f6df0'], [16, '#1b7065']]) { p(c, 6, y, 4, 4); p('#6d624c', 12, y + 1, 6, 2); } }),
+  restart: sheet(PX, p => { for (const [x, y, w, h] of [[6, 4, 9, 3], [3, 7, 3, 10], [6, 17, 11, 3], [17, 11, 3, 6]]) p('#2a1f1a', x, y, w, h); for (let k = 0; k < 5; k++) p('#d8361f', 14 + k, 1 + k, 1, 9 - k * 2); }),
+  modes: sheet(PX, p => { p('#2a1f1a', 1, 6, 22, 13); p('#3f6df0', 2, 7, 20, 11); p('#8fb0ff', 2, 7, 20, 1); p('#fff8e6', 5, 11, 6, 2); p('#fff8e6', 7, 9, 2, 6); p('#ffd447', 14, 12, 3, 3); p('#d8361f', 18, 9, 3, 3); }),
+  on: sheet(PX, p => { p('#2a1f1a', 8, 3, 12, 4); p('#2a1f1a', 8, 3, 3, 15); p('#2a1f1a', 17, 3, 3, 13); p('#2a1f1a', 3, 15, 8, 6); p('#2a1f1a', 12, 13, 8, 6); }),
+  off: sheet(PX, p => { p('#8f8367', 8, 3, 12, 4); p('#8f8367', 8, 3, 3, 15); p('#8f8367', 17, 3, 3, 13); p('#8f8367', 3, 15, 8, 6); p('#8f8367', 12, 13, 8, 6); for (let k = 0; k < 19; k++) p('#d8361f', 2 + k, 2 + k, 3, 3); }),
+  skip: sheet(PX, p => { for (const x of [3, 10]) for (let k = 0; k < 7; k++) p('#2a1f1a', x + k, 5 + k, 1, 14 - k * 2); p('#2a1f1a', 18, 5, 3, 14); }),
+};
 
 // Bosses are security programs: a shield with a pattern, crest and look from the seed, and eyes that watch us.
 export function boss(seed, hurt = false) {
@@ -238,8 +239,22 @@ export function machine(heat) {
     p('#f4f7f8', 12, 36, 14, 3); p('#e5432d', 24 - Math.round(heat / 10), 37, 2 + Math.round(heat / 10), 1); p('#e5432d', 9, 35, 4, 5); p('#ff9b98', 10, 36);
   });
 }
-// The PC once we are in: our own face on its screen.
-export const infected = sheet(48, (p, g) => { g.drawImage(machine(0), 0, 0); p('#0a1a12', 8, 6, 30, 19); p('#12402a', 8, 6, 30, 1); g.drawImage(bug, 0, 0, PX, PX, 14, 7, 18, 18); });
+// The player: a hacker in a black hoodie. Small for the map, large behind a laptop for the title. half: half the width of the figure in each row.
+const hooded = (p, mid, rows, half, face) => {
+  for (let y = 0; y < rows; y++) { const w = half(y); if (w > 0) { p('#8791ab', mid - w - 1, y, w * 2 + 2, 1); p('#2f3444', mid - w, y, w * 2, 1); p('#434a5e', mid - w, y, Math.ceil(w / 4), 1); p('#1b1e2a', mid + w - Math.ceil(w / 3), y, Math.ceil(w / 3), 1); } }
+  for (let y = 0; y < rows; y++) { const w = face(y); if (w > 0) { p('#14161f', mid - w - 1, y, w * 2 + 2, 1); p('#06050b', mid - w, y, w * 2, 1); } }
+};
+export const hacker = sheet(PX, p => {
+  hooded(p, 12, 24, y => y < 1 ? 0 : y < 17 ? Math.min(8, 2 + Math.round(Math.sqrt(y) * 2)) : Math.min(11, y - 9), y => y < 5 || y > 16 ? 0 : y < 7 ? y - 1 : y > 14 ? 20 - y : 6);
+  for (const x of [7, 13]) { p('#7deba8', x, 10, 4, 2); p('#d8ffe8', x + 1, 10, 2, 1); } p('#f6f1df', 9, 18, 1, 4); p('#f6f1df', 14, 18, 1, 4);
+});
+export const intruder = sheet(48, p => {
+  hooded(p, 24, 46, y => y < 2 ? 0 : y < 28 ? Math.min(13, 2 + Math.round(Math.sqrt(y - 2) * 3.2)) : Math.min(21, y - 14), y => y < 9 || y > 27 ? 0 : y < 13 ? y - 5 : y > 23 ? 32 - y : 9);
+  for (const x of [16, 26]) { p('#1d5a3a', x - 1, 16, 8, 5); p('#7deba8', x, 17, 6, 3); p('#d8ffe8', x + 1, 17, 3, 1); } p('#1d5a3a', 23, 18, 2, 1); p('#1d5a3a', 21, 25, 6, 1);   // glasses that mirror the screen
+  p('#f6f1df', 19, 29, 1, 6); p('#f6f1df', 28, 29, 1, 5);
+  p('#1d1428', 7, 33, 34, 14); p('#8d9aa0', 8, 34, 32, 11); p('#e6ecee', 8, 34, 32, 1); p('#6b7a82', 8, 43, 32, 2); p('#1d1428', 3, 45, 42, 3); p('#c9d3d8', 4, 45, 40, 1); p('#6b7a82', 4, 46, 40, 1);   // laptop from behind
+  p('#1d1428', 19, 36, 10, 6); for (const [x, y] of [[20, 37], [21, 38], [20, 39]]) p('#7deba8', x, y, 2, 1); p('#7deba8', 24, 40, 4, 1);
+});
 // Atto: a plain silver paper clip. Two frames side by side: quiet, and a small hop while talking.
 export const atto = (() => {
   const F = 48, c = document.createElement('canvas');

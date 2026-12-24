@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Pwned",
   "short_name": "Pwned",
-  "description": "A retro match-3 game. You are the virus: from the ISDN line all the way to the monitor.",
+  "description": "A retro match-3 game. Get in from outside and take over the PC.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

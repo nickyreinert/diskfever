@@ -9,7 +9,7 @@ import { perform, again, begin as beginTape, untouched, note as noteAct, noteSec
 import { coach } from './coach.js';
 import { playScene } from './office.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, infected, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -228,7 +228,7 @@ function trader() {
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
   reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null;
-  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
+  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
   banner();
@@ -573,7 +573,7 @@ function ending() {
   const p = progress(), ranks = [...new Set(p.cards)].map(id => [id, levelOf(p.cards, id)]).sort((a, b) => b[1] - a[1]), top = ranks[0];
   audio.compose(hash(save.game.seed, FINAL, 9), false, 3); audio.setHeat(0); audio.play('ending');
   const stats = [['Levels cleared', num(p.level - 1)], ['Points', num(p.score)], ['Crashes', num(p.allCrashes)], ['Favourite card', top ? `${card(top[0]).name}, rank ${top[1]}` : 'None'], ['Achievements', `${save.awards.length} of ${AWARDS.length}`]];
-  const lines = ['Out of the internet, over the ISDN line, onto every screen in this office. And listen to that printer!', 'They thought I was a lost paper clip.', 'Well, you did most of it. There are more offices out there. Stay if you like.'];
+  const lines = ['One carrier, ten hops, root on the whole box. All their base are belong to us! And listen to that printer.', 'The admin still thinks I am a lost paper clip. LOL.', 'GG, h4x0r. You did most of it. There are more boxes out there. Stay logged in if you like.'];
   screen(`<canvas class="scene" role="img" aria-label="The office at night. The monitor says: This PC has been pwned. The printer prints the same message again and again."></canvas><h2>Pwned!</h2><div class="talk"></div><div class="bar"><button class="go" data-do="on">Next</button></div>`, { on: () => lines[++said] ? talk(said) : report() });
   playScene($('over').querySelector('.scene'), opts.motion === 0);
   let said = 0;
@@ -587,10 +587,16 @@ function ending() {
   talk(0);
 }
 
+// ---------- Music ----------
+function player() {   // name of the track, and whether it plays
+  $('track').textContent = audio.track;
+  $('sound').innerHTML = pic(signs[opts.music ? 'on' : 'off']); $('sound').setAttribute('aria-pressed', opts.music);
+  $('note').firstElementChild.src = url(signs[opts.music ? 'on' : 'off']);
+}
 // ---------- Settings ----------
 function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
-  const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; };
+  const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const ids = ['music', 'sfx', ...(canBuzz ? ['vibrate'] : [])];
   screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
     back: title,
@@ -645,19 +651,18 @@ function title() {
   if (CHALLENGE) return save.game.result ? challengeResult() : challengeTitle();
   if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
-  const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '';
-  const s = S(), now = s ? entry(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card') + entry(s.moves && !E.bonus(s), 'restart', 'Restart level') : '';
-  screen(`<p class="logo">Pwned</p><img class="big" src="${url(infected)}" alt="A virus on the screen of a computer"><h2>${going ? `Level ${p.level}` : 'You are the virus'}</h2>
-    <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Get in over the ISDN line, take over the PC, and stay below 100°.'}</p>
-    <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Dial in'}</button></div>${now && `<div class="grid">${now}</div>`}${shopButton()}
-    <div class="grid">${entry(going, 'map', 'Map')}${entry(modes().length, 'modes', 'Game modes')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}</div>
-    <div class="grid">${entry(1, 'awards', 'Achievements')}${entry(1, 'stats', 'Statistics')}</div>
-    <div class="grid">${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}</div>
-    <div class="rare">${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><p class="version">V${VERSION}</p>`,
+  const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);
+  const s = S(), keys = key(going, 'map', 'Map', icons.map) + (s ? key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain) + key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart) : '')
+    + key(modes().length, 'modes', 'Game modes', signs.modes) + key(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop', stages.pc);
+  // Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it.
+  screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${going ? `<h2>Level ${p.level}</h2>` : ''}
+    <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Get in from outside and take over the PC.'}</p>
+    <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Dial in'}</button></div>${keys && `<div class="keys">${keys}</div>`}${shopButton()}
+    <div class="meta">${entry(1, 'awards', 'Achievements')}${entry(1, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><p class="version">V${VERSION}</p>`,
   { go: resume, restart: askRestart, explain: () => {
     const tips = () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); };
     E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
-  }, help: () => help(title), awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Delete yourself?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  }, help: () => help(title), awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Moves your game to another device.</p>
@@ -713,7 +718,7 @@ function help(back) {
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: overclocked is harder and pays more, cool is easier and pays less.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels.`)}
-    </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built }).length} for tools, M for the map.</p><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back });
+    </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map.</p><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back });
 }
 // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
 function select(head, cards, more, done, back = choose, also) {
@@ -994,6 +999,14 @@ function explain(text) {   // what is it? tap it, and the answer goes away again
 }
 $('held').addEventListener('click', e => { const b = e.target.closest('[data-about]'); if (b) explain(b.dataset.about); });
 $('goals').addEventListener('click', e => { if (e.target.closest('.boss') && S()?.boss && !locked()) explain(attackTip(S())); });
+$('note').innerHTML = pic(signs.on); $('skip').innerHTML = pic(signs.skip);
+$('player').addEventListener('click', e => {
+  const id = e.target.closest('button')?.id;
+  if (!id) return;
+  if (id === 'skip') audio.next();
+  opts.music = id === 'skip' || !opts.music;   // whoever picks a track wants to hear it
+  audio.start(); audio.apply(); storeOpts(save); player();
+});
 $('slots').addEventListener('click', () => { if (!pause()) hand(); });
 for (const [id, art] of Object.entries(icons)) $(id).insertAdjacentHTML('afterbegin', pic(art));
 if (GOD) document.body.className = 'god';
@@ -1061,6 +1074,6 @@ if (TAPE && !against()) goTo('');   // no recording put in
 else {
   const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, derive(mainLog()).built) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
   slots(); view.show(s); hud(s); say(defaultTip(s));
-  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
+  audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   banner(); title(); show(earn(), 900);
 }

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Pwned</title>
-<meta name="claude:search" content="Pwned is a match-3 puzzle game styled as a 1990s PC. You are a virus on its way from the ISDN line to the monitor. Swap floppies, chips, joysticks and tapes, keep the machine cool, dodge virus scanners, beat security programs, and install expansion cards as perks. Generated levels get harder, and tiles can also arrive from the side or from behind. A paper clip named Atto explains each new feature. Chiptune music. Similar to: tile-matching, jewel game, roguelite.">
+<meta name="claude:search" content="Pwned is a match-3 puzzle game styled as a 1990s PC. You break in over the ISDN line and hack your way to the monitor. Swap floppies, chips, joysticks and tapes, keep the machine cool, dodge virus scanners, beat security programs, and install expansion cards as perks. Generated levels get harder, and tiles can also arrive from the side or from behind. A paper clip named Atto explains each new feature. Chiptune music. Similar to: tile-matching, jewel game, roguelite.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A retro match-3 game. You are the virus: from the ISDN line all the way to the monitor.">
+<meta name="description" content="A retro match-3 game. Get in from outside and take over the PC.">
 <meta name="theme-color" content="#cbbf9f">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pwned">
-<meta property="og:description" content="A retro match-3 game. You are the virus: come in over the ISDN line, dodge the scanners, take over the PC.">
+<meta property="og:description" content="A retro match-3 game. Get in from outside, dodge the scanners and take over the PC.">
 <meta property="og:url" content="https://pwned.institut-fdh.de/">
 <meta property="og:image" content="https://pwned.institut-fdh.de/icons/preview.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -47,7 +47,9 @@
     <button id="slots">Cards</button>
     <button id="map" aria-keyshortcuts="m">Map</button>
     <button id="menu">Menu</button>
+    <button id="note" popovertarget="player" aria-label="Music"></button>
   </nav>
+  <div id="player" popover role="group" aria-label="Music"><button id="sound" aria-label="Music on or off"></button><b id="track" role="status"></b><button id="skip" aria-label="Next track"></button></div>
 
   <div id="over" hidden></div>
 </main>
