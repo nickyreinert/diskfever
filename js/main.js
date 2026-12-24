@@ -592,9 +592,9 @@ function ending() {
   audio.compose(hash(save.game.seed, FINAL, 9), false, 3); audio.setHeat(0); audio.play('ending');
   const stats = [['Levels cleared', num(p.level - 1)], ['Points', num(p.score)], ['Crashes', num(p.allCrashes)], ['Favourite card', top ? `${card(top[0]).name}, rank ${top[1]}` : 'None'], ['Achievements', `${save.awards.length} of ${AWARDS.length}`]];
   const lines = ['One carrier, ten hops, root on the whole box. All their base are belong to us! And listen to that printer.', 'The admin still sits in front of the screen. Our AGI told them that everything is fine. LOL.', 'GG, h4x0r. You did most of it. There are more boxes out there. Stay logged in if you like.'];
-  screen(`<canvas class="scene" role="img" aria-label="The office at night. The monitor says: This PC has been pwned. The printer prints the same message again and again."></canvas><h2>Pwned!</h2><div class="talk"></div><div class="bar"><button class="go" data-do="on">Next</button></div>`, { on: () => lines[++said] ? talk(said) : report() });
-  playScene($('over').querySelector('.scene'), opts.motion === 0, (text, n) => audio.play('needles', { text, n }));
-  let said = 0;
+  screen(`<canvas class="scene" role="img" aria-label="The office at night. The monitor says: This PC has been pwned. The printer prints the same message again and again."></canvas><h2>Pwned!</h2><div class="talk"></div><div class="bar"><button data-do="printer">Mute printer</button><button class="go" data-do="on">Next</button></div>`, { on: () => lines[++said] ? talk(said) : report(), printer: () => { loud = !loud; $('over').querySelector('[data-do=printer]').textContent = loud ? 'Mute printer' : 'Printer on'; } });
+  playScene($('over').querySelector('.scene'), opts.motion === 0, (text, n) => { if (loud) audio.play('needles', { text, n }); });
+  let said = 0, loud = true;
   const talk = n => {   // the picture goes on while Atto talks
     $('over').querySelector('.talk').innerHTML = note(lines[n]);
     audio.play('talk', { size: lines[n].length });
