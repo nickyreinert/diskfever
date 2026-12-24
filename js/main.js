@@ -75,7 +75,7 @@ function hud(s, chain = 0) {
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(CHALLENGE ? s.score : p.score + s.score)}</b>points`;
   $('mhz').innerHTML = clock(chain);
-  $('mhz').classList.toggle('idle', !chain && opts.tempo <= 100);
+  $('mhz').classList.toggle('idle', chain < 2 && opts.tempo <= 100);
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s);
@@ -488,10 +488,12 @@ function modes() {
 function modeMenu() {
   screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
 }
+const LOOP_TEXT = `Endless loop: clear it or swap it, and ${E.LOOP} times the falling tiles fit together.`;
+const loopHelp = () => ({ text: `A chain of ${E.LOOP_CHAIN}! ${LOOP_TEXT}`, look: s => s.grid.flatMap((c, i) => c?.s === 'loop' ? [i] : []) });
 // What Atto told about the level on the screen, to hear it again from the menu.
 function levelHelp(s) {
   const hello = s.level % SECTOR === 1 && theme(sectorOf(s.level)).hello;
-  return [...(hello ? [{ text: hello }] : []), ...tour(s), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet)];
+  return [...(hello ? [{ text: hello }] : []), ...tour(s), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet), ...(s.grid.some(c => c?.s === 'loop') ? [loopHelp()] : [])];
 }
 function askRestart() {
   screen(`<h2>Restart level?</h2><p>A new board. It costs one backup.</p><div class="bar"><button class="go" data-do="no">Keep playing</button><button data-do="yes">Restart</button></div>`, { no: title, yes: () => {
@@ -552,6 +554,7 @@ function help(back) {
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
     ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `Coax: plugged, each cleared cable tile cools ${E.LINK_COOL}°. Unplugged: +${E.LINK_HEAT}° a move.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
+    ${level < E.FROM.special ? '' : li(swaps, `Make a chain of ${E.LOOP_CHAIN} for an endless loop tile. ${LOOP_TEXT}`)}
     ${level < E.FROM.mail ? '' : li(tiles[E.MAIL], `Letters: drop them into the tray (${E.MAIL_COOL}° cooler). One copies itself every ${E.COPY} moves.`)}
     ${level < E.FROM.trial ? '' : li(tiles[E.CD], `Trial CD: swap it, then matches leave read heads for ${E.TRIAL} moves.`)}
     ${level < E.FROM.popup ? '' : li(popup, `Ad windows: clear next to one to close it. They spread every ${E.POPUP} moves.`)}
@@ -714,7 +717,9 @@ async function run({ S: after, steps }) {
   if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
   show(got, S() ? 0 : 900);
   busy = false;
-  if (changed && S()) guide.show(after, partTour(after), () => { rest(); $('board').focus({ preventScroll: true }); });
+  const news = changed ? partTour(after) : [];
+  if (S() && steps.some(q => q.k === 'armed') && !progress().met.includes('loop')) { news.push(loopHelp()); save.game.log.push({ met: 'loop' }); store(save); }
+  if (S() && news.length) guide.show(after, news, () => { rest(); $('board').focus({ preventScroll: true }); });
 }
 function rest() {   // hint at a move after 8 idle seconds, the assistant marks a strong one right away
   clearTimeout(idle);

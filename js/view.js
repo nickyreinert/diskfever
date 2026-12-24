@@ -244,6 +244,8 @@ export function createView(canvas, audio, opts, covered) {
       S = next; await wait(120);
     },
     async build({ cells }, next) { audio.play('made'); S = next; show(next); for (const i of cells) burst(i, MAGNET, 12); await wait(420); },
+    async loop({ cells }) { audio.play('made'); say('Loop!', SIZE / 2, SIZE / 2, '#8df1fb', 24); for (const i of cells) burst(i, S.grid[i].t, 5); await wait(280); },
+    async armed({ i }) { audio.play('trial'); say('Endless loop ready!', SIZE / 2, SIZE / 2, '#8df1fb', 22); burst(i, S.grid[i].t, 12); await wait(400); },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
   };
@@ -298,6 +300,11 @@ export function createView(canvas, audio, opts, covered) {
     g.fillStyle = '#fff8e6';
     if (c.s === 'row') for (const yy of [8, 15]) { g.fillRect(x, y + yy, 24, 2); g.fillStyle = '#ffd447'; g.fillRect(x + on * 6, y + yy, 6, 2); g.fillStyle = '#fff8e6'; }
     if (c.s === 'col') for (const xx of [8, 15]) { g.fillRect(x + xx, y, 2, 24); g.fillStyle = '#ffd447'; g.fillRect(x + xx, y + on * 6, 2, 6); g.fillStyle = '#fff8e6'; }
+    if (c.s === 'loop') {   // an arrow running round in a circle
+      g.fillStyle = '#1d1428'; g.fillRect(x + 5, y + 5, 14, 14);
+      for (const [n, [dx, dy, w, h]] of [[8, 7, 8, 2], [15, 9, 2, 8], [8, 15, 7, 2], [7, 11, 2, 4]].entries()) { g.fillStyle = n === on ? '#ffd447' : '#8df1fb'; g.fillRect(x + dx, y + dy, w, h); }
+      g.fillStyle = '#8df1fb'; g.fillRect(x + 6, y + 10, 4, 2); g.fillRect(x + 7, y + 9, 2, 1);
+    }
     if (c.s === 'bomb') {
       g.fillStyle = on % 2 ? '#ffd447' : '#fff8e6';
       if (!quiet) { g.fillRect(x - 1, y - 1, 26, 2); g.fillRect(x - 1, y + 23, 26, 2); g.fillRect(x - 1, y - 1, 2, 26); g.fillRect(x + 23, y - 1, 2, 26); }

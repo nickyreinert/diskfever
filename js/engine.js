@@ -288,7 +288,8 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
     done.add(i);
     if (c.lock) { S.grid[i] = { ...c, lock: c.lock - 1 }; gone.push({ i, t: 'lock' }); continue; }
     gone.push({ i, t: c.t });
-    if (c.s || c.t === MAGNET) {
+    if (c.s === 'loop') S.loop = LOOP;
+    else if (c.s || c.t === MAGNET) {
       const cells = blastOf(S, i, c);
       blasts.push({ k: c.s || 'magnet', i, cells });
       queue.push(...cells);
@@ -366,6 +367,30 @@ export function cascade(S, turn, hot = []) {
     for (const d of did.filter(q => q.g)) print(S, d, hot, hits);
     clear(S, turn, hits, made, [], did);
   }
+  turn.own ??= turn.chain;   // what the move did by itself, before any loop
+  if (!S.loop) return;
+  S.loop--;
+  if (turn.chain < 40 && rig(S, turn)) cascade(S, turn);
+  else delete S.loop;
+  if (!S.loop) delete S.loop;
+}
+// Turns up to two lines of three into one kind each, changing only tiles that have fallen in this move.
+function rig(S, turn) {
+  const fresh = i => S.grid[i].id >= turn.from, lines = [], cells = [];
+  for (let i = 0; i < N; i++) for (const step of [1, W]) {
+    const line = [i, i + step, i + 2 * step];
+    if ((step === 1 ? x(i) > W - 3 : y(i) > W - 3) || !line.every(j => plain(S.grid[j]) && !blocked(S, j) && S.types.includes(S.grid[j].t)) || !line.some(fresh)) continue;
+    if (new Set(line.filter(j => !fresh(j)).map(j => S.grid[j].t)).size <= 1) lines.push(line);
+  }
+  while (lines.length && cells.length < 6) {
+    const [line] = lines.splice(Math.floor(rnd(S) * lines.length), 1);
+    if (line.some(j => cells.includes(j))) continue;
+    const t = S.grid[line.find(j => !fresh(j)) ?? line[0]].t;
+    for (const j of line) S.grid[j].t = t;
+    cells.push(...line);
+  }
+  if (cells.length) snap(S, turn, { k: 'loop', cells });
+  return cells.length > 0;
 }
 // A stamp sends one nuisance away: a letter, a virus, an ad window, a lock or a fire, in this order.
 const TROUBLE = [c => c.t === MAIL, c => c.t === VIRUS, (c, i, S) => blocked(S, i), c => c.lock, c => c.hot];
@@ -495,7 +520,10 @@ function setOff(S, turn, a, b) {   // a special tile that was swapped but is not
   const loose = [a, b].filter(i => (S.grid[i].s || S.grid[i].t === CD) && !groups(S.grid).some(g => g.cells.includes(i)));
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
 }
-export const newTurn = S => ({ steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per ISDN channel
+// The endless loop: a chain of LOOP_CHAIN of your own leaves a marker on one tile. Set it off, and LOOP times the tiles fallen in this move turn out to fit.
+export const LOOP_CHAIN = 5, LOOP = 3;
+
+export const newTurn = S => ({ from: S.next, steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per ISDN channel
 
 export function move(from, a, b, free = false) {
   const S = clone(from), turn = newTurn(from);
@@ -504,6 +532,10 @@ export function move(from, a, b, free = false) {
   S.moves++;
   S.heat += cost;
   perform(S, turn, a, b);
+  if (turn.own >= LOOP_CHAIN && S.level >= FROM.special && !bonus(S) && !S.grid.some(c => c?.s === 'loop')) {
+    const free = S.grid.flatMap((c, i) => plain(c) && S.types.includes(c.t) ? [i] : []);
+    if (free.length) { const i = pick(S, free); S.grid[i].s = 'loop'; snap(S, turn, { k: 'armed', i }); }
+  }
   if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
   answer(S, turn);
   return finish(S, turn);
