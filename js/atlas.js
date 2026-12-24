@@ -129,16 +129,16 @@ export function createAtlas(over, game) {
   }
   function drawArea() {
     const { p, seed, log, settled } = state(), { steps, w, h } = layout, way = route(seed, log), first = steps[0].n, g = ground(w, h, theme(page), page * 7), look = theme(page);
-    const lines = steps[0].nodes.map((_, k) => ({ from: entry(), to: at(first, k), rank: way[first - 1] === k && first < p.level + settled ? 2 : reachable(first).includes(k) && (!marked || marked.n !== first || marked.k === k) ? 1 : 0 }));
+    const lines = steps[0].nodes.map((_, k) => ({ from: entry(), to: at(first, k), rank: way[first - 1] === k && first < p.level + settled ? 2 : reachable(first).includes(k) && (!marked || marked.n !== first || marked.k === k) ? first === p.level ? 3 : 1 : 0 }));
     steps.slice(0, -1).forEach(s => s.links.forEach(([a, b]) => {
       const done = way[s.n - 1] === a && way[s.n] === b && s.n + 1 < p.level + settled, from = s.n + 1 === p.level ? here(s.n) === a : reachable(s.n).includes(a) && (s.n > p.level || settled || marked?.n !== p.level || marked.k === a);
-      lines.push({ from: at(s.n, a), to: at(s.n + 1, b), rank: done ? 2 : from && reachable(s.n + 1).includes(b) ? 1 : 0 });
+      lines.push({ from: at(s.n, a), to: at(s.n + 1, b), rank: done ? 2 : from && reachable(s.n + 1).includes(b) ? s.n + 1 === p.level ? 3 : 1 : 0 });
     }));
-    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, from, to, [look.line, '#d9a24a', '#fff0a3'][rank], rank ? 3 : 2, rank ? undefined : look.floor[0]);
+    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, from, to, [look.line, '#8a7442', '#5bd8e8', '#ffd447'][rank], rank > 1 ? 4 : 2, rank ? undefined : look.floor[0]);   // walked: blue, the next step: gold, what lies further on: faint
     for (const b of all('.node')) {
       const n = +b.dataset.n, k = +b.dataset.k, [x, y] = at(n, k), done = n < p.level + settled && here(n) === k, next = n === p.level && !settled && reachable(n).includes(k), shut = !done && !next && !reachable(n).includes(k);
       g.globalAlpha = shut ? 0.35 : 1; g.drawImage(sockets[placeOf(page)], Math.round((x - SOCKET_W) / 2), Math.round((y - SOCKET_H) / 2)); g.globalAlpha = 1;
-      b.className = `node ${b.classList.contains('veiled') ? 'veiled ' : ''}${done ? 'done' : next && page === sectorOf(p.level) ? 'open' : n < p.level && !done ? 'missed' : shut ? 'shut' : ''}`;
+      b.className = `node ${b.classList.contains('veiled') ? 'veiled ' : ''}${done ? 'done' : next && page === sectorOf(p.level) ? 'open' : n < p.level && !done ? 'missed' : shut ? 'shut' : n > p.level ? 'far' : ''}`;
       b.setAttribute('aria-pressed', marked?.n === n && marked.k === k);
       b.style.left = `${x}px`; b.style.top = `${y}px`;
     }
@@ -160,10 +160,10 @@ export function createAtlas(over, game) {
   function place() {   // measures the free space and puts everything where it belongs
     const box = $('.board'), w = box.clientWidth, room = box.clientHeight, { p, seed, settled } = state();
     if (!page) return drawPC(w, room);
-    const pitch = Math.max(42, Math.min(66, Math.floor((room - 28) / SECTOR)));
+    const pitch = Math.max(60, Math.min(72, Math.floor((room - 28) / SECTOR)));
     layout = { steps: area(seed, page), w, h: Math.max(room, pitch * SECTOR + 28) & ~1, pitch };
     drawArea();
-    all('.num').forEach((b, i) => { b.style.top = `${at(layout.steps[i].n, 0)[1]}px`; });
+    all('.num').forEach((b, i) => { b.style.top = `${at(layout.steps[i].n, 0)[1]}px`; b.classList.toggle('current', layout.steps[i].n === p.level); });
     const t = $('.token'), n = settled ? p.level : p.level - 1, spot = m => m > 0 && sectorOf(m) === page ? at(m, here(m)) : entry();
     box.scrollTop = (t ? spot(n)[1] : layout.h) - room * 0.7;
     if (!t) return;
