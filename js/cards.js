@@ -1,5 +1,5 @@
 // Expansion cards (perks). from = first level they are offered, max = highest rank, tile = the kind they work with.
-import { DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, PRINTS, active, rnd } from './engine.js';
+import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, PRINTS, active, rnd } from './engine.js';
 
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', from: 4, max: 3, text: n => `Every move heats ${n}° less.` },
@@ -25,6 +25,7 @@ export const CARDS = [
   { id: 'himem', name: 'Memory manager', from: 36, max: 3, text: n => n === 1 ? 'The first move of every level counts double.' : `The first ${n} moves of every level count double.` },
   { id: 'toner', name: 'Toner', from: FROM.printer, max: 3, text: n => `Printers copy onto ${PRINTS + n} tiles instead of ${PRINTS}.` },
   { id: 'tees', name: 'Box of T-pieces', from: FROM.tee, max: 3, text: n => `Every level starts with ${n} ${n === 1 ? 'T-piece' : 'T-pieces'}. ${n === 1 ? 'It fits' : 'They fit'} into any line.` },
+  { id: 'compiler', name: 'Compiler', from: 12, max: 2, text: n => `New tool, ${n === 1 ? 'once' : 'twice'} per level: takes one kind of tile out until the level ends. Costs ${Array.from({ length: n }, (_, k) => COMPILER.cost + k * COMPILE_MORE).join(', then ')} energy. ${FEW_KINDS} kinds always stay.` },
 ];
 export const COMBOS = {
   water: { name: 'Water cooling', text: 'Every 5th move adds no heat.' },

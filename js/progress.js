@@ -7,7 +7,7 @@ import { AWARDS } from './awards.js';
 import { shop, inOrder, part, MAX_CHIPS } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
 import { MAX_NODES, FORK_FROM, TRADE } from './map.js';
-const HELPERS = ['rewind', 'mind'];   // late tools, explained once
+const HELPERS = ['rewind', 'mind', 'compiler', 'loop'];   // late tools and the endless loop, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open

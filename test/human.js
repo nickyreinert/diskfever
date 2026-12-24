@@ -20,6 +20,7 @@ function step(S) {
   if (S.heat > 50 && ready(S) && maybe(NOW)) return program(S, mess(S).length > 12 ? 'clean' : S.boss ? 'build' : 'chain').S;
   if (S.heat > 85 && taped(S) === 3 && maybe(NOW)) return rewind(S).S;
   if (tools && S.heat < 70 && S.energy > 14 && maybe(NOW)) { const i = any([...Array(E.N).keys()].filter(i => E.canUse(S, solder, i))); if (i !== undefined) return E.use(S, solder, i).S; }
+  if (E.canUse(S, { ...E.COMPILER, aim: false }) && maybe(NOW)) { const i = S.grid.findIndex((c, i) => E.canUse(S, E.COMPILER, i) && ![E.FAN, E.BAT, S.boss?.weak].includes(c.t)); if (i >= 0) return E.use(S, E.COMPILER, i).S; }   // a kind that is of no use
   if (E.owns(S, 'ai') && maybe(NOW)) return E.move(S, ...strong(S).m).S;   // the move that the assistant marks
   const all = E.moves(S), worth = m => { const q = E.move(S, ...m).steps.find(q => q.k === 'clear'); return q ? need(S) - need(q.S) + sight(q.S) - sight(S) + (S.heat > 55 ? (S.heat - q.S.heat) * 0.25 : 0) : 0; };
   return E.move(S, ...Array.from({ length: SEE }, () => any(all)).map(m => ({ m, v: worth(m) })).sort((a, b) => b.v - a.v)[0].m).S;

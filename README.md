@@ -50,6 +50,14 @@ It opens at level 19. When a level is won, the chips cleared in it flow into the
 
 The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and chips survive a fall back to the save point.
 
+## Endless loop
+
+A chain of 5 leaves a loop marker on a tile where the chain ended. The marker starts only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times.
+
+## Compiler
+
+An expansion card from level 12 on. It adds a tool that takes one kind of tile out until the level ends: its tiles turn into the other kinds, and no new ones come. Each rank is one more use per level, for 10 and 15 energy. Four kinds always stay, because with three the chains hardly end. A kind that a goal still needs cannot go. No new endless loops appear after the first use.
+
 ## Daily level
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
@@ -97,6 +105,8 @@ A bot plays the generated levels, far better than people do, and prints its succ
 With `ONLY=65,75` in front it plays just these levels and counts all others as won.
 
 `node test/combos.js` checks every card combo, `node test/cable.js` the coax cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
+
+`node test/loop.js` checks the endless loop and the compiler.
 
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
 

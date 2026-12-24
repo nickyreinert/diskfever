@@ -108,6 +108,7 @@ button.go { background: var(--red); color: #fff; border-color: #ff8a70 #7d1a0c #
 #tools:is(.five, .six) span img { width: 12px; height: 12px; }
 #tools.six { gap: 4px; }
 #tools.six > * { font-size: 15px; letter-spacing: -.3px; }
+#tools.seven img + span + b { white-space: normal; }
 #tools .piece { display: inline-grid; grid-auto-rows: 18px; grid-auto-columns: 18px; gap: 0; }
 #tools .piece img { width: 18px; height: 18px; }
 nav button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--bar); padding: 2px; background: none; border-color: transparent; }
@@ -391,6 +392,8 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   #tools.six { gap: 2px; }
   #tools.six > * { font-size: 14px; gap: 0; }
   #tools.six img { width: 18px; height: 18px; }
+  #tools.seven b { display: none; }   /* no room for seven names */
+  #tools.seven > * > img { width: 24px; height: 24px; }
 }
 /* Tall screens: the free space goes into bigger things to tap. */
 @media (min-height: 860px) {

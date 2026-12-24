@@ -309,9 +309,15 @@ const CARD = {
   pad(p) { box(p, 1, 6, 22, 15, '#3f6df0', '#a9b8ff', '#142a72'); p('#ff9cc4', 3, 8, 7, 4); p('#ffd447', 14, 14, 6, 5); p('#6be39a', 4, 15, 5, 3); for (let k = 0; k < 9; k++) p(O, 9 + (k >> 1), 1 + k, 9 - k, 1); for (let k = 0; k < 9; k++) p('#fff8e6', 10, 2 + k, Math.max(1, 8 - k), 1); p(O, 12, 9, 4, 6); p('#fff8e6', 13, 8, 2, 6); },
   himem(p) { box(p, 2, 3, 20, 18, '#4b2f8a', '#a98be8', '#24124a'); p('#24124a', 4, 6, 16, 12); p('#6be39a', 5, 7, 5, 4); p('#6be39a', 5, 13, 5, 4); for (const [x, y] of [[12, 8], [14, 8], [13, 9], [12, 10], [14, 10]]) p('#fff8e6', x, y + 2); p('#ffd447', 16, 9, 3, 1); p('#ffd447', 18, 10, 1, 2); p('#ffd447', 16, 12, 3, 1); p('#ffd447', 16, 13, 1, 2); p('#ffd447', 16, 15, 3, 1); },
   tees(p) { box(p, 2, 11, 20, 11, '#c89a5c', '#f0cd94', '#7d5726'); p(O, 0, 7, 8, 5); p('#f0cd94', 1, 8, 6, 3); p(O, 16, 7, 8, 5); p('#f0cd94', 17, 8, 6, 3); p('#36b9cd', 9, 1, 2, 9); p('#36b9cd', 13, 3, 2, 7); p('#e5432d', 8, 0, 4, 3); p('#e5432d', 12, 2, 4, 3); p('#7d5726', 6, 15, 12, 4); p('#fff2d0', 7, 16, 10, 2); },
+  compiler(p) {   // a sheet of code with two curly brackets, many colours go in and one comes out
+    box(p, 2, 2, 20, 20, '#142a72', '#7fa4ff', '#0a1440');
+    for (const [x, d] of [[5, 1], [17, -1]]) { p('#fff8e6', x + d, 5, 2, 5); p('#fff8e6', x, 10, 2, 3); p('#fff8e6', x + d, 13, 2, 5); p('#fff8e6', x + d * 2, 5, 2, 2); p('#fff8e6', x + d * 2, 16, 2, 2); }
+    ['#e5432d', '#ffd447', '#6be39a'].forEach((c, k) => p(c, 11, 6 + k * 4, 3, 3));
+  },
   ups(p) { p(O, 3, 2, 18, 12); p(O, 5, 14, 14, 3); p(O, 7, 17, 10, 3); p(O, 10, 20, 4, 2); p('#e5432d', 4, 3, 16, 10); p('#e5432d', 6, 13, 12, 3); p('#e5432d', 8, 16, 8, 3); p('#e5432d', 11, 19, 2, 2); p('#ff9b98', 4, 3, 16, 1); p('#ff9b98', 4, 3, 1, 10); p('#fff8e6', 10, 5, 4, 10); p('#fff8e6', 7, 8, 10, 4); },
 };
 export const cardArt = Object.fromEntries(Object.entries(CARD).map(([id, draw]) => [id, sheet(PX, draw)]));
+tools.compiler = cardArt.compiler;
 
 // Workshop parts, from circuit board to AI. Each has a shape of its own on an empty ground, so none looks like a tile or a card. The robot and the AI are also the pictures of their tools.
 const disc = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };

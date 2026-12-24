@@ -122,6 +122,7 @@ export const TILE = {
 export const HELPER = {
   rewind: { text: 'Rewind: takes back three moves, once per level.', point: 'tools' },
   mind: { text: 'AI: clear chips to charge it, then tap.', point: 'tools' },
+  compiler: { text: 'Compiler: tap it, then a kind of tile you do not need. It is gone until the level ends.', point: 'tools' },
 };
 export const strangers = (S, met) => tour(S).length ? [] : Object.values(NEW).reverse().filter(t => !met.includes(t) && S.grid.some(c => c?.t === t)).slice(0, 2);
 export const meet = t => ({ text: TILE[t], look: kind(t) });
