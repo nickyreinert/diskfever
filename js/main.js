@@ -560,7 +560,7 @@ function help(back) {
   const li = (img, text) => `<li>${pic(img)}<span>${text}</span></li>`;
   screen(`<h2>How to play</h2><ul>
     ${li(tiles[E.DISK], 'Swap neighbours to line up three. Reach all goals.')}
-    ${level < E.FROM.heat ? '' : li(tiles[E.FAN], 'Moves add heat, fans cool 3° each. 100° is a crash.')}
+    ${level < E.FROM.heat ? '' : li(tiles[E.FAN], 'Moves add heat, fans cool 3° each. A swap that lines up fans adds no heat. 100° is a crash.')}
    
     ${level < E.FROM.tools ? '' : li(tiles[E.BAT], 'Batteries charge energy. Tools cost energy, not moves.')}
     ${level < E.FROM.special ? '' : li(tiles[E.MAGNET], '4 in a row clears a line, L or T clears 3×3, 5 takes one kind. Two specials: stronger.')}

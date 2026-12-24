@@ -533,9 +533,11 @@ export const LOOP_CHAIN = 5, LOOP = 3;
 
 export const newTurn = S => ({ from: S.next, steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per ISDN channel
 
+// A swap that lines up fans adds no heat. Otherwise a warm level eats up all that three fans cool, and the PC does not get any cooler.
+const linesFans = (S, a, b) => groups(swapped(S.grid, a, b)).some(g => g.t === FAN);
 export function move(from, a, b, free = false) {
   const S = clone(from), turn = newTurn(from);
-  const cost = free ? 0 : heatPerMove(S);
+  const cost = free || linesFans(S, a, b) ? 0 : heatPerMove(S);
   turn.twice = lasts(S, 'twice') > 0; turn.still = lasts(S, 'still') > 0;
   S.moves++;
   S.heat += cost;

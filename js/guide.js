@@ -26,7 +26,7 @@ const TOUR = {
   2: [{ text: 'Chains give more points.' }],
   [FROM.heat]: [
     { text: 'Every move adds heat. At 100° the PC crashes.', point: 'heat' },
-    { text: 'Fans cool 3° each.', look: kind(FAN) },
+    { text: 'Fans cool 3° each. Lining them up adds no heat.', look: kind(FAN) },
     { text: 'Your cards. A new one every second level.', point: 'slots' },
   ],
   [FROM.special]: [

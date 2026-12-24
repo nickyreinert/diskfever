@@ -110,6 +110,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/combos.js` checks every card combo, `node test/cable.js` the coax cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
 
+`node test/fans.js` checks that lining up fans always cools the PC.
+
 `node test/loop.js` checks the endless loop and the compiler.
 
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
