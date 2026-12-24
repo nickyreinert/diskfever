@@ -25,7 +25,7 @@ const TOUR = {
   2: [{ text: 'You are doing great. Watch for tiles that fall into place on their own: chains give more points.' }],
   [FROM.heat]: [
     { text: 'Phew, now it gets warm. Every move adds heat. At 100° the PC crashes. The small number is what your next move adds.', point: 'heat' },
-    { text: 'Fans are new. Match them to cool down, 2° per fan.', look: kind(FAN) },
+    { text: 'Fans are new. Match them to cool down, 3° per fan.', look: kind(FAN) },
     { text: 'Your expansion cards are in here. You pick a new one after every second level. Tap to read what they do.', point: 'slots' },
   ],
   [FROM.special]: [

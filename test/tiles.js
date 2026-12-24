@@ -109,7 +109,7 @@ const clear = turn => turn.steps.find(q => q.k === 'clear'), did = (turn, t) => 
   const have = twice => clear(line(DISK, { moves: 4, twice })).S.goals[0].have;
   assert.deepEqual([have(5), have(4)], [6, 3]);
   assert.equal(E.lasts(line(RAM).S, 'twice'), 1);
-  assert.equal(clear(line(FAN, { moves: 4, twice: 5, heatStep: 0 })).S.heat, 50 - 12);
+  assert.equal(clear(line(FAN, { moves: 4, twice: 5, heatStep: 0 })).S.heat, 50 - 18);
 }
 // Laser: charges next to clears, gives what it holds
 {

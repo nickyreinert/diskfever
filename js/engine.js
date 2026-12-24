@@ -277,7 +277,7 @@ function removeTile(S, turn, i, c) {
   for (const g of S.goals) if (g.k === 'clear') g.have++;
   const m = turn.twice ? 2 : 1, twice = m * (rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1);
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
-  if (c.t === FAN) S.heat = Math.max(0, S.heat - m * (2 + count(S, 'fan')));
+  if (c.t === FAN) S.heat = Math.max(0, S.heat - m * (3 + count(S, 'fan')));
   if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + m * (1 + 0.5 * count(S, 'akku')));
   if (c.t === LASER && c.n) S.energy = Math.min(MAX_ENERGY, S.energy + m * (c.n + 0.5 * count(S, 'akku')));
   if (S.boss) {

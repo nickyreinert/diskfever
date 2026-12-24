@@ -3,7 +3,7 @@ import { DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, active, rnd } from 
 
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', from: 4, max: 3, text: n => `Every move heats ${n}° less.` },
-  { id: 'fan', name: 'Second fan', from: 4, max: 3, text: n => `Each fan cools ${2 + n}° instead of 2°.` },
+  { id: 'fan', name: 'Second fan', from: 4, max: 3, text: n => `Each fan cools ${3 + n}° instead of 3°.` },
   { id: 'akku', name: 'Battery pack', from: 9, max: 2, tile: BAT, text: n => `Each battery gives ${n === 1 ? '1.5' : '2'} energy instead of 1.` },
   { id: 'packer', name: 'Data packer', from: 1, max: 3, text: n => `${20 * n}% chance that a goal tile counts twice.` },
   { id: 'boot', name: 'Boot floppy', from: 1, max: 3, text: n => `Every level starts with ${n} special ${n === 1 ? 'tile' : 'tiles'}.` },
