@@ -80,9 +80,14 @@ export function load() {
   save.awards ||= [];
   if (!save.game.replay?.run) delete save.game.replay;   // a replay that was over when the page closed
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
-  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, tempo: save.opts.turbo ? 200 : 100, ...save.opts };
+  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, motion: 100, tempo: save.opts.turbo ? 200 : 100, ...save.opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
   return save;
+}
+export function storeOpts(save) {   // the settings are the same everywhere, and the main game keeps them
+  store(save);
+  const main = KEY !== MAIN && read(MAIN);
+  if (main) try { localStorage.setItem(MAIN, JSON.stringify({ ...main, opts: save.opts })); } catch { /* as in store */ }
 }
 export function store(save) {
   try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode: the game runs without saving */ }

@@ -37,7 +37,7 @@ The Map button (or M) opens the map at any time, only to look around. M or Escap
 
 ## The screen
 
-During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Turbo, music and effects are in the settings. The clock in the header is always there: its MHz rise during chain reactions, and turbo doubles them.
+During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
 
 From the workshop on, the next stage is shown in the menu, on the map and after a win when you pick a card.
 

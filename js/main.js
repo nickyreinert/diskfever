@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf, gifts } from './cards.js';
-import { derive, aside, fresh, history, played, load, store, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
+import { derive, aside, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
 import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
@@ -103,7 +103,7 @@ function hud(s, chain = 0) {
     const [img, label] = { collect: () => [tiles[g.t], NAME[g.t]], sector: () => [sector[0], 'Bad sectors'], virus: () => [tiles[E.VIRUS], 'Viruses'], mail: () => [tiles[E.MAIL], 'Chain letters'], clear: () => [tiles[E.MAGNET], 'Tiles to clear'] }[g.k]();
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
-  if (watching()) $('tools').innerHTML = [['pause', roll.paused ? 'Play' : 'Pause'], ['speed', `Speed ×${opts.tempo > 100 ? 2 : 1}`], ['skip', 'Skip ahead'], ['stop', 'Stop']].map(([id, name]) => `<button data-tool="${id}"><b>${name}</b></button>`).join('');
+  if (watching()) $('tools').innerHTML = [['pause', roll.paused ? 'Play' : 'Pause'], ['speed', `Speed ×${roll.fast ? 2 : 1}`], ['skip', 'Skip ahead'], ['stop', 'Stop']].map(([id, name]) => `<button data-tool="${id}"><b>${name}</b></button>`).join('');
   else if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && !['turn', 'quit'].includes(id) ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${E.toolCost(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
@@ -365,7 +365,7 @@ function startChallenge(setup = S()?.setup) {
   save.game = { seed, log, used: 0, run: board(CHALLENGE, seed, p.cards, p.built, setup) };
   store(save); enter();
 }
-const RECORDS = '<div class="rare"><button data-do="stats">Statistics</button></div>';
+const RECORDS = '<div class="rare"><button data-do="stats">Statistics</button><button data-do="settings">Settings</button></div>';
 function freeTitle() {
   const list = (id, label, options) => `<p><label for="${id}">${label}</label> <select id="${id}">${options.map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select></p>`;
   const picked = () => ({ board: +$('setup-board').value, cols: +$('setup-cols').value, rows: +$('setup-rows').value, tiles: [...$('over').querySelectorAll('.picks [aria-pressed=true]')].map(b => +b.dataset.id) });
@@ -380,7 +380,7 @@ function freeTitle() {
   screen(`<h2>${MODES.free.name}</h2><p>${MODES.free.text}</p><div class="setup"><div>${list('setup-board', 'Shape', BOARDS.flatMap((b, k) => k === SMALL_BOARD ? [] : [[k, b.name]]))}${list('setup-cols', 'Columns', sizes)}${list('setup-rows', 'Rows', sizes)}</div><div id="setup-shape" aria-hidden="true"></div></div>
     <div class="picks">${TILES.map(t => `<button data-do="tile" data-id="${t}" aria-label="${NAME[t]}" aria-pressed="${tilesOf(now).includes(t)}">${pic(tiles[t])}</button>`).join('')}</div><p id="setup-best"></p>${RECORDS}
     <div class="bar">${S() ? '<button class="go" data-do="go">Continue</button>' : ''}<button id="setup-new" ${S() ? '' : 'class="go"'} data-do="fresh">New board</button><button data-do="leave">Main game</button></div>`, {
-    go: next, fresh: () => startChallenge(picked()), leave: () => goTo(''), stats: () => statistics(title),
+    go: next, fresh: () => startChallenge(picked()), leave: () => goTo(''), stats: () => statistics(title), settings,
     tile: id => { const b = $('over').querySelector(`.picks [data-id="${id}"]`); b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); tell(); },
   });
   for (const k of ['board', 'cols', 'rows']) { $(`setup-${k}`).value = now[k]; $(`setup-${k}`).onchange = tell; }
@@ -389,12 +389,12 @@ function freeTitle() {
 function challengeTitle() {
   if (CHALLENGE === 'free') return freeTitle();
   screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>${MODES[CHALLENGE].name}</h2><p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}
-    ${RECORDS}<div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: resume, stats: () => statistics(title), leave: () => goTo('') });
+    ${RECORDS}<div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: resume, stats: () => statistics(title), settings, leave: () => goTo('') });
 }
 function challengeResult() {
   const { score, moves, used, best } = save.game.result;
   screen(`<h2>${CHALLENGE === 'timed' && used >= MODES.timed.limit ? 'Time is up' : 'Overheated'}</h2><p>${num(score)} points in ${moves} moves and ${minutes(used)}. ${best ? 'A new best!' : `Best: ${num(save.best.score)} points.`}</p>
-    ${RECORDS}<div class="bar"><button class="go" data-do="again">Play again</button><button data-do="leave">Main game</button></div>`, { again: () => startChallenge(), stats: () => statistics(title), leave: () => goTo('') });
+    ${RECORDS}<div class="bar"><button class="go" data-do="again">Play again</button><button data-do="leave">Main game</button></div>`, { again: () => startChallenge(), stats: () => statistics(title), settings, leave: () => goTo('') });
 }
 function challengeOver(s) {
   filed();
@@ -459,7 +459,7 @@ function raceResult() {
   });
 }
 // Playback: the actions of a recording one after the other. n: the next one, to: skip without a picture until there.
-const roll = { n: 0, to: 0, paused: false, on: false };
+const roll = { n: 0, to: 0, paused: false, on: false, fast: false, tempo: opts.tempo };   // tempo: the one from the settings
 async function play() {
   close(); roll.paused = false; hud(S());
   if (roll.on) return;
@@ -482,7 +482,7 @@ async function play() {
 function rewound() { save.game.run = JSON.parse(JSON.stringify(against().start)); roll.n = roll.to = 0; view.show(S()); play(); }
 function control(id) {
   if (id === 'stop') { roll.paused = true; return goTo(save.game.back); }
-  if (id === 'speed') opts.tempo = opts.tempo > 100 ? 100 : 200;
+  if (id === 'speed') { roll.fast = !roll.fast; opts.tempo = roll.fast ? Math.min(200, roll.tempo * 2) : roll.tempo; }
   if (id === 'skip') roll.to = roll.n + Math.max(5, Math.ceil(against().acts.length / 10));
   if (id === 'pause') { if (roll.paused) return play(); roll.paused = true; }
   hud(S());
@@ -588,19 +588,20 @@ function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; };
   const ids = ['music', 'sfx', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="50" max="200" step="10" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${clock()}</output>${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
     back: title,
-    flip: id => { opts[id] = !opts[id]; audio.apply(); store(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
+    flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show);
-  $('tempo').addEventListener('input', e => { opts.tempo = +e.target.value; $('speed').innerHTML = clock(); if (S()) hud(S()); store(save); });
+  $('tempo').addEventListener('input', e => { opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
+  $('motion').addEventListener('input', e => { opts.motion = +e.target.value; $('much').textContent = `${opts.motion}%`; storeOpts(save); });
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on
       opts[el.id] = +el.value; opts[id] = true;
       audio.start(); audio.apply(); show(id);
     });
-    el.addEventListener('change', () => { store(save); if (id === 'sfx') audio.play('made'); });
+    el.addEventListener('change', () => { storeOpts(save); if (id === 'sfx') audio.play('made'); });
   }
 }
 

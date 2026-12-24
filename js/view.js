@@ -9,7 +9,7 @@ import { sectorOf } from './levels.js';
 import { PROGRAMS } from './ai.js';
 const CELL = 26, SIZE = CELL * W;
 const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Short vibration on devices that can do it.
 export const canBuzz = 'vibrate' in navigator && matchMedia('(any-pointer: coarse)').matches;
@@ -25,10 +25,12 @@ export function createView(canvas, audio, opts, covered) {
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lens = { n: W, x: 0, y: 0 }, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
   const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, turns: {}, best: null, mark: false, drag: null };   // mark, drag: mini-games
+  // How much moves besides the tiles, from the settings: 1 is everything, 0 is the same as a system that asks for reduced motion.
+  const calm = { get level() { return still.matches ? 0 : (opts.motion ?? 100) / 100; }, get matches() { return this.level === 0; } };
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
   const duel = createDuel(canvas, document.getElementById('goals'), calm, () => speed());
   // No flicker, for people with epilepsy: the board never flashes, it bounces once instead of trembling, nothing blinks fast. node tools/calm.cjs measures it.
-  const nudge = v => { if (!calm.matches) shake = Math.max(shake, Math.min(4, v / 3)); };
+  const nudge = v => { if (!calm.matches) shake = Math.max(shake, Math.min(4, v / 3) * calm.level); };
 
   // lens: the part of the grid on show. n: cells along its longer side, x and y: where it starts. A board with empty edges is enlarged until it fills the screen.
   const fit = () => { const cell = Math.max(1, Math.ceil(canvas.clientWidth * devicePixelRatio / CELL / lens.n)); canvas.width = canvas.height = CELL * lens.n * cell; k = canvas.width / SIZE; };
@@ -52,7 +54,7 @@ export function createView(canvas, audio, opts, covered) {
     S.grid.forEach((c, i) => c && sprites.set(c.id, { x: px(i), y: py(i), z: 1 }));
   }
   function burst(i, t, n = 7, [x, y] = [px(i) + 13, py(i) + 13]) {
-    if (calm.matches) n = 2;
+    n = Math.max(2, Math.round(n * calm.level));
     for (; n > 0; n--) {
       const a = Math.random() * 6.3, v = 30 + Math.random() * 95;
       parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 45, s: 1 + Math.random() * 3 | 0, c: Math.random() < 0.3 ? '#fff8e6' : COLOUR[t], life: 0.35 + Math.random() * 0.4 });

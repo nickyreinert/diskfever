@@ -14,13 +14,13 @@ const spread = v => (Math.random() - 0.5) * 2 * v;
 export function createBooms(g, CELL, W, calm) {
   const SIZE = CELL * W, mid = i => [(i % W) * CELL + CELL / 2, Math.floor(i / W) * CELL + CELL / 2];
   let waves = [], bits = [];
-  const bit = (x, y, vx, vy, more) => { if (bits.length < 260) bits.push({ x, y, vx, vy, fall: 330, s: 2, life: 0.6, ...more }); };
+  const bit = (x, y, vx, vy, more) => { if (bits.length < 260 && Math.random() < calm.level) bits.push({ x, y, vx, vy, fall: 330, s: 2, life: 0.6, ...more }); };
 
   // b: blast from the engine, power: 1 to 6, late: seconds until it goes off
   function add(b, power, late) {
     if (calm.matches) return;
     const look = pick(LOOKS), [x, y] = mid(b.i), line = b.k === 'row' || b.k === 'col' || b.k === 'cross';
-    if (waves.length < 4) waves.push({ ...look, wave: line ? 'star' : look.wave, x, y, r: 26 + power * 13, t: -late, len: 0.32 + power * 0.03, turn: Math.random() * 6.3 });
+    if (waves.length < 4 * calm.level) waves.push({ ...look, wave: line ? 'star' : look.wave, x, y, r: 26 + power * 13, t: -late, len: 0.32 + power * 0.03, turn: Math.random() * 6.3 });
     for (let n = 10 + power * 4; n > 0; n--) {   // sparks: along the line for read heads, all around otherwise
       const a = Math.random() * 6.3, v = 90 + Math.random() * (120 + power * 25), flat = b.k === 'row' || (b.k === 'cross' && n % 2);
       const [vx, vy] = line ? flat ? [spread(v * 2), spread(35)] : [spread(35), spread(v * 2)] : [Math.cos(a) * v, Math.sin(a) * v - 40];
@@ -32,7 +32,7 @@ export function createBooms(g, CELL, W, calm) {
   function nova(power) {
     if (calm.matches) return;
     const c = SIZE / 2;
-    LOOKS.forEach((look, n) => waves.push({ ...look, wave: n % 2 ? 'star' : 'ring', x: c, y: c, r: 90 + n * 34, t: -n * 0.2, len: 0.7 + n * 0.09, turn: n * 0.3 }));
+    LOOKS.slice(0, Math.ceil(LOOKS.length * calm.level)).forEach((look, n) => waves.push({ ...look, wave: n % 2 ? 'star' : 'ring', x: c, y: c, r: 90 + n * 34, t: -n * 0.2, len: 0.7 + n * 0.09, turn: n * 0.3 }));
     for (let n = power * 12; n > 0; n--) { const a = Math.random() * 6.3, v = 80 + Math.random() * 260; bit(c, c, Math.cos(a) * v, Math.sin(a) * v - 60, { c: pick(pick(LOOKS).c), s: 2 + Math.random() * 3 | 0, life: 0.5 + Math.random() * 0.7, wait: Math.random() * 0.15 }); }
   }
   // Sparks that rush from one cell to another before a big blast.
@@ -53,7 +53,7 @@ export function createBooms(g, CELL, W, calm) {
   function kick(sp, i, from, power) {
     if (calm.matches) return;
     const [x, y] = mid(i), [cx, cy] = mid(from), far = Math.hypot(x - cx, y - cy);
-    if (far > 1 && far < 40 + power * 14) { const v = (2 + power * 1.3) * (1 - far / (40 + power * 14)); sp.kx = (sp.kx || 0) + (x - cx) / far * v; sp.ky = (sp.ky || 0) + (y - cy) / far * v; }
+    if (far > 1 && far < 40 + power * 14) { const v = calm.level * (2 + power * 1.3) * (1 - far / (40 + power * 14)); sp.kx = (sp.kx || 0) + (x - cx) / far * v; sp.ky = (sp.ky || 0) + (y - cy) / far * v; }
   }
   function draw(dt) {
     for (const w of waves) {
