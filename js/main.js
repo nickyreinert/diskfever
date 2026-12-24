@@ -474,6 +474,20 @@ function settings() {
 
 // Levels a new game may start from: 1 and the level after every save point reached so far.
 const starts = () => Array.from({ length: Math.floor((save.best.level - 1) / SAVE_POINT) + 1 }, (_, i) => i * SAVE_POINT + 1);
+// The other ways to play, as far as the main game has opened them: [hash, name, what it is].
+function modes() {
+  const { level } = progress();
+  return [
+    level >= DAILY_FROM && ['daily', 'Daily level', 'The same board for everybody, one try.'],
+    level > SECTOR && ['endless', MODES.endless.name, 'It gets hotter until the crash.'],
+    level > SECTOR && ['timed', MODES.timed.name, 'As many points as you can in three minutes.'],
+    level > SECTOR && ['free', MODES.free.name, 'No heat, no end, timed orders.'],
+    Math.max(level, save.best.level) >= E.FROM.puzzle && [GOD ? 'god-puzzles' : 'puzzles', 'Puzzle book', 'Clear the board with a few swaps.'],
+  ].filter(Boolean);
+}
+function modeMenu() {
+  screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
+}
 function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   if (BOOK) return bookTitle();
@@ -484,9 +498,10 @@ function title() {
   screen(`<p class="logo">Disk Fever</p><img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
     <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button></div>${shopButton()}
-    <div class="grid">${entry(going, 'map', 'Map')}${entry(p.level >= DAILY_FROM, 'daily', 'Daily level')}${Object.entries(MODES).map(([id, m]) => entry(p.level > SECTOR, id, m.name)).join('')}${entry(Math.max(p.level, save.best.level) >= E.FROM.puzzle, 'book', 'Puzzle book')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}${entry(1, 'help', 'How to play')}${entry(1, 'awards', 'Achievements')}${entry(1, 'settings', 'Settings')}</div>
+    <div class="grid">${entry(going, 'map', 'Map')}${entry(modes().length, 'modes', 'Game modes')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}</div>
+    <div class="grid three">${entry(1, 'help', 'How to play')}${entry(1, 'awards', 'Achievements')}${entry(1, 'settings', 'Settings')}</div>
     <div class="rare">${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div>`,
-  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode, daily: () => goTo('daily'), endless: () => goTo('endless'), timed: () => goTo('timed'), free: () => goTo('free'), book: () => goTo(GOD ? 'god-puzzles' : 'puzzles'), install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  { go: next, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Copy this code to move your game to another device. A level in progress starts over there.</p>

@@ -130,9 +130,12 @@ nav .atto { width: 32px; height: 32px; }
 #over li img { width: 36px; height: 36px; }
 #over .title .go { min-height: 56px; font-size: var(--number); }
 .title { width: 100%; margin-top: auto; display: grid; }
-.grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
-.grid button { min-height: 48px; }
-.grid button:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.grid { width: 100%; display: flex; gap: var(--gap); }   /* the buttons of a row share its width evenly */
+.grid button { flex: 1 1 0; min-height: 48px; padding: 4px 2px; line-height: 1; }
+.grid.three button { font-size: var(--small); }
+.modes { width: 100%; max-width: 440px; display: grid; gap: var(--gap); }
+.modes button { display: grid; gap: 2px; min-height: 56px; padding: 6px 10px; line-height: 1; }
+.modes span { font-size: var(--small); }
 .rare { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); font-size: var(--small); }
 .rare button { background: none; border-color: transparent; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; padding: 0; }
 
@@ -405,8 +408,6 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 @media (max-height: 500px) {
   #over:not(.map) { padding-inline: max(12px, 50vw - 340px); }
   #over .big { display: none; }
-  .grid { grid-template-columns: repeat(4, 1fr); }
-  .grid button:first-child:nth-last-child(odd) { grid-column: auto; }
 }
 #god { background: #1f7f73; color: #fff; padding: 10px; border-radius: 4px; display: grid; gap: 8px; }
 #god h2 { font-size: 26px; line-height: 1; }
