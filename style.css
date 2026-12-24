@@ -77,11 +77,12 @@ h1 { display: none; }
 @keyframes look { 50% { outline-color: #ffd447; } }
 @media (prefers-reduced-motion: reduce) { #guide .atto, .look { animation: none; } }
 
-#support { display: flex; align-items: center; justify-content: center; gap: 12px; height: 38px; font-size: 19px; line-height: 1; text-align: center; }   /* always two lines high, so nothing jumps */
+#support { display: flex; align-items: center; gap: 12px; height: 38px; font-size: 19px; line-height: 1; text-align: center; }   /* always two lines high, so nothing jumps */
 #msg, #over:not(.map) > p { text-wrap: balance; }
+#msg { flex: 1; }
 #held { flex: none; display: flex; gap: 4px; }
 #held:empty { display: none; }
-#held button { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--dark); color: var(--glow); border: 0; font-size: var(--number); line-height: 1; }
+#held > * { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--dark); color: var(--glow); border: 0; font-size: var(--number); line-height: 1; }
 #held img { width: 24px; height: 24px; }
 /* What you have and what you can use it on, in one box. */
 #kit { display: grid; gap: var(--gap); }

@@ -35,7 +35,7 @@ const CHAIN_MHZ = [16, 25, 33, 40, 50, 66, 80, 100, 133];
 const clock = (chain = 0) => `${Math.round(CHAIN_MHZ[Math.min(chain, 8)] * opts.tempo / 100)} <small>MHz</small>`;   // follows the speed in the settings
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
-let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, idle, bossPics = {};
+let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, idle, asked, bossPics = {};
 
 // The level on the screen: the running one, or a replay of an earlier one next to it. A replay sees the log of its time.
 const slot = () => save.game.replay || save.game;
@@ -101,7 +101,7 @@ function hud(s, chain = 0) {
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(t) ? `costs ${E.toolCost(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six'][Math.max(0, $('tools').children.length - 4)];
-  $('held').innerHTML = [...(tooled ? [[E.BAT, num(s.energy), 'Energy. It pays for your tools.']] : []), ...held(s)].map(([t, n, text]) => `<button aria-label="${n}: ${text}" data-about="${text}">${pic(tiles[t])}<b>${n}</b></button>`).join('');
+  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}</b></span>` : '') + held(s).map(([t, n, text]) => `<button aria-label="${n}: ${text}" data-about="${text}">${pic(tiles[t])}<b>${n}</b></button>`).join('');
   audio.setHeat(heat);
 }
 const setupKey = ({ board, kinds }) => `${board}:${kinds}`;   // free play keeps one best score for each
@@ -142,7 +142,7 @@ const lateTip = s => E.trialLeft(s) ? `Trial CD: matches leave a read head for $
   : s.pipe ? `Heat pipe: ${s.pipe.open.length} of ${E.PIPE} pieces open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move to bundle the channels.` : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.boss?.plan.in === 1 ? attackTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.boss ? attackTip(s) : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.cable && !E.linkUp(s) ? 'Network down! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -797,7 +797,13 @@ $('board').addEventListener('keydown', e => {
   else if (toolsOf(S())['123456'.indexOf(e.key)]) arm(S().mini ? buttons(S().mini)['123'.indexOf(e.key)]?.[0] : S().puzzle ? PUZZLE['123'.indexOf(e.key)]?.[0] : toolsOf(S())['123456'.indexOf(e.key)].id);
 });
 $('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { audio.start(); arm(b.dataset.tool); } });
-$('held').addEventListener('click', e => { const b = e.target.closest('[data-about]'); if (b) { audio.start(); audio.play('select'); say(b.dataset.about); } });   // what is it? tap it
+function explain(text) {   // what is it? tap it, and the answer goes away again
+  audio.start(); audio.play('select'); say(text);
+  clearTimeout(asked);
+  asked = setTimeout(() => { if (S() && !busy) say(defaultTip(S())); }, 4000);
+}
+$('held').addEventListener('click', e => { const b = e.target.closest('[data-about]'); if (b) explain(b.dataset.about); });
+$('goals').addEventListener('click', e => { if (e.target.closest('.boss') && S()?.boss && !locked()) explain(attackTip(S())); });
 $('slots').addEventListener('click', () => { if (!pause()) hand(); });
 for (const [id, art] of Object.entries(icons)) $(id).insertAdjacentHTML('afterbegin', pic(art));
 if (GOD) document.body.className = 'god';
