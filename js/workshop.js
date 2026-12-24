@@ -6,15 +6,18 @@ export const SWEEP = 18;       // chips count from this level on, just before th
 export const TYPICAL = 35;     // chips of an average level, for levels won before chips were counted
 export const MAX_CHIPS = 100;   // the most a single level can give
 
+// The solder iron makes short circuits. They go off when matched, neighbouring ones together. r: how far one reaches, 1 is 3×3.
+const side = r => 2 * r + 1;
+
 // In building order. A stage with two entries is a choice: the player gets one of them. cost: chips it takes. from: how it grows out of the part before. solder: changes the solder iron.
 // The ids are older than the names. They are in the logs of all players, so they stay.
 export const STAGES = [
-  [{ id: 'sand', name: 'Circuit board', cost: 0, solder: true, from: 'Your first chips, all on one board.', text: () => 'Turns a tile into a short circuit (3×3).' }],
-  [{ id: 'silicon', name: 'Processor', cost: 110, solder: true, from: 'The circuit board has learned to count: one, two.', text: () => 'The first use in each level hits two tiles side by side.' }],
-  [{ id: 'chip', name: 'Video card', cost: 230, solder: true, from: 'A processor that does nothing but draw blocks.', text: () => 'The first use in each level hits a block of four tiles.' }],
-  [{ id: 'board', name: 'Server', cost: 285, solder: true, from: 'A rack full of cards. It serves a whole row at once.', text: () => 'The first use in each level hits a whole row.' },
-    { id: 'pocket', name: 'Mini server', cost: 285, solder: true, from: 'Small, quiet, and it hardly needs any power.', text: () => `Every use costs ${POCKET_COST} energy instead of 9. The first one still hits a block of four.` }],
-  [{ id: 'pc', name: 'Data centre', cost: 300, solder: true, from: 'Rows and rows of servers under one roof.', text: built => built.includes('pocket') ? `The first use in each level hits a whole row. Every use still costs ${POCKET_COST} energy.` : 'The first use in each level hits a whole row and a whole column.' }],
+  [{ id: 'sand', name: 'Circuit board', cost: 0, solder: true, from: 'Your first chips, all on one board.', text: (built, r = 1) => `Makes a tile a short circuit. Match it to blast ${side(r)}×${side(r)}.` }],
+  [{ id: 'silicon', name: 'Processor', cost: 110, solder: true, from: 'The circuit board has learned to count: one, two.', text: (built, r = 1) => `First use per level: 2 short circuits. Match one for a ${side(r) + 1}×${side(r)} blast.` }],
+  [{ id: 'chip', name: 'Video card', cost: 230, solder: true, from: 'A processor that does nothing but draw blocks.', text: (built, r = 1) => `First use per level: 4 short circuits. Match one for a ${side(r) + 1}×${side(r) + 1} blast.` }],
+  [{ id: 'board', name: 'Server', cost: 285, solder: true, from: 'A rack full of cards. It serves a whole row at once.', text: (built, r = 1) => `First use per level: a row of short circuits. Match one for an 8×${side(r)} blast.` },
+    { id: 'pocket', name: 'Mini server', cost: 285, solder: true, from: 'Small, quiet, and it hardly needs any power.', text: (built, r = 1) => `Every use costs ${POCKET_COST} energy instead of 9. The first one still blasts ${side(r) + 1}×${side(r) + 1}.` }],
+  [{ id: 'pc', name: 'Data centre', cost: 300, solder: true, from: 'Rows and rows of servers under one roof.', text: (built, r = 1) => built.includes('pocket') ? `First use per level: a row of short circuits, an 8×${side(r)} blast. Every use still costs ${POCKET_COST} energy.` : 'First use per level: short circuits across a row and a column. Match one to blow them all.' }],
   [{ id: 'ai', name: 'Assistant', cost: 390, from: 'A program that lives in the data centre and watches your board.', text: () => 'Marks a strong move for you, before every move.' }],
   [{ id: 'robot', name: 'Robot', cost: 470, from: 'The assistant got arms.', text: () => 'Makes one good move per level for you, without any heat.' }],
   [{ id: 'mind', name: 'AI', cost: 750, from: 'The robot has read the whole data centre. Twice.', text: () => 'Chips you clear charge it. Once full, it runs one of three programs: a chain reaction, a clean-up or a builder. Once per level.' }],
@@ -23,7 +26,7 @@ export const part = id => STAGES.flat().find(p => p.id === id);
 export const inOrder = built => built.every((id, i) => STAGES[i]?.some(p => p.id === id));
 export const nextStage = built => STAGES[built.length];
 export const filled = ({ built, chips }) => chips >= (nextStage(built)?.[0].cost ?? Infinity);
-export const solderText = ({ built = [], soldered }) => part(!soldered && built.findLast(id => part(id).solder) || 'sand').text(built);
+export const solderText = ({ built = [], cards = [], soldered }) => part(!soldered && built.findLast(id => part(id).solder) || 'sand').text(built, 1 + cards.filter(c => c === 'board').length);
 
 // Chips in the current part and the finished parts, from the log. An event without a count (older saves, given levels) is worth a typical level.
 export function shop(log) {
