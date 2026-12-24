@@ -628,9 +628,9 @@ function choose() {
   // Every slot with what is in it, so the choice can be made with the whole set in sight.
   const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li>${pic(cardArt[have[i]])}<span>${card(have[i]).name}, rank ${levelOf(p.cards, have[i])}</span></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>`;
   slots();
-  select(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${shopButton()}<p>${(p.level - 1) % SAVE_POINT === 0 ? 'Backups refilled. ' : ''}Pick an expansion card. ${full ? `All ${p.slots} slots are full.` : `${have.length} of ${p.slots} slots used.`}</p>
-    ${rack}
-    ${p.cards.length ? '' : note('Take one! The same card again ranks it up.')}`,
+  select(`<h2>${isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${shopButton()}${(p.level - 1) % SAVE_POINT === 0 ? '<p>Backups refilled.</p>' : ''}
+    <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
+    ${p.cards.length ? '' : note('Take one! The same card again ranks it up.')}<h3 class="part">Install one</h3>`,
   `${list.map(c => btn(c.id, 'take', levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Install nothing</button>`, '', id => {
     if (!id) { save.game.log.push({ skip: 1 }); return next(); }
     if (!full || have.includes(id)) return put(id);
