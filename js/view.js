@@ -510,5 +510,5 @@ export function createView(canvas, audio, opts, covered) {
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, pointAt, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

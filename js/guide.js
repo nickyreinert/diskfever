@@ -6,6 +6,7 @@ import { source, isBonus, bonusKind } from './levels.js';
 import { MINIS } from './minis.js';
 import { cells as diskCells } from './defrag.js';
 import { solve as provable } from './scan.js';
+import { spots } from './solder.js';
 import { moves as fitting } from './chain.js';
 import { solve } from './puzzle.js';
 import { bookTour } from './book.js';
@@ -36,8 +37,8 @@ const TOUR = {
     { text: 'Swap one to set it off. Swap two for a bigger bang.', look: special },
   ],
   [FROM.bonus]: [
-    { text: 'Solder: lead the power from below up to the lamp.', point: 'goals' },
-    { text: 'Pick a part, tap again to turn, then tap the board. Win: an extra card.', point: 'tools' },
+    { text: 'Solder: build a trace from the red battery up to the lamp. Drag the parts onto the board.', look: S => S.mini.parts.map((_, p) => S.mini.w * S.mini.h + p) },
+    { text: 'Tap a part to turn it, in the tray or on the board. Win: an extra card.' },
   ],
   [FROM.tools]: [
     { text: 'Batteries charge energy.', look: kind(BAT) },
@@ -169,9 +170,9 @@ export function advice(S, step = 1) {
 function miniAdvice(m) {
   if (m.k === 'bonus') {
     const way = MINIS.bonus.solve(m);
-    if (!way) return { text: 'With these parts where they are, there is no way up. Take one off, or undo.', point: 'tools' };
+    if (!way) return { text: 'With these parts where they are, there is no way up. Drag one back into the tray, or undo.', point: 'tools' };
     const [p, r, at] = way[0];
-    return { text: 'This part goes here. Turn it until it looks like the trace needs it.', look: () => [at, m.w * m.h + p] };
+    return { text: 'This part goes here. Tap it until it is the right way round, then drag it over.', look: () => [...spots(m, p, r, at), m.w * m.h + p] };
   }
   if (m.k === 'scan') {
     const i = provable(m).safe[0];

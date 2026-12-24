@@ -15,14 +15,14 @@ const wayName = w => { const ids = w.split(','); return part(ids.at(-1)).name + 
 
 // game: { level(), jump(log), change(fn), win(), crash(), map(), kind(k) } supplied by main.js
 export function createGod(box, game) {
-  box.innerHTML = `<h2>God mode</h2>
+  box.innerHTML = `<details open><summary>God mode</summary>
     <div class="row"><label for="god-level">Level</label><input id="god-level" type="number" min="1" max="999" inputmode="numeric"><button data-god="go">Go</button><button data-god="prev">-1</button><button data-god="next">+1</button></div>
     <div class="row"><label for="god-from">Jump to</label><select id="god-from"><option value="">Pick a feature</option>${Object.entries({ ...FROM, rewind: REWIND_FROM, attic: TRAINER_FROM }).sort((a, b) => a[1] - b[1]).map(([k, n]) => `<option value="${n}">${n}: ${LABEL[k]}</option>`).join('')}</select></div>
     <div class="row"><label for="god-kind">Node</label><select id="god-kind"><option value="">Pick a kind</option>${Object.entries(KINDS).map(([k, { name }]) => `<option value="${k}">${name}</option>`).join('')}</select><button data-god="map">Map</button></div>
     <div class="row"><label for="god-stage">Workshop</label><select id="god-stage"><option value="">Not explained yet</option>${WAYS.map(w => `<option value="${w}">${wayName(w)}</option>`).join('')}</select></div>
     <div class="row"><label><input id="god-cards" type="checkbox" checked> Typical cards for that level</label><label><input id="god-safe" type="checkbox"> Never crash</label></div>
     <div class="row"><button data-god="win">Win level</button><button data-god="crash">Crash</button><button data-god="again">New board</button><button data-god="energy">Charge all tools</button><button data-god="cool">Heat 0°</button><button data-god="hot">Heat 90°</button><button data-god="leave">Leave</button></div>
-    <p>Separate saved game. Your real game is untouched.</p>`;
+    <p>Separate saved game. Your real game is untouched.</p></details>`;
   const $ = id => document.getElementById(id);
   const jump = n => game.jump([...history(Math.max(1, Math.min(999, Math.floor(n) || 1)), $('god-cards').checked, Math.floor(Math.random() * 2 ** 31)), ...$('god-stage').value.split(',').filter(Boolean).map(id => ({ build: id }))]);
   const act = {

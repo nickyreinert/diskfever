@@ -95,7 +95,7 @@ An expansion card from level 12 on. It adds a tool that takes one kind of tile o
 
 ## Solder
 
-The first bonus game, from level 7 on. Put board parts down so that a trace leads from the power source below to the lamp above. Parts turn and come off again for free. Capacitors block cells, and every needed part is really needed. It gets one step harder every twenty levels.
+The first bonus game, from level 7 on. Put board parts down so that a trace leads from the power source below to the lamp above. Drag a part to put it down or to move it, tap it to turn it, drag it back into the tray to take it off. All of that is free. Capacitors block cells, and every needed part is really needed. It gets one step harder every twenty levels.
 
 ## Free play
 
@@ -123,7 +123,7 @@ Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blo
 
 ## God mode
 
-Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. Later levels have more modules there. It has its own saved game, so real progress is never touched.
+Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind, Robot and AI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. On wide screens the panel floats in the corner, a click on its title folds it. Later levels have more modules there. It has its own saved game, so real progress is never touched.
 
 ## Check the difficulty
 

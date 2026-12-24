@@ -51,3 +51,14 @@ for (let n = 1; n <= TOP; n++) {
   console.log(`Level ${String(n).padStart(3)}  ${k.padEnd(6)}  ${mid(moves, 0)}-${mid(moves, 1)} moves  build ${show(time)}  hint max ${mid(tips, 1).toFixed(1)}`);
 }
 for (const k in all) console.log(`${k}: ${all[k].length} games, all solved. Build: ${show(all[k])}`);
+// Solder: a tap turns a part on the board, and it never lies on something else. A drag moves it in one step.
+for (let n = 1; n <= 200; n++) {
+  const { solve, play, turnOn, land, spots, placed, layout } = MINIS.bonus, m = build(7, n, []).mini;
+  let on = m;
+  for (const move of solve(m)) on = play(on, move);
+  for (const [p, { r, at }] of placed(on)) {
+    const cell = spots(on, p, r, at)[0], move = turnOn(on, p, cell), turned = move && play(on, move);
+    if (move && (!turned || layout(turned).filter(q => q === p).length !== m.parts[p].cells.length || placed(turned).size !== placed(on).size)) fail('turned badly');
+    if (land(on, p, r, at % m.w + 0.3, Math.floor(at / m.w) - 0.3)?.[2] !== at) fail('does not snap back');
+  }
+}

@@ -1,7 +1,7 @@
 // Mini-game: Solder. Lay board pieces so that a trace leads from the power source below the board to the lamp above it.
 // Game: { k, w, h, from, to, block, parts, log }. from, to: columns of the source and the lamp. block: cells with a capacitor on them.
 // parts: { cells: [[x, y], ...] along the trace, ends: [side, side] } where the trace leaves the first and the last cell (0 up, 1 right, 2 down, 3 left).
-// log: [part, turns, cell of its top left corner] solders a part on, [part] takes it off. The board follows from parts and log.
+// log: [part, turns, cell of its top left corner] solders a part on, or moves it there if it is on already, [part] takes it off. The board follows from parts and log.
 const STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 export function shape(part, r) {   // the part after r quarter turns
   let cells = part.cells;
@@ -10,12 +10,12 @@ export function shape(part, r) {   // the part after r quarter turns
   return { cells: cells.map(([x, y]) => [x - a, y - b]), ends: part.ends.map(d => (d + r) % 4) };
 }
 export const placed = m => m.log.reduce((on, [p, r, at]) => { if (r === undefined) on.delete(p); else on.set(p, { r, at }); return on; }, new Map());
-export const layout = m => {   // the part on each cell, -1 for none
+export const layout = (m, but) => {   // the part on each cell, -1 for none. but: leave this part out
   const grid = Array(m.w * m.h).fill(-1);
-  for (const [p, { r, at }] of placed(m)) for (const i of spots(m, p, r, at)) grid[i] = p;
+  for (const [p, { r, at }] of placed(m)) if (p !== but) for (const i of spots(m, p, r, at)) grid[i] = p;
   return grid;
 };
-const spots = (m, p, r, at) => shape(m.parts[p], r).cells.map(([x, y]) => at % m.w + x < m.w && Math.floor(at / m.w) + y < m.h ? at + y * m.w + x : -1);
+export const spots = (m, p, r, at) => shape(m.parts[p], r).cells.map(([x, y]) => at % m.w + x < m.w && Math.floor(at / m.w) + y < m.h ? at + y * m.w + x : -1);
 const free = (m, grid, list) => list.every(i => i >= 0 && grid[i] < 0 && !m.block.includes(i));
 const next = (m, i, side) => { const x = i % m.w + STEP[side][0], y = Math.floor(i / m.w) + STEP[side][1]; return x >= 0 && y >= 0 && x < m.w && y < m.h ? x + y * m.w : -1; };
 const start = m => (m.h - 1) * m.w + m.from;
@@ -38,7 +38,7 @@ export const left = m => trace(m).done ? 0 : 1;
 
 export function play(m, move) {   // null: not allowed
   const [p, r, at] = move, on = placed(m);
-  if (r === undefined ? !on.has(p) : on.has(p) || !free(m, layout(m), spots(m, p, r, at))) return null;
+  if (r === undefined ? !on.has(p) : !free(m, layout(m, p), spots(m, p, r, at))) return null;
   return { ...m, log: [...m.log, move] };
 }
 // The move that puts part p, turned r times, over cell i: its middle if that fits, else one of its ends. Null if it does not fit.
@@ -49,6 +49,22 @@ export function fit(m, p, r, i) {
     if (a >= 0 && b >= 0 && free(m, grid, spots(m, p, r, at))) return [p, r, at];
   }
   return null;
+}
+// The move that turns a part on the board by one quarter, or by two or three where one does not fit. It turns around cell i, or around another of its cells. Null: no room.
+export function turnOn(m, p, i) {
+  const { r, at } = placed(m).get(p), now = spots(m, p, r, at), grid = layout(m, p);
+  for (const k of [1, 2, 3]) for (const pin of [i, ...now]) {
+    const [x, y] = shape(m.parts[p], (r + k) % 4).cells[now.indexOf(pin)], a = pin % m.w - x, b = Math.floor(pin / m.w) - y, to = b * m.w + a;
+    if (a >= 0 && b >= 0 && free(m, grid, spots(m, p, (r + k) % 4, to))) return [p, (r + k) % 4, to];
+  }
+  return null;
+}
+// The move that puts part p down next to x, y: its top left corner, in cells. Null if nothing within reach is free.
+export function land(m, p, r, x, y) {
+  const grid = layout(m, p), near = [];
+  for (let b = 0; b < m.h; b++) for (let a = 0; a < m.w; a++) near.push([Math.hypot(a - x, b - y), b * m.w + a]);
+  const to = near.sort((a, b) => a[0] - b[0]).find(([far, at]) => far < 0.8 && free(m, grid, spots(m, p, r, at)));
+  return to ? [p, r, to[1]] : null;
 }
 // Moves that still connect the lamp, given what is soldered on, with no more than most new parts. Null if there is no way.
 export function solve(m, most = Infinity) {

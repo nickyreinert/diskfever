@@ -2,7 +2,7 @@
 import { cells as diskCells, isDone, files } from './defrag.js';
 import { number, lost } from './scan.js';
 import { state } from './chain.js';
-import { shape, placed, layout, trace } from './solder.js';
+import { shape, placed, layout, trace, land, spots } from './solder.js';
 import { tiles, sector, COLOUR } from './sprites.js';
 
 const SIZE = 208, INK = '#1d1428', CREAM = '#fff8e6';
@@ -28,6 +28,16 @@ export function createTable(g, ui, calm) {
   // Solder: the board between the lamp and the power source, below it the tray with two rows of parts.
   const bench = m => { const c = Math.min(Math.floor(124 / m.h), Math.floor(200 / m.w)); return { c, x0: (SIZE - c * m.w) >> 1, y0: 12 + ((124 - c * m.h) >> 1) }; };
   const tray = p => ({ x: 4 + p % 5 * 40, y: 148 + Math.floor(p / 5) * 30, w: 40, h: 29 });
+  // A part on its way: where the finger holds it, seen from its top left corner. A part from the tray is held in the middle.
+  const span = q => [0, 1].map(k => Math.max(...q.cells.map(a => a[k])) + 1);
+  function gripAt(m, p, at) {
+    const { c } = bench(m), on = placed(m).get(p);
+    if (at) { const q = bay(m, on.at); return { x: at.x - q.x, y: at.y - q.y }; }
+    const [w, h] = span(shape(m.parts[p], ui.turns[p] || 0));
+    return { x: w * c / 2, y: h * c / 2 };
+  }
+  const cornerOf = (m, d) => { const { c, x0, y0 } = bench(m); return [(d.x - d.by.x - x0) / c, (d.y - d.by.y - y0) / c]; };   // in cells
+  const overTray = d => d.y > 146;
   const bay = (m, i) => { const { c, x0, y0 } = bench(m); return i < m.w * m.h ? { x: x0 + i % m.w * c, y: y0 + Math.floor(i / m.w) * c, w: c, h: c } : tray(i - m.w * m.h); };
   const spot = (m, i) => m.k === 'bonus' ? bay(m, i) : m.k !== 'chain' ? cell(m, i) : i >= COLS || i < 0 ? SPARE : column(state(m).cols[i].length, i);
   const middle = (m, i) => { const r = spot(m, i); return [r.x + r.w / 2, r.y + r.h / 2]; };
@@ -149,10 +159,10 @@ export function createTable(g, ui, calm) {
     });
   }
   function solder(m) {
-    const { c, x0, y0 } = bench(m), on = placed(m), grid = layout(m), power = trace(m);
+    const { c, x0, y0 } = bench(m), on = placed(m), held = ui.drag, grid = layout(m, held?.p), power = trace(m), goal = held && land(m, held.p, held.r, ...cornerOf(m, held)), aim = goal ? spots(m, ...goal) : [];
     for (let i = 0; i < m.w * m.h; i++) {
       const { x, y } = bay(m, i);
-      box('#2a1e3d', x, y, c, c); box('#3f3158', x, y, c, 1); box('#3f3158', x, y, 1, c);
+      box(aim.includes(i) ? '#2f7a55' : '#2a1e3d', x, y, c, c); box('#3f3158', x, y, c, 1); box('#3f3158', x, y, 1, c);   // green: the part would go here
       if (grid[i] < 0 && !m.block.includes(i)) box('#6d5a8c', x + (c >> 1) - 1, y + (c >> 1) - 1, 2, 2);
       if (m.block.includes(i)) {   // a capacitor in the way
         const a = x + (c >> 2), s = c >> 1;
@@ -163,16 +173,17 @@ export function createTable(g, ui, calm) {
     const lamp = x0 + m.to * c + (c >> 1), foot = x0 + m.from * c + (c >> 1), top = y0, low = y0 + m.h * c;
     box('#d99a5b', lamp - 2, top - 4, 4, 4); box(INK, lamp - 6, top - 12, 12, 9); box(power.done ? '#ffd447' : '#6d5a8c', lamp - 5, top - 11, 10, 7); box(power.done ? CREAM : '#8d9ab8', lamp - 3, top - 10, 3, 2);
     box('#ffd447', foot - 2, low, 4, 4); box(INK, foot - 8, low + 3, 16, 9); box('#d8361f', foot - 7, low + 4, 14, 7); box(CREAM, foot - 4, low + 7, 5, 1); box(CREAM, foot - 2, low + 5, 1, 5); box(CREAM, foot + 3, low + 7, 3, 1);
-    for (const [p, { r, at }] of on) { const q = bay(m, at); piece(shape(m.parts[p], r), q.x, q.y, c, power.parts.includes(p)); }
+    for (const [p, { r, at }] of on) if (p !== held?.p) { const q = bay(m, at); piece(shape(m.parts[p], r), q.x, q.y, c, power.parts.includes(p)); }
     box('#173a3a', 0, 146, SIZE, SIZE - 146);
     m.parts.forEach((part, p) => {
       const r = tray(p);
       box(ui.sel === p ? '#2a5a5a' : '#122e2e', r.x + 1, r.y, r.w - 2, r.h);
-      if (on.has(p)) return;
+      if (on.has(p) || p === held?.p) return;
       const q = shape(part, ui.turns[p] || 0), across = Math.max(...q.cells.map(a => a[0])) + 1, down = Math.max(...q.cells.map(a => a[1])) + 1;
       piece(q, r.x + ((r.w - across * 9) >> 1), r.y + ((r.h - down * 9) >> 1), 9, false);
       if (ui.sel === p) bracket({ x: r.x + 1, y: r.y, w: r.w - 2, h: r.h }, CREAM, 0);
     });
+    if (held) piece(shape(m.parts[held.p], held.r), Math.round(held.x - held.by.x), Math.round(held.y - held.by.y), c, false);
   }
 
   let deal = null;
@@ -185,5 +196,5 @@ export function createTable(g, ui, calm) {
     for (const i of ui.look || []) bracket(spot(m, i), '#ffd447', on);
     if (ui.cursor >= 0) bracket(spot(m, ui.cursor), '#8df1fb', 1);
   }
-  return { draw, spotAt, middle };
+  return { draw, spotAt, middle, gripAt, cornerOf, overTray };
 }
