@@ -10,6 +10,10 @@ Plain JavaScript modules, no build step, no dependencies. The game is saved in t
 
 Then open http://localhost:8000. Opening `index.html` directly does not work, because browsers block modules on `file://`.
 
+## Level card
+
+Every level is described by the same four rows: goal, heat, rules, reward. Red entries make it harder, green ones help. On the map a tap on an entry explains it. Before a level with a special rule, or with more or less heat than usual, the card opens with all explanations, but only on the way in from the map (and in the daily level), and not where Atto explains the level. The menu shows it at any time (Level card).
+
 ## Start of a level
 
 What the cards add to a level (special tiles, T-pieces, a magnet, free swaps, double moves, energy, repaired sectors) is installed in front of the player before the first move, one card after the other. A tap skips it. `gifts()` in `js/cards.js` reads it from the new board.
@@ -110,6 +114,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/combos.js` checks every card combo, `node test/cable.js` the coax cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
 
+`node test/sheet.js` checks the level card: always four rows, every rule of the board on it, every entry explained.
 `node test/fans.js` checks that lining up fans always cools the PC.
 
 `node test/loop.js` checks the endless loop and the compiler.
@@ -140,6 +145,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
+- `js/sheet.js`: the level card with goal, heat, rules and reward, small on the map and large before a level
 - `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/replay.js`: boards of earlier levels, best results

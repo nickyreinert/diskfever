@@ -48,7 +48,7 @@ export const pick = (S, list) => list[Math.floor(rnd(S) * list.length)];
 export const count = (S, id) => S.cards.filter(c => c === id).length;
 
 // Two cards that work together. A combo is active while both are installed. Names and texts are in cards.js.
-export const PAIRS = { water: ['sink', 'fan'], volley: ['packer', 'joy'], plant: ['akku', 'psu'], quarantine: ['scan', 'wall'], overkill: ['gfx', 'board'], mixtape: ['sound', 'tape'], sprint: ['cache', 'overclock'], clean: ['defrag', 'boot'], drive: ['turbo', 'box'], drag: ['pad', 'himem'], bypass: ['ups', 'tees'] };
+export const PAIRS = { water: ['sink', 'fan'], volley: ['packer', 'joy'], plant: ['akku', 'psu'], quarantine: ['scan', 'wall'], overkill: ['gfx', 'board'], mixtape: ['sound', 'tape'], clean: ['defrag', 'boot'], drive: ['turbo', 'box'], drag: ['pad', 'himem'], bypass: ['ups', 'tees'] };
 export const active = (cards, pair) => PAIRS[pair].every(id => cards.includes(id));
 
 const x = i => i % W, y = i => Math.floor(i / W);
@@ -115,9 +115,9 @@ export const FINALE = [
 export const RETURN = 12;   // damage of a letter that goes back to the last boss
 export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floor((S.boss.max - S.boss.hp) * FINALE.length / S.boss.max)) : 0;
 
-// Heat of the next move. Water cooling: every 5th move is free. Sprint: the first two moves are free.
-const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || (active(S.cards, 'sprint') && S.moves < 2) || lasts(S, 'still') > 0;
-export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + count(S, 'overclock') + (S.goals[0]?.k === 'endless' ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
+// Heat of the next move. Water cooling: every 5th move is free.
+const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || lasts(S, 'still') > 0;
+export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + (S.goals[0]?.k === 'endless' ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
 export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : tool.id === 'compiler' ? COMPILE_MORE * (S.compiled || []).length : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
@@ -274,7 +274,7 @@ function removeTile(S, turn, i, c) {
   if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + m * (1 + 0.5 * count(S, 'akku')));
   if (c.t === LASER && c.n) S.energy = Math.min(MAX_ENERGY, S.energy + m * (c.n + 0.5 * count(S, 'akku')));
   if (S.boss) {
-    const dmg = m * (c.t === S.boss.weak ? 3 : 1) * (1 + 0.5 * count(S, 'overclock')) * (turn.soft ? 0.5 : 1);   // soft: a program of the AI
+    const dmg = m * (c.t === S.boss.weak ? 3 : 1) * (turn.soft ? 0.5 : 1);   // soft: a program of the AI
     hurt(S, turn, dmg);
   }
 }

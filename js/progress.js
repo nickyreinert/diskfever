@@ -7,6 +7,7 @@ import { AWARDS } from './awards.js';
 import { shop, inOrder, part, MAX_CHIPS } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
 import { MAX_NODES, FORK_FROM, TRADE } from './map.js';
+const GONE = ['overclock'];   // cards that are no longer in the game. Old saves stay valid, and the slot is free again
 const HELPERS = ['rewind', 'mind', 'compiler', 'loop'];   // late tools and the endless loop, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
@@ -23,7 +24,7 @@ export function derive(log) {
   let nth = 0;
   const point = log.reduce((at, e, i) => 'win' in e && ++nth % SAVE_POINT === 0 ? i + 1 : at, 0);
   const last = log.filter(e => !e.crash && !e.lost && !aside(e)).at(-1) || {};
-  const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []);
+  const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []).filter(id => !GONE.includes(id));
   const refill = Math.max(point, log.findLastIndex(e => e.buy) + 1);   // bought backups count like a save point
   const { built, mined, chips } = shop(log), lastWin = log.findLastIndex(e => 'win' in e);
   const since = log.slice(refill), crashes = since.filter(e => e.crash).length;
@@ -92,7 +93,7 @@ const PREFIX = 'DISKFEVER1.';
 export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([game.seed, game.log, best.level, best.score, awards, ...(game.results ? [game.results] : [])]));
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
-  const one = v => v === 1, known = v => !!card(v);
+  const one = v => v === 1, known = v => !!card(v) || GONE.includes(v);
   const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { prize: one, end: one, fix: one, charge: one, trainer: one, out: known, chips: whole };
   const valid = { ...kinds, ...extras };
   const amount = e => e.chips === undefined || 'lost' in e || ('win' in e && e.chips <= MAX_CHIPS) || ('pay' in e && e.chips === TRADE);

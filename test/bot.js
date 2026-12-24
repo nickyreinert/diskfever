@@ -15,7 +15,7 @@ import { ready, mess, program } from '../js/ai.js';
 import { taped, onTape, rewind } from '../js/rewind.js';
 const ONLY = process.env.ONLY?.split(',').map(Number);   // play only these levels, count all others as won
 const RUNS = +process.argv[2] || 20, TOP = +process.argv[3] || 40, SLOPPY = +process.argv[4] || 0, FROM = +process.argv[5] || 0;
-const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'himem', 'tees', 'pad', 'tape', 'overclock', 'compiler'];
+const PRIO = ['sink', 'cache', 'fan', 'gfx', 'board', 'ups', 'packer', 'joy', 'boot', 'defrag', 'sound', 'scan', 'wall', 'box', 'psu', 'akku', 'turbo', 'himem', 'tees', 'pad', 'tape', 'compiler'];
 const need = S => S.goals.reduce((a, g) => a + E.left(S, g) * ({ collect: 1, sector: 1.6, virus: 3, mail: 4, boss: 0.5 })[g.k], 0);
 const value = S => E.won(S) ? 1e6 : E.crashed(S) ? -1e6 : -need(S) - (Math.max(0, S.heat - E.lasts(S, 'still') * S.heatStep) / 100) ** 2 * 45 + S.energy * 0.2 + S.grid.filter(c => c.s || c.t === 'm').length * 2 + late(S) + store(S);
 // Abilities in stock: free swaps, a doubled move, full hard disks, charged capacitors.

@@ -20,6 +20,7 @@ import { nodeAt, stepAt, reward, spoils, deals, trading, single, KINDS, MAP_FROM
 import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
+import { sheet, page, remarkable, nameOf } from './sheet.js';
 import { STAGES, part, nextStage, filled, assemble, solderText, typical, strong, robotMove } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
@@ -212,8 +213,21 @@ function enter(mapped) {   // show the current level, new or loaded
   const s = S();
   reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level);
-  view.show(s); hud(s); slots(); say(defaultTip(s)); close(); rest();
+  view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
   banner();
+  if ((mapped || (DAILY && !s.moves)) && !E.bonus(s) && !tour(s).length) {   // only on the way in, and not where Atto explains the level anyway
+    const rows = levelCard(s);
+    if (remarkable(rows)) return showCard(s, rows, 'Start', () => { close(); putIn(s, mapped); });
+  }
+  putIn(s, mapped);
+}
+// The level card, see sheet.js.
+const levelCard = s => sheet(s, node(progress()), s.level, progress(), ATTACK);
+function showCard(s, rows, label, go, more = '', handlers) {
+  const spot = node(progress());
+  screen(`<div class="frame"><h2>Level ${s.level}</h2>${spot && !['normal', 'new'].includes(spot.kind) ? `<p>${nameOf(spot, s.level)}</p>` : ''}<dl class="sheet">${page(rows)}</dl><div class="bar">${more}<button class="go" data-do="go">${label}</button></div></div>`, { go, ...handlers }, 'brief');
+}
+function putIn(s, mapped) {   // the cards go into the new level
   const list = gifts(s);
   if (!list.length) return greet(s, mapped);
   busy = true; view.ui.best = null;
@@ -244,7 +258,7 @@ function greet(s, mapped) {   // jingle, name of the level and what Atto has to 
   else if (s.level >= E.FROM.side) view.announce(`Tiles ${source(s)}`);
 }
 // ---------- Replay ----------
-const pause = () => busy || guide.open || !$('over').hidden || !S();   // no other screen may open now
+const pause = () => busy || !$('over').hidden || !S();   // no other screen may open now
 function openMap() {   // only looking: the level on the screen stays as it is
   if (DAILY || BOOK || CHALLENGE || pause()) return;
   clearTimeout(idle);
@@ -294,6 +308,7 @@ function newCombo() {
   if (!c?.on || derive(log.slice(0, at)).cards.includes(last.card)) return [];
   return [{ text: `Combo! ${card(last.card).name} and ${card(c.partner).name} work together now. ${c.name}: ${c.text}`, point: 'slots' }];
 }
+const resume = () => guide.open ? close() : next();   // Atto is still explaining: go on where he was
 function next() { CHALLENGE ? S() ? enter() : startChallenge() : BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : S() ? enter() : visit(); }
 
 // All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
@@ -311,7 +326,7 @@ function outOfBackups() {
 const goTo = hash => { location.hash = hash; };
 function dailyTitle() {
   screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>Daily level</h2><p>${save.game.day}. Same board for everybody. One try.</p>
-    <div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: next, leave: () => goTo('') });
+    <div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: resume, leave: () => goTo('') });
 }
 function dailyResult() {
   const { won, moves, heat, score } = save.game.result;
@@ -355,7 +370,7 @@ function freeTitle() {
 function challengeTitle() {
   if (CHALLENGE === 'free') return freeTitle();
   screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>${MODES[CHALLENGE].name}</h2><p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}
-    <div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: next, leave: () => goTo('') });
+    <div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: resume, leave: () => goTo('') });
 }
 function challengeResult() {
   const { score, moves, used, best } = save.game.result;
@@ -390,7 +405,7 @@ function bookTitle(chapter) {
     <div class="book">${Array.from({ length: CHAPTER }, (_, i) => cell(k * CHAPTER + i + 1)).join('')}</div>
     <p class="key"><i class="solved without help"></i> without help <i class="solved"></i> solved <i class="open"></i> skipped</p>
     <div class="bar"><button data-do="rules">Rules</button><button data-do="leave">Main game</button><button class="go" data-do="go">${S() ? 'Continue' : 'Open'} puzzle ${n}</button></div>`, {
-    go: next, turn: bookTitle, rules: bookRules, leave: () => goTo(all ? 'god' : ''),
+    go: resume, turn: bookTitle, rules: bookRules, leave: () => goTo(all ? 'god' : ''),
     pick: id => +id === S()?.puzzle.n ? enter() : openPuzzle(+id),
   });
 }
@@ -530,14 +545,17 @@ function title() {
   if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
   const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '';
-  const s = S(), now = s ? entry(levelHelp(s).length, 'explain', 'Level help') + entry(s.moves && !E.bonus(s), 'restart', 'Restart level') : '';
+  const s = S(), now = s ? entry(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card') + entry(s.moves && !E.bonus(s), 'restart', 'Restart level') : '';
   screen(`<p class="logo">Disk Fever</p><img class="big" src="${url(machine(80))}" alt="A computer with a thermometer in its drive"><h2>${going ? `Level ${p.level}` : 'Your PC has a fever'}</h2>
     <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Match parts, keep it below 100° and kick out the viruses.'}</p>
     <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Power on'}</button></div>${now && `<div class="grid">${now}</div>`}${shopButton()}
     <div class="grid">${entry(going, 'map', 'Map')}${entry(modes().length, 'modes', 'Game modes')}${entry(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop')}</div>
     <div class="grid three">${entry(1, 'help', 'How to play')}${entry(1, 'awards', 'Achievements')}${entry(1, 'settings', 'Settings')}</div>
     <div class="rare">${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><p class="version">V${VERSION}</p>`,
-  { go: next, restart: askRestart, explain: () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); }, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  { go: resume, restart: askRestart, explain: () => {
+    const tips = () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); };
+    E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
+  }, help: () => help(title), awards: () => collection(), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Erase the hard disk?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Erase</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Moves your game to another device.</p>
@@ -871,7 +889,7 @@ $('help').addEventListener('click', () => {
   if (S().puzzle) return puzzleHelp(1);
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
 });
-$('menu').addEventListener('click', () => { if (!busy && !guide.open && $('over').hidden) title(); });
+$('menu').addEventListener('click', () => { if (!busy && $('over').hidden) title(); });
 $('map').hidden = DAILY || BOOK || !!CHALLENGE;
 $('help').hidden = !!CHALLENGE;   // a challenge has no goal to hint at
 if (CHALLENGE) setInterval(tick, 1000);

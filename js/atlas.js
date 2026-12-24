@@ -1,14 +1,14 @@
 // Draws the map and handles its input. What the map looks like and what is allowed on it: map.js. Pictures: mapart.js.
-import { FROM, heatPerMove, left, CHIP, TERM, CD, VIRUS, MAIL } from './engine.js';
-import { build, bonusKind, kinds, sectorOf, sectorName, source, hash, SECTOR } from './levels.js';
-import { area, stepAt, route, choices, ahead, reward, traits, trading, KINDS, MAP_FROM } from './map.js';
-import { nodes as nodeArt, places, sockets, layers, plug, token, tick, hatch, cartridge, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
+import { FROM, left, CD } from './engine.js';
+import { build, kinds, sectorOf, sectorName, hash, SECTOR } from './levels.js';
+import { area, stepAt, route, choices, ahead, trading, KINDS, MAP_FROM } from './map.js';
+import { nodes as nodeArt, places, sockets, plug, token, tick, hatch, cartridge, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
 import { derive } from './progress.js';
-import { before, resultKey, clean, resultText, CLEAN } from './replay.js';
+import { before, resultKey, clean, resultText } from './replay.js';
 import { waiting, helped, options, TRAINER_FROM } from './trainer.js';
 import { theme, WORLDS } from './themes.js';
-import { MINI_NAME } from './minis.js';
-import { tiles, sector, boss as bossArt, attackArt, rules, popup, tiltArt, headArt, swaps, minis, stages, tools, locked, url, NAME } from './sprites.js';
+import { sheet, chips, nameOf, FEATURE } from './sheet.js';
+import { tiles, sector, boss as bossArt, url, NAME } from './sprites.js';
 
 // One line about each place, in the order of the worlds.
 const PLACES = [
@@ -29,19 +29,11 @@ const QUIPS = {   // picked by the seed of the node
   mystery: ['A disk without a label. What could go wrong?', 'A folder named New folder (7).', 'A cable that goes in, but never comes out.', 'The manual says: see other manual.', 'A parcel with a CD: 5000 free hours inside.'],
 };
 export const quip = node => QUIPS[node.kind]?.[node.seed % QUIPS[node.kind].length] || '';
-// Features by their key in FROM: name and picture.
-const FEATURE = {
-  special: ['Special tiles', headArt], bonus: ['Bonus games', nodeArt.bonus], tools: ['Tools', tools.pick], sector: ['Bad sectors', sector[0]], side: ['Tilted gravity', tiltArt], virus: ['Viruses', tiles[VIRUS]], workshop: ['Workshop', stages.sand],
-  lock: ['Locked tiles', attackArt.lock], puzzle: ['Puzzles', swaps], depth: ['Two layers', layers], defrag: ['Defrag', minis.defrag], flip: ['Turning gravity', attackArt.turn], cable: ['Coax cable', tiles[TERM]], hot: ['Burning tiles', attackArt.fire],
-  scan: ['Sector scan', minis.scan], mail: ['Chain letters', tiles[MAIL]], chain: ['Daisy Chain', minis.chain], trial: ['Trial CDs', tiles[CD]], popup: ['Ad windows', popup], isdn: ['ISDN channels', rules.isdn], twin: ['Double locks', locked[CHIP][1]], pipe: ['Heat pipe', rules.pipe],
-};
-const HELPS = ['cable', 'trial', 'isdn', 'pipe'];
 // Everything the player meets for the first time in an area: [first level, name, picture].
 const news = a => [...(a > SECTOR ? [] : WORLDS[a - 1]?.news || []).map(q => [q.first, NAME[q.t], tiles[q.t]]), ...Object.entries(FEATURE).filter(([k]) => sectorOf(FROM[k]) === a).map(([k, [name, art]]) => [FROM[k], name, art])].sort((p, q) => p[0] - q[0]);
 const NEWS = places.flatMap((_, i) => news(i + 1));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
-const nameOf = (node, n) => node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
 const bosses = new Map();   // building a boss level is work, and the map asks for all ten
 const bossOf = (seed, a) => { const id = `${seed},${a}`; if (!bosses.has(id)) bosses.set(id, build(a * SECTOR, 1, [], [], stepAt(seed, a * SECTOR).nodes[0]).boss); return bosses.get(id); };
 
@@ -54,34 +46,17 @@ export function createAtlas(over, game) {
 
   // ---------- Details ----------
   const seen = first => first < state().p.level || (first === state().p.level && state().settled);
-  const tag = (art, text) => { const hidden = art && NEWS.some(([first, , c]) => c === art && !seen(first)); return `<span ${hidden ? 'class="secret"' : ''}>${art ? pic(art) : ''}${hidden ? 'Something new' : text}</span>`; };
+  const secret = ({ art }) => !!art && NEWS.some(([first, , c]) => c === art && !seen(first));
   const newsList = a => { const list = news(a); return list.length ? `<b>New here</b>${list.map(([first, name, art]) => `<span ${seen(first) ? '' : 'class="secret"'}>${pic(art)}${seen(first) ? name : '?'}</span>`).join('')}` : ''; };
-  function rewards(node, n, p) {
-    if (node.kind === 'boss') return ['Pick 1 of 3 cards', 'all backups', ...(n < 100 ? ['a slot'] : [])];
-    if (node.kind === 'bonus') return ['Pick 1 of 3 cards'];
-    const r = reward({ ...node, gift: undefined }, n, p);
-    const out = [r.cards && `Pick 1 of ${r.cards} cards`, r.extra && `${r.extra} extra chips`, r.charge && 'Charged tools for the next level', r.fix && `1 backup back${p.backups > 2 ? ' (you have all)' : ''}`,
-      node.kind === 'trader' && 'A deal for points', node.kind === 'mystery' && 'A surprise', n % 5 === 0 && 'all backups back', !r.points && 'no cooling bonus', n >= FROM.workshop && r.chips < 1 && (r.chips ? 'half the chips' : 'no chips')].filter(Boolean);
-    return out.length ? out : ['Points'];
-  }
-  function facts(node, n, p) {
-    const gift = ['Reward', `<span>${rewards(node, n, p).join(', ')}</span>`];
-    if (node.kind === 'mystery') return [['Goal', '<span>Unknown</span>'], gift];
-    if (node.kind === 'bonus') return [['Rules', '<span>No heat, no crash</span>'], gift];
-    const S = build(n, node.seed, p.cards, p.built, node), found = traits(S), list = helps => found.filter(k => HELPS.includes(k) === helps).map(k => tag(FEATURE[k][1], FEATURE[k][0])).join('');
-    if (S.boss) return [['Attacks', S.boss.acts.map(a => tag(attackArt[a], game.attacks[a][0])).join('')], ['Weak to', `${tag(tiles[S.boss.weak], NAME[S.boss.weak])}<span>at first, then it changes</span>`], gift];
-    const goal = { collect: g => tag(tiles[g.t], `${left(S, g)} ${NAME[g.t]}`), sector: () => tag(sector[0], 'Bad sectors'), virus: () => tag(tiles[VIRUS], 'Viruses'), mail: () => tag(tiles[MAIL], 'Chain letters') };
-    const way = S.back ? tag(layers, 'Two layers') : source(S) === 'from above' ? '' : tag(tiltArt, `Tiles ${source(S)}`);
-    return [['Goal', S.goals.map(g => goal[g.k](g)).join('')], ['Hazards', `<span>${heatPerMove({ ...S, moves: 2 })}° per move</span>${list(false)}${way}`], ...(list(true) ? [['Helpers', list(true)]] : []), gift];
-  }
+  const facts = (node, n, p) => sheet(['mystery', 'bonus'].includes(node.kind) ? null : build(n, node.seed, p.cards, p.built, node), node, n, p, game.attacks);
   const won = (n, k) => n < state().p.level && here(n) === k;
   const missed = (n, k) => n < state().p.level && here(n) !== k;   // not taken, can be played for practice
   const result = (n, k) => state().results[resultKey(n, missed(n, k) ? k : undefined)];
   // A won level, or a node beside it: what it was like at that time, the best result, and the tiles there.
   function memory(node, n, k) {
     const { log } = state(), best = result(n, k), heat = node.kind !== 'bonus' && n >= FROM.heat;
-    return [...facts(node, n, derive(before(log, n))).slice(0, -1), ['Best', best ? `<span>${resultText(best, { heatStep: heat })}</span>${clean(best) ? `<span>${pic(tick)}Clean win</span>` : ''}` : won(n, k) && helped(log).has(n) ? `<span>${pic(cartridge)}Won with trainer</span>` : '<span>No result yet</span>'],
-      ...(node.kind === 'bonus' ? [] : [['Tiles', kinds(n).map(t => `<img src="${url(tiles[t])}" alt="${NAME[t]}" title="${NAME[t]}">`).join('')]])];
+    return chips(facts(node, n, derive(before(log, n))).slice(0, -1), secret) + [['Best', best ? `<span>${resultText(best, { heatStep: heat })}</span>${clean(best) ? `<span>${pic(tick)}Clean win</span>` : ''}` : won(n, k) && helped(log).has(n) ? `<span>${pic(cartridge)}Won with trainer</span>` : '<span>No result yet</span>'],
+      ...(node.kind === 'bonus' ? [] : [['Tiles', kinds(n).map(t => `<img src="${url(tiles[t])}" alt="${NAME[t]}" title="${NAME[t]}">`).join('')]])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
   function details() {
     const { p, seed, log, settled } = state(), box = $('.info'), { n, k } = marked || {}, open = choices(seed, log, p.level), next = n === p.level && open.includes(k);
@@ -97,7 +72,7 @@ export function createAtlas(over, game) {
       const intro = n === MAP_FROM && next && !look;
       if (hidden) box.innerHTML = `<h3>Level ${n}: Boss</h3><p>Something guards the way out.</p>`;
       else box.innerHTML = `${intro ? game.note('Follow the trace. A boss waits at the end.') : ''}<h3>${pic(boss ? bossArt(boss.face) : nodeArt[node.kind])}Level ${n}: ${nameOf(node, n)}</h3>
-        ${intro ? '' : `<p>${next ? got : ''}${where} ${again && !boss ? '' : text}</p>`}<dl>${(again ? memory(node, n, k) : facts(node, n, p)).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+        <p class="about" role="status">${intro ? 'Tap an entry to see what it means.' : `${next ? got : ''}${where} ${again && !boss ? '' : text}`}</p><dl class="sheet">${again ? memory(node, n, k) : chips(facts(node, n, p), secret)}</dl>`;
     }
     box.scrollTop = 0;
     const go = $('[data-do=ok]'), done = !!marked && n < p.level;
@@ -214,6 +189,7 @@ export function createAtlas(over, game) {
       menu: leave, deal: game.deal, shop: () => game.shop(() => open(page, look, round)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(sectorOf(m.n), look); marked = m; drawArea(); details(); }); }, round: () => { game.audio.play('select'); open(0, look, round ? 0 : Math.floor((now - 1) / SECTOR)); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside
       chief: () => { marked = { n: page * SECTOR, k: 0 }; game.audio.play('select'); $('.board').scrollTop = 0; drawArea(); details(); },   // on small screens the boss can be out of sight
+      about: text => { game.audio.play('select'); $('.about').textContent = text; for (const b of all('.chip')) b.setAttribute('aria-pressed', b.dataset.id === text); $('.info').scrollTop = 0; },
       mark: id => { const [n, k] = id.split(',').map(Number); marked = { n, k }; game.audio.play('select'); drawArea(); details(); },
     }, page ? 'map' : 'map pc');
     const landing = !look && !moved && mine && p.level % SECTOR === 1;

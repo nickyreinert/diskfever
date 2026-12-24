@@ -24,7 +24,8 @@ const SAVES = [
 for (const [then, code] of SAVES) {
   const save = fromCode(code), { seed, log } = save.game, { sand, ...same } = then, now = derive(log);
   assert.equal(toCode(save), code, 'the code stays as it is');
-  for (const k in same) assert.deepEqual(now[k], same[k], `${k} at level ${then.level}`);
+  for (const k in same) assert.deepEqual(now[k], k === 'cards' ? same[k].filter(id => id !== 'overclock') : same[k],   // that card is gone
+    `${k} at level ${then.level}`);
   assert.equal(now.chips, sand, 'unspent sand is still there, as chips');
   // Choices on the map stay possible, also where traces meet at other places now
   route(seed, log).forEach((k, i) => assert(stepAt(seed, i + 1).nodes[k], `node of level ${i + 1}`));
