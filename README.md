@@ -124,7 +124,7 @@ Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blo
 
 ## God mode
 
-Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, win, crash, set heat, charge all tools (also Rewind and the AGI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. On wide screens the panel floats in the corner, a click on its title folds it. Later levels have more modules there. It has its own saved game, so real progress is never touched.
+Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, watch the closing scene, win, crash, set heat, charge all tools (also Rewind and the AGI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. On wide screens the panel floats in the corner, a click on its title folds it. Later levels have more modules there. It has its own saved game, so real progress is never touched.
 
 ## Check the difficulty
 

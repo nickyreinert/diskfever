@@ -1120,6 +1120,7 @@ if (GOD) {
         clearTimeout(later); guide.close(); save.game = { ...fresh(), seed, log: [...log, { node: at }] }; return startLevel();
       }
     },
+    end: log => { if (busy) return; clearTimeout(later); guide.close(); save.game = { ...fresh(), log }; store(save); audio.start(); ending(); },
     change: fn => ready(s => { fn(s); store(save); hud(s); })(),
     win: ready(s => { s.goals = []; finish(); }),
     crash: ready(s => { s.heat = 100; finish(); }),

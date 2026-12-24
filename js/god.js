@@ -1,6 +1,6 @@
 // God mode for testing. Open the game with #god at the end of the address. Uses its own saved game, never the real one.
 import { FROM, MAX_ENERGY } from './engine.js';
-import { history } from './progress.js';
+import { history, FINAL } from './progress.js';
 import { STAGES, part } from './workshop.js';
 import { FULL } from './ai.js';
 import { REWIND_FROM } from './rewind.js';
@@ -13,7 +13,7 @@ const LABEL = { rewind: 'Rewind', attic: 'Attic with trainer module', special: '
 const WAYS = [0, 1].flatMap(v => STAGES.map((_, i) => STAGES.slice(0, i + 1).map(q => (q[v] || q[0]).id).join())).filter((w, i, all) => all.indexOf(w) === i);
 const wayName = w => { const ids = w.split(','); return part(ids.at(-1)).name + (ids.includes('pocket') && ids.at(-1) !== 'pocket' ? ' (with pocket board)' : ''); };
 
-// game: { level(), jump(log), change(fn), win(), crash(), map(), kind(k) } supplied by main.js
+// game: { level(), jump(log), change(fn), win(), crash(), map(), kind(k), end(log) } supplied by main.js
 export function createGod(box, game) {
   box.innerHTML = `<details open><summary>God mode</summary>
     <div class="row"><label for="god-level">Level</label><input id="god-level" type="number" min="1" max="999" inputmode="numeric"><button data-god="go">Go</button><button data-god="prev">-1</button><button data-god="next">+1</button></div>
@@ -21,7 +21,7 @@ export function createGod(box, game) {
     <div class="row"><label for="god-kind">Node</label><select id="god-kind"><option value="">Pick a kind</option>${Object.entries(KINDS).map(([k, { name }]) => `<option value="${k}">${name}</option>`).join('')}</select><button data-god="map">Map</button></div>
     <div class="row"><label for="god-stage">Workshop</label><select id="god-stage"><option value="">Not explained yet</option>${WAYS.map(w => `<option value="${w}">${wayName(w)}</option>`).join('')}</select></div>
     <div class="row"><label><input id="god-cards" type="checkbox" checked> Typical cards for that level</label><label><input id="god-safe" type="checkbox"> Never crash</label></div>
-    <div class="row"><button data-god="win">Win level</button><button data-god="crash">Crash</button><button data-god="again">New board</button><button data-god="energy">Charge all tools</button><button data-god="cool">Heat 0°</button><button data-god="hot">Heat 90°</button><button data-god="leave">Leave</button></div>
+    <div class="row"><button data-god="win">Win level</button><button data-god="crash">Crash</button><button data-god="again">New board</button><button data-god="energy">Charge all tools</button><button data-god="cool">Heat 0°</button><button data-god="hot">Heat 90°</button><button data-god="end">Closing scene</button><button data-god="leave">Leave</button></div>
     <p>Separate saved game. Your real game is untouched.</p></details>`;
   const $ = id => document.getElementById(id);
   const jump = n => game.jump([...history(Math.max(1, Math.min(999, Math.floor(n) || 1)), $('god-cards').checked, Math.floor(Math.random() * 2 ** 31)), ...$('god-stage').value.split(',').filter(Boolean).map(id => ({ build: id }))]);
@@ -32,6 +32,7 @@ export function createGod(box, game) {
     win: game.win,
     crash: game.crash,
     map: game.map,
+    end: () => game.end(history(FINAL + 1, $('god-cards').checked, Math.floor(Math.random() * 2 ** 31))),
     again: () => game.jump(null),
     energy: () => game.change(s => { s.energy = MAX_ENERGY; s.code = Math.max(s.code || 0, FULL); s.mind = s.rewound = 0; }),
     cool: () => game.change(s => { s.heat = 0; }),
