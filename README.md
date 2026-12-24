@@ -82,6 +82,12 @@ Its own menu entry, next to the challenges: no heat, no goals, no end, no cards 
 
 From level 14 on every third level has another outline, see `js/shapes.js`. Levels with a cable, letters, ad windows, ISDN, a heat pipe or tiles from behind stay square.
 
+## Statistics, playback, ghost and coach
+
+Every game except bonus games, puzzles and the daily level is recorded: the board at the start and every action, about 13 bytes each. The state brings its own random numbers, so that is enough to play it again exactly. Statistics (in the menu) keeps the longest chain, the best single move, the most points and the longest game for each mode. All can be watched, whole games can also be played again as a race: the same board, and the clock shows how many points the ghost, the old game, had after the same time. In free play a race takes as long as the old game. A race can be kept, up to 20 games. If a later version changes the rules, playback notices it, because the points no longer match, and stops.
+
+The coach (game modes and races) marks the best swap two moves ahead. It knows the board and how tiles fall, but not which new ones come: they count as unknown tiles that match nothing. See `js/record.js` and `js/coach.js`, `node test/record.js` checks both.
+
 ## Challenges
 
 `#endless` is one board without goals that gets hotter every 10 moves. `#timed` gives three minutes. Both count points, keep their own saved game and best score, and take the cards and workshop of the main game without writing to it. The title screen offers them after the first boss.
@@ -146,6 +152,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
 - `js/sheet.js`: the level card with goal, heat, rules and reward, small on the map and large before a level
+- `js/record.js`, `js/coach.js`: recordings with records and playback, and the best move
 - `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/replay.js`: boards of earlier levels, best results

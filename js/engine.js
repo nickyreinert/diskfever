@@ -134,9 +134,10 @@ export const bonus = S => !!(S.puzzle || S.mini);   // bonus games: no heat, no 
 export const crashed = S => S.heat >= 100 && !won(S);
 
 // During a level with heat, new tiles are more often fans while the board holds only a few, so cooling never runs dry. The help fades out by level 50.
-const FEW_FANS = 8;
+const FEW_FANS = 8, UNKNOWN = 1000;
 const fanShort = S => S.moves > 0 && S.heatStep > 0 && S.types.includes(FAN) && S.grid.filter(c => c?.t === FAN).length < FEW_FANS;
-export function newTile(S) { return { id: S.next++, t: S.wild && rnd(S) < S.wild ? TEE : fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
+// blind: the coach thinks ahead and must not know what comes next. Such a tile matches nothing.
+export function newTile(S) { return S.blind ? { id: S.next, t: UNKNOWN + S.next++ } : { id: S.next++, t: S.wild && rnd(S) < S.wild ? TEE : fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
 
 // Off switches only clear once nothing else is left (bolted blocks do not count).
 const waiting = grid => grid.some(c => c && c.t !== OFF && c.t !== STONE);
@@ -208,6 +209,7 @@ export function moves(S) {
 }
 
 export function settle(S) {   // shuffles until there is no ready match but at least one move
+  if (S.blind) return;
   for (let tries = 0; tries < 200; tries++) {
     if (!groups(S.grid).length && moves(S).length) return;
     if (tries === 100) {   // hardly a free tile left: a board without any move would be a dead end, so everything that blocks goes

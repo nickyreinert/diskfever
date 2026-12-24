@@ -168,6 +168,22 @@ nav .atto { width: 32px; height: 32px; }
 #setup-shape { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; width: clamp(80px, 28vw, 112px); aspect-ratio: 1; }
 #setup-shape i { aspect-ratio: 1; background: #2a1e3a; }
 #setup-shape .on { background: #6be39a; }
+/* Statistics: one line for each record, with its buttons. */
+#over h3 { margin: 6px 0 0; font-size: var(--number); line-height: 1; }
+#over .records { width: 100%; max-width: 440px; gap: 6px; }
+#over .records li { gap: 6px; padding: 6px 6px 6px 10px; background: #2f2242; border-radius: 4px; }
+.records span { flex: 1; display: grid; line-height: 1.05; }
+.records b { font-weight: 400; color: #ffd447; }
+.records small { font-size: 16px; color: var(--quiet); }
+.records button { flex: none; padding: 4px 10px; font-size: var(--small); }
+.versus { border-spacing: 18px 6px; text-align: right; }
+.versus th { font-weight: 400; color: var(--quiet); }
+.versus tr > :first-child { text-align: left; }
+/* A race: the clock shows the ghost. */
+.race #mhz { display: grid; justify-items: end; gap: 2px; padding: 3px 6px; font-size: 16px; color: #ff6b75; min-width: 96px; }
+.race #mhz small { font-size: 15px; color: var(--glow); }
+.race #mhz.ahead { color: #6be39a; }
+nav button[aria-pressed=true] { background: #ffd447; border-color: transparent; }
 #over .picks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; width: 100%; max-width: 440px; }
 #over .picks button { min-width: 0; padding: 4px 0; display: grid; justify-items: center; background: #2f2242; border: 3px solid #5d4a78; opacity: .45; }
 #over .picks button[aria-pressed=true] { border-color: #ffd447; background: #4a3666; opacity: 1; }
