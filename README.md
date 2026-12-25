@@ -222,7 +222,8 @@ Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `f
 
 ## Ideas
 
-- Act two, after level 100: the office is one floor of an office complex, and the next target is its server. No new map of a hundred levels but a short tower: five floors with three levels each, every floor ends at a server. A floor mixes the rules that are there already.
+- Act two, after level 100 (agreed, not to be built yet): the office is one floor of an office complex, and the next target is its server. No new map of a hundred levels but a short tower: five floors with three levels each, every floor ends at a server. A floor mixes the rules that are there already.
   - AGI upgrades: once the AGI is built, coins go on into versions of it, each more expensive than the last (say 500, 800, 1,300): charges with fewer coins, two programs per level, and at the end it improves itself: every win makes it a little better. They become further entries of `STAGES`, so the save needs nothing new.
   - Instead of the present last scene: level 100 ends with the admin's phone ringing, act two ends with an open-plan office where 50 PCs show "You have been pwned" and 50 printers print it at the same time.
   - Afterwards there is no new start. Virtual reality, races, secrets and the versions of the AGI stay.
+- Act three, world domination (idea, open): the PCs taken over become a botnet. The map is the world, and every PC we own blinks on it. The final level is reached when all of it blinks. Open: how many levels, and what keeps them from being a grind. Proposal: about 30 levels instead of 100, and no pile of new tiles but decisions between the levels: which region next, what the bots there do for us, and which region to defend.
