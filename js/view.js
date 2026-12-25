@@ -8,6 +8,7 @@ import { tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR, N
 import { theme } from './themes.js';
 import { areaOf } from './levels.js';
 import { PROGRAMS } from './ai.js';
+import { lookOf } from './progress.js';
 const CELL = 26, SIZE = CELL * W, SIDES = ['#1f8fa6', '#c2562a'];   // SIDES: the fields of a duel, mine and theirs
 const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -47,7 +48,7 @@ export function createView(canvas, audio, opts, covered) {
   let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the scan line, tape: stripes while rewinding
   let slow = 1, lit = null;   // slow: pace of everything on the board while a zip bomb unpacks. lit: the tiles it turns into another kind, the rest goes dark
   const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100 * slow;   // the AGI never runs faster: it would flicker
-  const snug = () => 1 - opts.margin / 400;   // size of a tile in its cell, from the margin in the settings: 75% at the most margin
+  const snug = () => 1 - lookOf(opts).margin / 400;   // size of a tile in its cell, from the margin in the settings: 75% at the most margin
   const speed = () => (prog?.pace ?? 1) / tempo();
   let glows = Array(N).fill(1);   // how bright each cell is during a power cut
   let rush = null;   // ends the pause that is running
@@ -532,7 +533,7 @@ export function createView(canvas, audio, opts, covered) {
       g.save();
       g.translate(x, y);
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
-      if (opts.margin) { g.translate(12, 12); g.scale(snug(), snug()); g.translate(-12, -12); }
+      if (lookOf(opts).margin) { g.translate(12, 12); g.scale(snug(), snug()); g.translate(-12, -12); }
       const shut = blocked(S, i);
       if (c.t === CD && !shut && !calm.matches) { g.translate(12, 12); g.rotate(Math.floor(now / 400) % 4 * Math.PI / 2); g.translate(-12, -12); }
       if (S.boss?.weak === c.t && !c.lock && !shut && sp.z === 1) {   // weak spot of the boss

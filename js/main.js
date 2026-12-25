@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
-import { derive, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
+import { derive, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
@@ -268,6 +268,7 @@ function enter(mapped) {   // show the current level, new or loaded
   if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
   banner();
+  if (!opts.look && !CHALLENGE) return chooseLook(() => enter(mapped));   // not in the challenges: some run against the clock
   if ((mapped || (DAILY && !s.moves)) && !E.bonus(s) && !tour(s).length) {   // only on the way in, and not where Atto explains the level anyway
     const rows = levelCard(s);
     if (remarkable(rows)) return showCard(s, rows, 'Start', () => { close(); putIn(s, mapped); });
@@ -753,23 +754,35 @@ function player() {   // name of the track, whether it plays, and the list of al
   $('note').firstElementChild.src = url(signs[opts.music ? 'on' : 'off']);
 }
 // ---------- Settings ----------
-const dye = () => { document.documentElement.style.filter = opts.colour < 100 ? `saturate(${opts.colour}%)` : ''; };   // on the root: anywhere else a filter would move what is position: fixed
+const dye = () => { const { colour } = lookOf(opts); document.documentElement.style.filter = colour < 100 ? `saturate(${colour}%)` : ''; };   // on the root: anywhere else a filter would move what is position: fixed
 dye();
+function lookRows() {   // margin and color with two rows of tiles, in the settings and before the first level
+  const { margin, colour } = lookOf(opts);
+  return `<label for="margin">Margin</label><input id="margin" type="range" min="0" max="100" step="5" value="${margin}" aria-label="Margin: space between the tiles"><output class="clock" id="space" for="margin">${margin}%</output><label for="colour">Color</label><input id="colour" type="range" min="20" max="100" step="5" value="${colour}" aria-label="Color: less is easier on the eye"><output class="clock" id="tint" for="colour">${colour}%</output><div class="sample" aria-hidden="true">${[0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 1, 0, 2, 4, 3, 1].map(t => `<i>${pic(tiles[t])}</i>`).join('')}</div>`;
+}
+function wireLook() {
+  const fit = () => $('over').querySelector('.sample').style.setProperty('--snug', 1 - lookOf(opts).margin / 400);   // the same size as on the board, see snug in view.js
+  const set = change => { opts.look = { ...lookOf(opts), ...change }; storeOpts(save); };
+  $('margin').addEventListener('input', e => { set({ margin: +e.target.value }); $('space').textContent = `${e.target.value}%`; fit(); });
+  $('colour').addEventListener('input', e => { set({ colour: +e.target.value }); $('tint').textContent = `${e.target.value}%`; dye(); });
+  fit();
+}
+function chooseLook(done) {   // once, in front of the first board
+  screen(`<div class="frame"><h2>How do you like your tiles?</h2><div class="options">${lookRows()}</div><p>You can change this at any time: Menu, Settings.</p><div class="bar"><button class="go" data-do="go">Looks good</button></div></div>`, { go: () => { opts.look = lookOf(opts); storeOpts(save); done(); } }, 'brief');
+  wireLook();
+}
 function settings() {
   if (roll.fast) { roll.fast = false; opts.tempo = roll.tempo; }   // a playback at double speed is no setting
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output><label for="margin">Margin</label><input id="margin" type="range" min="0" max="100" step="10" value="${opts.margin}" aria-label="Margin: space between the tiles"><output class="clock" id="space" for="margin">${opts.margin}%</output><label for="colour">Color</label><input id="colour" type="range" min="20" max="100" step="10" value="${opts.colour}" aria-label="Color: less is easier on the eye"><output class="clock" id="tint" for="colour">${opts.colour}%</output><div class="sample" aria-hidden="true">${[0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 1, 0, 2, 4, 3, 1].map(t => `<i>${pic(tiles[t])}</i>`).join('')}</div>${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
     back: title,
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
-  const fit = () => $('over').querySelector('.sample').style.setProperty('--snug', 1 - opts.margin / 400);   // the same size as on the board, see snug in view.js
-  ids.forEach(show); fit();
+  ids.forEach(show); wireLook();
   $('tempo').addEventListener('input', e => { roll.tempo = opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
   $('motion').addEventListener('input', e => { opts.motion = +e.target.value; $('much').textContent = `${opts.motion}%`; storeOpts(save); });
-  $('margin').addEventListener('input', e => { opts.margin = +e.target.value; $('space').textContent = `${opts.margin}%`; fit(); storeOpts(save); });
-  $('colour').addEventListener('input', e => { opts.colour = +e.target.value; $('tint').textContent = `${opts.colour}%`; dye(); storeOpts(save); });
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on

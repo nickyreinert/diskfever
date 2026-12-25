@@ -75,6 +75,10 @@ export function daily(date = new Date()) {
   return { day: day.map(v => String(v).padStart(2, '0')).join('-'), seed, log: history(level, true, seed), run: null, result: null };
 }
 
+// Margin and color of the tiles. opts.look is missing until the player has chosen, see chooseLook() in main.js.
+const LOOK = { margin: 75, colour: 75 };
+export const lookOf = opts => opts.look || LOOK;
+
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };   // blocked or broken storage: start over
 export const mainLog = () => read(MAIN)?.game?.log || [];
 export const mainBest = () => read(MAIN)?.best || { level: 1, score: 0 };
@@ -85,7 +89,8 @@ export function load() {
   if (!save.game.replay?.run) delete save.game.replay;   // a replay that was over when the page closed
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
   if (KEY !== MAIN && !GOD) save.awards = read(MAIN)?.awards || [];   // earned only there, shown everywhere
-  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, motion: 100, margin: 0, colour: 100, tempo: save.opts.turbo ? 200 : 100, ...save.opts };
+  const { margin, colour, ...opts } = save.opts;   // from before there was a look. Whoever changed one of them keeps both
+  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, motion: 100, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
   return save;
 }
