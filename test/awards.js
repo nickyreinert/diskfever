@@ -62,7 +62,7 @@ has(got(null, [], wins(10)), 'boss'); not(got(null, [], wins(9)), 'boss');
 has(got(null, [], wins(20)), 'steady'); not(got(null, [], [...wins(10), { crash: 1 }, ...wins(19)]), 'steady');
 has(got(null, [], wins(99)), 'hundred'); not(got(null, [], wins(98)), 'hundred');
 for (const ids of Object.values(PAIRS)) {
-  const full = ids.flatMap(id => Array(card(id).max).fill({ card: id }));
+  const full = ids.flatMap(id => Array(Math.min(3, card(id).max || 3)).fill({ card: id }));
   has(got(null, [], full), 'match'); not(got(null, [], full.slice(1)), 'match');
 }
 

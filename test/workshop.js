@@ -1,7 +1,7 @@
 // The workshop: code, costs, parts that finish by themselves, falling back, old saves and save codes. Usage: node test/workshop.js
 import assert from 'node:assert/strict';
 import * as E from '../js/engine.js';
-import { build } from '../js/levels.js';
+import { slotsAt, build } from '../js/levels.js';
 import { derive, fallBack, history, toCode, fromCode, daily } from '../js/progress.js';
 import { begin } from '../js/replay.js';
 import { FULL } from '../js/ai.js';
@@ -113,8 +113,9 @@ for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15, 15, 15, 15]], [POCKE
     for (let k = 0; k < 4; k++) {
       const now = shuffled(n, cards, seed, k), then = shuffled(n, cards, seed, k + 1), again = then.filter(c => now.includes(c));
       assert.equal(new Set(then).size, Math.min(3, all.length));
-      assert(!all.some(own) || then.some(own), 'an upgrade is always among them');
-      if (all.length >= 6) { pools++; assert(!again.length || again.length === 1 && own(again[0]) && all.filter(own).every(c => now.includes(c)), `level ${n}, seed ${seed}: ${again.map(c => c.id)}`); }
+      const ups = all.filter(own).length, least = Math.min(ups, new Set(cards).size < slotsAt(n) ? 1 : 2);
+      assert(ups && then.filter(own).length >= least, 'there is always an upgrade, and two once the slots are full');
+      if (all.length >= 6) { pools++; assert(again.every(own) && (!again.length || all.filter(own).every(c => now.includes(c) || then.includes(c))), `level ${n}, seed ${seed}: ${again.map(c => c.id)}`); }
       else if (all.length > 3) assert(then.some(c => !now.includes(c)), `level ${n}, seed ${seed}: something new for the money`);
     }
   }

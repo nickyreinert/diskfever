@@ -43,6 +43,10 @@ Every level is described by the same four rows: goal, heat, rules, reward. Red e
 
 What the cards add to a level (special tiles, wildcards, a magnet, free swaps, double moves, energy, holes in the firewall) is installed in front of the player before the first move, one card after the other. A tap skips it. `gifts()` in `js/cards.js` reads it from the new board.
 
+## Cards
+
+A card on every even level up to 100, and a slot for one more kind per boss. Most cards have no highest rank: after rank 2 or 3 each rank adds less, but there always is one (`grade`, `lucky` and `chill` in `js/engine.js`). Only cards with nothing left to give have a `max` in `js/cards.js`, and the game says so. One of three offers is an upgrade, two once all slots are full. A player who puts everything into one card wins less than one who spreads the ranks.
+
 ## The map
 
 From level 6 on, a map of the office shows between two levels. Each world is a place in it, a small maze with ten numbers. One main way leads to the boss. From level 11 on it has branches, but only where a level brings nothing new. Bosses, bonus games and new features have no way around them.
@@ -70,7 +74,7 @@ A module turns on one cheat for one level (`CHEATS` in `js/trainer.js`): IDDQD (
 
 IDCLIP is about as strong as the free tools and weaker than no heat, measured with `test/human.js`. A blast around both tiles was too much against bosses.
 
-From level 101 on there are no more cards: all slots are full and the cards at their highest ranks by then. The bosses still leave their modules.
+From level 101 on there are no more cards. The bosses still leave their modules, and the PC runs a tenth hotter for all the ranks in it.
 
 ## Act two: the server
 
@@ -213,7 +217,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/combos.js` checks every card combo, `node test/cable.js` the SCSI cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
 
 `node test/sheet.js` checks the level card: always four rows, every rule of the board on it, every entry explained.
-`node test/fans.js` checks that lining up fans always cools the PC, and that the last rank of the three cooling cards adds less than the ranks before it.
+`node test/fans.js` checks that lining up fans always cools the PC, and that the later ranks of the three cooling cards add less than the first.
 
 `node test/loop.js` checks the zip bomb and the compiler.
 
