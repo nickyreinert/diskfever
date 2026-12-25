@@ -7,6 +7,10 @@ export { WORLDS } from './worlds.js';
 import { sheet, url } from './sprites.js';
 
 const THEMES = {
+  'Server': { floor: ['#171c26', '#1c222e'], line: '#2b3444', on: [[0, 25, 26, 1], [0, 0, 26, 1], [2, 11, 1, 1], [2, 14, 1, 1]], jingle: 'digital',
+    hello: 'The server room! 15 CPUs, and nobody has looked after them for years. Like candy from a baby.',
+    frame: p => { p('#2a3242', 0, 0, 8, 8); p('#4a5560', 0, 0, 8, 1); p('#141a24', 0, 7, 8, 1); p('#0c1018', 2, 2, 4, 1); p('#0c1018', 2, 4, 4, 1); p('#6be39a', 6, 6, 1, 1); },
+    badge: p => { p('#4a5560', 2, 0, 12, 16); p('#8d9aa0', 2, 0, 12, 1); for (const y of [2, 6, 10]) { p('#1d1428', 3, y, 10, 3); p('#6be39a', 11, y + 1); p('#ffd447', 9, y + 1); } } },
   'ISDN line': { floor: ['#1d2831', '#232f39'], line: '#2c3b46', on: [[0, 0, 26, 1], [0, 2, 26, 1], [0, 25, 26, 1]], jingle: 'digital',
     frame: p => { p('#dfe8ec', 0, 0, 8, 8); p('#1f7f73', 0, 2, 8, 1); p('#1f7f73', 0, 5, 8, 1); p('#1f7f73', 2, 0, 1, 8); p('#1f7f73', 5, 0, 1, 8); },
     badge: p => { p('#dfe8ec', 1, 0, 14, 16); p('#8b98b8', 1, 15, 14, 1); p('#2b2433', 3, 8, 10, 6); for (const x of [4, 6, 8, 10]) p('#ffd447', x, 8, 1, 3); p('#1fa35a', 3, 2, 4, 3); p('#1fa35a', 9, 2, 4, 3); } },

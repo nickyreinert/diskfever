@@ -62,6 +62,16 @@ The map follows from the seed of the game, the way from the log. The log stores 
 
 The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
+## Act two: the server
+
+Levels 101 to 115 (`SERVER` in `js/engine.js`) are one area with a map of its own: the front of a rack with 15 slots, from the bottom up. No choices on the way. What each level is about is fixed in `PLAN` in `js/levels.js`, the board still follows from the seed.
+
+- Every level won is a CPU that mines 10 coins with every later win (`mining()` in `js/workshop.js`). Nothing is stored, it follows from the number of wins.
+- The coins buy three more versions of the AGI: AGI 95 (420) runs twice per level, AGI 2000 (520) starts charged, AGI XP (650) runs as often as it is charged and cools 25° each time. They only show up from level 101 on. An average player has them all at about the end of the act.
+- Power cut (from 102): only what the last two moves have lit is in the light, and a tap on a tile lights its surroundings (`S.lit`). The rules are the same in the dark. The mark of the AI only shows moves in the light.
+- Hot swap (from 104): every four moves the marked row slides out and comes back with new tiles (`S.bay`). Log files, scanners and other special things in it stay.
+- Level 115 is a boss, The BOFH. Then comes the closing scene in `js/hall.js`: 50 PCs and 50 printers with the same message. From level 116 on the levels go on without an end as before, and can have both new rules.
+
 ## The screen
 
 During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
@@ -181,6 +191,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/map.js` checks the map: traces, choices, rewards, trader, old saves and save codes.
 
+`node test/server.js` checks act two: power cuts, hot swaps, the coins of the CPUs and the map of the server.
+
 `node test/secrets.js` checks the secret pictures: where they are, that one move finishes them, and that ordinary moves are left.
 
 `node test/versus.js` checks the comparison: links, who is ahead, QR codes.
@@ -208,6 +220,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/office.js`: the office as a picture: the map of the whole way, and the closing scene
 - `js/replay.js`: boards of earlier levels, best results
 - `js/workshop.js`: the workshop, from microcontroller to AGI: parts, costs, coins
+- `js/hall.js`: the closing scene of act two
 - `js/ai.js`: the AGI: charge and its three programs
 - `js/trainer.js`, `js/attic.js`: trainer modules, one cheat for one level: rules, and the attic and menu
 - `js/rewind.js`: the tape of the last moves
@@ -222,12 +235,7 @@ Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `f
 
 ## Ideas
 
-- Act two, the server (agreed, not to be built yet): 15 levels after level 100, one board each, mixed from the rules that are there. The surroundings look like a server rack.
-  - The map is the front of a rack with 15 slots. Every level won takes over a CPU, its slot lights up and from then on it mines coins for us with every win. How many there are follows from the log.
-  - The coins complete the AGI: further, stronger versions as entries of `STAGES`. By the end of the act it is finished. All versions together may cost about 1,450 coins if a CPU mines 10 per win: 15 levels bring about 435 on the board (29 each, simulated in levels 89 to 99) and 1,050 from the CPUs.
-  - Open: a surprise or two. Ideas: a power cut with a dark board, a rack row that slides out, a false ending.
-  - It ends with an open-plan office where 50 PCs show "You have been pwned" and 50 printers print it at the same time.
 - Act three, the botnet (agreed, not to be built yet): a map of the world with 30 regions, taken in any order, no line to follow. The PCs taken over blink. No region is ever lost.
   - It gets harder with the number of regions taken, not with the region, so no order is wrong.
   - Open: what the bots do, as the AGI needs no coins any more. Idea: every region has a bonus of its own that shows before the attack, such as cooler, more energy or a weaker boss.
-  - With the whole world taken, every region can be played as often as the player likes. The endless levels that now start at 101 move there.
+  - With the whole world taken, every region can be played as often as the player likes. The endless levels that now start at 116 move there.

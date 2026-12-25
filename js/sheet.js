@@ -1,9 +1,10 @@
 // The level card: what a level wants, how hot it is, which rules it has and what it pays. Always the same four rows in the same order, on the map and before a level starts.
-import { FROM, BAT, CHIP, DISK, TERM, CD, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
-import { build, bonusKind, source } from './levels.js';
+import { SERVER, BAY, FROM, BAT, CHIP, DISK, TERM, CD, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
+import { build, bonusKind, picksCard, inServer, source } from './levels.js';
 import { reward, bonusGift, traits, KINDS } from './map.js';
 import { nodes as nodeArt, layers, cartridge } from './mapart.js';
 import { MINI_NAME } from './minis.js';
+import { mining, CPU } from './workshop.js';
 import { RAID_TEXT } from './guide.js';
 import { coin, tiles, sector, attackArt, boss as bossArt, rules, popup, tiltArt, headArt, swaps, minis, stages, tools, icons, locked, url, NAME } from './sprites.js';
 
@@ -16,10 +17,11 @@ export const FEATURE = {
   mail: ['Log files', tiles[LOG], `They record us. Bring them to the trash, ${LOG_COOL}° cooler each. One copies itself every ${COPY} moves.`], popup: ['Warnings', popup, `Clear next to a window to close it. Every ${POPUP} moves another one opens.`],
   cable: ['SCSI cable', tiles[TERM], `Plugged: each tile cleared on it cools ${LINK_COOL}°. Unplugged: ${LINK_HEAT}° more per move.`], trial: ['Driver CDs', tiles[CD], `Swap one: for ${TRIAL} moves every match leaves a read head.`],
   isdn: ['Duplex', rules.isdn, `Both sides of the sheet: clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy.`], pipe: ['Vents', rules.pipe, `Clear a tile on all ${PIPE} slats to lose ${PIPE_COOL}°.`],
+  dark: ['Power cut', rules.dark, 'You only see what is close to your last moves. Tap a tile to look around there.'], bay: ['Hot swap', rules.bay, `Every ${BAY} moves the marked row slides out and comes back with new tiles.`],
   raid: ['Mirrored screen', swaps, RAID_TEXT.replace('Mirrored screen: the', 'The')],
 };
 const GOOD = ['cable', 'trial', 'isdn', 'pipe', 'raid'];
-export const nameOf = (node, n) => node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
+export const nameOf = (node, n) => inServer(n) && node.kind === 'normal' ? `CPU ${n - SERVER.first + 1}` : node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
 
 // An entry: art, name, text (what it means), mood: 'bad', 'good' or nothing, brief: the name says it all.
 const feature = (k, more) => ({ art: FEATURE[k][1], name: FEATURE[k][0], text: FEATURE[k][2], mood: GOOD.includes(k) ? 'good' : 'bad', ...more });
@@ -28,10 +30,12 @@ function pays(node, n, p) {
   const cards = many => ({ art: icons.slots, name: `1 of ${many} cards`, text: `After the level you pick one of ${many} cards.`, mood: 'good' });
   const full = { art: tiles[DISK], name: 'All backups', text: 'Your backups are filled up again.', mood: 'good' };
   if (node.more) return [{ name: 'Points and coins', text: 'One of three levels of a long way. A shortcut leads around them.' }];
-  if (node.kind === 'boss') return [cards(3), full, ...(n < 100 ? [{ art: icons.slots, name: 'A card slot', text: 'Room for one more kind of card.', mood: 'good' }] : [])];
-  if (node.kind === 'bonus') return [loot(bonusGift(n))];
+  const cpu = mining(n) && { art: stages.silicon, name: `+${mining(n)} coins`, text: 'The CPUs of the server work for you. Each one mines with every win.', mood: 'good' };
+  const own = inServer(n) && { art: stages.silicon, name: 'A CPU', text: `It mines ${CPU} coins with every win from now on.`, mood: 'good' };
+  if (node.kind === 'boss') return [...(picksCard(n) ? [cards(3)] : []), full, own, cpu, ...(n < 100 ? [{ art: icons.slots, name: 'A card slot', text: 'Room for one more kind of card.', mood: 'good' }] : [])].filter(Boolean);
+  if (node.kind === 'bonus') return [loot(bonusGift(n)), own, cpu].filter(Boolean);
   const r = reward(node.kind === 'mystery' ? { ...node, gift: undefined } : node, n, p), dead = KINDS[node.kind]?.dead;
-  const out = [r.cards && cards(r.cards), r.extra && { art: coin, name: `+${r.extra} coins`, text: `${r.extra} extra coins for your workshop.`, mood: 'good' }, r.charge && { art: tiles[BAT], name: 'Tool charge', text: 'The next level starts with more energy.', mood: 'good' },
+  const out = [r.cards && cards(r.cards), own, cpu, r.extra && { art: coin, name: `+${r.extra} coins`, text: `${r.extra} extra coins for your workshop.`, mood: 'good' }, r.charge && { art: tiles[BAT], name: 'Tool charge', text: 'The next level starts with more energy.', mood: 'good' },
     r.fix && { art: tiles[DISK], name: '1 backup', text: p.backups > 2 ? 'Fixes one backup, but you have all of them.' : 'Fixes one backup.', mood: 'good' }, node.kind === 'trader' && { art: nodeArt.trader, name: 'A deal', text: 'After the level you can spend points here.', mood: 'good' },
     node.kind === 'mystery' && { art: nodeArt.mystery, name: 'A surprise', text: 'You find out after the level.', mood: 'good' }, n % 5 === 0 && !dead && full, !r.points && { name: 'No cooling bonus', text: 'A cool PC gives no extra points here.', mood: 'bad' },
     n >= FROM.workshop && r.code < 1 && { art: coin, name: r.code ? 'Half the coins' : 'No coins', text: `${r.code ? 'Only half' : 'None'} of the coins you mine reach your workshop.`, mood: 'bad' }].filter(Boolean);

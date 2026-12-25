@@ -1,5 +1,5 @@
 // What is on one cell of the board, in a few words: the tile, its state, and whatever lies above, below or behind it. For the small help next to the finger or the mouse.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, left, linkUp, tray, untilSpread } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
 import { TILE } from './guide.js';
 
 const EDGE = { up: 'top', left: 'left', right: 'right' };
@@ -42,6 +42,7 @@ export function about(S, i) {
     cableCells(S).includes(i) && c.t !== TERM && (linkUp(S) ? `SCSI cable: every tile cleared on it cools ${LINK_COOL}°.` : S.cable.includes(i) ? 'Terminator missing: clear this tile to put it back.' : `SCSI cable is down: ${LINK_HEAT}° more every move.`),
     S.mail && c.t !== LOG && tray(S).includes(i) && 'Trash: log files go in at this edge.',
     S.back && 'Behind it waits the next tile.',
+    S.bay === Math.floor(i / 8) && typeof c.t === 'number' && `Hot swap: this row is replaced in ${moves(untilBay(S))}.`,
     S.flip && `Gravity turns in ${moves(FLIP - S.moves % FLIP)}.`,
   ].filter(Boolean);
 }

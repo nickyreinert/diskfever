@@ -1,14 +1,14 @@
 // The office we break into: as the map of the whole way (the desk above, the open PC below), and as the closing scene.
 const O = '#1d1428';   // outline
-const pen = g => (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+export const pen = g => (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
 const box = (p, c, lit, dark, x, y, w, h) => { p(O, x - 1, y - 1, w + 2, h + 2); p(c, x, y, w, h); p(lit, x, y, w, 1); p(dark, x, y + h - 2, w, 2); };
 const cream = (p, ...at) => box(p, '#e0d5ba', '#fff8e6', '#b8ab8c', ...at);
 
 // Letters for the message, three pixels wide and five high. The W needs five.
-const FONT = { A: ['010', '101', '111', '101', '101'], B: ['110', '101', '110', '101', '110'], C: ['011', '100', '100', '100', '011'], D: ['110', '101', '101', '101', '110'], E: ['111', '100', '110', '100', '111'], H: ['101', '101', '111', '101', '101'], I: ['111', '010', '010', '010', '111'], N: ['110', '101', '101', '101', '101'], P: ['110', '101', '110', '100', '100'], S: ['011', '100', '010', '001', '110'], T: ['111', '010', '010', '010', '010'], W: ['10101', '10101', '10101', '10101', '01010'] };
+const FONT = { Y: ['101', '101', '111', '010', '010'], O: ['111', '101', '101', '101', '111'], U: ['101', '101', '101', '101', '111'], V: ['101', '101', '101', '101', '010'], A: ['010', '101', '111', '101', '101'], B: ['110', '101', '110', '101', '110'], C: ['011', '100', '100', '100', '011'], D: ['110', '101', '101', '101', '110'], E: ['111', '100', '110', '100', '111'], H: ['101', '101', '111', '101', '101'], I: ['111', '010', '010', '010', '111'], N: ['110', '101', '101', '101', '101'], P: ['110', '101', '110', '100', '100'], S: ['011', '100', '010', '001', '110'], T: ['111', '010', '010', '010', '010'], W: ['10101', '10101', '10101', '10101', '01010'] };
 const MESSAGE = ['THIS PC', 'HAS BEEN', 'PWNED'];
-const wide = text => [...text].reduce((w, c) => w + (FONT[c]?.[0].length || 3) + 1, -1);
-function write(p, colour, x, y, text, z = 1) {
+export const wide = text => [...text].reduce((w, c) => w + (FONT[c]?.[0].length || 3) + 1, -1);
+export function write(p, colour, x, y, text, z = 1) {
   for (const c of text) { FONT[c]?.forEach((line, v) => [...line].forEach((on, u) => +on && p(colour, x + u * z, y + v * z, z, z))); x += ((FONT[c]?.[0].length || 3) + 1) * z; }
 }
 

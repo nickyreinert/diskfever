@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { SERVER, BAY, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -106,7 +106,13 @@ const TOUR = {
     { text: `${FINALE.length} parts. The PC cools down between them.`, point: 'goals' },
     { text: 'Drop the log files into the trash to hurt them.' },
   ],
-  101: [{ text: "No last level from here on." }],
+  [SERVER.first]: [
+    { text: 'Every CPU you take over mines for us with every win. The coins make our AGI stronger.' },
+  ],
+  [FROM.dark]: [{ text: 'Power cut! You only see what is close to your last moves. Tap a tile to look around there.' }],
+  [FROM.bay]: [{ text: `Hot swap: every ${BAY} moves the marked row slides out and comes back with new tiles.`, look: S => cells(S, (c, i) => Math.floor(i / 8) === S.bay) }],
+  [SERVER.last]: [{ text: 'The last CPU. The BOFH guards it, the Bastard Operator From Hell. After that, the whole office is ours.', point: 'goals' }],
+  [SERVER.last + 1]: [{ text: "No last level from here on." }],
 };
 // What Atto says about each later tile the first time the player meets it. The same words are in the rules.
 export const TILE = {

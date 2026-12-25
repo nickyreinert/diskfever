@@ -1,6 +1,6 @@
 // Level generator: same number + same seed = same level.
 import { secretAt, begun, whole } from './secrets.js';
-import { blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, PIXEL, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
+import { SERVER, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, PIXEL, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
@@ -18,7 +18,8 @@ export const picksCard = n => n >= FROM.cards && n % 2 === 0;
 const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
 const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop
 // The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
-const hotter = n => n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
+// The server is hotter than the levels after it, as the AGI grows there. Mirrored boards are hot anyway.
+const hotter = n => inServer(n) ? n === SERVER.last ? 2 : isRaid(n) ? 1.25 : isBoss(n) ? 1.4 : 1.5 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
 // tilt: from the node on the map, 2 for shortcuts and overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat and more to do.
 const full = n => n > 80 && n <= 100;
 const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
@@ -27,13 +28,19 @@ const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : full(n) ? 0.35 : 0.2
 const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   // the last boss stays as it was
 // Line drags do a lot, so levels with mice want more and run warmer. Measured with test/human.js, with and without drags.
 const mice = n => kinds(n).includes(MOUSE), MORE = 1.35, WARMER = 1.12;
-export const isBoss = n => n % SECTOR === 0;
+export const inServer = n => n >= SERVER.first && n <= SERVER.last;
+// What each of them is about, instead of a random mix. Levels with something new and the bonus game need no entry.
+const PLAN = { 101: ['trial'], 103: ['hot'], 105: ['mail', 'isdn'], 106: ['lock'], 108: ['dark', 'trial'], 109: ['bay', 'popup', 'pipe'], 110: ['flip'], 111: ['dark', 'isdn'], 112: ['bay', 'hot', 'cable'], 113: ['hot', 'lock'], 114: ['dark', 'bay'], 115: ['bay', 'trial'] };
+export const isBoss = n => n % SECTOR === 0 || n === SERVER.last;
 export const isRaid = n => n >= FROM.raid && [3, 6].includes(n % 10);   // mirrored boards: twice in every ten levels, on endings that are free of bonus games and bosses
 export const sectorOf = n => Math.ceil(n / SECTOR);
+export const areaOf = n => inServer(n) ? SERVER.area : sectorOf(n);   // the place on the map. The server takes half of the area after it
+export const span = a => a === SERVER.area ? [SERVER.first, SERVER.last] : [Math.max(a * SECTOR - SECTOR, a > SERVER.area ? SERVER.last : 0) + 1, a * SECTOR];   // first and last level of an area
+export const isEntry = n => span(areaOf(n))[0] === n;
 export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9), 0x5BD1E995) ^ (h >>> 13), 0x2F0B4C47) | 0;
 
-export const sectorKind = s => WORLDS[(s - 1) % WORLDS.length].name;   // look and jingle of each kind: themes.js
-export const sectorName = s => sectorKind(s) + (s > WORLDS.length ? ` ${Math.ceil(s / WORLDS.length)}` : '');
+export const sectorKind = s => s === SERVER.area ? 'Server' : WORLDS[(s - 1) % WORLDS.length].name;   // look and jingle of each kind: themes.js
+export const sectorName = s => s === SERVER.area ? 'The server' : sectorKind(s) + (s > WORLDS.length ? ` ${Math.ceil(s / WORLDS.length)}` : '');
 const FRONT = ['Boot', 'Net', 'Disk', 'File', 'Data', 'Port', 'Root', 'Byte'];
 const BACK = ['guard', 'shield', 'warden', 'doctor', 'sentry', 'marshal', 'keeper', 'sheriff'];
 
@@ -54,10 +61,11 @@ const virusTurn = n => (n - FROM.virus) % 3 === 0;   // scanners only every thir
 const isFirst = n => Object.values(FROM).includes(n);   // something is new here
 
 // Later features of a level. A new one comes alone. From the mouse world on there are at most two hazards and one helper, those of the same world more often.
-const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup'], HELPERS = ['cable', 'trial', 'isdn', 'pipe'];
+const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup', 'dark', 'bay'], HELPERS = ['cable', 'trial', 'isdn', 'pipe'];
 const some = (S, n, list, amount) => list.filter(k => FROM[k] <= n && (k !== 'virus' || virusTurn(n))).map(k => ({ k, r: rnd(S) + (block(FROM[k]) === block(n) ? 0.5 : 0) })).sort((a, b) => b.r - a.r).slice(0, amount).map(q => q.k);
 function mix(S, n) {
   if (newTileAt(n)) return [];
+  if (PLAN[n]) return PLAN[n];
   const odds = { flip: 0.35, hot: 0.5, cable: isBoss(n) || isFirst(n) ? 0 : 0.33 };
   if (n < FROM.mail) return Object.keys(odds).filter(k => n === FROM[k] || (n > FROM[k] && rnd(S) < odds[k]));
   if (isFirst(n)) return n === FROM.twin ? ['lock'] : Object.keys(FROM).filter(k => FROM[k] === n);
@@ -98,7 +106,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
-  const parts = mix(D, n), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe'].some(has);   // too much to read on two layers
+  const parts = mix(D, n), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe', 'dark', 'bay'].some(has);   // too much to read on two layers
   // Where new tiles come from: sideways and from behind each have a first level, from any side after that
   const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.side || isFirst(n) ? 'down' : n < FROM.depth ? pick(D, ['down', 'right']) : pick(D, ['down', 'up', 'left', 'right', ...(flat ? [] : ['back'])]));
   if (has('flip') && !has('mail')) S.flip = true;   // log files need a tray that stays where it is
@@ -125,15 +133,17 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (has('popup')) { S.popups = []; for (let k = isFirst(n) ? 1 : 2; k > 0; k--) openPopup(S); }
   if (has('trial')) place(2, i => { S.grid[i] = { id: S.grid[i].id, t: CD }; });
   if (has('isdn')) S.isdn = 1;
+  if (has('bay')) S.bay = nextBay(S);
   if (has('pipe')) S.pipe = layPipe(S);
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(long(n) * (mice(n) ? MORE : 1) * (110 + 58 * (rank - 1) + late(n) * 45 + (rank > 10 ? 160 : rank > 8 ? 680 : 0)));
+    const hp = Math.round(long(n) * (mice(n) ? MORE : 1) * (110 + 58 * (rank - 1) + late(n) * 45 + (n === SERVER.last ? 900 : rank > 10 ? 160 : rank > 8 ? 680 : 0)));
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
     while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(D) * known.length), 1));
     S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + pick(D, BACK), face: hash(plan, n, 7), plan: nextIntent(acts, undefined, rank) };
+    if (n === SERVER.last) S.boss.name = 'The BOFH';
     if (n === FROM.finale) {
       Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'The Admin', acts: FINALE[0].acts, plan: nextIntent(FINALE[0].acts) });
       S.mail = 1;
@@ -184,6 +194,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   }
   if (secretAt(n) && !isBonus(n)) draw(S, secretAt(n));
   aimVirus(S);
+  if (has('dark')) { S.lit = Array(N).fill(-GLOW); shine(S, area(pick(S, moves(S))[0], 2)); }   // one move is in the light from the start
   if (S.raid) {   // one move clears both halves, so there is much more to do: measured with a player who takes the best single move
     for (const g of S.goals) if (g.k === 'collect') g.need *= 4;
     S.floor = S.floor.map(f => f && 2);

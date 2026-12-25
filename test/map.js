@@ -1,7 +1,7 @@
 // The map: every node has a cell and a trace, nothing overlaps, news and bosses have no way around, long ways, shortcuts, dead ends, rewards, old saves and save codes. Usage: node test/map.js
 import assert from 'node:assert/strict';
 import { FROM } from '../js/engine.js';
-import { build, isBoss, isBonus, SECTOR } from '../js/levels.js';
+import { build, isBoss, isBonus, span, SECTOR } from '../js/levels.js';
 import { derive, fallBack, history, toCode, fromCode, BACKUPS } from '../js/progress.js';
 import { STAGES, MAX_CODE, TYPICAL } from '../js/workshop.js';
 import { plan, area, stepAt, single, route, position, visited, nodeAt, legOf, label, reward, spoils, deals, trading, KINDS, MAP_FROM, FORK_FROM, MAX_NODES, LEGS, COLUMNS, ROWS, EXTRA, TRADE } from '../js/map.js';
@@ -12,10 +12,10 @@ const kinds = {}, sizes = { long: 0, dead: 0 };
 for (let seed = 0; seed < SEEDS; seed++) for (let a = 1; a <= 12; a++) {
   const { steps, wires, rows } = plan(seed, a), at = `seed ${seed}, area ${a}`, cells = new Map(), into = new Set();
   assert.deepEqual(plan(seed, a), { steps, wires, rows }, 'the same seed gives the same map');
-  assert(steps.length === SECTOR && rows < ROWS, at);
+  assert(steps.length === span(a)[1] - span(a)[0] + 1 && rows < ROWS, at);
   steps.forEach((s, i) => {
-    assert.equal(s.n, (a - 1) * SECTOR + i + 1);
-    const news = s.n < FORK_FROM || Object.values(FROM).includes(s.n) || isBonus(s.n) || isBoss(s.n), [main, beside] = s.nodes;
+    assert.equal(s.n, span(a)[0] + i);
+    const news = s.n < FORK_FROM || a > 10 || Object.values(FROM).includes(s.n) || isBonus(s.n) || isBoss(s.n), [main, beside] = s.nodes;
     assert(s.nodes.length <= MAX_NODES && s.plain === 0 && !KINDS[main.kind]?.dead);
     if (news || !i) assert(!beside && main.legs === 1, `no way around level ${s.n}`);
     if (main.legs > 1) { assert(main.legs === LEGS && main.kind === 'normal' && beside.kind === 'short'); sizes.long++; }
@@ -49,7 +49,7 @@ for (let seed = 0; seed < SEEDS; seed++) for (let a = 1; a <= 12; a++) {
 }
 for (const k of Object.keys(KINDS)) assert(kinds[k] > SEEDS, `${k} is not rare`);
 assert(!('new' in KINDS) && single(MAP_FROM) && !single(FORK_FROM));
-for (let a = 2; a <= 12; a++) assert(area(3, a).filter(s => s.nodes[0].legs > 1).length === 2 && area(3, a).some(s => KINDS[s.nodes[1]?.kind]?.dead), `area ${a} has both`);
+for (let a of [2, 3, 4, 5, 6, 7, 8, 9, 10, 13]) assert(area(3, a).filter(s => s.nodes[0].legs > 1).length === 2 && area(3, a).some(s => KINDS[s.nodes[1]?.kind]?.dead), `area ${a} has both`);
 
 // Walks to level 100 at random: every choice is possible, dead ends lead back, long ways take three levels with their own goals
 for (let seed = 0; seed < SEEDS; seed += 8) {
@@ -158,4 +158,4 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
   for (const e of [{ node: 0 }, { leg: 1 }, { side: 1 }]) assert.equal(ok([...wins(5), e]), null, 'no choice before the traces split');
   assert(ok(at([{ node: 1 }, { crash: 1, back: 1 }, { node: 1 }, { side: 5, fix: 1, charge: 1, prize: 1, code: 3 }, { card: 'fan' }, { pay: 5, charge: 1 }, { win: 5 }, { node: 0 }, { leg: 1 }, { crash: 1 }, { leg: 1, code: 9 }, { win: 5 }])));
 }
-console.log(`Map: ${SEEDS} seeds. Per area from level 11 on: long ways ${(sizes.long / SEEDS / 11).toFixed(1)}, dead ends ${(sizes.dead / SEEDS / 11).toFixed(1)}. ${Object.entries(kinds).map(([k, v]) => `${k} ${(v / SEEDS / 12).toFixed(1)}`).join(', ')}`);
+console.log(`Map: ${SEEDS} seeds. Per area from level 11 to 100: long ways ${(sizes.long / SEEDS / 9).toFixed(1)}, dead ends ${(sizes.dead / SEEDS / 9).toFixed(1)}. ${Object.entries(kinds).map(([k, v]) => `${k} ${(v / SEEDS / 12).toFixed(1)}`).join(', ')}`);

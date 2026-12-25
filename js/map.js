@@ -1,8 +1,8 @@
 // The map: every area (ten numbers) is a small maze. One main way leads to the boss. In two calm places it becomes a long way of three levels of the same kind, with a
 // shortcut around them, and next to it lie dead ends: one extra level with something special in it, then back to where it branched off.
 // The map follows from the seed of the game, the way through it from the log: { node: k } is a choice, see log.js for what follows it.
-import { FROM, CD, rnd } from './engine.js';
-import { SECTOR, isBoss, isBonus, picksCard, hash } from './levels.js';
+import { FROM, SERVER, CD, rnd } from './engine.js';
+import { SECTOR, areaOf, span, isBoss, isBonus, picksCard, hash } from './levels.js';
 import { offers, card, levelOf } from './cards.js';
 import { holdsTrainer } from './trainer.js';
 import { BACKUPS } from './progress.js';
@@ -24,12 +24,11 @@ export const KINDS = {
 };
 const GIFTS = ['cards', 'code', 'charge', 'fix'];   // what a mystery node can hold
 
-// Steps without a choice: everything new, bonus games and bosses. No way leads around them.
+// Steps without a choice: everything new, bonus games, bosses, the server and the five levels after it. No way leads around them.
 const NOVEL = new Set(Object.values(FROM));
 export const isNew = n => NOVEL.has(n);
-export const single = n => n < FORK_FROM || isNew(n) || isBonus(n) || isBoss(n);
+export const single = n => n < FORK_FROM || [SERVER.area, SERVER.area + 1].includes(areaOf(n)) || isNew(n) || isBonus(n) || isBoss(n);
 
-const areaOf = n => Math.ceil(n / SECTOR);
 // { steps, wires, rows }. steps: { n, nodes, plain: index of the main node }, nodes: { kind, seed, tilt, gift, legs, at }. at: a cell [column, row] for each leg, row 0 is the entry.
 // wires: { from, to, path }, from and to are [n, k, leg], path the cells where the trace starts, bends and ends. from is missing at the entry.
 const areas = new Map();   // an area follows from seed and number alone, so each one is made once
@@ -42,7 +41,7 @@ export const area = (seed, a) => plan(seed, a).steps;
 function makeArea(seed, a) {
   const R = { rng: hash(seed, a, 31) }, any = k => Math.floor(rnd(R) * k);
   const shuffled = list => list.map(v => ({ v, r: rnd(R) })).sort((p, q) => p.r - q.r).map(p => p.v);
-  const numbers = Array.from({ length: SECTOR }, (_, i) => (a - 1) * SECTOR + i + 1), calm = numbers.slice(1).filter(n => !single(n));
+  const [first, last] = span(a), numbers = Array.from({ length: last - first + 1 }, (_, i) => first + i), calm = numbers.slice(1).filter(n => !single(n));
   let long = [], dead = [];
   if (calm.length) do {   // a long way ends where the shortcut joins it again, so nothing can branch off right after it
     const list = shuffled(calm);
@@ -55,7 +54,15 @@ function makeArea(seed, a) {
     const main = isBoss(n) ? 'boss' : isBonus(n) ? 'bonus' : isNew(n) && n >= FORK_FROM ? 'new' : 'normal', beside = long.includes(n) ? 'short' : dead.includes(n) ? kinds[dead.indexOf(n)] : null;
     return { n, nodes: [main, ...(beside ? [beside] : [])].map(make), plain: 0 };
   });
+  if (a === SERVER.area) return { steps, ...rack(steps) };
   for (;;) { const out = lay(steps, any); if (out) return { steps, ...out }; }
+}
+// The server: a rack with five units of three slots each, from the bottom up, there and back.
+export const SLOTS = 3;
+function rack(steps) {
+  const wires = [], at = i => { const r = Math.floor(i / SLOTS), c = i % SLOTS; return [r % 2 ? SLOTS - 1 - c : c, r + 1]; };
+  steps.forEach(({ n, nodes: [main] }, i) => { main.at = [at(i)]; wires.push({ from: i ? [n - 1, 0, 0] : undefined, to: [n, 0, 0], path: [i ? at(i - 1) : [at(0)[0], 0], at(i)] }); });
+  return { wires, rows: steps.length / SLOTS };
 }
 // Gives every node a cell, four columns wide. Tries at random and returns nothing when it gets stuck. free: sides of the row where nothing lies yet.
 export const COLUMNS = 4, ROWS = 11;
@@ -95,7 +102,7 @@ function lay(steps, any) {
   }
   return r <= ROWS - 1 && { wires, rows: r };
 }
-export const stepAt = (seed, n) => area(seed, areaOf(n))[(n - 1) % SECTOR];
+export const stepAt = (seed, n) => area(seed, areaOf(n))[n - span(areaOf(n))[0]];
 // One level of a node. The three of a long way have the same difficulty, but each its own goals. more: others follow before the number goes up.
 export const legOf = (node, leg) => node.legs > 1 ? { ...node, seed: leg ? hash(node.seed, leg) >>> 1 : node.seed, leg, more: leg < node.legs - 1 } : node;
 export const label = (n, node) => n + (node?.leg === undefined ? '' : 'abc'[node.leg]);
@@ -136,7 +143,7 @@ export function nodeAt(seed, log, n) {
 export const bonusGift = n => n < FROM.tools ? { fix: 1 } : { charge: 1 };
 // What a node gives on top of points and code. p is the derived progress. cards: how many to pick from, 0 for none.
 export function reward(node, n, p) {
-  const dead = !!KINDS[node.kind]?.dead, due = !dead && !node.more && picksCard(n), open = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.gift === 'fix' && p.backups >= BACKUPS ? 'charge' : node.gift !== 'code' || open ? node.gift : node.kind === 'hot' ? 'cards' : 'charge';
+  const dead = !!KINDS[node.kind]?.dead, due = !dead && !node.more && picksCard(n), open = n >= SWEEP && !!nextStage(p.built, p.level), gift = holdsTrainer(node, n) ? 'trainer' : node.gift === 'fix' && p.backups >= BACKUPS ? 'charge' : node.gift !== 'code' || open ? node.gift : node.kind === 'hot' ? 'cards' : 'charge';
   return {
     cards: gift === 'cards' || due ? 3 : 0,
     code: node.kind === 'repair' ? 0 : 1,     // share of the mined code that reaches the workshop
@@ -159,7 +166,7 @@ export function deals(seed, p) {
   return [
     ...(up ? [{ id: 'card', pay: 2500 * n, card: up.id, name: `${card(up.id).name}, rank ${levelOf(p.cards, up.id) + 1}`, text: card(up.id).text(levelOf(p.cards, up.id) + 1) }] : []),
     { id: 'charge', pay: 500 * n, charge: 1, name: 'Tool charge', text: `The next level starts with ${CHARGE} more energy, crash or not.` },
-    ...(p.built.length && nextStage(p.built) ? [{ id: 'code', pay: 1200 * n, code: TRADE, name: `${TRADE} coins`, text: `For your workshop: ${nextStage(p.built).map(q => q.name).join(' or ')}.` }] : []),
+    ...(p.built.length && nextStage(p.built, p.level) ? [{ id: 'code', pay: 1200 * n, code: TRADE, name: `${TRADE} coins`, text: `For your workshop: ${nextStage(p.built, p.level).map(q => q.name).join(' or ')}.` }] : []),
   ];
 }
 // The trader the player still stands at, without a deal so far.
@@ -173,5 +180,5 @@ export function trading(seed, log) {
 // What a level brings, read from its board. Named after the keys in FROM.
 export function traits(S) {
   const has = t => S.grid.some(c => c?.t === t), locks = Math.max(0, ...S.grid.map(c => c?.lock || 0));
-  return [['flip', S.flip], ['hot', S.spark], ['lock', locks === 1], ['twin', locks > 1], ['popup', S.popups], ['cable', S.cable], ['trial', has(CD)], ['isdn', S.isdn], ['pipe', S.pipe]].flatMap(([k, on]) => on ? [k] : []);
+  return [['flip', S.flip], ['hot', S.spark], ['lock', locks === 1], ['twin', locks > 1], ['popup', S.popups], ['cable', S.cable], ['trial', has(CD)], ['isdn', S.isdn], ['pipe', S.pipe], ['dark', S.lit], ['bay', S.bay !== undefined]].flatMap(([k, on]) => on ? [k] : []);
 }

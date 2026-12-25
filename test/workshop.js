@@ -40,7 +40,7 @@ assert.equal(filled({ built: ['sand'], code: part('silicon').cost }), true);
   assert.deepEqual(go([...before, ...wins(10, 100)]), [['silicon', 'chip'], need - 10 + 1000 - cost(['silicon', 'chip']), 2], 'it stops at the choice');
   const rich = [...before, ...wins(30, 100)];
   assemble(rich); rich.push({ build: 'pocket' });
-  assert.deepEqual([assemble(rich), derive(rich).built, assemble(rich)], [['pc', 'ai', 'mind'], POCKET, []]);
+  assert.deepEqual([assemble(rich), derive(rich).built, assemble(rich)], [['pc', 'ai', 'mind'], POCKET.filter(id => !part(id).act), []]);
   assert.equal(derive([...wins(24), ...builds(['sand', 'silicon']), { skip: 1 }]).choosing, false);
 }
 // Names and texts: nothing of the old theme, every part says where it comes from and what it does
@@ -58,7 +58,7 @@ for (const q of STAGES.flat()) assert(q.from.length > 15 && q.text(MAIN).length 
 // What the solder iron does with each stage. The first use is big, the next ones are single tiles.
 const board = built => { const S = { ...build(12, 5, [], built), energy: 20 }; S.grid = S.grid.map((c, i) => ({ id: 1000 + i, t: (i % 8 + 2 * Math.floor(i / 8)) % 4 })); return S; };
 const bombs = S => S.grid.flatMap((c, i) => c.s === 'bomb' ? [i] : []);
-for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15]], [POCKET, [1, 2, 4, 4, 8, 8, 8]]]) way.forEach((id, n) => {
+for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15, 15, 15, 15]], [POCKET, [1, 2, 4, 4, 8, 8, 8, 8, 8, 8]]]) way.forEach((id, n) => {
   const built = way.slice(0, n + 1), S = board(built), price = built.includes('pocket') ? E.POCKET_COST : SOLDER.cost;
   for (const i of [0, 27, 63]) {
     const once = E.use(S, SOLDER, i).S, twice = E.use(once, SOLDER, once.grid.findIndex(c => !c.s)).S;
@@ -82,7 +82,7 @@ for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15]], [POCKET, [1, 2, 4,
 
 // The AGI opens level 100. Until then code from replays counts, too, and changes no board
 {
-  const log = [...wins(99, 1), ...builds(MAIN.slice(0, -1))], p = derive(log), more = derive([...log, { mine: 9 }]);
+  const log = [...wins(99, 1), ...builds(MAIN.slice(0, MAIN.indexOf('mind')))], p = derive(log), more = derive([...log, { mine: 9 }]);
   assert.deepEqual([sealed(p), sealed(derive([...log, { build: 'mind' }])), sealed(derive(wins(98)))], [true, false, false]);
   assert.deepEqual([more.mined - p.mined, more.level, more.checkpoint, derive(fallBack([...log, { mine: 9 }])).mined], [9, 100, p.checkpoint, more.mined]);
   assert.deepEqual(begin(5, [...log, { mine: 9 }]).grid, begin(5, log).grid);

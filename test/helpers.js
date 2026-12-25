@@ -8,7 +8,7 @@ import { AI, FULL, PROGRAMS, charge, hasAI, mess, program, ready } from '../js/a
 import { LENGTH, REWIND_FROM, hasRewind, onTape, rewind, taped } from '../js/rewind.js';
 
 const ALL = STAGES.map(q => q[0].id), json = S => JSON.parse(JSON.stringify(S));
-const level = (n, seed) => build(n, seed, derive(history(n, true, seed)).cards, ALL);
+const level = (n, seed) => build(n, seed, derive(history(n, true, seed)).cards, ALL.filter(id => !/\d/.test(id)));
 const play = S => onTape(S, E.move(S, ...strong(S).m).S), over = S => E.won(S) || E.crashed(S);
 const bare = ({ tape, rewound, used, ...S }) => json(S);
 
@@ -38,7 +38,13 @@ assert(longest < 5000, `the tape stays small: ${longest}`);
 }
 
 // ---------- AI ----------
-for (const bad of [{}, { code: FULL - 1 }, { code: FULL, mind: 1 }, { code: FULL, built: ALL.filter(id => id !== AI.id) }]) assert(!ready({ ...level(94, 1), ...bad }));
+const LATER = STAGES.findIndex(q => q[0].act), FIRST = ALL.slice(0, LATER);   // the workshop before the second act
+{   // later versions: twice, charged from the start, as often as there are coins
+  const of = (k, more) => ({ ...level(94, 1), code: 0, built: ALL.slice(0, LATER + k), ...more });
+  assert.deepEqual([0, 1, 2, 3].map(k => [ready(of(k)), ready(of(k, { code: FULL, mind: 1 })), ready(of(k, { code: 2 * FULL, mind: 1 })), ready(of(k, { code: 9 * FULL, mind: 3 }))]), [[false, false, false, false], [false, false, true, false], [true, true, true, false], [true, true, true, true]]);
+  assert.equal(program(of(3, { heat: 60 }), 'build').S.heat, 35);
+}
+for (const bad of [{}, { code: FULL - 1 }, { code: FULL, mind: 1, built: FIRST }, { code: FULL, built: ALL.filter(id => id !== AI.id) }]) assert(!ready({ ...level(94, 1), ...bad }));
 assert(ready({ ...level(94, 1), code: FULL }) && charge({ code: 500 }) === FULL && !hasAI(build(97, 1, [], ALL)));
 for (const { id } of PROGRAMS) for (const n of [82, 86, 88, 90, 92, 94, 96, 99, 100, 130]) for (let seed = 1; seed <= 5; seed++) {
   let S = level(n, seed);
@@ -77,7 +83,7 @@ const load = log => fromCode('PWNED1.' + btoa(JSON.stringify([7, log, 2, 5, []])
 for (const met of ['rewind', 'mind']) assert.deepEqual(load([{ win: 1 }, { met }]).game.log, [{ win: 1 }, { met }]);
 for (const met of ['robot', 'chain', '', 1, null, ['rewind'], { rewind: 1 }]) assert.equal(load([{ win: 1 }, { met }]), null);
 assert.deepEqual(derive(load(ALL.map(build => ({ build }))).game.log).built, ALL);
-for (const ids of [[...ALL.slice(0, -2), 'mind'], [...ALL, 'mind'], ['mind']]) assert.equal(load(ids.map(build => ({ build }))), null);
+for (const ids of [[...FIRST.slice(0, -2), 'mind'], [...ALL, 'mind'], ['mind']]) assert.equal(load(ids.map(build => ({ build }))), null);
 console.log(`Rewind (tape up to ${longest} characters) and all programs of the AI: ok`);
 
 // Relief: each crash in a level cools the next try by at least 1°, up to a limit. Winning resets it.

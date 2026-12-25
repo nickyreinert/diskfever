@@ -171,6 +171,8 @@ export const popup = sheet(52, p => {
 });
 // Pictures for the rules: a sheet printed on both sides, a bent row of vents.
 export const rules = {
+  dark: sheet(PX, p => { p('#1d1428', 1, 1, 22, 22); p('#0d0a18', 2, 2, 20, 20); for (const [r, c] of [[7, '#5a4a20'], [5, '#a8842a'], [3, '#ffd447']]) p(c, 12 - r, 12 - r, r * 2, r * 2); p('#fff8e6', 11, 11, 3, 3); }),
+  bay: sheet(PX, p => { p('#1d1428', 1, 2, 18, 20); p('#4a5560', 2, 3, 16, 18); for (const y of [4, 16]) p('#1d1428', 3, y, 14, 4); p('#1d1428', 5, 9, 19, 6); p('#8d9aa0', 6, 10, 17, 4); p('#6be39a', 19, 11, 2, 2); }),
   isdn: sheet(PX, p => { for (const [x, y, c] of [[9, 1, '#c9bfa2'], [2, 5, '#f6f1df']]) { p('#1d1428', x, y, 14, 18); p(c, x + 1, y + 1, 12, 16); for (let k = 0; k < 4; k++) p('#5d5169', x + 3, y + 4 + k * 3, k % 2 ? 6 : 8, 1); } }),
   pipe: sheet(PX, p => { p('#36b9cd', 0, 4, 17, 9); p('#36b9cd', 8, 4, 9, 20); p('#17363f', 0, 6, 15, 5); p('#17363f', 10, 6, 5, 18); for (const [x, y] of [[2, 8], [7, 8], [12, 12], [12, 18]]) p('#c9f6fb', x, y, 2, 2); }),
 };
@@ -421,6 +423,16 @@ const STAGE = {
     for (const [x, y] of [[2, 12], [28, 18], [15, 25], [18, 6]]) { p('#5bd8e8', x, y, 3, 3); p('#fff8e6', x + 1, y + 1); }
   },
 };
+// The later versions of the AGI: the same core in other colours, with more sparks each time.
+[['mind2', ['#0b3a38', '#1f7f73', '#36b9cd', '#8df1fb']], ['mind3', ['#4d0f16', '#c22a1c', '#f08a2c', '#ffd447']], ['mind4', ['#142a72', '#3f6df0', '#6be39a', '#d5ffd0']]].forEach(([id, colours], more) => {
+  STAGE[id] = (p, g) => {
+    colours.forEach((c, k) => disc(g, c, 16, 16, [15.5, 13, 9.5, 6][k])); disc(g, '#fff8e6', 16, 16, 3.5);
+    for (let ring = 0; ring < more + 2; ring++) for (let k = 0; k < 44; k++) {
+      const a = k / 44 * 6.3, t = ring * Math.PI / (more + 2), u = 14.5 * Math.cos(a), v = 5 * Math.sin(a);
+      p(k % 11 < 8 ? '#8df1fb' : '#fff8e6', Math.round(16 + u * Math.cos(t) - v * Math.sin(t)), Math.round(16 + u * Math.sin(t) + v * Math.cos(t)));
+    }
+  };
+});
 export const stages = Object.fromEntries(Object.entries(STAGE).map(([id, draw]) => [id, sheet(32, draw)]));
 tools.mind = stages.mind;
 

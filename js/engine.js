@@ -13,7 +13,9 @@ export const kin = t => KIN[t] ?? t;
 export const MAX_FREE = 3, MAX_DRAGS = 2, COPIES = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps and line drags you can keep, tiles a worm turns, charge of a frame buffer
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
 // From level 11 on something new comes every two to four levels, never two in a row (see test/pace.js). Bonus games keep the levels ending in 7, bosses the tens.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, patch: 13, sector: 16, workshop: 19, side: 22, worm: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, speaker: 39, joker: 42, cable: 45, pause: 54, scan: 57, tab: 59, mail: 62, mouse: 64, chain: 67, hot: 69, trial: 72, buffer: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, monitor: 94, finale: 100 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, patch: 13, sector: 16, workshop: 19, side: 22, worm: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, speaker: 39, joker: 42, cable: 45, pause: 54, scan: 57, tab: 59, mail: 62, mouse: 64, chain: 67, hot: 69, trial: 72, buffer: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, monitor: 94, finale: 100, dark: 102, bay: 104 };
+// Act two, the server: one area of 15 levels after the last boss. Every one that is won is a CPU that works for us, see mining() in workshop.js.
+export const SERVER = { area: FROM.finale / 10 + 1, first: FROM.finale + 1, last: FROM.finale + 15 };
 export const mirror = i => i - x(i) + W - 1 - x(i);   // RAID 1: the same spot on the other half
 export const CALM_SCANNER = 60, SLOW = 2;   // up to this level scanners need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves
@@ -22,6 +24,8 @@ export const COPY = 5, LOG_COOL = 6, MAX_LOGS = 8;   // chain log files: one cop
 export const TRIAL = 5;   // moves a driver CD lasts
 export const POPUP = 4, MAX_POPUPS = 4;   // an open warning window opens another one every so many moves
 export const CHANNEL = 4, BUNDLE_COOL = 8, BUNDLE_ENERGY = 1;   // duplex: tiles needed on each half in one move, and the reward
+export const GLOW = 2;   // power cut: moves a lit cell stays bright
+export const BAY = 4;   // hot swap: one row is replaced every so many moves
 export const PIPE = 6, PIPE_COOL = 35;   // cooling vents: how many, cooling once all of it is open
 export const PICK_MORE = 2;   // the tweezers get dearer with each use in a level, so they help out but do not replace a plan
 export const TOOLS = [
@@ -105,6 +109,23 @@ export function layPipe(S) {
     }
     if (cells.length === PIPE) return { cells, open: [] };
   }
+}
+
+// Power cut: S.lit holds for every cell the number of the move that lit it last. Only for the eyes, the rules are the same in the dark.
+export const bright = (S, i) => !S.lit || S.moves - S.lit[i] < GLOW;
+export function shine(S, cells) { if (S.lit) S.lit = S.lit.map((n, i) => cells.includes(i) ? S.moves : n); }
+export const seen = S => moves(S).filter(m => m.every(i => bright(S, i)));   // moves in the light
+
+// Hot swap: S.bay is the row that goes next. Its tiles are replaced, everything else in it is screwed on.
+export const untilBay = S => BAY - S.moves % BAY;
+export const nextBay = S => pick(S, [...Array(W).keys()].filter(r => r !== S.bay && row(r * W).filter(i => typeof S.grid[i]?.t === 'number').length > W / 2));
+function hotSwap(S, turn) {
+  const at = S.bay, cells = row(at * W).filter(i => typeof S.grid[i]?.t === 'number');
+  for (const i of cells) S.grid[i] = newTile(S);
+  S.bay = nextBay(S) ?? at;
+  snap(S, turn, { k: 'bay', cells });
+  turn.chain = 0;
+  cascade(S, turn);
 }
 
 // The last boss, the admin, has three parts. Each brings back things the player has met before. The part follows from its energy.
@@ -529,6 +550,7 @@ export function finish(S, turn) {
     S.upsUsed = true; S.heat = active(S.cards, 'bypass') ? 30 : 60; snap(S, turn, { k: 'ups' });
   }
   if (!won(S) && (!moves(S).length || groups(S.grid).length)) { settle(S); snap(S, turn, { k: 'shuffle' }); }   // no move left, or a chain that reached its limit
+  shine(S, turn.steps.flatMap(q => q.k === 'clear' ? q.gone.map(g => g.i) : []));
   snap(S, turn, { k: 'end' });
   return { S, steps: turn.steps };
 }
@@ -563,6 +585,7 @@ export function move(from, a, b, free = false) {
 export function perform(S, turn, a, b) {   // the swap and everything it sets off
   const two = combo(S, a, b);
   S.grid = swapped(S.grid, a, b);
+  shine(S, [...area(a, 2), ...area(b, 2)]);
   snap(S, turn, { k: 'swap', a, b });
   if (two) {
     turn.chain = 1;
@@ -578,10 +601,11 @@ export function perform(S, turn, a, b) {   // the swap and everything it sets of
   }
   cascade(S, turn, [a, b]);
 }
-export function answer(S, turn) {   // what the boss, scanners, log files and gravity do after a move
+export function answer(S, turn) {   // what the boss, scanners, log files, gravity and the hot swap do after a move
   if (won(S)) return;
   if (!change(S, turn)) { bossTurn(S, turn); spread(S, turn); pester(S, turn); }
   if (S.flip && S.moves % FLIP === 0) { S.dir = TURN[S.dir]; snap(S, turn, { k: 'flip' }); }
+  if (S.bay !== undefined && S.moves % BAY === 0) hotSwap(S, turn);
 }
 
 // Tiles the solder iron changes when it is used on tile i. The workshop makes the first use in a level bigger.

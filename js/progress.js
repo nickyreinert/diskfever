@@ -3,7 +3,7 @@
 import { cleared } from './log.js';
 import { SECTOR, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
-import { pick, FROM, NEW } from './engine.js';
+import { pick, FROM, SERVER, NEW } from './engine.js';
 import { AWARDS, HIDDEN } from './awards.js';
 import { shop, inOrder, part, MAX_CODE } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
@@ -41,7 +41,7 @@ export function derive(log) {
     met: log.flatMap(e => e.met || []),   // tiles and late tools Atto has explained
     charged: lastDone >= 0 && log.slice(lastDone).some(e => e.charge),   // the current level starts with more energy
     started: log.slice(lastWin + 1).reduce((on, e) => 'node' in e || e.crash && !e.back ? true : cleared(e) || e.back ? false : on, false),   // the node of the current level is settled. back: a crash in a dead end, the player stands before it again
-    ending: wins === FINAL && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
+    ending: [FINAL, SERVER.last].includes(wins) && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
   };
 }
 // All backups gone: forget everything since the save point, except how often it crashed, the parts built, their code and what was in the attic.

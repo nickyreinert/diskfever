@@ -1,11 +1,11 @@
-// The AGI, last stage of the workshop. The code you mine charges it, then it runs one of three programs. Once per level.
+// The AGI, last stage of the workshop. The code you mine charges it, then it runs one of three programs. Once per level, later versions more often.
 // A whole program counts as one move without heat: the boss, scanners, log files and turning gravity get one turn after it, not one after each step.
 // A boss takes only half the damage of each step. It counts together, so a program that hits hard also holds off the attack. The last boss can lose only the part it is in.
 // Abilities in stock (next move counts double, time stands still) are not used up and stay for the player's next move.
 import { W, N, FAN, SCANNER, MAGNET, LOG, area, row, col, plain, clone, newTurn, snap, clear, cascade, perform, answer, finish, deliver, settle, pick, moves, lasts, blocked, adjacent, won, left, phase, owns, bonus } from './engine.js';
-import { AGI, strong } from './workshop.js';
+import { AGI, CHILL, strong } from './workshop.js';
 
-export const AI = { id: AGI, name: 'AGI', cost: 0, aim: false, text: 'Runs one of three programs. The coins you mine charge it. Once per level.' };
+export const AI = { id: AGI, name: 'AGI', cost: 0, aim: false, text: 'Runs one of three programs. The coins you mine charge it.' };
 export const FULL = 10;   // code to mine in the level
 export const PROGRAMS = [
   { id: 'chain', name: 'Chain reaction', text: 'Five moves, bigger and bigger blasts. Good when it gets hot.' },
@@ -13,8 +13,10 @@ export const PROGRAMS = [
   { id: 'build', name: 'Builder', text: 'Two special pairs for you to swap. Good against bosses.' },
 ];
 export const hasAI = S => owns(S, AI.id) && !bonus(S);
-export const charge = S => Math.min(FULL, S.code || 0);
-export const ready = S => hasAI(S) && !S.mind && charge(S) === FULL;
+// S.mind: how often it ran in this level. Every run takes a full charge. The versions of the second act run more often and start charged.
+export const charge = S => Math.max(0, Math.min(FULL, (S.code || 0) + FULL * (owns(S, 'mind3') - (S.mind || 0))));
+export const spent = S => (S.mind || 0) >= (owns(S, 'mind4') ? Infinity : owns(S, 'mind2') ? 2 : 1);
+export const ready = S => hasAI(S) && !spent(S) && charge(S) === FULL;
 
 // Cells with something that the clean-up takes away.
 const isMess = (S, c, i) => !!S.floor[i] || c.t === SCANNER || c.t === LOG || !!c.lock || !!c.hot || blocked(S, i);
@@ -59,7 +61,8 @@ function build(S, turn) {
 
 export function program(from, id) {
   const S = clone(from), turn = newTurn(from), over = () => won(S) || phase(S) !== turn.phase;
-  S.mind = 1; S.used++;
+  S.mind = (S.mind || 0) + 1; S.used++;
+  if (owns(S, 'mind4')) S.heat = Math.max(0, S.heat - CHILL);
   snap(S, turn, { k: 'mind', id });
   if (id === 'build') { build(S, turn); return finish(S, turn); }
   const { trial } = from, wild = id === 'chain', steps = wild ? 5 : 4;

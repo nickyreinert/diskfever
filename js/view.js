@@ -1,11 +1,11 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, CODE, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { area, bright, untilBay, LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, CODE, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
 import { tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR, NAME } from './sprites.js';
 import { theme } from './themes.js';
-import { sectorOf } from './levels.js';
+import { areaOf } from './levels.js';
 import { PROGRAMS } from './ai.js';
 const CELL = 26, SIZE = CELL * W;
 const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
@@ -47,6 +47,7 @@ export function createView(canvas, audio, opts, covered) {
   let slow = 1, lit = null;   // slow: pace of everything on the board while a zip bomb unpacks. lit: the tiles it turns into another kind, the rest goes dark
   const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100 * slow;   // the AGI never runs faster: it would flicker
   const speed = () => (prog?.pace ?? 1) / tempo();
+  let glows = Array(N).fill(1);   // how bright each cell is during a power cut
   let rush = null;   // ends the pause that is running
   const wait = ms => new Promise(r => { rush = r; setTimeout(r, ms * speed()); });
 
@@ -279,6 +280,14 @@ export function createView(canvas, audio, opts, covered) {
       for (let i = 0; i < N; i += 5) burst(i, MAGNET, 3);
       await wait(1100);
     },
+    async bay({ cells }, next) {   // the row slides out to the right, the new tiles come in from the left
+      const old = cells.map(i => sprites.get(S.grid[i].id));
+      audio.play('swap'); say('Hot swap!', SIZE / 2, SIZE / 2, '#ffd447', 24);
+      await tween(200, smooth, old.map(sp => ({ sp, to: { x: sp.x + SIZE } })));
+      S = next;
+      await tween(240, smooth, cells.map(i => { const sp = { x: px(i) - SIZE, y: py(i), z: 1 }; sprites.set(S.grid[i].id, sp); return { sp, to: { x: px(i) } }; }));
+      audio.play('land');
+    },
     async stagger() { audio.play('stagger'); say('Attack stopped!', SIZE / 2, SIZE / 2, '#8df1fb', 22); await wait(400); },
     async ups() { audio.play('spray'); say('Backup power!', SIZE / 2, SIZE / 2, '#ffd447', 26); await wait(600); },
     async shuffle(q, next) { audio.play('swap'); say('Shuffled', SIZE / 2, SIZE / 2, '#fff8e6', 22); await act.fall(q, next); },
@@ -474,7 +483,7 @@ export function createView(canvas, audio, opts, covered) {
     g.fillStyle = '#1d1428'; g.fillRect(0, 0, SIZE, SIZE);
     const zoom = W / lens.n;
     g.scale(zoom, zoom); g.translate(-lens.x, -lens.y);
-    const { cells } = theme(sectorOf(S.level));
+    const { cells } = theme(areaOf(S.level));
     if (shake > 0) { g.translate(0, Math.round(shake)); shake -= dt * 14; }
     for (let i = 0; i < N; i++) {
       if (S.grid[i]?.t === HOLE) { g.fillStyle = '#1d1428'; g.fillRect(px(i), py(i), CELL, CELL); continue; }
@@ -518,6 +527,16 @@ export function createView(canvas, audio, opts, covered) {
       const { line, ghost } = ui.shift, [a, b] = [line[0], line.at(-1)];
       if (ghost) g.drawImage(face(ghost.c), Math.round(ghost.at[0]) + 1, Math.round(ghost.at[1]) + 1, PX_, PX_);
       g.strokeStyle = '#ffd447'; g.lineWidth = 2; g.strokeRect(px(a), py(a), px(b) - px(a) + CELL, py(b) - py(a) + CELL);
+    }
+    if (S.lit) {   // power cut: the light follows the moves, a tap is a torch
+      const torch = [ui.sel, ui.cursor, ...(ui.hint || []), ...(ui.look || [])].filter(i => i >= 0).flatMap(i => area(i, 2));
+      glows = glows.map((v, i) => { const to = +(bright(S, i) || torch.includes(i)); return calm.matches ? to : v + Math.max(-dt * 4, Math.min(dt * 6, to - v)); });
+      glows.forEach((v, i) => { if (v < 1) { g.fillStyle = `rgba(7,5,16,${0.9 * (1 - v)})`; g.fillRect(px(i), py(i), CELL, CELL); } });
+    }
+    if (S.bay !== undefined) {   // the row that goes next, on its rails
+      const y = S.bay * CELL, soon = untilBay(S) === 1;
+      g.fillStyle = soon ? '#ffd447' : '#c9d3d8'; g.fillRect(0, y, SIZE, 1); g.fillRect(0, y + CELL - 1, SIZE, 1);
+      for (const x of [0, SIZE - 3]) g.fillRect(x, y, 3, CELL);
     }
     if (veil > 0) { g.fillStyle = `rgba(13,8,28,${veil})`; g.fillRect(0, 0, SIZE, SIZE); }
     if (S.raid) { g.fillStyle = '#8df1fb'; for (let y = 0; y < SIZE; y += 8) g.fillRect(SIZE / 2 - 1, y + 1, 2, 5); }   // the mirror between the two disks
