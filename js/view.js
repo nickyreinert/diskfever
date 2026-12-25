@@ -44,9 +44,11 @@ export function createView(canvas, audio, opts, covered) {
   ro.observe(canvas);
   // While the AGI runs: prog = { n: step, pace, damage, cool, shots, skipped }. Its steps are squeezed into a fixed time, and one sum is shown at the end instead of a number for each match.
   let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the scan line, tape: stripes while rewinding
-  const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100;   // the AGI never runs faster: it would flicker
+  let slow = 1, lit = null;   // slow: pace of everything on the board while a zip bomb unpacks. lit: the tiles it turns into another kind, the rest goes dark
+  const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100 * slow;   // the AGI never runs faster: it would flicker
   const speed = () => (prog?.pace ?? 1) / tempo();
-  const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
+  let rush = null;   // ends the pause that is running
+  const wait = ms => new Promise(r => { rush = r; setTimeout(r, ms * speed()); });
 
   function show(state) {   // adopt without animation
     S = state; lines = [0, 0]; sprites.clear(); focus();
@@ -67,6 +69,12 @@ export function createView(canvas, audio, opts, covered) {
     if (!S?.boss) return float(text, x, y, c, size);
     if (text.startsWith('Chain ×') && journal.at(-1)?.text.startsWith('Chain ×')) journal.pop();   // one line that counts up
     journal = [...journal, { text, c, life: 1 }].slice(-4);
+  }
+
+  function hush(i) {   // a tap on cell i: all messages go away, and the game goes on at once. Tells whether the journal covered that cell
+    const hid = i >= 0 && py(i) < journal.length * 15;
+    floats = []; journal = []; slow = 1; rush?.();
+    return hid;
   }
 
   function tween(ms, ease, items) {
@@ -288,7 +296,16 @@ export function createView(canvas, audio, opts, covered) {
     },
     async build({ cells }, next) { audio.play('made'); S = next; show(next); for (const i of cells) burst(i, MAGNET, 12); await wait(420); },
     async compile({ t, cells }, next) { audio.play('sweep'); for (const i of cells) burst(i, t, 8); S = next; say(`${NAME[t]} compiled!`, SIZE / 2, SIZE / 2, '#8df1fb', 24); await wait(500); },
-    async loop({ cells }, next) { audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, SIZE / 2, '#8df1fb', 24); for (const i of cells) burst(i, S.grid[i].t, 5); await wait(280); },
+    async loop({ cells }, next) { audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, SIZE / 2, '#8df1fb', 24); 
+      // The tiles rise, turn into another kind at the top and drop back, in slow motion if the player likes it, but not against the clock. A tap ends the slow motion.
+      const jump = z => cells.map(i => ({ sp: sprites.get(S.grid[i].id), to: { z } }));
+      if (opts.slow && !prog && S.goals[0]?.k !== 'timed') { slow = 0.35; lit = cells; }
+      await tween(180, smooth, jump(1.5));
+      S = next;
+      for (const i of cells) burst(i, S.grid[i].t, 5);
+      await tween(270, smooth, jump(1));
+      slow = 1; lit = null;
+    },
     async armed({ i, chain }, next) {   // where it comes from: the chain is named and everything but the new tile goes dark for a moment
       S = next; audio.play('trial'); burst(i, S.grid[i].t, 12);
       say(`Chain ×${chain}: a zip bomb!`, SIZE / 2, i < N / 2 ? SIZE * 0.75 : SIZE * 0.3, '#8df1fb', 16);
@@ -424,9 +441,11 @@ export function createView(canvas, audio, opts, covered) {
       g.fillStyle = 'rgba(29,20,40,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
     });
     const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
-    for (const flying of [false, true]) S.grid.forEach((c, i) => {   // tiles that fly in come last, on top of the others
+    for (const flying of [false, true]) { if (flying && lit) {
+      g.fillStyle = `rgba(13,8,28,${Math.min(0.6, Math.max(0, sprites.get(S.grid[lit[0]].id).z - 1) * 1.3)})`; g.fillRect(0, 0, SIZE, SIZE);
+    } S.grid.forEach((c, i) => {   // tiles that fly in come last, on top of the others
       const sp = c && sprites.get(c.id);
-      if (!sp || !!sp.fly !== flying || sp.z <= 0 || c.t === HOLE) return;
+      if (!sp || !!(sp.fly || lit?.includes(i)) !== flying || sp.z <= 0 || c.t === HOLE) return;
       if (sp.kx || sp.ky) { const slow = Math.exp(-dt * 11); sp.kx = Math.abs(sp.kx) < 0.2 ? 0 : sp.kx * slow; sp.ky = Math.abs(sp.ky) < 0.2 ? 0 : sp.ky * slow; }
       let x = Math.round(sp.x + (sp.kx || 0)) + 1, y = Math.round(sp.y + (sp.ky || 0)) + 1;
       if (c.t === SCANNER && !calm.matches) y += Math.round(Math.sin(now / 220 + i));
@@ -445,7 +464,7 @@ export function createView(canvas, audio, opts, covered) {
       if (sp.z > 0.99 && !shut) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 600) % 2 ? '#a4e02e' : '#4d7d0c', 0);
-    });
+    }); }
     if (veil > 0) { g.fillStyle = `rgba(13,8,28,${veil})`; g.fillRect(0, 0, SIZE, SIZE); }
     if (S.raid) { g.fillStyle = '#8df1fb'; for (let y = 0; y < SIZE; y += 8) g.fillRect(SIZE / 2 - 1, y + 1, 2, 5); }   // the mirror between the two disks
     if (S.cable) cable(now);
@@ -509,5 +528,5 @@ export function createView(canvas, audio, opts, covered) {
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, hush, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

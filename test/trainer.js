@@ -35,6 +35,7 @@ for (let seed = 1; seed <= 200; seed++) for (let n = 12; n <= 100; n++) for (con
 }
 assert(held / all > 0.18 && held / all < 0.32);
 assert.equal(spoils({ kind: 'mystery', seed: 4 }, { level: 58, score: 100, code: 5 }, 0, derive(wins(57))).trainer, 1);
+assert(derive([...wins(57), { side: 1, trainer: 1 }]).trainers === 1 && allowed([...wins(57), { side: 1, trainer: 1 }], 57));
 
 // Cheats: the same board, and only the cheat is different
 assert.deepEqual([3, 6, 47, 55, 60].map(n => options(n).map(c => c.id)), [[], ['cool'], isBonus(47) ? [] : ['cool', 'energy'], ['cool', 'energy'], ['cool', 'energy', 'calm']]);

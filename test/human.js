@@ -1,4 +1,4 @@
-// Tries per level of a simple human player, the main guide for difficulty (test/bot.js plays far too well). Usage: node test/human.js 32,34,40 [runs] [node: 1 overclocked, -1 cool]. HELP=0 in front leaves all helpers alone
+// Tries per level of a simple human player, the main guide for difficulty (test/bot.js plays far too well). Usage: node test/human.js 32,34,40 [runs] [node: 1 overclocked, 0.5 shortcut, -1 easy mystery]. HELP=0 in front leaves all helpers alone
 // A player who looks at one thing: sees a few of the possible matches, takes the one that helps the goals, cools only when it is late, rarely uses tools.
 // Later levels bring helpers, and a person uses them now and then: the workshop of an average player, Robot, AI, Rewind, letters, ad windows and pipes in sight.
 import * as E from '../js/engine.js';

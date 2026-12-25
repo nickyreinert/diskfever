@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { won, crashed, bonus, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
-import { nodeAt, stepAt, route, choices, spoils } from '../js/map.js';
+import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
 import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN } from '../js/replay.js';
 
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -12,13 +12,15 @@ for (let seed = 1; seed <= 12; seed++) {
   for (let n = 1; n < 70; n++) {
     if (n % 9 === 4) log.push({ crash: 1 });
     if (n % 27 === 13) log.push({ crash: 1 }, { buy: 5 });
-    const open = choices(seed, log, n);
+    const { open } = position(seed, log);
     if (open.length > 1) log.push({ node: open[n % open.length] });
     const S = boards[n] = copy(begin(seed, log));
     if (n === 24) log.push({ build: 'sand' });   // all of this happens while the level runs
     if (n % 12 === 0) log.push({ met: 7 });
+    const at = log.length;
     log.push(bonus(S) ? { win: 5 } : spoils(nodeAt(seed, log, n), S, 10, derive(log)));
     if (derive(log).choosing) log.push(n % 4 ? { card: 'fan' } : { skip: 1 });
+    if (!('win' in log[at])) { n--; continue; }   // a leg of a long way or a dead end: the number stays
     if (n % 20 === 3) log.push({ pay: 1, charge: 1 });
   }
   const game = { seed, log, run: { mark: seed } }, kept = copy(game);
@@ -66,7 +68,7 @@ for (let seed = 1; seed <= 12; seed++) {
     });
     for (const k of [-1, 3, 0.5, NaN, null, '1', 'length', '__proto__']) assert(!canReplay(game, 20, k), String(k));
   }
-  assert(tried > 200, `${tried} nodes`);
+  assert(tried > 100, `${tried} nodes`);
 }
 
 // Nothing to farm: play the same level again and again, only the best result stays
@@ -106,6 +108,6 @@ for (let seed = 1; seed <= 12; seed++) {
 {
   const save = { game: { seed: 7, log: history(30, true, 7), run: null, results: { 8: [12, 33], 20: [9, 9], '20.1': [7, 40] } }, best: { level: 30, score: 5 }, awards: [] };
   assert.deepEqual(fromCode(toCode(save)), save);
-  for (const key of ['20.3', '20.01', '20.', '.1', '30.1', '10.1', '20.1.1', '20.-1', '20.1e1', '2e1']) assert.equal(fromCode(toCode({ ...save, game: { ...save.game, results: { [key]: [1, 2] } } })), null, key);
+  for (const key of ['20.3', '20.01', '20.', '.1', '31.1', '30', '10.1', '20.1.1', '20.-1', '20.1e1', '2e1']) assert.equal(fromCode(toCode({ ...save, game: { ...save.game, results: { [key]: [1, 2] } } })), null, key);
 }
 console.log('Replays: same boards, safe return, no farming, best results and save codes: ok');

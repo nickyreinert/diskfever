@@ -4,6 +4,7 @@
 // and never writes to the log: no points, cards, code, backups or achievements. The one exception is needAGI() in main.js. It only records the best result per level, separately for a node that was not taken.
 import { MAX_ENERGY, bonus, won } from './engine.js';
 import { build, hash } from './levels.js';
+import { cleared } from './log.js';
 import { derive, aside } from './progress.js';
 import { nodeAt, stepAt, route, CHARGE } from './map.js';
 
@@ -18,7 +19,7 @@ export function before(log, n) {
 // The board of the level that comes after this log. Things that can also happen during a level (a stage built, a tile explained, a trainer module plugged in)
 // do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level. k: another node than the one on the way.
 export function begin(seed, log, fixed, k) {
-  const p = derive(log), S = build(p.level, hash(seed, p.crashes, log.filter(e => !aside(e)).length), p.cards, fixed ? fixed.built : p.built, fixed ? undefined : k === undefined ? nodeAt(seed, log, p.level) : stepAt(seed, p.level).nodes[k], log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.crash).length);
+  const p = derive(log), S = build(p.level, hash(seed, p.crashes, log.filter(e => !aside(e)).length), p.cards, fixed ? fixed.built : p.built, fixed ? undefined : k === undefined ? nodeAt(seed, log, p.level) : stepAt(seed, p.level).nodes[k], log.slice(log.findLastIndex(cleared) + 1).filter(e => e.crash).length);
   if (p.charged) S.energy = Math.min(MAX_ENERGY, S.energy + CHARGE);
   if (p.cheat && !fixed) S.cheat = p.cheat;
   return S;
@@ -31,9 +32,9 @@ export function startReplay(game, n, cheat, k) {   // the running level stays in
 }
 // Best result per level: [fewest moves, lowest final heat], each on its own. Lost bonus games and wins with a trainer do not count.
 export const resultKey = (level, k) => k === undefined ? level : `${level}.${k}`;   // k: a node that was not taken
-export function record(game, S) {
+export function record(game, S, k = game.replay?.k) {
   if (!won(S) || S.cheat) return;
-  const key = resultKey(S.level, game.replay?.k), [moves, heat] = (game.results ||= {})[key] || [Infinity, Infinity];
+  const key = resultKey(S.level, k), [moves, heat] = (game.results ||= {})[key] || [Infinity, Infinity];
   game.results[key] = [Math.min(moves, S.moves), Math.min(heat, bonus(S) ? 0 : Math.max(0, Math.floor(S.heat)))];
 }
 export const clean = result => !!result && result[1] < CLEAN;
