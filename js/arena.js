@@ -97,12 +97,11 @@ export function createArena({ $, screen, close, opts, storeOpts, num, form, pic,
     const race = !turns, here = rival && link.here(), other = here && race && rival.v !== VERSION ? `<p>${name()} plays V${plainText(String(rival.v))}, you play V${VERSION}. Load the page again on both sides.</p>` : '';
     const text = here ? host ? `${name()} is here.` : `Connected with ${name()}. The host starts the duel.` : host ? `Waiting for the other player.${race ? '' : ' They have the first turn.'}` : `Looking for the host of ${code}.`;
     show(`<h2>Duel</h2>${host && !here ? `<p>Let the other player scan this, or type the code under Game modes, Duel.</p><canvas class="qr" role="img" aria-label="QR code to join"></canvas><p class="code">${code}</p>` : ''}<p role="status">${text}</p>${other}${here ? '' : bell()}<p id="result" role="status"></p>
-      <div class="bar">${host ? here ? `<button class="go" data-do="go"${other ? ' disabled' : ''}>Start</button>` : '<button class="go" data-do="share">Share link</button>' : ''}${here ? '' : '<button data-do="leave">Main game</button>'}<button data-do="back">Cancel</button></div>`, { go: launch, share, notify, leave, back: () => { hang(); lobby(); } });
+      <div class="bar">${host ? here ? `<button class="go" data-do="go"${other ? ' disabled' : ''}>Start</button>` : '<button class="go" data-do="share">Copy link</button>' : ''}${here ? '' : '<button data-do="leave">Main game</button>'}<button data-do="back">Cancel</button></div>`, { go: launch, share, notify, leave, back: () => { hang(); lobby(); } });
     if (host && !here) drawCode($('over').querySelector('.qr'), address());
     waiting = room;
   }
-  async function share() {
-    if (navigator.share) return navigator.share({ url: address() }).catch(() => {});   // the player changed their mind
+  async function share() {   // only copies: Chrome on Android opened its share menu again after every change in the lists of the next lobby
     try { await navigator.clipboard.writeText(address()); $('result').textContent = 'Link copied.'; } catch { $('result').textContent = address(); }
   }
   function launch() {
