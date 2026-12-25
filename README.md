@@ -195,7 +195,7 @@ Tap the version in the menu nine times, or add `#god` to the address. The taps s
 
     node test/human.js 14,34,50 40
 
-prints how many tries a simple human player needs per level. This is the measure for tuning: about 1.3 to 2 tries for an ordinary level, 2 to 3 for a boss. The player sees only a few matches per move and rarely thinks of the tools. `HELP=0` in front leaves all late helpers alone, a third number of 1 or -1 plays overclocked or cool nodes. `GENTLE` in `js/levels.js` sets how hot each block of ten levels gets.
+prints how many tries a simple human player needs per level. This is the measure for tuning: up to level 100 about 70 % at once, bosses included, which is about 1.3 to 2 tries. A shortcut is won about 40 % at once, close to the three levels of the long way in a row. The player sees only a few matches per move and rarely thinks of the tools. `HELP=0` in front leaves all late helpers alone, a third number of 1 or -1 plays overclocked or cool nodes. `GENTLE` in `js/levels.js` sets how hot each block of ten levels gets.
 
 `node test/pace.js` checks the pace of news: something new every two to four levels, never two in a row.
 

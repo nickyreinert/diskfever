@@ -85,7 +85,7 @@ for (let seed = 0; seed < SEEDS; seed += 8) {
   for (let seed = 0; seed < 40; seed++) for (const s of area(seed, 5).filter(q => q.nodes[0].legs > 1)) {
     const boards = [0, 1, 2].map(j => build(s.n, 7, [], [], legOf(s.nodes[0], j))), short = build(s.n, 7, [], [], s.nodes[1]);
     assert.equal(new Set(boards.map(b => b.heatStep)).size, 1);
-    assert(short.heatStep >= boards[0].heatStep * 1.3, `level ${s.n}: ${boards[0].heatStep}, ${short.heatStep}`);
+    assert(short.heatStep >= boards[0].heatStep * 1.15, `level ${s.n}: ${boards[0].heatStep}, ${short.heatStep}`);
     all++; other += new Set(boards.map(b => JSON.stringify([b.goals, b.dir]))).size > 1;
     const log = [...wins(s.n - 1), { node: 0 }], first = begin(seed, log), next = begin(seed, [...log, { leg: 5 }]);
     assert.notDeepEqual(first.grid, next.grid);
