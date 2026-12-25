@@ -138,9 +138,12 @@ export const FINALE = [
 export const RETURN = 12;   // damage of a log file that goes back to the last boss
 export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floor((S.boss.max - S.boss.hp) * FINALE.length / S.boss.max)) : 0;
 
+// The top ranks of the three cooling cards add less than the ranks before: at full strength all of them together took the heat out of the game.
+export const fanCool = rank => 3 + Math.min(rank, 2.5);
+const sinkCool = S => Math.min(count(S, 'sink'), 2 + S.moves % 2), cached = S => Math.min(0.5 * count(S, 'cache'), 0.75);
 // Heat of the next move. Water cooling: every 5th move is free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || lasts(S, 'still') > 0;
-export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
+export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - sinkCool(S) + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
 export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : tool.id === 'compiler' ? COMPILE_MORE * (S.compiled || []).length : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
@@ -311,7 +314,7 @@ function removeTile(S, turn, i, c) {
   for (const g of S.goals) if (g.k === 'clear') g.have++;
   const m = turn.twice ? 2 : 1, twice = m * (rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1);
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
-  if (c.t === FAN) S.heat = Math.max(0, S.heat - m * (3 + count(S, 'fan')));
+  if (c.t === FAN) S.heat = Math.max(0, S.heat - m * fanCool(count(S, 'fan')));
   if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + m * (1 + 0.5 * count(S, 'akku')));
   if (c.t === BUFFER && c.n) S.energy = Math.min(MAX_ENERGY, S.energy + m * (c.n + 0.5 * count(S, 'akku')));
   if (S.boss) {
@@ -361,6 +364,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
     S.heat = Math.max(0, S.heat - 3 * count(S, 'sound'));
     if (active(S.cards, 'mixtape')) S.energy = Math.min(MAX_ENERGY, S.energy + 2);
   }
+  S.heat = Math.round(S.heat);   // fans can cool half degrees
   S.score += 10 * gone.length * turn.chain;
   snap(S, turn, { k: 'clear', gone, blasts, made: made.map(m => m.i), chain: turn.chain, pts: S.score - score, cool: heat - S.heat, lines: turn.lines.slice(), did });
   if (flushed) {
@@ -580,7 +584,7 @@ export function move(from, a, b, free = false) {
     const end = turn.steps.findLast(q => q.k === 'clear').gone.map(g => g.i), near = free.filter(i => end.includes(i));
     if (free.length) { const i = pick(S, near.length ? near : free); S.grid[i].s = 'loop'; snap(S, turn, { k: 'armed', i, chain: turn.own }); }
   }
-  if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * 0.5 * count(S, 'cache')));
+  if (turn.chip) S.heat = Math.max(0, S.heat - Math.round(cost * cached(S)));
   answer(S, turn);
   return finish(S, turn);
 }

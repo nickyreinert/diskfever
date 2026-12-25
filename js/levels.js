@@ -79,7 +79,7 @@ function mix(S, n) {
 // crashes: how often this level crashed already. Each one makes the PC run a little cooler, so nobody is stuck for good.
 export const RELIEF = 0.07, MAX_RELIEF = 5;
 // People do not play like the bot: how much of the heat above they get, per block of ten levels, and in the boss fight at its end. Tuned with test/human.js: up to level 100 that player wins about 70 % at the first try.
-const GENTLE = [[2.7, 3.7], [2.5, 2.4], [2.55, 2.7], [2.08, 1.92], [2.45, 1.94], [1.95, 2.5], [1.54, 1.21], [1.25, 0.57], [1.6, 1.48], [1.5, 0.9], [0.56, 0.5]];
+const GENTLE = [[2.7, 3.7], [2.5, 2.4], [2.55, 2.7], [2.08, 1.92], [2.45, 1.94], [1.83, 2.25], [1.44, 1.17], [1.17, 0.57], [1.42, 1.3], [1.39, 0.84], [0.56, 0.5]];
 const HEAT = 0.75;   // share of that heat every level gets, so cooling needs attention less often
 const climb = n => n > 100 ? 1 : 0.5;   // how much of the wave the heat follows. With all of it the levels before a boss took three tries
 const gentle = n => GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];

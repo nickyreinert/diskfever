@@ -1,12 +1,12 @@
 // What is on one cell of the board, in a few words: the tile, its state, and whatever lies above, below or behind it. For the small help next to the finger or the mouse.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, fanCool, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
 import { TILE } from './guide.js';
 
 const EDGE = { up: 'top', left: 'left', right: 'right' };
 const moves = n => `${n} ${n === 1 ? 'move' : 'moves'}`;
 const KIND = {
   [DISK]: () => 'Floppy: line up three.', [CHIP]: () => 'Chip: line up three.', [JOY]: () => 'Joystick: line up three.', [TAPE]: () => 'Tape: line up three.',
-  [FAN]: S => `Fan: cools ${3 + count(S, 'fan')}°. A swap that lines up fans adds no heat.`,
+  [FAN]: S => `Fan: cools ${fanCool(count(S, 'fan'))}°. A swap that lines up fans adds no heat.`,
   [BAT]: () => 'Battery: charges the energy for your tools.',
   [SCANNER]: () => 'Virus scanner: match next to it to delete it. It spreads.',
   [MAGNET]: () => 'Magnet: swap it with a tile to take that whole kind.',

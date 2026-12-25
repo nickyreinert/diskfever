@@ -1,13 +1,13 @@
 // Expansion cards (perks). from = first level they are offered, max = highest rank, tile = the kind they work with.
-import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, COPIES, active, bonus, count, MAGNET, JOKER, rnd } from './engine.js';
+import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, COPIES, active, bonus, count, fanCool, MAGNET, JOKER, rnd } from './engine.js';
 
 export const CARDS = [
-  { id: 'sink', name: 'Heat sink', from: 4, max: 3, text: n => `Every move heats ${n}° less.` },
-  { id: 'fan', name: 'Second fan', from: 4, max: 3, text: n => `Each fan cools ${3 + n}° instead of 3°.` },
+  { id: 'sink', name: 'Heat sink', from: 4, max: 3, text: n => n < 3 ? `Every move heats ${n}° less.` : 'Every move heats 2° less, every second one 3°.' },
+  { id: 'fan', name: 'Second fan', from: 4, max: 3, text: n => `Each fan cools ${fanCool(n)}° instead of 3°.` },
   { id: 'akku', name: 'Battery pack', from: 9, max: 2, tile: BAT, text: n => `Each battery gives ${n === 1 ? '1.5' : '2'} energy instead of 1.` },
   { id: 'packer', name: 'Data packer', from: 1, max: 3, text: n => `${20 * n}% chance that a goal tile counts twice.` },
   { id: 'boot', name: 'Boot floppy', from: 1, max: 3, text: n => `Every level starts with ${n} special ${n === 1 ? 'tile' : 'tiles'}.` },
-  { id: 'cache', name: 'Write cache', from: 6, max: 2, tile: CHIP, text: n => n === 1 ? 'Moves that match chips heat only half as much.' : 'Moves that match chips do not heat at all.' },
+  { id: 'cache', name: 'Write cache', from: 6, max: 2, tile: CHIP, text: n => n === 1 ? 'Moves that match chips heat only half as much.' : 'Moves that match chips heat only a quarter as much.' },
   { id: 'sound', name: 'Sound card', from: 6, max: 3, text: n => `From the 3rd chain reaction on, each one cools ${3 * n}°.` },
   { id: 'joy', name: 'Autofire', from: 1, max: 3, tile: JOY, text: n => `Joystick matches also shoot ${n} random ${n === 1 ? 'tile' : 'tiles'}.` },
   { id: 'tape', name: 'Tape drive', from: 9, max: 3, tile: TAPE, text: n => `Tape matches give ${n} energy.` },

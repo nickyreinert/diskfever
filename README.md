@@ -210,7 +210,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/combos.js` checks every card combo, `node test/cable.js` the SCSI cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
 
 `node test/sheet.js` checks the level card: always four rows, every rule of the board on it, every entry explained.
-`node test/fans.js` checks that lining up fans always cools the PC.
+`node test/fans.js` checks that lining up fans always cools the PC, and that the last rank of the three cooling cards adds less than the ranks before it.
 
 `node test/loop.js` checks the zip bomb and the compiler.
 
