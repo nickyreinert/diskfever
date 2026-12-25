@@ -110,10 +110,11 @@ export function createAtlas(over, game) {
       const done = way[s.n - 1] === a && way[s.n] === b && s.n + 1 < p.level + settled, from = s.n + 1 === p.level ? here(s.n) === a : reachable(s.n).includes(a) && (s.n > p.level || settled || marked?.n !== p.level || marked.k === a);
       lines.push({ from: at(s.n, a), to: at(s.n + 1, b), rank: done ? 2 : from && reachable(s.n + 1).includes(b) ? s.n + 1 === p.level ? 3 : 1 : 0 });
     }));
-    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, from, to, [look.line, '#8a7442', '#5bd8e8', '#ffd447'][rank], rank > 1 ? 4 : 2, rank ? undefined : look.floor[0]);   // walked: blue, the next step: gold, what lies further on: faint
+    if (page === sectorOf(p.level)) { g.fillStyle = 'rgba(255, 212, 71, .16)'; g.fillRect(0, Math.round((at(p.level, 0)[1] - layout.pitch / 2) / 2), w, Math.round(layout.pitch / 2)); }   // the row of the current level
+    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, from, to, [look.line, '#5b5668', '#3d8f9c', '#ffd447'][rank], rank > 1 ? 4 : 2, rank ? undefined : look.floor[0]);   // walked: dull blue, the next step: gold, what lies further on: grey
     for (const b of all('.node')) {
       const n = +b.dataset.n, k = +b.dataset.k, [x, y] = at(n, k), done = n < p.level + settled && here(n) === k, next = n === p.level && !settled && reachable(n).includes(k), shut = !done && !next && !reachable(n).includes(k);
-      g.globalAlpha = shut ? 0.35 : 1; g.drawImage(sockets[placeOf(page)], Math.round((x - SOCKET_W) / 2), Math.round((y - SOCKET_H) / 2)); g.globalAlpha = 1;
+      g.globalAlpha = marked?.n === n && marked.k === k || next || n === p.level && done ? 1 : n > p.level || shut ? 0.15 : 0.4; g.drawImage(sockets[placeOf(page)], Math.round((x - SOCKET_W) / 2), Math.round((y - SOCKET_H) / 2)); g.globalAlpha = 1;
       b.className = `node ${b.classList.contains('veiled') ? 'veiled ' : ''}${done ? 'done' : next && page === sectorOf(p.level) ? 'open' : n < p.level && !done ? 'missed' : shut ? 'shut' : n > p.level ? 'far' : ''}`;
       b.setAttribute('aria-pressed', marked?.n === n && marked.k === k);
       b.style.left = `${x}px`; b.style.top = `${y}px`;

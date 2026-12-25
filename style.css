@@ -361,7 +361,6 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 .map .node { width: 56px; height: 44px; min-height: 0; padding: 0; display: grid; place-items: center; background: none; border: 0; }
 .map .node img { width: 40px; height: 40px; }
 .map .node .face { width: 48px; height: 48px; }
-.map .shut img { opacity: .35; }
 .map .missed img:first-child { opacity: .6; filter: saturate(.55); }
 .map .missed .tick:first-child { opacity: 1; filter: none; }
 .map .done img { filter: saturate(.55) brightness(.75); }
@@ -373,7 +372,10 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 /* Where the player stands: a big round marker that keeps pulsing. */
 .map .token { width: 48px; height: 48px; padding: 5px; z-index: 1; border: 4px solid #fff8e6; border-radius: 50%; background: var(--dark); pointer-events: none; animation: here 1.2s steps(6) infinite alternate; }
 @keyframes here { from { box-shadow: 0 0 0 0 rgba(255, 248, 230, .7); } to { box-shadow: 0 0 0 8px rgba(255, 248, 230, 0); } }
-.map .node.far { opacity: .55; }
+/* Only the current level has all its colours. What is not reached yet, or not on the way, is a grey shadow until it is tapped. */
+.map :is(.far, .shut):not([aria-pressed=true]) img { opacity: .3; }
+.map :is(.far, .shut):not(.veiled, [aria-pressed=true]) img { filter: grayscale(1); }
+.map .node.open img { width: 48px; height: 48px; }
 .map .side { display: grid; }
 .map .info { height: clamp(166px, 31dvh, 250px); overflow-y: auto; display: grid; gap: 6px; align-content: start; font-size: 18px; line-height: 1.1; }
 #over.pc .info { height: 130px; }
