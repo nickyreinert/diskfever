@@ -214,6 +214,14 @@ nav { display: flex; justify-content: space-between; gap: 2px; }   /* five butto
 .versus { border-spacing: 18px 6px; text-align: right; }
 .versus th { font-weight: 400; color: var(--quiet); }
 .versus tr > :first-child { text-align: left; }
+.duel { width: 100%; max-width: 440px; border-spacing: 0 2px; font-size: 19px; line-height: 1.1; }
+.duel th, .duel td { padding: 4px 6px; }
+.duel tr:not(:first-child) { background: #2f2242; }
+.duel tr:first-child th { color: var(--glow); overflow-wrap: anywhere; }
+.duel .best { color: #ffd447; }
+#over .qr { width: min(64vw, 34dvh, 260px); height: auto; image-rendering: pixelated; border-radius: 4px; }
+#over .field { width: 100%; max-width: 440px; display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; text-align: left; }
+#over .field input { font: inherit; min-width: 0; min-height: 44px; padding: 4px 8px; background: #2f2242; color: var(--glow); border: 3px solid #5d4a78; border-radius: 4px; }
 /* A race: the clock shows the ghost. */
 .race #mhz { display: grid; justify-items: end; gap: 2px; padding: 3px 6px; font-size: 16px; color: #ff6b75; min-width: 96px; }
 .race #mhz small { font-size: 15px; color: var(--glow); }

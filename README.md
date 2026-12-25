@@ -100,7 +100,11 @@ An expansion card from level 12 on. It adds a tool that takes one kind of tile o
 
 ## Score Maxxing
 
-The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. On the way in the board wobbles in 3D for a moment (`putOnGlasses()` in `js/main.js`). As long as nobody has scored in there, Atto explains it.
+The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. On the way in the board wobbles in 3D for a moment (`putOnGlasses()` in `js/main.js`). As long as nobody has scored in there, Atto explains it. 100,000 points in there earn an achievement, the only one with `vr`.
+
+## Comparing players
+
+Statistics, Compare shows a QR code. It holds a link with the player's own numbers (`js/versus.js`), so nothing goes to a server. Whoever opens it sees both players side by side. The shared picture (`js/shot.js`) carries the same code. The home screen app of an iPhone has a storage of its own and links open in the browser instead, so a link can also be pasted there. New numbers go to the end of `FACTS`, then older links keep working. Tiles are counted since V2.22, moves and times since there are statistics. `js/qr.js` writes the code, checked dot by dot against another writer.
 
 ## Daily level
 
@@ -172,6 +176,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/old.js` loads saves from before the workshop and the pace of news changed.
 
 `node test/map.js` checks the map: traces, choices, rewards, trader, old saves and save codes.
+
+`node test/versus.js` checks the comparison: links, who is ahead, QR codes.
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
 

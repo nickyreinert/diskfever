@@ -28,6 +28,7 @@ export function note(rec, before, after, steps, act) {
   if (rec.acts.length < MAX_ACTS) rec.acts.push([rec.t, after.score, ...act]); else rec.cut = 1;
   rec.score = after.score; rec.moves = after.moves;
   rec.chain = Math.max(rec.chain, ...steps.map(q => q.chain || 0));
+  rec.tiles = (rec.tiles || 0) + steps.reduce((a, q) => a + (q.k === 'clear' ? q.gone.filter(g => g.t !== 'lock').length : 0), 0);
 }
 export function noteSecond(rec) {   // an order has lost a second
   const last = rec.acts.at(-1);
@@ -53,9 +54,9 @@ export function noteMove(rec, before, after, steps, act) {   // a single move ca
 // A game is over, or somebody looks at the records. It can be filed again as it goes on: only what is new since then is added.
 export function file(rec) {
   if (!rec?.moves) return;
-  const all = stats(), g = group(all, rec.mode), { moves = 0, t = 0 } = rec.filed || {};
-  g.games += rec.filed ? 0 : 1; g.moves += Math.max(0, rec.moves - moves); g.time += rec.t - t;
-  rec.filed = { moves: Math.max(moves, rec.moves), t: rec.t };
+  const all = stats(), g = group(all, rec.mode), { moves = 0, t = 0, tiles = 0 } = rec.filed || {}, gone = rec.tiles || 0;
+  g.games += rec.filed ? 0 : 1; g.moves += Math.max(0, rec.moves - moves); g.time += rec.t - t; g.tiles = (g.tiles || 0) + Math.max(0, gone - tiles);   // counted since V2.22
+  rec.filed = { moves: Math.max(moves, rec.moves), t: rec.t, tiles: Math.max(tiles, gone) };
   for (const k of ['score', 'moves']) if (rec[k] > (g.tops[k]?.value || 0)) g.tops[k] = { ...rec, value: rec[k] };
   write(KEY, all);
 }

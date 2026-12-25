@@ -20,7 +20,8 @@ import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, RAID_TEXT, TILE, HELPER, VR, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
-import { shot } from './shot.js';
+import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
+import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
@@ -476,9 +477,29 @@ function statistics(back) {
   const { modes: list, kept } = stats(), names = { main: 'Main game', free: MODES.free.name, endless: MODES.endless.name, timed: MODES.timed.name };
   const row = (id, rec, what, value, more = '') => `<li><span><b>${what}</b>${value}<small>${rec.label}${rec.coach ? ', with coach' : ''}</small></span>${canWatch(rec) ? `<button data-do="watch" data-id="${id}">Watch</button>` : ''}${canWatch(rec) && !/chain|burst/.test(id) ? `<button data-do="race" data-id="${id}">Race</button>` : ''}${more}</li>`;
   const show = { chain: v => `×${v}`, burst: v => `${num(v)} points`, score: v => `${num(v)} points`, moves: v => `${v} moves` };
-  const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${minutes(time)}</p>` : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
+  const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${minutes(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
   screen(`<h2>Statistics</h2>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}
-    <div class="bar"><button class="go" data-do="back">Back</button></div>`, { back, watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
+    <div class="bar"><button class="go" data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
+}
+// The player's own numbers, as a QR code and as a link. back: what happens on leaving.
+const me = () => { filed(); return factsOf(opts.name || '', progress(), save.awards, stats().modes.main); };
+const address = () => location.origin + location.pathname;
+function invite(back) {
+  screen(`<h2>Who is the better h4x0r?</h2><p>Let a friend scan this. Their phone shows both of you side by side.</p><canvas class="qr" role="img" aria-label="QR code with your numbers"></canvas>
+    <label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
+    <label class="field">Their link <input id="link" autocomplete="off" spellcheck="false"></label><p id="result" role="status"></p>
+    <div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
+  const paint = () => drawCode($('over').querySelector('.qr'), toLink(me(), address()));
+  $('name').value = opts.name || ''; paint();
+  $('name').addEventListener('input', () => { opts.name = cleanName($('name').value); storeOpts(save); paint(); });
+  $('link').addEventListener('input', () => { const you = fromLink($('link').value); you ? versus(you, back) : $('result').textContent = $('link').value ? 'That is not a link from this game.' : ''; });
+}
+function versus(you, back) {
+  const mine = me(), rows = compare(mine, you), wins = side => rows.filter(r => r[3] === side).length, [a, b] = [wins(1), wins(-1)];
+  screen(`<h2>${a > b ? 'You are ahead' : a < b ? 'You got pwned' : 'A tie'}</h2><p>${a} to ${b}</p><table class="versus duel"><tr><td></td><th></th><th></th></tr>${rows.map(([name, i, u, who]) => `<tr><th>${name}</th><td class="${who > 0 ? 'best' : ''}">${i}</td><td class="${who < 0 ? 'best' : ''}">${u}</td></tr>`).join('')}</table>
+    <div class="bar"><button class="go" data-do="back">${save.game.log.length ? 'Back' : 'Play'}</button><button data-do="mine">My code</button></div>`, { back, mine: () => invite(back) });
+  const heads = $('over').querySelectorAll('.duel tr:first-child th');   // names come from outside: only as text
+  heads[0].textContent = mine.name || 'You'; heads[1].textContent = you.name || 'Friend';
 }
 function tapeTitle() {
   if (save.game.result) return raceResult();
@@ -591,10 +612,10 @@ function readAbout(id) {   // whatever is on the screen comes back afterwards, j
 }
 // Stores new achievements at once and returns them, so that the notice can wait for the animation.
 function earn(s, steps = []) {
-  if (GOD || DAILY || BOOK || CHALLENGE || save.game.replay) return [];
+  if (GOD || DAILY || BOOK || CHALLENGE || (save.game.replay && !save.game.replay.max)) return [];
   if (s?.cheat) return earn();   // nothing on a board with a trainer counts
   const { log } = save.game, facts = { s, steps, won: !!s && E.won(s), p: progress(), log: played(log) };
-  const got = AWARDS.filter(a => !save.awards.includes(a.id) && a.test(facts));
+  const got = AWARDS.filter(a => !!a.vr === !!save.game.replay?.max && !save.awards.includes(a.id) && a.test(facts));
   if (got.length) { save.awards.push(...got.map(a => a.id)); store(save); }
   return got;
 }
@@ -607,7 +628,7 @@ function collection(back = title, id) {
   const has = a => save.awards.includes(a.id);
   screen(`<h2>Achievements</h2><p>${save.awards.length} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
     <div class="awards">${AWARDS.map(a => `<button class="${has(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${has(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
-    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level)) });
+    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address()))) });
   function about(id) {
     const a = AWARDS.find(q => q.id === id);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
@@ -615,9 +636,9 @@ function collection(back = title, id) {
   }
   if (id) { about(id); $('over').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'center' }); }
 }
-async function share(canvas) {   // to any app the phone knows, or as a file where that does not work
+async function share(canvas, link) {   // to any app the phone knows, or as a file where that does not work
   const blob = await new Promise(r => canvas.toBlob(r)), file = new File([blob], 'pwned.png', { type: 'image/png' });
-  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});   // the player changed their mind
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], ...(link && { text: link }) }).catch(() => {});   // the player changed their mind
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -1187,7 +1208,7 @@ for (const type of ['pointerup', 'keydown']) addEventListener(type, guard, true)
 if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
 
 // ---------- God mode ----------
-addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY || ['#endless', '#timed', '#free', '#tape'].includes(location.hash) || CHALLENGE || BOOK || location.hash.endsWith('puzzles')) location.reload(); });
+addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY || ['#endless', '#timed', '#free', '#tape'].includes(location.hash) || CHALLENGE || BOOK || location.hash.endsWith('puzzles') || fromLink(location.hash)) location.reload(); });
 if (GOD) {
   const { createGod } = await import('./god.js');
   const ready = fn => () => { if (!busy && S()) { guide.close(); close(); fn(S()); } };
@@ -1220,5 +1241,6 @@ else {
   const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, derive(mainLog()).built) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
   slots(); view.show(s); hud(s); say(defaultTip(s));
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
-  banner(); title(); show(earn(), 900);
+  const rival = fromLink(location.hash);   // somebody's code was scanned
+  banner(); rival ? versus(rival, () => { window.history.replaceState(null, '', address()); title(); }) : title(); show(earn(), 900);
 }
