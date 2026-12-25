@@ -229,6 +229,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, nodes that were not taken, best results.
 
+`node test/offline.js` checks that `sw.js` has the version of the game and lists every file.
+
 `node test/old.js` loads saves from before the workshop and the pace of news changed.
 
 `node test/map.js` checks the map: traces, choices, rewards, trader, old saves and save codes.
@@ -274,6 +276,6 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/guide.js`: Atto, the helper
 - `js/themes.js`: colours, border and jingle of each sector
 - `js/view.js`, `js/boom.js`, `js/duel.js`, `js/sprites.js`, `js/audio.js`: board, explosions, pixel art, sound
-- `sw.js`: offline mode. Add new game files to its list.
+- `sw.js`: offline first. Everything comes out of the cache, a new version is fetched in the background when the game starts. Raise the version there together with `js/version.js`, and add new game files to its list.
 
 Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `fonts/`).

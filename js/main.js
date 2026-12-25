@@ -1360,7 +1360,11 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; 
 // Android's back gesture starts at the edge like a swipe and would leave the game: it only uses up this entry. Browsers count an entry only after a tap, so each tap puts it back.
 const guard = () => { if (self === top && !window.history.state?.guard) window.history.pushState({ guard: true }, ''); };
 for (const type of ['pointerup', 'keydown']) addEventListener(type, guard, true);
-if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
+if (self === top && 'serviceWorker' in navigator) {
+  const { serviceWorker } = navigator;
+  if (serviceWorker.controller) serviceWorker.addEventListener('controllerchange', () => { if (!navigator.userActivation?.hasBeenActive) location.reload(); });   // a new version is there and nobody has touched anything yet. Otherwise it waits for the next start
+  serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
+}
 
 // ---------- God mode ----------
 addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY || ['#endless', '#timed', '#free', '#tape', '#duel'].includes(location.hash.split('=')[0]) || CHALLENGE || BOOK || location.hash.endsWith('puzzles') || fromLink(location.hash)) location.reload(); });
