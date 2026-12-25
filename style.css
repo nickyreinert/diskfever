@@ -27,6 +27,12 @@ h1 { display: none; }
 #where b, #points b { font-size: var(--number); font-weight: 400; line-height: .9; }
 #where img { width: 18px; height: 18px; vertical-align: -4px; margin-right: 4px; }
 #points { justify-items: end; }
+#rig { flex: none; width: 44px; height: 44px; min-height: 0; padding: 2px; display: grid; justify-items: center; align-content: center; gap: 2px; background: #3b2b50; border-color: #6d5590 #1d1428 #1d1428 #6d5590; }
+#rig[hidden] { display: none; }
+#rig img { height: 24px; width: 24px; }
+#rig .life { width: 100%; height: 5px; margin: 0; background: #120c1a; }
+#rig .life i { background: #ffd447; }
+@media (max-width: 389px) { #rig:not([hidden]) + #mhz { display: none; } }   /* small phones: the workshop matters more than the clock */
 .clock { background: #1a0d0b; color: #ff4b2e; font-size: var(--number); line-height: 1; padding: 4px 8px; border: 3px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); white-space: nowrap; }
 .clock small { font-size: var(--small); }
 #mhz { min-width: 3.7em; box-sizing: border-box; text-align: right; }   /* always there and always as wide, only the number changes */
@@ -442,6 +448,8 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   #case.boss { --used: 348px; }
   header, #face { height: 36px; }
   #face { width: 36px; }
+  #rig { height: 36px; }
+  #rig img { height: 20px; width: 20px; }
   #goals > div { min-height: 40px; padding: 3px 6px; }
   #goals .boss { padding: 4px; gap: 4px; }
   #heat, #heat ol { height: 24px; }
@@ -454,6 +462,8 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   #case.boss { --used: 332px; }
   .boss :is(header, #face) { height: 26px; }
   .boss #face { width: 26px; }
+  .boss #rig { height: 26px; }
+  .boss #rig img { height: 14px; width: 14px; }
   .boss header :is(#where, #points) { display: flex; gap: 6px; align-items: center; flex-direction: row; }
   .boss #where b, .boss #points b { font-size: var(--text); }
   .boss .clock { font-size: var(--text); padding: 0 6px; }
@@ -494,6 +504,8 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   #face { width: 52px; height: 52px; }
   header { height: auto; flex-wrap: wrap; }
   h1 { display: block; width: 100%; font-size: 42px; }
+  h1:has(~ #rig:not([hidden])) { order: -2; width: calc(100% - 60px); }   /* the workshop goes next to the title */
+  #rig { order: -1; }
 }
 @media (max-height: 500px) and (min-width: 740px) {   /* phone on its side */
   #case, #case.boss { grid-template-columns: calc(var(--board) + 20px) clamp(240px, 100vw - var(--board) - 90px, 420px); }

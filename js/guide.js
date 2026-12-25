@@ -141,9 +141,9 @@ export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(
 
 // Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
 export const WORKSHOP = [
-  { text: 'See the </>? That is code. We mine crypto on their PC, LOL. Match next to it to grab it.', look: kind(CODE) },
-  { text: 'Every win sends the code home. In my workshop it grows into a rig, part by part.' },
-  { text: 'We start with one tiny microcontroller. Every part helps you, and one day it will be an AGI.', point: 'menu' },
+  { text: 'See the </>? That is code. We mine crypto on their PC: their power bill, our rig at home. Match next to it to grab it.', look: kind(CODE) },
+  { text: 'Every win sends the code home. It pays for the rig, part by part.' },
+  { text: 'This is our workshop. Now it is one tiny microcontroller, one day it will be an AGI. Every part helps you.', point: 'rig' },
 ];
 
 // A hint for the current board.

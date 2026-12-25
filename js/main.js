@@ -85,6 +85,9 @@ function hud(s, chain = 0) {
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(CHALLENGE ? s.score : p.score + s.score)}</b>points`;
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
+  const next = nextStage(p.built), home = !DAILY && !BOOK && !CHALLENGE && !r && p.level >= E.FROM.workshop && next;
+  $('rig').hidden = !home;
+  if (home) $('rig').innerHTML = `${pic(stages[next[0].id])}<i class="life"><i style="width:${Math.min(1, p.code / next[0].cost) * 100}%"></i></i>`;
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s) && !watching();
@@ -1138,6 +1141,7 @@ $('help').addEventListener('click', () => {
   if (S().puzzle) return puzzleHelp(1);
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
 });
+$('rig').addEventListener('click', () => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } });
 $('menu').addEventListener('click', () => { if ((!busy || watching()) && $('over').hidden) { roll.paused = true; title(); } });
 $('map').hidden = DAILY || BOOK || !!CHALLENGE;
 if (CHALLENGE) { $('help').hidden = watching(); $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
