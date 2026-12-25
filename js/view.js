@@ -17,7 +17,7 @@ export const canBuzz = 'vibrate' in navigator && matchMedia('(any-pointer: coars
 export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibrate(pattern);
 
 // Abilities of matched tiles: sound, and a short text where the tile leaves something behind.
-const SOUND = { [PATCH]: 'click', [SPEAKER]: 'tube', [TAB]: 'dial', [MONITOR]: 'memory', [WORM]: 'print', [BUFFER]: 'laser', [PAUSE]: 'beep', [JOKER]: 'snap', [MOUSE]: 'stamp', [CODE]: 'digital' };
+const SOUND = { [PATCH]: 'click', [SPEAKER]: 'tube', [TAB]: 'dial', [MONITOR]: 'memory', [WORM]: 'print', [BUFFER]: 'laser', [PAUSE]: 'beep', [JOKER]: 'snap', [MOUSE]: 'stamp', [CODE]: 'coin' };
 const GIFT = { [CODE]: d => `+${d.n} coin${d.n > 1 ? 's' : ''}`, [PATCH]: () => 'Free swap!', [MOUSE]: () => 'Line drag!', [MONITOR]: () => 'Next move ×2', [PAUSE]: () => 'Next move: no heat', [BUFFER]: d => d.n && `+${d.n} energy` };
 
 // covered: a full screen menu hides the board, so there is nothing to draw.
@@ -47,6 +47,7 @@ export function createView(canvas, audio, opts, covered) {
   let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the scan line, tape: stripes while rewinding
   let slow = 1, lit = null;   // slow: pace of everything on the board while a zip bomb unpacks. lit: the tiles it turns into another kind, the rest goes dark
   const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100 * slow;   // the AGI never runs faster: it would flicker
+  const snug = () => 1 - opts.margin / 400;   // size of a tile in its cell, from the margin in the settings: 75% at the most margin
   const speed = () => (prog?.pace ?? 1) / tempo();
   let glows = Array(N).fill(1);   // how bright each cell is during a power cut
   let rush = null;   // ends the pause that is running
@@ -531,6 +532,7 @@ export function createView(canvas, audio, opts, covered) {
       g.save();
       g.translate(x, y);
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
+      if (opts.margin) { g.translate(12, 12); g.scale(snug(), snug()); g.translate(-12, -12); }
       const shut = blocked(S, i);
       if (c.t === CD && !shut && !calm.matches) { g.translate(12, 12); g.rotate(Math.floor(now / 400) % 4 * Math.PI / 2); g.translate(-12, -12); }
       if (S.boss?.weak === c.t && !c.lock && !shut && sp.z === 1) {   // weak spot of the boss
@@ -544,7 +546,7 @@ export function createView(canvas, audio, opts, covered) {
     }); }
     if (ui.shift?.line) {
       const { line, ghost } = ui.shift, [a, b] = [line[0], line.at(-1)];
-      if (ghost) g.drawImage(face(ghost.c), Math.round(ghost.at[0]) + 1, Math.round(ghost.at[1]) + 1, PX_, PX_);
+      if (ghost) g.drawImage(face(ghost.c), Math.round(ghost.at[0]) + 13 - 12 * snug(), Math.round(ghost.at[1]) + 13 - 12 * snug(), PX_ * snug(), PX_ * snug());
       g.strokeStyle = '#ffd447'; g.lineWidth = 2; g.strokeRect(px(a), py(a), px(b) - px(a) + CELL, py(b) - py(a) + CELL);
     }
     if (S.lit) {   // power cut: the light follows the moves, a tap is a torch

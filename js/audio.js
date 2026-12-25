@@ -188,6 +188,7 @@ export function createAudio(opts) {
     sector: ({ jingle }) => { if (Array.isArray(jingle)) jingle.forEach((d, k) => { tone(sfx, { t: k * 0.1, f: freq(d, 0), len: k === jingle.length - 1 ? 0.5 : 0.14, vol: 0.17, wave: 1 }); tone(sfx, { t: k * 0.1, f: freq(d, -1), len: 0.16, vol: 0.2, wave: 'triangle' }); }); else FX[jingle](); },
     modem,
     digital: () => [[0, 0.09, 880], [0.13, 0.09, 880], [0.26, 0.4, 1320], [0.26, 0.4, 660]].forEach(([t, len, f]) => tone(sfx, { t, len, f, vol: 0.13, wave: 'sine', attack: 0.006, flat: true })),
+    coin: () => { for (const [t, d, len] of [[0.12, 7, 0.07], [0.19, 11, 0.3]]) { tone(sfx, { t, f: freq(d, 0), len, vol: 0.12, wave: 1 }); tone(sfx, { t, f: freq(d, 1), len, vol: 0.06, wave: 'sine' }); } },   // two notes in the key of the music, after the click of the match
     plug: () => { hiss(sfx, { t: 0.1, f: 1800, type: 'bandpass', len: 0.04, vol: 0.7 }); [0, 4, 7].forEach((d, k) => tone(sfx, { t: 0.15 + k * 0.05, f: freq(d, 1), len: 0.14, vol: 0.12, wave: 'sine' })); },
     unplug: () => { hiss(sfx, { t: 0.1, f: 900, type: 'bandpass', len: 0.05, vol: 0.7 }); [7, 3, 0].forEach((d, k) => tone(sfx, { t: 0.15 + k * 0.09, f: freq(d, -1), len: 0.13, vol: 0.16 })); },
     click: () => { for (const t of [0, 0.07]) { hiss(sfx, { t, f: 3200, type: 'bandpass', len: 0.018, vol: 0.8 }); tone(sfx, { t, f: 1500, to: 900, len: 0.02, vol: 0.1 }); } },

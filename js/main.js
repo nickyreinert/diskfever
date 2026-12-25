@@ -742,17 +742,21 @@ function player() {   // name of the track, whether it plays, and the list of al
   $('note').firstElementChild.src = url(signs[opts.music ? 'on' : 'off']);
 }
 // ---------- Settings ----------
+const dye = () => { document.documentElement.style.filter = opts.colour < 100 ? `saturate(${opts.colour}%)` : ''; };   // on the root: anywhere else a filter would move what is position: fixed
+dye();
 function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : [])];
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output><label for="margin">Margin</label><input id="margin" type="range" min="0" max="100" step="10" value="${opts.margin}" aria-label="Margin: space between the tiles"><output class="clock" id="space" for="margin">${opts.margin}%</output><label for="colour">Color</label><input id="colour" type="range" min="20" max="100" step="10" value="${opts.colour}" aria-label="Color: less is easier on the eye"><output class="clock" id="tint" for="colour">${opts.colour}%</output>${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
     back: title,
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show);
   $('tempo').addEventListener('input', e => { opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
   $('motion').addEventListener('input', e => { opts.motion = +e.target.value; $('much').textContent = `${opts.motion}%`; storeOpts(save); });
+  $('margin').addEventListener('input', e => { opts.margin = +e.target.value; $('space').textContent = `${opts.margin}%`; storeOpts(save); });
+  $('colour').addEventListener('input', e => { opts.colour = +e.target.value; $('tint').textContent = `${opts.colour}%`; dye(); storeOpts(save); });
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on
