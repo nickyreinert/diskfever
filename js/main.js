@@ -246,6 +246,7 @@ const atlas = createAtlas($('over'), {
   },   // of the real game, also during a replay
   attic: back => attic.open(back),
   trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
+  resume: () => { if (save.game.replay) endReplay(); resume(); },
   start: k => { endReplay(); if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
 });
 const attic = createAttic({ screen, select, audio, note, log: () => save.game.log, stock: () => derive(save.game.log), take: a => { save.game.log.push({ find: a }); store(save); } });
