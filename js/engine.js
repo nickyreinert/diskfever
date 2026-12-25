@@ -235,8 +235,8 @@ export const ATTACKS = { heat: FROM.boss, drain: FROM.boss, virus: FROM.virus, l
 // How strong an attack is: degrees, energy or number of tiles.
 export const force = (S, act) => act === 'heat' ? 10 + Math.min(12, S.boss.rank * 2) : act === 'drain' ? S.boss.rank > 8 ? 10 : 6
   : act === 'popup' ? 2 : act === 'mail' ? 3 : (act === 'virus' ? 1 : 3) + Math.min(3, Math.ceil(S.boss.rank / 2));
-// The attacks take turns, so every one is seen. A boss with a heat wave opens with it.
-export const nextIntent = (acts, last) => ({ act: last ? acts[(acts.indexOf(last) + 1) % acts.length] : acts.includes('heat') ? 'heat' : acts[0], in: 3 });
+// The attacks take turns, so every one is seen. A boss with a heat wave opens with it. The first two bosses leave more time between them.
+export const nextIntent = (acts, last, rank = Infinity) => ({ act: last ? acts[(acts.indexOf(last) + 1) % acts.length] : acts.includes('heat') ? 'heat' : acts[0], in: Math.max(3, 6 - rank) });
 
 function blastOf(S, i, c) {
   if (c.t === MAGNET) {
@@ -460,7 +460,7 @@ function bossTurn(S, turn) {
     cells.push(i);
   }
   B.weak = pick(S, S.types.filter(t => t !== B.weak));
-  B.plan = nextIntent(acts, act);
+  B.plan = nextIntent(acts, act, B.rank);
   snap(S, turn, { k: 'boss', act, cells });
 }
 

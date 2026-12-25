@@ -990,7 +990,7 @@ addEventListener('keydown', hideTip, true);
 $('board').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
 $('board').addEventListener('pointerdown', e => {
   audio.start();
-  if (locked()) return;
+  if (view.hush(view.cellAt(e)) || locked()) return;
   if (!S().mini) {
     if (e.button === 2 || e.ctrlKey) return;   // contextmenu follows
     const i = view.cellAt(e);

@@ -46,7 +46,8 @@ export function createView(canvas, audio, opts, covered) {
   let prog = null, veil = 0, scan = -1, tape = 0;   // veil: how dark the board is, scan: height of the scan line, tape: stripes while rewinding
   const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100;   // the AGI never runs faster: it would flicker
   const speed = () => (prog?.pace ?? 1) / tempo();
-  const wait = ms => new Promise(r => setTimeout(r, ms * speed()));
+  let rush = null;   // ends the pause that is running
+  const wait = ms => new Promise(r => { rush = r; setTimeout(r, ms * speed()); });
 
   function show(state) {   // adopt without animation
     S = state; lines = [0, 0]; sprites.clear(); focus();
@@ -67,6 +68,12 @@ export function createView(canvas, audio, opts, covered) {
     if (!S?.boss) return float(text, x, y, c, size);
     if (text.startsWith('Chain ×') && journal.at(-1)?.text.startsWith('Chain ×')) journal.pop();   // one line that counts up
     journal = [...journal, { text, c, life: 1 }].slice(-4);
+  }
+
+  function hush(i) {   // a tap on cell i: all messages go away, and the game goes on at once. Tells whether the journal covered that cell
+    const hid = i >= 0 && py(i) < journal.length * 15;
+    floats = []; journal = []; rush?.();
+    return hid;
   }
 
   function tween(ms, ease, items) {
@@ -288,7 +295,12 @@ export function createView(canvas, audio, opts, covered) {
     },
     async build({ cells }, next) { audio.play('made'); S = next; show(next); for (const i of cells) burst(i, MAGNET, 12); await wait(420); },
     async compile({ t, cells }, next) { audio.play('sweep'); for (const i of cells) burst(i, t, 8); S = next; say(`${NAME[t]} compiled!`, SIZE / 2, SIZE / 2, '#8df1fb', 24); await wait(500); },
-    async loop({ cells }, next) { audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, SIZE / 2, '#8df1fb', 24); for (const i of cells) burst(i, S.grid[i].t, 5); await wait(280); },
+    async loop({ cells }, next) { audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, SIZE / 2, '#8df1fb', 24); 
+      S = next;   // the tiles that turn into another kind jump up, so it can be seen what the bomb does
+      const items = cells.map(i => ({ sp: sprites.get(S.grid[i].id), to: { z: 1 } }));
+      cells.forEach((i, n) => { burst(i, S.grid[i].t, 5); items[n].sp.z = 1.5; });
+      await tween(450, smooth, items);
+    },
     async armed({ i, chain }, next) {   // where it comes from: the chain is named and everything but the new tile goes dark for a moment
       S = next; audio.play('trial'); burst(i, S.grid[i].t, 12);
       say(`Chain ×${chain}: a zip bomb!`, SIZE / 2, i < N / 2 ? SIZE * 0.75 : SIZE * 0.3, '#8df1fb', 16);
@@ -509,5 +521,5 @@ export function createView(canvas, audio, opts, covered) {
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, hush, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }
