@@ -213,6 +213,7 @@ export const icons = {
 };
 // More buttons in the same look, for the menu and the music player.
 export const signs = {
+  world: sheet(PX, p => { for (const [x, y, w, h] of [[7, 1, 10, 22], [4, 3, 16, 18], [2, 6, 20, 12]]) p('#2a1f1a', x, y, w, h); for (const [x, y, w, h] of [[8, 2, 8, 20], [5, 4, 14, 16], [3, 7, 18, 10]]) p('#23489a', x, y, w, h); for (const [x, y, w, h] of [[6, 4, 6, 5], [5, 7, 4, 3], [9, 11, 4, 7], [10, 17, 2, 3], [14, 5, 5, 6], [15, 11, 4, 5]]) p('#6be39a', x, y, w, h); }),
   office: sheet(PX, p => { p('#2a1f1a', 2, 1, 9, 9); p('#8df1fb', 3, 2, 7, 7); p('#2a1f1a', 6, 2, 1, 7); p('#2a1f1a', 12, 4, 10, 9); p('#3f6df0', 13, 5, 8, 6); p('#8fb0ff', 13, 5, 8, 1); p('#2a1f1a', 15, 13, 4, 2); p('#2a1f1a', 1, 15, 22, 3); p('#b06a35', 2, 15, 20, 2); for (const x of [2, 19]) p('#2a1f1a', x, 18, 3, 5); p('#2a1f1a', 12, 18, 7, 3); p('#b06a35', 13, 18, 5, 2); }),   // a window, a desk and a PC
   explain: sheet(PX, p => { p('#2a1f1a', 3, 1, 18, 22); p('#fff8e6', 4, 2, 16, 20); for (const [y, c] of [[4, '#d8361f'], [10, '#3f6df0'], [16, '#1b7065']]) { p(c, 6, y, 4, 4); p('#6d624c', 12, y + 1, 6, 2); } }),
   restart: sheet(PX, p => { for (const [x, y, w, h] of [[6, 4, 9, 3], [3, 7, 3, 10], [6, 17, 11, 3], [17, 11, 3, 6]]) p('#2a1f1a', x, y, w, h); for (let k = 0; k < 5; k++) p('#d8361f', 14 + k, 1 + k, 1, 9 - k * 2); }),

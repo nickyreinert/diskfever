@@ -3,13 +3,15 @@ import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
-import { derive, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
+import { derive, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
 import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
 import { coach } from './coach.js';
 import { playScene } from './office.js';
 import { playHall } from './hall.js';
+import { playWorld } from './planet.js';
+import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
 import { coin, unknown, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
@@ -24,7 +26,7 @@ import { fly } from './city.js';
 import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
-import { nodeAt, stepAt, position, route, visited, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
+import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
@@ -82,7 +84,7 @@ function hud(s, chain = 0) {
   $('face').src = face;
   const look = theme(areaOf(s.level));
   $('screen').style.backgroundImage = `url(${look.frame})`;
-  const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = sectorName(areaOf(s.level));
+  const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
   const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : sealed(derive(save.game.log)) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
@@ -374,10 +376,10 @@ function next() { TAPE ? watching() ? play() : enter() : CHALLENGE ? S() ? enter
 
 // All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
 function outOfBackups() {
-  const p = progress(), to = derive(save.game.log.slice(0, p.checkpoint)).level, rich = p.score >= p.price;
+  const p = progress(), to = derive(save.game.log.slice(0, p.checkpoint)).level, here = to === p.level, rich = !here && p.score >= p.price;
   screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Out of backups</h2>
-    <p>${rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}, or go back to level ${to}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}. You go back to level ${to}.`}${p.built.length ? ' Your workshop stays as it is.' : ''}</p>
-    <div class="bar">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="back">Back to level ${to}</button></div>`, {
+    <p>${here ? 'They pulled the plug for good here. Try another region, or come back later. The others stay ours.' : rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}, or go back to level ${to}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}. You go back to level ${to}.`}${p.built.length ? ' Your workshop stays as it is.' : ''}</p>
+    <div class="bar">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="back">${here ? 'To the map' : `Back to level ${to}`}</button></div>`, {
     buy: () => { save.game.log.push({ buy: p.price }); audio.play('card'); startLevel(); },
     back: () => { save.game.log = fallBack(save.game.log); store(save); next(); },
   });
@@ -648,6 +650,7 @@ async function share(canvas, link) {   // to any app the phone knows, or as a fi
 
 // ---------- Ending ----------
 function ending() {
+  if (progress().level > E.WORLD.last) return worldEnding();
   if (progress().level > E.SERVER.last) return officeEnding();
   const p = progress(), ranks = [...new Set(p.cards)].map(id => [id, levelOf(p.cards, id)]).sort((a, b) => b[1] - a[1]), top = ranks[0];
   audio.compose(hash(save.game.seed, FINAL, 9), false, 3); audio.setHeat(0); audio.play('ending');
@@ -664,6 +667,19 @@ function ending() {
     go: () => { save.game.log.findLast(e => 'win' in e).end = 1; store(save); next(); },
   });
   talk(0);
+}
+
+// Act three is over: the globe, and all regions fall once more in the order they were taken.
+function worldEnding() {
+  let said = 0;
+  const lines = ['30 regions, one botnet. The WOPR says it was a strange game. We say GG.', 'And somewhere out there, one person still has a backup on a floppy disk. Respect.', 'All your planet are belong to us! You can attack every region again, as often as you like.'];
+  audio.compose(hash(save.game.seed, E.WORLD.last, 9), false, 3); audio.setHeat(0); audio.play('ending');
+  screen(`<canvas class="scene" role="img" aria-label="The globe turns. One region after the other lights up in green. Then it says: Hello, world!"></canvas><h2>World domination!</h2><div class="talk"></div><div class="bar"><button class="go" data-do="on">Next</button></div>`, {
+    on: () => { if (lines[++said]) return talk(); save.game.log.findLast(e => 'win' in e).end = 1; store(save); next(); },
+  });
+  playWorld($('over').querySelector('.scene'), opts.motion === 0, conquered(save.game.log).slice(0, REGIONS.length));
+  const talk = () => { $('over').querySelector('.talk').innerHTML = note(lines[said]); audio.play('talk', { size: lines[said].length }); };
+  talk();
 }
 
 // Act two is over: every PC and every printer in the office at once.
@@ -821,7 +837,7 @@ function help(back) {
     ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: same symbol, or one number up or down.')}
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special.')}
-    ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels.`)}
+    ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map.</p><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back });
 }
 // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
@@ -896,7 +912,7 @@ function choose() {
   // Every slot with what is in it, so the choice can be made with the whole set in sight.
   const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li><button data-do="about" data-id="${have[i]}" aria-pressed="false">${pic(cardArt[have[i]])}<span>${card(have[i]).name}, rank ${levelOf(p.cards, have[i])}</span></button></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>${have.length ? '<p class="about" role="status">Tap a slot to see what it does.</p>' : ''}`;
   slots();
-  select(`<h2>${side ? 'Dead end cleared' : isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${shopButton()}${!side && (p.level - 1) % SAVE_POINT === 0 ? '<p>Backups refilled.</p>' : ''}
+  select(`<h2>${side ? 'Dead end cleared' : isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${shopButton()}${!side && saves(p.level - 1) ? '<p>Backups refilled.</p>' : ''}
     <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
     ${p.cards.length ? '' : note('Take one! The same card again ranks it up.')}<h3 class="part">Install one</h3>`,
   `${list.map(c => btn(c.id, levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Install nothing</button>`, '', id => {
@@ -1238,8 +1254,8 @@ if (GOD) {
     // The next level from here on that has such a node. The seed is tried until one is within reach.
     kind: kind => {
       if (busy) return;
-      let n = Math.max(FORK_FROM, progress().level);
-      while (single(n) || isEntry(n) || (kind === 'repair' && n % 5 === 0)) n++;
+      let n = kind === 'region' ? Math.max(E.WORLD.first, progress().level) : progress().level >= E.SERVER.first ? FORK_FROM : Math.max(FORK_FROM, progress().level);
+      while (isBoss(n) && kind === 'region' || single(n) || isEntry(n) || (kind === 'repair' && n % 5 === 0)) n++;
       const log = history(n, true, n);
       for (let seed = 1; ; seed++) {
         const at = stepAt(seed, n).nodes.findIndex(q => q.kind === kind);

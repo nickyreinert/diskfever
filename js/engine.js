@@ -16,6 +16,7 @@ export const MAX_FREE = 3, MAX_DRAGS = 2, COPIES = 3, MAX_CHARGE = 3, DRAG_COOL 
 export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, patch: 13, sector: 16, workshop: 19, side: 22, worm: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, speaker: 39, joker: 42, cable: 45, pause: 54, scan: 57, tab: 59, mail: 62, mouse: 64, chain: 67, hot: 69, trial: 72, buffer: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, monitor: 94, finale: 100, dark: 102, bay: 104 };
 // Act two, the server: one area of 15 levels after the last boss. Every one that is won is a CPU that works for us, see mining() in workshop.js.
 export const SERVER = { area: FROM.finale / 10 + 1, first: FROM.finale + 1, last: FROM.finale + 15 };
+export const WORLD = { area: SERVER.area + 1, first: SERVER.last + 1, last: SERVER.last + 30 };   // act three: one level for each region
 export const mirror = i => i - x(i) + W - 1 - x(i);   // RAID 1: the same spot on the other half
 export const CALM_SCANNER = 60, SLOW = 2;   // up to this level scanners need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves

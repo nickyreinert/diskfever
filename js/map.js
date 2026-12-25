@@ -1,19 +1,20 @@
 // The map: every area (ten numbers) is a small maze. One main way leads to the boss. In two calm places it becomes a long way of three levels of the same kind, with a
 // shortcut around them, and next to it lie dead ends: one extra level with something special in it, then back to where it branched off.
 // The map follows from the seed of the game, the way through it from the log: { node: k } is a choice, see log.js for what follows it.
-import { FROM, SERVER, CD, rnd } from './engine.js';
+import { FROM, SERVER, WORLD, CD, rnd } from './engine.js';
 import { SECTOR, areaOf, span, isBoss, isBonus, picksCard, hash } from './levels.js';
 import { offers, card, levelOf } from './cards.js';
 import { holdsTrainer } from './trainer.js';
 import { BACKUPS } from './progress.js';
 import { SWEEP, MAX_CODE, nextStage } from './workshop.js';
 import { cleared } from './log.js';
+import { REGIONS, CENTRES, bots, inWorld } from './world.js';
 
 export const MAP_FROM = 6, FORK_FROM = 11;   // first level with a map, first level with a choice
 export const MAX_NODES = 3, LEGS = 3;   // MAX_NODES: older maps had up to three nodes on a step, and their choices are still in the logs. LEGS: levels of a long way
 export const EXTRA = 15, TRADE = 20, CHARGE = 8;   // code of an overclocked node, of a deal; extra energy at the start of a charged level
 
-// tilt: how much harder (1, 2) or easier (-1) a level is, see build() in levels.js. dead: a dead end.
+// tilt: how much harder (1, 2) or easier (-1) a level is, see build() in levels.js. dead: a dead end. region: act three, its tilt follows from how well it is guarded.
 export const KINDS = {
   normal: { name: 'Normal node' },
   short: { name: 'Shortcut', tilt: 2 },
@@ -21,13 +22,14 @@ export const KINDS = {
   repair: { name: 'Repair shop', dead: 1 },
   trader: { name: 'Trader', dead: 1 },
   mystery: { name: 'Mystery node', dead: 1 },
+  region: { name: 'Region' },
 };
 const GIFTS = ['cards', 'code', 'charge', 'fix'];   // what a mystery node can hold
 
-// Steps without a choice: everything new, bonus games, bosses, the server and the five levels after it. No way leads around them.
+// Steps without a choice: everything new, bonus games, bosses and the server. No way leads around them.
 const NOVEL = new Set(Object.values(FROM));
 export const isNew = n => NOVEL.has(n);
-export const single = n => n < FORK_FROM || [SERVER.area, SERVER.area + 1].includes(areaOf(n)) || isNew(n) || isBonus(n) || isBoss(n);
+export const single = n => !inWorld(n) && (n < FORK_FROM || areaOf(n) === SERVER.area || isNew(n) || isBonus(n) || isBoss(n));
 
 // { steps, wires, rows }. steps: { n, nodes, plain: index of the main node }, nodes: { kind, seed, tilt, gift, legs, at }. at: a cell [column, row] for each leg, row 0 is the entry.
 // wires: { from, to, path }, from and to are [n, k, leg], path the cells where the trace starts, bends and ends. from is missing at the entry.
@@ -102,29 +104,54 @@ function lay(steps, any) {
   }
   return r <= ROWS - 1 && { wires, rows: r };
 }
-export const stepAt = (seed, n) => area(seed, areaOf(n))[n - span(areaOf(n))[0]];
+export const stepAt = (seed, n) => inWorld(n) ? regions(seed, n) : area(seed, areaOf(n))[n - span(areaOf(n))[0]];
+// Act three: every level has all 30 regions as nodes, in any order. at: a cell of the world map. A boss or a bonus game waits in whichever is picked.
+const worlds = new Map();
+function regions(seed, n) {
+  const id = `${seed},${n}`;
+  if (!worlds.has(id)) worlds.set(id, { n, plain: 0, nodes: REGIONS.map(({ guard }, i) => ({ kind: isBoss(n) ? 'boss' : isBonus(n) ? 'bonus' : 'region', region: i, seed: hash(seed, n, i, 67) >>> 1, tilt: guard - 2, legs: 1, at: [CENTRES[i]] })) });
+  return worlds.get(id);
+}
+// The region of every level won in act three. Until all are taken each one counts once: a choice that is missing (older saves) or not possible is the first free one.
+export function conquered(log) {
+  const out = [];
+  let n = 1, k;
+  for (const e of log) {
+    if ('node' in e) k = e.node;
+    if (!('win' in e)) continue;
+    if (inWorld(n)) out.push(n > WORLD.last ? k ?? 0 : REGIONS[k] && !out.includes(k) ? k : free(out)[0]);
+    n++; k = undefined;
+  }
+  return out;
+}
+const free = taken => REGIONS.flatMap((_, i) => taken.length < REGIONS.length && taken.includes(i) ? [] : [i]);
 // One level of a node. The three of a long way have the same difficulty, but each its own goals. more: others follow before the number goes up.
 export const legOf = (node, leg) => node.legs > 1 ? { ...node, seed: leg ? hash(node.seed, leg) >>> 1 : node.seed, leg, more: leg < node.legs - 1 } : node;
 export const label = (n, node) => n + (node?.leg === undefined ? '' : 'abc'[node.leg]);
 
 // Where the player is, from the log. n: number of the current level. k: the node taken, undefined while there is a choice. leg: levels of a long way that are done.
-// done: dead ends already visited here. open: nodes to choose from. A choice that this map does not have counts as the main way: new features move things, and nobody should lose a game over that.
+// main: the node that counts without a choice. done: dead ends already visited here. open: nodes to choose from. A choice that this map does not have counts as the main way: new features move things, and nobody should lose a game over that.
 export function position(seed, log) {
   const n = log.filter(e => 'win' in e).length + 1, { nodes, plain } = stepAt(seed, n), done = [];
   let k, leg = 0;
+  if (inWorld(n)) {
+    const open = free(conquered(log)), pick = log.slice(log.findLastIndex(e => 'win' in e) + 1).findLast(e => 'node' in e)?.node;
+    if (pick !== undefined) k = open.includes(pick) ? pick : open[0];
+    return { n, k, leg, done, main: open[0], open: k === undefined ? open : [k] };
+  }
   for (const e of log.slice(log.findLastIndex(e => 'win' in e) + 1)) {
     if ('node' in e) k = nodes[e.node] && !done.includes(e.node) ? e.node : plain;
     if ('leg' in e) { k = plain; leg = Math.min(leg + 1, nodes[plain].legs - 1); }
     if ('side' in e && KINDS[nodes[k]?.kind]?.dead) done.push(k);
     if ('side' in e || e.back) k = undefined;
   }
-  return { n, k, leg, done, open: k === undefined ? nodes.flatMap((_, i) => done.includes(i) ? [] : [i]) : [k] };
+  return { n, k, leg, done, main: plain, open: k === undefined ? nodes.flatMap((_, i) => done.includes(i) ? [] : [i]) : [k] };
 }
 // The way so far: one node index per level that was won, plus the one chosen for the current level. Levels without an entry (older saves, no choice) count as the main way.
 export function route(seed, log) {
   const picks = [undefined];
   for (const e of log) if ('win' in e) picks.push(undefined); else if ('node' in e) picks[picks.length - 1] = e.node; else if ('side' in e || e.back) picks[picks.length - 1] = undefined;
-  const now = picks.pop(), out = picks.map((k, i) => { const { nodes, plain } = stepAt(seed, i + 1); return nodes[k] && !KINDS[nodes[k].kind]?.dead ? k : plain; });
+  const world = conquered(log), now = picks.pop(), out = picks.map((k, i) => { if (inWorld(i + 1)) return world[i + 1 - WORLD.first]; const { nodes, plain } = stepAt(seed, i + 1); return nodes[k] && !KINDS[nodes[k].kind]?.dead ? k : plain; });
   return now === undefined ? out : [...out, position(seed, log).k];
 }
 // Dead ends that were visited, as 'n.k', each with its entry in the log.
@@ -134,9 +161,12 @@ export function visited(seed, log) {
   return out;
 }
 export function nodeAt(seed, log, n) {
-  const { nodes, plain } = stepAt(seed, n), at = position(seed, log), node = nodes[at.n === n ? at.k ?? plain : route(seed, log)[n - 1] ?? plain];
-  return legOf(node, at.n === n ? at.leg : node.legs - 1);
+  const { nodes, plain } = stepAt(seed, n), at = position(seed, log), node = nodes[at.n === n ? at.k ?? at.main : route(seed, log)[n - 1] ?? plain];
+  return armed(log, n, legOf(node, at.n === n ? at.leg : node.legs - 1));
 }
+
+// A region together with the help of those taken before level n.
+export const armed = (log, n, node) => inWorld(n) ? { ...node, bots: bots(conquered(log).slice(0, n - WORLD.first)) } : node;
 
 // ---------- Rewards ----------
 // What a bonus game gives. No card: the levels before and after it bring one already. The first one comes before the tools, so it repairs.

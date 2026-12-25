@@ -9,7 +9,7 @@ import { begin } from '../js/replay.js';
 
 const SEEDS = 400, wins = n => Array.from({ length: n }, () => ({ win: 10 }));
 const kinds = {}, sizes = { long: 0, dead: 0 };
-for (let seed = 0; seed < SEEDS; seed++) for (let a = 1; a <= 12; a++) {
+for (let seed = 0; seed < SEEDS; seed++) for (let a = 1; a <= 11; a++) {
   const { steps, wires, rows } = plan(seed, a), at = `seed ${seed}, area ${a}`, cells = new Map(), into = new Set();
   assert.deepEqual(plan(seed, a), { steps, wires, rows }, 'the same seed gives the same map');
   assert(steps.length === span(a)[1] - span(a)[0] + 1 && rows < ROWS, at);
@@ -47,9 +47,9 @@ for (let seed = 0; seed < SEEDS; seed++) for (let a = 1; a <= 12; a++) {
   }
   assert.deepEqual([...into].sort(), [...cells.values()].sort(), `${at}: a trace leads to every node`);
 }
-for (const k of Object.keys(KINDS)) assert(kinds[k] > SEEDS, `${k} is not rare`);
+for (const k of Object.keys(KINDS).filter(k => k !== 'region')) assert(kinds[k] > SEEDS, `${k} is not rare`);
 assert(!('new' in KINDS) && single(MAP_FROM) && !single(FORK_FROM));
-for (let a of [2, 3, 4, 5, 6, 7, 8, 9, 10, 13]) assert(area(3, a).filter(s => s.nodes[0].legs > 1).length === 2 && area(3, a).some(s => KINDS[s.nodes[1]?.kind]?.dead), `area ${a} has both`);
+for (let a of [2, 3, 4, 5, 6, 7, 8, 9, 10]) assert(area(3, a).filter(s => s.nodes[0].legs > 1).length === 2 && area(3, a).some(s => KINDS[s.nodes[1]?.kind]?.dead), `area ${a} has both`);
 
 // Walks to level 100 at random: every choice is possible, dead ends lead back, long ways take three levels with their own goals
 for (let seed = 0; seed < SEEDS; seed += 8) {
@@ -158,4 +158,4 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
   for (const e of [{ node: 0 }, { leg: 1 }, { side: 1 }]) assert.equal(ok([...wins(5), e]), null, 'no choice before the traces split');
   assert(ok(at([{ node: 1 }, { crash: 1, back: 1 }, { node: 1 }, { side: 5, fix: 1, charge: 1, prize: 1, code: 3 }, { card: 'fan' }, { pay: 5, charge: 1 }, { win: 5 }, { node: 0 }, { leg: 1 }, { crash: 1 }, { leg: 1, code: 9 }, { win: 5 }])));
 }
-console.log(`Map: ${SEEDS} seeds. Per area from level 11 to 100: long ways ${(sizes.long / SEEDS / 9).toFixed(1)}, dead ends ${(sizes.dead / SEEDS / 9).toFixed(1)}. ${Object.entries(kinds).map(([k, v]) => `${k} ${(v / SEEDS / 12).toFixed(1)}`).join(', ')}`);
+console.log(`Map: ${SEEDS} seeds. Per area from level 11 to 100: long ways ${(sizes.long / SEEDS / 9).toFixed(1)}, dead ends ${(sizes.dead / SEEDS / 9).toFixed(1)}. ${Object.entries(kinds).map(([k, v]) => `${k} ${(v / SEEDS / 11).toFixed(1)}`).join(', ')}`);

@@ -1,11 +1,12 @@
 // Level generator: same number + same seed = same level.
 import { secretAt, begun, whole } from './secrets.js';
-import { SERVER, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, PIXEL, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
+import { SERVER, WORLD, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, PIXEL, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
 import { WORLDS } from './worlds.js';
 import { FULL } from './ai.js';
+import { inWorld, WORTH } from './world.js';
 
 export const SECTOR = 10;
 export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
@@ -19,7 +20,8 @@ const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
 const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop
 // The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
 // The server is hotter than the levels after it, as the AGI grows there. Mirrored boards are hot anyway.
-const hotter = n => inServer(n) ? n === SERVER.last ? 2 : isRaid(n) ? 1.25 : isBoss(n) ? 1.4 : 1.5 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
+// In the world the AGI is complete and every region taken helps, so it is hotter still.
+const hotter = n => inWorld(n) ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inServer(n) ? n === SERVER.last ? 2 : isRaid(n) ? 1.25 : isBoss(n) ? 1.4 : 1.5 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
 // tilt: from the node on the map, 2 for shortcuts and overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat and more to do.
 const full = n => n > 80 && n <= 100;
 const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
@@ -31,16 +33,16 @@ const mice = n => kinds(n).includes(MOUSE), MORE = 1.35, WARMER = 1.12;
 export const inServer = n => n >= SERVER.first && n <= SERVER.last;
 // What each of them is about, instead of a random mix. Levels with something new and the bonus game need no entry.
 const PLAN = { 101: ['trial'], 103: ['hot'], 105: ['mail', 'isdn'], 106: ['lock'], 108: ['dark', 'trial'], 109: ['bay', 'popup', 'pipe'], 110: ['flip'], 111: ['dark', 'isdn'], 112: ['bay', 'hot', 'cable'], 113: ['hot', 'lock'], 114: ['dark', 'bay'], 115: ['bay', 'trial'] };
-export const isBoss = n => n % SECTOR === 0 || n === SERVER.last;
-export const isRaid = n => n >= FROM.raid && [3, 6].includes(n % 10);   // mirrored boards: twice in every ten levels, on endings that are free of bonus games and bosses
+export const isBoss = n => n % SECTOR === 0 || n === SERVER.last || n === WORLD.last;
+export const isRaid = n => n >= FROM.raid && n !== WORLD.first && [3, 6].includes(n % 10);   // mirrored boards: twice in every ten levels, on endings that are free of bonus games and bosses
 export const sectorOf = n => Math.ceil(n / SECTOR);
-export const areaOf = n => inServer(n) ? SERVER.area : sectorOf(n);   // the place on the map. The server takes half of the area after it
-export const span = a => a === SERVER.area ? [SERVER.first, SERVER.last] : [Math.max(a * SECTOR - SECTOR, a > SERVER.area ? SERVER.last : 0) + 1, a * SECTOR];   // first and last level of an area
+export const areaOf = n => inWorld(n) ? WORLD.area : inServer(n) ? SERVER.area : sectorOf(n);   // the place on the map. After the tenth one: the server, then the world
+export const span = a => a === WORLD.area ? [WORLD.first, WORLD.last] : a === SERVER.area ? [SERVER.first, SERVER.last] : [a * SECTOR - SECTOR + 1, a * SECTOR];   // first and last level of an area
 export const isEntry = n => span(areaOf(n))[0] === n;
 export const hash = (...v) => v.reduce((h, k) => Math.imul(h ^ (k + 0x9E3779B9), 0x5BD1E995) ^ (h >>> 13), 0x2F0B4C47) | 0;
 
-export const sectorKind = s => s === SERVER.area ? 'Server' : WORLDS[(s - 1) % WORLDS.length].name;   // look and jingle of each kind: themes.js
-export const sectorName = s => s === SERVER.area ? 'The server' : sectorKind(s) + (s > WORLDS.length ? ` ${Math.ceil(s / WORLDS.length)}` : '');
+export const sectorKind = s => s === WORLD.area ? 'World' : s === SERVER.area ? 'Server' : WORLDS[(s - 1) % WORLDS.length].name;   // look and jingle of each kind: themes.js
+export const sectorName = s => s === WORLD.area ? 'The world' : s === SERVER.area ? 'The server' : sectorKind(s);
 const FRONT = ['Boot', 'Net', 'Disk', 'File', 'Data', 'Port', 'Root', 'Byte'];
 const BACK = ['guard', 'shield', 'warden', 'doctor', 'sentry', 'marshal', 'keeper', 'sheriff'];
 
@@ -80,7 +82,7 @@ export const RELIEF = 0.07, MAX_RELIEF = 5;
 const GENTLE = [[1, 1], [1.05, 1.25], [1.05, 1.35], [0.8, 1.05], [0.94, 1.2], [0.9, 1.12], [0.65, 0.62], [0.6, 0.62], [0.6, 0.57], [0.67, 0.6], [0.56, 0.5]];
 const HEAT = 0.75;   // share of that heat every level gets, so cooling needs attention less often
 const gentle = n => GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
-export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 } = {}, crashes = 0) {
+export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0, bots = {} } = {}, crashes = 0) {
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, code: 0, score: 0, goals: [], boss: null, target: 0,
@@ -137,13 +139,14 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (has('pipe')) S.pipe = layPipe(S);
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(long(n) * (mice(n) ? MORE : 1) * (110 + 58 * (rank - 1) + late(n) * 45 + (n === SERVER.last ? 900 : rank > 10 ? 160 : rank > 8 ? 680 : 0)));
+    const hp = Math.round(long(n) * (mice(n) ? MORE : 1) * (110 + 58 * (rank - 1) + late(n) * 45 + (n === SERVER.last ? 900 : n === WORLD.last ? 1500 : inWorld(n) ? 500 : rank > 10 ? 160 : rank > 8 ? 680 : 0)));
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
     while (acts.length < 3 && known.length) acts.push(...known.splice(Math.floor(rnd(D) * known.length), 1));
     S.boss = { acts, hp, max: hp, rank, weak: pick(D, S.types), name: pick(D, FRONT) + pick(D, BACK), face: hash(plan, n, 7), plan: nextIntent(acts, undefined, rank) };
     if (n === SERVER.last) S.boss.name = 'The BOFH';
+    if (n === WORLD.last) S.boss.name = 'The WOPR';
     if (n === FROM.finale) {
       Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'The Admin', acts: FINALE[0].acts, plan: nextIntent(FINALE[0].acts) });
       S.mail = 1;
@@ -170,6 +173,11 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     }
     if (has('lock') || n === FROM.lock || (!isFirst(n) && n > FROM.lock && n < FROM.mail && rnd(D) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
   }
+  // The PCs of the world that work for us: a cooler level, more energy, less to do
+  const less = (v, k) => Math.round(v * (1 - (bots[k] || 0) * WORTH[k] / 100));
+  S.heatStep = less(S.heatStep, 'cool'); S.energy = Math.min(MAX_ENERGY, S.energy + Math.floor((bots.energy || 0) * WORTH.energy));
+  for (const g of S.goals) if (g.k === 'collect') g.need = less(g.need, 'force');
+  if (S.boss) S.boss.hp = S.boss.max = less(S.boss.max, 'force');
   S.free = count(S, 'pad'); S.twice = count(S, 'himem');
   for (const c of S.grid) if (c.t === BUFFER) c.n = Math.floor(rnd(S) * 3);   // some charge to start with
   if (world(n).includes(JOKER)) S.wild = WILD;

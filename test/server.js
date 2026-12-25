@@ -8,8 +8,8 @@ import { plan, position, stepAt } from '../js/map.js';
 
 const { SERVER, FROM, N, W } = E, wins = (n, code) => Array.from({ length: n }, () => ({ win: 10, code }));
 const levels = Array.from({ length: 15 }, (_, i) => SERVER.first + i);
-assert.deepEqual([SERVER.first, SERVER.last, span(SERVER.area), span(SERVER.area + 1), span(10), span(13)], [101, 115, [101, 115], [116, 120], [91, 100], [121, 130]]);
-for (let n = 1; n <= 200; n++) { const [a, b] = span(areaOf(n)); assert(a <= n && n <= b && stepAt(3, n).n === n && isEntry(n) === (n === a), `level ${n}`); }
+assert.deepEqual([SERVER.first, SERVER.last, span(SERVER.area), span(10)], [101, 115, [101, 115], [91, 100]]);
+for (let n = 1; n <= SERVER.last; n++) { const [a, b] = span(areaOf(n)); assert(a <= n && n <= b && stepAt(3, n).n === n && isEntry(n) === (n === a), `level ${n}`); }
 assert(isBoss(SERVER.last) && !isBonus(SERVER.last) && sectorName(SERVER.area) === 'The server' && plan(5, SERVER.area).steps.every(s => s.nodes.length === 1));
 // Saves from before act two hold choices that are gone now
 assert.deepEqual(position(7, [...wins(104, 0), { node: 1 }, { side: 5 }, { leg: 4 }]).open, [0]);

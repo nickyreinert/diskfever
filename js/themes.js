@@ -7,6 +7,10 @@ export { WORLDS } from './worlds.js';
 import { sheet, url } from './sprites.js';
 
 const THEMES = {
+  'World': { floor: ['#131c33', '#18223c'], line: '#26345a', on: [[0, 25, 26, 1], [25, 0, 1, 26], [12, 12, 2, 1]], jingle: 'digital',
+    hello: 'The whole world! 30 regions, and everything we take over works for us. Same as every night, Pinky.',
+    frame: p => { p('#1c2947', 0, 0, 8, 8); p('#33497a', 0, 0, 8, 1); p('#0d1528', 0, 7, 8, 1); p('#33497a', 3, 0, 1, 8); p('#7deba8', 5, 4, 1, 1); },
+    badge: p => { p('#23489a', 3, 1, 10, 14); p('#23489a', 1, 3, 14, 10); p('#6be39a', 4, 3, 4, 4); p('#6be39a', 6, 8, 3, 5); p('#6be39a', 10, 4, 3, 6); } },
   'Server': { floor: ['#171c26', '#1c222e'], line: '#2b3444', on: [[0, 25, 26, 1], [0, 0, 26, 1], [2, 11, 1, 1], [2, 14, 1, 1]], jingle: 'digital',
     hello: 'The server room! 15 CPUs, and nobody has looked after them for years. Like candy from a baby.',
     frame: p => { p('#2a3242', 0, 0, 8, 8); p('#4a5560', 0, 0, 8, 1); p('#141a24', 0, 7, 8, 1); p('#0c1018', 2, 2, 4, 1); p('#0c1018', 2, 4, 4, 1); p('#6be39a', 6, 6, 1, 1); },

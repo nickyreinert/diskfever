@@ -70,7 +70,18 @@ Levels 101 to 115 (`SERVER` in `js/engine.js`) are one area with a map of its ow
 - The coins buy three more versions of the AGI: AGI 95 (420) runs twice per level, AGI 2000 (520) starts charged, AGI XP (650) runs as often as it is charged and cools 25° each time. They only show up from level 101 on. An average player has them all at about the end of the act.
 - Power cut (from 102): only what the last two moves have lit is in the light, and a tap on a tile lights its surroundings (`S.lit`). The rules are the same in the dark. The mark of the AI only shows moves in the light.
 - Hot swap (from 104): every four moves the marked row slides out and comes back with new tiles (`S.bay`). Log files, scanners and other special things in it stay.
-- Level 115 is a boss, The BOFH. Then comes the closing scene in `js/hall.js`: 50 PCs and 50 printers with the same message. From level 116 on the levels go on without an end as before, and can have both new rules.
+- Level 115 is a boss, The BOFH. Then comes the closing scene in `js/hall.js`: an open-plan office drawn like the rooms of the old adventures. 50 PCs fall one after the other, each PC and each printer has a pace of its own, one printer jams, and the night watchman comes by. Only the printer in front can be heard.
+
+## Act three: the world
+
+From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regions (`js/world.js`). They can be taken in any order, one level each. Which level comes next only depends on the number of regions taken: bosses, bonus games and mirrored boards keep their places, the region decides what the level is about.
+
+- Every region is guarded with 1 to 3 points: a harder level, and more help afterwards. Its PCs then work for the player for good: less heat, more energy at the start or less to do (`WORTH`). The map shows it before the attack.
+- The order follows from the log (`conquered()` in `js/map.js`): `{ node: k }` is the region. A save without a choice gets the first free one.
+- No region is ever lost: every one is a save point. Without backups the player picks another region.
+- Level 145 is a boss, The WOPR. The closing scene in `js/planet.js` shows the globe, where the regions fall in the order they were taken.
+- After that every region can be attacked again, without an end. The levels keep getting harder.
+- The coast lines come from Natural Earth (public domain), turned into 132 by 74 cells, minus six rows of empty sea.
 
 ## The screen
 
@@ -191,6 +202,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/map.js` checks the map: traces, choices, rewards, trader, old saves and save codes.
 
+`node test/world.js` checks act three: the map, any order, the help of the regions, old saves and save codes.
+
 `node test/server.js` checks act two: power cuts, hot swaps, the coins of the CPUs and the map of the server.
 
 `node test/secrets.js` checks the secret pictures: where they are, that one move finishes them, and that ordinary moves are left.
@@ -221,6 +234,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/replay.js`: boards of earlier levels, best results
 - `js/workshop.js`: the workshop, from microcontroller to AGI: parts, costs, coins
 - `js/hall.js`: the closing scene of act two
+- `js/world.js`: the 30 regions of act three and what they give. `js/planet.js` draws the map and the globe
 - `js/ai.js`: the AGI: charge and its three programs
 - `js/trainer.js`, `js/attic.js`: trainer modules, one cheat for one level: rules, and the attic and menu
 - `js/rewind.js`: the tape of the last moves
@@ -232,10 +246,3 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `sw.js`: offline mode. Add new game files to its list.
 
 Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `fonts/`).
-
-## Ideas
-
-- Act three, the botnet (agreed, not to be built yet): a map of the world with 30 regions, taken in any order, no line to follow. The PCs taken over blink. No region is ever lost.
-  - It gets harder with the number of regions taken, not with the region, so no order is wrong.
-  - Open: what the bots do, as the AGI needs no coins any more. Idea: every region has a bonus of its own that shows before the attack, such as cooler, more energy or a weaker boss.
-  - With the whole world taken, every region can be played as often as the player likes. The endless levels that now start at 116 move there.
