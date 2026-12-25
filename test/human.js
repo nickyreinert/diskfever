@@ -32,7 +32,7 @@ export function play(S) {
   for (let k = 0; !E.won(S) && !E.crashed(S) && k < 400; k++) S = onTape(S, step(S));
   return E.won(S);
 }
-// Average tries until level n is won, with the relief after each crash. At most TOP of them.
+// Average tries until level n is won, with tired defense after each crash. At most TOP of them.
 const TOP = 8;
 export function tries(n, runs, tilt = 0) {
   let sum = 0, worst = 0, first = 0;

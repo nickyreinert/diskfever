@@ -35,6 +35,8 @@ Matching three mice gives a line drag, up to two can be kept. Tap the mouse belo
 
 ## Level card
 
+Tired defense: every crash in a level takes 3 % off the heat of the next try, also in boss fights and after a fall back to the save point. Winning the level ends it. A slider in the settings goes from off to 10 %, the first level that needs a third try points it out, and the statistics count how often it helped. All of it comes from the log, see `failed` and `tired` in `js/progress.js`.
+
 Every level is described by the same four rows: goal, heat, rules, reward. Red entries make it harder, green ones help. On the map a tap on an entry explains it. Before a level with a special rule, or with more or less heat than usual, the card opens with all explanations, but only on the way in from the map (and in the daily level), and not where Atto explains the level. The menu shows it at any time (Level card).
 
 ## Start of a level

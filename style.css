@@ -307,6 +307,7 @@ nav button[aria-pressed=true] { background: #ffd447; border-color: transparent; 
 .options { display: grid; grid-template-columns: 90px minmax(90px, 1fr) 64px; align-items: center; gap: 12px 8px; width: 100%; text-align: left; }
 .options span { color: var(--quiet); font-size: var(--small); display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .options .clock { font-weight: 400; }
+.options .wide { grid-column: 2 / -1; margin-top: -8px; }
 .options output { font-size: var(--small); text-align: center; }
 .options button { padding: 0; }
 .options .sample { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); border: 3px solid var(--ink); }   /* two rows of a board, for margin and color */

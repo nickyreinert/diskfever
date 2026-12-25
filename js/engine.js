@@ -141,9 +141,11 @@ export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floo
 // The top ranks of the three cooling cards add less than the ranks before: at full strength all of them together took the heat out of the game.
 export const fanCool = rank => 3 + Math.min(rank, 2.5);
 const sinkCool = S => Math.min(count(S, 'sink'), 2 + S.moves % 2), cached = S => Math.min(0.5 * count(S, 'cache'), 0.75);
+// Tired defense takes off less than a degree: 14.5° are 14° and 15° in turns.
+const step = S => Math.floor(S.heatStep * (S.moves + 1)) - Math.floor(S.heatStep * S.moves);
 // Heat of the next move. Water cooling: every 5th move is free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || lasts(S, 'still') > 0;
-export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - sinkCool(S) + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
+export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, step(S) - sinkCool(S) + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
 export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : tool.id === 'compiler' ? COMPILE_MORE * (S.compiled || []).length : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),

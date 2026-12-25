@@ -86,9 +86,18 @@ assert.deepEqual(derive(load(ALL.map(build => ({ build }))).game.log).built, ALL
 for (const ids of [[...FIRST.slice(0, -2), 'mind'], [...ALL, 'mind'], ['mind']]) assert.equal(load(ids.map(build => ({ build }))), null);
 console.log(`Rewind (tape up to ${longest} characters) and all programs of the AI: ok`);
 
-// Relief: each crash in a level cools the next try by at least 1°, up to a limit. Winning resets it.
+// Tired defense: each crash in a level takes a few percent off the heat of the next try, also after a fall back to the save point. Winning the level ends it, and the player can turn it off.
 {
-  const { begin } = await import('../js/replay.js'), { history } = await import('../js/progress.js'), log = history(34, false, 7);
-  const heat = [0, 1, 2, 5, 9].map(n => begin(7, [...log, ...Array(n).fill({ crash: 1 })]).heatStep);
-  if (!(heat[0] > heat[1] && heat[1] > heat[2] && heat[2] > heat[3] && heat[3] === heat[4])) throw Error(`relief: ${heat}`);
+  const { begin } = await import('../js/replay.js'), { history } = await import('../js/progress.js'), log = history(34, false, 7), { heatPerMove } = await import('../js/engine.js'), { fallBack, eased, toCode } = await import('../js/progress.js'), crash = { crash: 1 };
+  const step = (...more) => begin(7, [...log, ...more]).heatStep, heat = [0, 1, 2, 5, 9].map(n => step(...Array(n).fill(crash)));
+  const fail = (ok, what) => { if (!ok) throw Error(`tired defense: ${what}, ${heat}`); };
+  fail(heat.every((h, i) => !i || h < heat[i - 1]) && heat[0] - heat[1] < 1, 'small steps without an end');
+  fail(step({ tired: 0 }, crash, crash) === heat[0] && step(crash, { tired: 10 }) < heat[1], 'the setting counts from the next try on');
+  const S = begin(7, [...log, crash]), sum = Array.from({ length: 100 }, (_, moves) => heatPerMove({ ...S, moves, grid: [], cable: undefined })).reduce((a, b) => a + b);
+  fail(Math.abs(sum - 100 * S.heatStep) < 1, 'whole degrees that add up');
+  const back = fallBack([...log, crash, crash, crash, { tired: 4 }]), again = [...back, ...log.slice(derive(back).checkpoint).filter(e => !e.build)], p = derive(again);
+  fail(p.level === 34 && p.failed === 3 && p.tired === 4 && derive([...again, { win: 1 }]).failed === 0 && derive(back).failed === 0, 'kept per level');
+  fail(JSON.stringify([eased([...log, crash, crash, { win: 1 }]), eased([...again, { win: 1 }]), eased([...log, { tired: 0 }, crash, { win: 1 }])]) === '[{"tries":2,"won":1},{"tries":3,"won":1},{"tries":0,"won":0}]', 'statistics');
+  const load = log => fromCode(toCode({ game: { seed: 7, log }, best: { level: 34, score: 1 }, awards: [] }));
+  fail(load(again) && load([...log, { tired: 0 }, { met: 'tired' }]) && ![{ tired: 11 }, { tired: -1 }, { tired: '3' }, { win: 1, tired: 3 }, { lost: 1, tries: [3, 3] }, { lost: 1, tries: ['3'] }, { lost: 1, tries: 3 }, { crash: 1, tries: [3] }].some(e => load([...log, e])), 'save codes');
 }

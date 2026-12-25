@@ -1,7 +1,7 @@
 // Saved game as a log (stack of events). Level, cards, slots,
 // backups and a pending card choice are derived from it.
 import { cleared } from './log.js';
-import { SECTOR, picksCard, hash } from './levels.js';
+import { SECTOR, TIRED, MAX_TIRED, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
 import { pick, FROM, SERVER, WORLD, NEW } from './engine.js';
 import { AWARDS, HIDDEN } from './awards.js';
@@ -10,7 +10,7 @@ import { stock, allowed, CHEATS } from './trainer.js';
 import { REGIONS, inWorld } from './world.js';
 import { MAX_NODES, LEGS, FORK_FROM, TRADE } from './map.js';
 const GONE = ['overclock'];   // cards that are no longer in the game. Old saves stay valid, and the slot is free again
-const HELPERS = ['rewind', 'mind', 'compiler', 'loop'];   // late tools and the zip bomb, explained once
+const HELPERS = ['rewind', 'mind', 'compiler', 'loop', 'tired'];   // late tools, the zip bomb and tired defense, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
@@ -21,7 +21,7 @@ export const saves = n => n % SAVE_POINT === 0 || n >= SERVER.last;   // in the 
 
 // start: a new game from a later level begins with that many events nobody played.
 export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
-export const aside = e => !!(e.build || e.met || e.find || e.plug || e.mine || e.shuffle);   // can happen at any time and changes no board
+export const aside = e => !!(e.build || e.met || e.find || e.plug || e.mine || e.shuffle || 'tired' in e);   // can happen at any time and changes no board
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
   let nth = 0;
@@ -33,6 +33,8 @@ export function derive(log) {
   const since = log.slice(refill), crashes = since.filter(e => e.crash).length;
   return {
     level: wins + 1, cards, checkpoint: point, crashes,
+    failed: log.slice(lastDone + 1).filter(e => e.crash).length + log.flatMap(e => e.tries || []).filter(n => n === wins + 1).length,   // tries of this level so far, also those from before a fall back to the save point
+    tired: log.findLast(e => 'tired' in e)?.tired ?? TIRED,   // tired defense: how many percent each of them takes off the heat, from the settings
     slots: Math.min(MAX_SLOTS, 3 + Math.floor(wins / SECTOR)),
     backups: since.reduce((b, e) => e.crash ? b - 1 : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // fix: a repair shop brought one back
     allCrashes: log.reduce((s, e) => s + (e.crash || e.lost || 0), 0),   // lost: crashes from before a fall back to the save point
@@ -47,10 +49,24 @@ export function derive(log) {
     ending: [FINAL, SERVER.last, WORLD.last].includes(wins) && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
   };
 }
-// All backups gone: forget everything since the save point, except how often it crashed, the parts built, their code and what was in the attic.
+// How often tired defense helped: tries that ran cooler, and levels won in one of them.
+export function eased(log) {
+  let n = 1, tired = TIRED, tries = 0, won = 0;
+  const failed = [];   // the levels of all crashes
+  for (const e of log) {
+    const more = e.crash ? [n] : e.tries || [];
+    if ('tired' in e) tired = e.tired;
+    failed.push(...more); if (tired) tries += more.length;
+    if ('win' in e) { won += !!tired && failed.includes(n); n++; }
+  }
+  return { tries, won };
+}
+// All backups gone: forget everything since the save point, except how often each level crashed, the parts built, their code and what was in the attic.
 export function fallBack(log) {
   const { checkpoint, allCrashes, mined } = derive(log), kept = log.slice(0, checkpoint), then = derive(kept);
-  return [...kept, ...log.slice(checkpoint).filter(e => e.build || e.met || e.find || inWorld(then.level) && (e.card || e.skip)), { lost: allCrashes - then.allCrashes, code: mined - then.mined }];
+  let n = then.level;
+  const tries = log.slice(checkpoint).flatMap(e => { n += 'win' in e; return e.crash ? [n] : e.tries || []; });
+  return [...kept, ...log.slice(checkpoint).filter(e => e.build || e.met || e.find || 'tired' in e || inWorld(then.level) && (e.card || e.skip)), { lost: allCrashes - then.allCrashes, tries, code: mined - then.mined }];
 }
 export const fresh = () => ({ seed: Math.floor(Math.random() * 2 ** 31), log: [], run: null });
 
@@ -111,10 +127,10 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v) || GONE.includes(v);
-  const kinds = { win: whole, leg: whole, side: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, shuffle: v => whole(v) && v > 0, node: v => whole(v) && v < REGIONS.length, build: v => !!part(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { back: one, prize: one, end: one, fix: one, charge: one, trainer: one, out: known, code: whole, chips: whole };   // chips: what the workshop took before there was code
+  const kinds = { win: whole, leg: whole, side: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, shuffle: v => whole(v) && v > 0, node: v => whole(v) && v < REGIONS.length, build: v => !!part(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v), tired: v => whole(v) && v <= MAX_TIRED }, extras = { tries: v => Array.isArray(v) && v.every(n => whole(n) && n > 0), back: one, prize: one, end: one, fix: one, charge: one, trainer: one, out: known, code: whole, chips: whole };   // chips: what the workshop took before there was code
   const valid = { ...kinds, ...extras };
   const amount = e => e.code === undefined || 'lost' in e || (cleared(e) && e.code <= MAX_CODE) || ('pay' in e && e.code === TRADE);
-  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('shuffle' in e) || Object.keys(e).length === 1) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
+  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('shuffle' in e || 'tired' in e) || Object.keys(e).length === 1) && (!('tries' in e) || e.tries.length <= e.lost) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
   // Choices on the map: one per level and another after a dead end, none before the traces split. At most one dead end and all but the last leg of a long way next to a number. Whether the node exists is up to route() in map.js, because the map may change with new features.
   const once = log => log.every((e, i) => {
     if (!('node' in e || 'leg' in e || 'side' in e)) return true;
