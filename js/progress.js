@@ -83,6 +83,7 @@ export function load() {
   save.awards ||= [];
   if (!save.game.replay?.run) delete save.game.replay;   // a replay that was over when the page closed
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
+  if (KEY !== MAIN && !GOD) save.awards = read(MAIN)?.awards || [];   // earned only there, shown everywhere
   save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, motion: 100, margin: 0, colour: 100, tempo: save.opts.turbo ? 200 : 100, ...save.opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
   return save;
