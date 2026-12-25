@@ -27,7 +27,7 @@ const CARD_ART = { row: tiles[MOUSE], bomb: tools.solder, lock: attackArt.lock, 
 const canPush = 'PushManager' in window && 'Notification' in window;
 
 // game: what the page keeps, see main.js. form: the choice of the board, shared with free play.
-export function createArena({ $, screen, close, opts, storeOpts, num, form, pic, game, leave }) {
+export function createArena({ $, screen, pauseMenu, settings, SETUP, close, opts, storeOpts, num, form, pic, game, leave }) {
   // duel, a race: { rules, until, theirs, mine: set once it is over here, ready: the other side has seen the end, too }. turns: the game in turns, see turns.js. waiting: draws the screen that waits for the other side
   let link = null, code = '', host = false, rival = null, duel = null, turns = null, inbox = [], waiting = null, endpoint = null, seen = null;   // endpoint: where notifications go. seen: seed of the game whose result was shown
   const side = () => host ? 0 : 1, board = () => turns && game.S()?.table ? game.S() : null;
@@ -73,8 +73,8 @@ export function createArena({ $, screen, close, opts, storeOpts, num, form, pic,
       <div class="field"><label for="mode">Game</label>${select('mode', Object.entries(MODES), old.mode)}</div><p id="about-mode"></p>
       ${form.html(old.setup)}<div class="field" id="race-rules"><label for="limit">Time</label><div class="rules">${select('limit', TIMES.map(t => [t, minutes(t)]), old.limit)}${box('heat', 'Heat')}${box('junk', 'Attacks')}</div></div>
       <div class="field" id="turn-rules"><label for="turns">Turns each</label><div class="rules">${select('turns', TURNS.map(t => [t, t]), old.turns)}${box('cards', 'Actions')}</div></div><p id="setup-best" role="status"></p>
-      <div class="bar"><button id="setup-new" class="go" data-do="go">${link ? 'Start' : 'Create code'}</button><button data-do="leave">${link ? 'Leave' : 'Main game'}</button></div>`, {
-      tile: id => shape.tile(id), leave: () => { if (!link) return leave(); hang(); lobby(); },
+      ${SETUP}<div class="bar"><button id="setup-new" class="go" data-do="go">${link ? 'Start' : 'Create code'}</button><button data-do="leave">${link ? 'Leave' : 'Main game'}</button></div>`, {
+      tile: id => shape.tile(id), settings: () => { game.keepRules(picked()); settings(); }, leave: () => { if (!link) return leave(); hang(); lobby(); },
       join: () => { const to = cleanCode($('their-code').value); if (to) { open(to, false); room(); } else $('result').textContent = 'Type the six characters the other player sees.'; },
       go: () => { game.keepRules(picked()); if (link) return launch(); open(newCode(), true); if (mode() !== 'race') deal(); room(); },
     });
@@ -232,11 +232,11 @@ export function createArena({ $, screen, close, opts, storeOpts, num, form, pic,
 
   // ---------- The menu button, and the start of the page ----------
   function title() {
-    if (running()) return show('<h2>Duel</h2><p>The clock keeps running.</p><div class="bar"><button class="go" data-do="go">Keep playing</button><button data-do="up">Give up</button></div>', { go: close, up: () => { close(); end(true); } });
+    if (running()) return pauseMenu('Duel', '<p>The clock keeps running.</p>', '<button class="go" data-do="go">Keep playing</button><button data-do="up">Give up</button>', { go: close, up: () => { close(); end(true); } });
     if (duel) return duel.shown && result();   // over, but the last move is still running
     if (board()) {
       if (over(board())) return score();
-      return show(`<h2>Duel</h2><p>${MODES[turns.rules.mode]}, against ${name()}. The game stays for two weeks after the last turn.</p>${bell()}<p id="result" role="status"></p><div class="bar"><button class="go" data-do="go">Keep playing</button><button data-do="leave">Main game</button><button data-do="up">Give up</button></div>`, { go: close, notify, leave, up: () => { close(); game.run(['quit', side()]); } });
+      return pauseMenu('Duel', `<p>${MODES[turns.rules.mode]}, against ${name()}. The game stays for two weeks after the last turn.</p>${bell()}<p id="result" role="status"></p>`, `<button class="go" data-do="go">Keep playing</button><button data-do="leave">Main game</button><button data-do="up">Give up</button>`, { go: close, notify, leave, up: () => { close(); game.run(['quit', side()]); } });
     }
     const to = cleanCode(location.hash), table = game.table();
     if (!link && (to || table)) {

@@ -393,15 +393,14 @@ function outOfBackups() {
 // ---------- Daily level ----------
 const goTo = hash => { location.hash = hash; };
 function dailyTitle() {
-  screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>Daily level</h2><p>${save.game.day}. Same board for everybody. One try.</p>
-    <div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: resume, leave: () => goTo('') });
+  pauseMenu('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button>`, { go: resume, leave: () => goTo('') });
 }
 function dailyResult() {
   const { won, moves, heat, score } = save.game.result;
   const bar = '\u25A0'.repeat(Math.round(Math.min(100, heat) / 10)).padEnd(10, '\u25A1');
   const text = `Pwned ${save.game.day}\n${won ? `Cleared in ${moves} moves` : `Crashed after ${moves} moves`}, ${num(score)} points\nHeat ${bar} ${Math.round(heat)}°\nhttps://pwned.institut-fdh.de/#daily`;
   screen(`<h2>${won ? 'Daily level cleared' : 'Plug pulled'}</h2><p>${moves} moves, ${num(score)} points. A new level comes at midnight.</p><textarea id="code" readonly aria-label="Your result"></textarea>
-    <p id="result" role="status"></p><div class="bar"><button class="go" data-do="copy">Copy result</button><button data-do="leave">Main game</button></div>`, { copy, leave: () => goTo('') });
+    <p id="result" role="status"></p>${SETUP}<div class="bar"><button class="go" data-do="copy">Copy result</button><button data-do="leave">Main game</button></div>`, { copy, settings, leave: () => goTo('') });
   $('code').value = text;
 }
 async function copy() {
@@ -417,6 +416,9 @@ function startChallenge(setup = S()?.setup) {
   save.game = { seed, log, used: 0, run: board(CHALLENGE, seed, p.cards, p.built, setup) };
   store(save); enter();
 }
+const SETUP = '<div class="rare"><button data-do="settings">Settings</button></div>';
+// The menu of every mode besides the main game: the same picture, links and buttons at the same places.
+const pauseMenu = (head, text, bar, handlers) => screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>${head}</h2>${text}${handlers.stats ? RECORDS : SETUP}<div class="bar">${bar}</div>`, { settings, ...handlers });
 const RECORDS = '<div class="rare"><button data-do="stats">Statistics</button><button data-do="settings">Settings</button></div>';
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
@@ -453,7 +455,7 @@ function freeTitle() {
 }
 // ---------- Duel ----------
 const arena = createArena({
-  $, screen, close, opts, num, form, pic, storeOpts: () => storeOpts(save), leave: () => goTo(''),
+  $, screen, pauseMenu, settings, SETUP, close, opts, num, form, pic, storeOpts: () => storeOpts(save), leave: () => goTo(''),
   game: {
     S, busy: () => busy, rules: () => save.game.rules, keepRules: rules => { save.game.rules = rules; store(save); }, run: what => run(what), armed: () => tool?.id,
     table: () => save.game.table, keepTable: table => { save.game.table = table; store(save); }, clear: () => { save.game.run = null; store(save); },   // table: { code, id, host }, the way back to a duel
@@ -471,8 +473,7 @@ const arena = createArena({
 function challengeTitle() {
   if (CHALLENGE === 'duel') return arena.title();
   if (CHALLENGE === 'free') return freeTitle();
-  screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>${MODES[CHALLENGE].name}</h2><p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}
-    ${RECORDS}<div class="bar"><button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button></div>`, { go: resume, stats: () => statistics(title), settings, leave: () => goTo('') });
+  pauseMenu(MODES[CHALLENGE].name, `<p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button>`, { go: resume, stats: () => statistics(title), leave: () => goTo('') });
 }
 function challengeResult() {
   const { score, moves, used, best } = save.game.result;
@@ -548,8 +549,7 @@ function versus(you, back) {
 function tapeTitle() {
   if (save.game.result) return raceResult();
   const rec = against(), begun = watching() ? roll.n : S()?.moves;
-  screen(`<h2>${watching() ? 'Playback' : 'Race the ghost'}</h2><p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}
-    <div class="bar"><button class="go" data-do="go">${begun ? 'Continue' : 'Start'}</button>${begun && !watching() ? '<button data-do="end">Finish now</button>' : ''}<button data-do="leave">Back</button></div>`, { go: resume, end: () => { close(); raceOver(S()); }, leave: () => goTo(save.game.back) });
+  pauseMenu(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, `<button class="go" data-do="go">${begun ? 'Continue' : 'Start'}</button>${begun && !watching() ? '<button data-do="end">Finish now</button>' : ''}<button data-do="leave">Back</button>`, { go: resume, end: () => { close(); raceOver(S()); }, leave: () => goTo(save.game.back) });
 }
 function raceOver(s) {
   filed();
@@ -561,9 +561,9 @@ function raceResult() {
   const { rec, result, back } = save.game, old = against(), line = (name, k, text = num) => `<tr><th>${name}</th><td>${text(rec[k])}</td><td>${text(old[k])}</td></tr>`, kept = stats().kept.some(r => r.id === rec.id);
   screen(`<h2>${result.won === false ? 'Not cleared this time' : rec.score > old.score ? 'You beat the ghost' : rec.score === old.score ? 'A tie' : 'The ghost wins'}</h2>
     <table class="versus"><tr><td></td><th>You</th><th>Ghost</th></tr>${line('Points', 'score')}${line('Time', 't', minutes)}${line('Moves', 'moves')}${line('Longest chain', 'chain', v => `×${v}`)}</table>
-    <div class="bar"><button class="go" data-do="again">Race again</button><button data-do="keep" ${kept || !rec.moves ? 'disabled' : ''}>${kept ? 'Kept' : 'Keep this game'}</button><button data-do="leave">Back</button></div>`, {
+    ${SETUP}<div class="bar"><button class="go" data-do="again">Race again</button><button data-do="keep" ${kept || !rec.moves ? 'disabled' : ''}>${kept ? 'Kept' : 'Keep this game'}</button><button data-do="leave">Back</button></div>`, {
     again: () => { Object.assign(save.game, { run: JSON.parse(JSON.stringify(old.start)), used: 0, result: null, rec: null }); store(save); enter(); },
-    keep: () => { keep(rec); raceResult(); }, leave: () => goTo(back),
+    keep: () => { keep(rec); raceResult(); }, settings, leave: () => goTo(back),
   });
 }
 // Playback: the actions of a recording one after the other. n: the next one, to: skip without a picture until there.
@@ -607,8 +607,8 @@ function bookTitle(chapter) {
     <div class="row chapter">${turn(k - 1, '&lt;', 'Earlier puzzles', k)}<b>${k * CHAPTER + 1} to ${(k + 1) * CHAPTER}</b>${turn(k + 1, '&gt;', 'Later puzzles', all || first > (k + 1) * CHAPTER)}</div>
     <div class="book">${Array.from({ length: CHAPTER }, (_, i) => cell(k * CHAPTER + i + 1)).join('')}</div>
     <p class="key"><i class="solved without help"></i> without help <i class="solved"></i> solved <i class="open"></i> skipped</p>
-    <div class="bar"><button data-do="rules">Rules</button><button data-do="leave">Main game</button><button class="go" data-do="go">${S() ? 'Continue' : 'Open'} puzzle ${n}</button></div>`, {
-    go: resume, turn: bookTitle, rules: bookRules, leave: () => goTo(all ? 'god' : ''),
+    ${SETUP}<div class="bar"><button data-do="rules">Rules</button><button data-do="leave">Main game</button><button class="go" data-do="go">${S() ? 'Continue' : 'Open'} puzzle ${n}</button></div>`, {
+    go: resume, turn: bookTitle, rules: bookRules, settings, leave: () => goTo(all ? 'god' : ''),
     pick: id => +id === S()?.puzzle.n ? enter() : openPuzzle(+id),
   });
 }
@@ -749,6 +749,7 @@ function player() {   // name of the track, whether it plays, and the list of al
 const dye = () => { document.documentElement.style.filter = opts.colour < 100 ? `saturate(${opts.colour}%)` : ''; };   // on the root: anywhere else a filter would move what is position: fixed
 dye();
 function settings() {
+  if (roll.fast) { roll.fast = false; opts.tempo = roll.tempo; }   // a playback at double speed is no setting
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : [])];
@@ -758,7 +759,7 @@ function settings() {
   });
   const fit = () => $('over').querySelector('.sample').style.setProperty('--snug', 1 - opts.margin / 400);   // the same size as on the board, see snug in view.js
   ids.forEach(show); fit();
-  $('tempo').addEventListener('input', e => { opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
+  $('tempo').addEventListener('input', e => { roll.tempo = opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
   $('motion').addEventListener('input', e => { opts.motion = +e.target.value; $('much').textContent = `${opts.motion}%`; storeOpts(save); });
   $('margin').addEventListener('input', e => { opts.margin = +e.target.value; $('space').textContent = `${opts.margin}%`; fit(); storeOpts(save); });
   $('colour').addEventListener('input', e => { opts.colour = +e.target.value; $('tint').textContent = `${opts.colour}%`; dye(); storeOpts(save); });
