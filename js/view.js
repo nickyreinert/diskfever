@@ -346,7 +346,7 @@ export function createView(canvas, audio, opts, covered) {
       audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, high ? SIZE - 24 : 50, '#8df1fb', 24);
       // The tiles rise, turn over into another kind like a card and drop back, in slow motion if the player likes it, but not against the clock. A tap ends the slow motion.
       const all = (list, to) => list.map(i => ({ sp: sprites.get(S.grid[i].id), to })), other = cells.filter(i => S.grid[i].t !== next.grid[i].t), calmly = opts.slow && !prog && S.goals[0]?.k !== 'timed';
-      if (calmly) { slow = 0.3; lit = cells; }
+      if (calmly) { slow = 0.36; lit = cells; }
       await tween(130, smooth, all(cells, { z: 1.5 }));
       if (calmly) await wait(170);   // time to see the old kind, and after the turn the new one
       for (const i of cells) sprites.get(S.grid[i].id).w = 1;
