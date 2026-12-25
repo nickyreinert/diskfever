@@ -1,5 +1,5 @@
 // What is on one cell of the board, in a few words: the tile, its state, and whatever lies above, below or behind it. For the small help next to the finger or the mouse.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, fanCool, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, QUBIT, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, fanCool, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
 import { TILE } from './guide.js';
 
 const EDGE = { up: 'top', left: 'left', right: 'right' };
@@ -15,6 +15,7 @@ const KIND = {
   [CD]: () => `Driver CD: swap it with any neighbour. For ${TRIAL} moves your matches leave read heads.`,
   [PIXEL]: () => 'A glowing pixel. A match next to it deletes it.',
   [OLD_CODE]: () => 'Code: match next to it to mine a coin.',
+  [QUBIT]: () => 'Quantum block: nothing breaks it. But a line can jump over it, two on one side and one on the other.',
   [STONE]: () => 'Bolted down: it never moves.', [OFF]: () => 'Off switch: only clears when nothing else is left.',
 };
 const SPECIAL = {
@@ -39,7 +40,6 @@ export function about(S, i) {
     S.target === c.id && `Marked: becomes a scanner in ${moves(untilSpread(S))}.`,
     S.floor[i] && `Firewall below: match here${S.floor[i] > 1 ? ' twice' : ''} to break it.`,
     S.pipe?.cells.includes(i) && `Vent: ${S.pipe.open.includes(i) ? 'open already' : 'clear a tile here to open it'}. All ${PIPE} open: ${PIPE_COOL}° cooler.`,
-    S.quant?.includes(i) && 'Entangled field: a line jumps over it, whatever lies here.',
     cableCells(S).includes(i) && c.t !== TERM && (linkUp(S) ? `SCSI cable: every tile cleared on it cools ${LINK_COOL}°.` : S.cable.includes(i) ? 'Terminator missing: clear this tile to put it back.' : `SCSI cable is down: ${LINK_HEAT}° more every move.`),
     S.mail && c.t !== LOG && tray(S).includes(i) && 'Trash: log files go in at this edge.',
     S.back && 'Behind it waits the next tile.',

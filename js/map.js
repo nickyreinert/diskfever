@@ -1,7 +1,7 @@
 // The map: every area (ten numbers) is a small maze. One main way leads to the boss. In two calm places it becomes a long way of three levels of the same kind, with a
 // shortcut around them, and next to it lie dead ends: one extra level with something special in it, then back to where it branched off.
 // The map follows from the seed of the game, the way through it from the log: { node: k } is a choice, see log.js for what follows it.
-import { FROM, SERVER, WORLD, CD, rnd } from './engine.js';
+import { FROM, SERVER, WORLD, CD, QUBIT, rnd } from './engine.js';
 import { SECTOR, areaOf, span, isBoss, isBonus, picksCard, hash } from './levels.js';
 import { offers, card, levelOf } from './cards.js';
 import { holdsTrainer } from './trainer.js';
@@ -210,5 +210,5 @@ export function trading(seed, log) {
 // What a level brings, read from its board. Named after the keys in FROM.
 export function traits(S) {
   const has = t => S.grid.some(c => c?.t === t), locks = Math.max(0, ...S.grid.map(c => c?.lock || 0));
-  return [['flip', S.flip], ['hot', S.spark], ['lock', locks === 1], ['twin', locks > 1], ['popup', S.popups], ['cable', S.cable], ['trial', has(CD)], ['isdn', S.isdn], ['pipe', S.pipe], ['quant', S.quant], ['dark', S.lit], ['bay', S.bay !== undefined]].flatMap(([k, on]) => on ? [k] : []);
+  return [['flip', S.flip], ['hot', S.spark], ['lock', locks === 1], ['twin', locks > 1], ['popup', S.popups], ['cable', S.cable], ['trial', has(CD)], ['isdn', S.isdn], ['pipe', S.pipe], ['quant', has(QUBIT)], ['dark', S.lit], ['bay', S.bay !== undefined]].flatMap(([k, on]) => on ? [k] : []);
 }

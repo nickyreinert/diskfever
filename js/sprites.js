@@ -1,5 +1,5 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
-import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, OLD_CODE, PIXEL, STONE, OFF } from './engine.js';
+import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, OLD_CODE, PIXEL, STONE, OFF, QUBIT } from './engine.js';
 import { AWARDS } from './awards.js';
 import { ZERODAYS } from './secrets.js';
 export const PX = 24;
@@ -118,6 +118,12 @@ const ART = {
     for (let k = 0; k < 4; k++) { p('#c5f04a', 7 - k, 8 + k, 2, 1); p('#c5f04a', 4 + k, 12 + k, 2, 1); p('#c5f04a', 14 + k, 8 + k, 2, 1); p('#c5f04a', 17 - k, 12 + k, 2, 1); }
     for (let k = 0; k < 5; k++) p('#fff8e6', 13 - k, 7 + k * 2, 1, 2);
   },
+  [QUBIT](p) {   // a quantum computer: the golden chandelier in its cooler
+    p('#c792ff', 0, 0, 24, 24); p('#2b1650', 1, 1, 22, 22);
+    for (const [x, y, w] of [[4, 3, 16], [6, 9, 12], [8, 14, 8]]) { p('#ffd447', x, y, w, 2); p('#a8842a', x, y + 2, w, 1); }
+    for (const [x, y, h] of [[6, 6, 3], [11, 6, 3], [16, 6, 3], [8, 12, 2], [15, 12, 2], [10, 17, 2], [13, 17, 2]]) p('#e0a13a', x, y, 2, h);
+    p('#8df1fb', 9, 19, 6, 3); p('#fff8e6', 11, 20, 2, 1);
+  },
   [STONE](p) {   // the same bolted block as in Defrag
     p('#4b4336', 0, 0, 24, 24); p('#8f8367', 0, 0, 23, 23); p('#cbbf9f', 0, 0, 23, 1);
     for (const [a, b] of [[3, 3], [17, 3], [3, 17], [17, 17]]) { p('#4b4336', a, b, 3, 3); p('#efe5c9', a, b); }
@@ -141,7 +147,7 @@ export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [
 export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[SPEAKER], 0, 0); for (const [x, w] of [[4, 2], [18, 2]]) { p('#ffd447', x, 9, w, 12); p('#fff2b0', x, 9, 1, 12); } p('#ffd447', 7, 13, 9, 4); p('#ff6b75', 9, 11, 5, 8); p('#ffffff', 10, 13, 3, 3); p('#ffd447', 9, 3, 5, 3); });
 export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => sheet(PX, (p, g) => { g.drawImage(tiles[BUFFER], 0, 0); for (let k = 0; k < n; k++) { p('#ffc928', 4 + k * 6, 17, 4, 4); p('#fff2b0', 4 + k * 6, 17, 4, 1); } }));
 export const face = c => c.full ? warm : c.t === BUFFER ? charged[c.n || 0] : tiles[c.t];
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [PATCH]: '#f6f1df', [TAB]: '#ffb04a', [WORM]: '#ff9a78', [SPEAKER]: '#b4c4f4', [JOKER]: '#b9c6cc', [PAUSE]: '#c5f04a', [MOUSE]: '#ff9cc4', [BUFFER]: '#b98cff', [MONITOR]: '#7deba8', [SCANNER]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [LOG]: '#f6f1df', [CODE]: '#c5f04a', [OLD_CODE]: '#c5f04a', [PIXEL]: '#6bffb0', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
+export const COLOUR = { [QUBIT]: '#c792ff', [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [PATCH]: '#f6f1df', [TAB]: '#ffb04a', [WORM]: '#ff9a78', [SPEAKER]: '#b4c4f4', [JOKER]: '#b9c6cc', [PAUSE]: '#c5f04a', [MOUSE]: '#ff9cc4', [BUFFER]: '#b98cff', [MONITOR]: '#7deba8', [SCANNER]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [LOG]: '#f6f1df', [CODE]: '#c5f04a', [OLD_CODE]: '#c5f04a', [PIXEL]: '#6bffb0', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
 export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [PATCH]: 'Patch cables', [TAB]: 'Esc keys', [WORM]: 'Worms', [SPEAKER]: 'Speakers', [JOKER]: 'Wildcards', [PAUSE]: 'Pause keys', [MOUSE]: 'Mice', [BUFFER]: 'Frame buffers', [MONITOR]: 'Monitors', [CODE]: 'Code tiles', [OFF]: 'Off switches' };
 
 // Tiles the player cannot move are drawn in grey.
@@ -173,7 +179,6 @@ export const popup = sheet(52, p => {
 export const rules = {
   dark: sheet(PX, p => { p('#1d1428', 1, 1, 22, 22); p('#0d0a18', 2, 2, 20, 20); for (const [r, c] of [[7, '#5a4a20'], [5, '#a8842a'], [3, '#ffd447']]) p(c, 12 - r, 12 - r, r * 2, r * 2); p('#fff8e6', 11, 11, 3, 3); }),
   bay: sheet(PX, p => { p('#1d1428', 1, 2, 18, 20); p('#4a5560', 2, 3, 16, 18); for (const y of [4, 16]) p('#1d1428', 3, y, 14, 4); p('#1d1428', 5, 9, 19, 6); p('#8d9aa0', 6, 10, 17, 4); p('#6be39a', 19, 11, 2, 2); }),
-  quant: sheet(PX, p => { p('#3a2466', 2, 2, 20, 20); for (const [x, y, w, h] of [[1, 1, 7, 2], [1, 1, 2, 7], [16, 1, 7, 2], [21, 1, 2, 7], [1, 21, 7, 2], [1, 16, 2, 7], [16, 21, 7, 2], [21, 16, 2, 7]]) p('#c792ff', x, y, w, h); p('#ffd447', 0, 10, 5, 4); p('#ffd447', 19, 10, 5, 4); for (const x of [7, 11, 15]) p('#fff8e6', x, 11, 2, 2); }),
   isdn: sheet(PX, p => { for (const [x, y, c] of [[9, 1, '#c9bfa2'], [2, 5, '#f6f1df']]) { p('#1d1428', x, y, 14, 18); p(c, x + 1, y + 1, 12, 16); for (let k = 0; k < 4; k++) p('#5d5169', x + 3, y + 4 + k * 3, k % 2 ? 6 : 8, 1); } }),
   pipe: sheet(PX, p => { p('#36b9cd', 0, 4, 17, 9); p('#36b9cd', 8, 4, 9, 20); p('#17363f', 0, 6, 15, 5); p('#17363f', 10, 6, 5, 18); for (const [x, y] of [[2, 8], [7, 8], [12, 12], [12, 18]]) p('#c9f6fb', x, y, 2, 2); }),
 };

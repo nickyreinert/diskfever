@@ -19,7 +19,7 @@ for (const n of LEVELS) {
     for (const [a, b] of pairs.filter(p => p.includes(at))) {
       assert.equal(E.legal(T, a, b), E.legal(S, a, b), `level ${n}: the loop makes no swap legal`);
       if (!E.legal(T, a, b) || [T.grid[a], T.grid[b]].some(c => c.s && c.s !== 'loop' || [E.MAGNET, E.CD].includes(c.t))) continue;
-      const { steps } = E.move(T, a, b), swap = steps.find(q => q.k === 'swap').S, inside = E.groups(swap.grid, swap.quant).some(g => g.cells.some(i => swap.grid[i].s === 'loop')), first = steps.find(q => q.k === 'clear');
+      const { steps } = E.move(T, a, b), swap = steps.find(q => q.k === 'swap').S, inside = E.groups(swap.grid).some(g => g.cells.some(i => swap.grid[i].s === 'loop')), first = steps.find(q => q.k === 'clear');
       if (inside) { started++; assert.equal(first.S.loop, E.LOOP); rounds += Math.min(E.LOOP, steps.filter(q => q.k === 'loop').length); }
       else if (!first.gone.some(g => swap.grid[g.i].s === 'loop')) { moved++; assert.equal(loops(first.S), 1); }
     }
@@ -64,7 +64,7 @@ for (const n of [...LEVELS, 70, 74, 76, 94, E.FROM.finale]) for (let seed = 0; s
     assert(!S.types.includes(k) && ![...S.grid, ...(S.back || [])].some(c => c.t === k) && S.boss?.weak !== k, `level ${n}: kind ${k} is gone`);
     for (let m = 0; m < 5 && !E.won(S); m++) { S = E.move({ ...S, heat: 0 }, ...E.moves(S)[0]).S; assert(!S.grid.some(c => c.t === k), `level ${n}: kind ${k} came back`); }
     assert.equal(new Set(S.grid.map(c => c.id)).size, E.N);
-    assert(!E.groups(S.grid, S.quant).length && !S.grid.some(c => c.s === 'loop'));
+    assert(!E.groups(S.grid).length && !S.grid.some(c => c.s === 'loop'));
   }
   assert(wanted.every(t => S.types.includes(t)) && S.types.length >= E.FEW_KINDS && kinds - S.types.length <= 2);
   assert.deepEqual(costs, [10, 15].slice(0, costs.length));

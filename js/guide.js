@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { SERVER, WORLD, BAY, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { SERVER, WORLD, BAY, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -113,8 +113,8 @@ const TOUR = {
   [FROM.dark]: [{ text: 'Power cut! You only see what is close to your last moves. Tap a tile to look around there.' }],
   [FROM.bay]: [{ text: `Hot swap: every ${BAY} moves the marked row slides out and comes back with new tiles.`, look: S => cells(S, (c, i) => Math.floor(i / 8) === S.bay) }],
   [FROM.quant]: [
-    { text: 'Entanglement! A line jumps over a violet field, whatever lies on it. Spooky action at a distance.', look: S => S.quant || [] },
-    { text: 'Two on one side and one on the other are three in a row. Across or down.', look: S => S.quant ? [-2, -1, 1].map(d => S.quant.find(i => i % 8 > 1) + d) : [] },
+    { text: 'No simple firewall any more: they run a quantum computer against us! Its blocks stand in the way, and nothing breaks them.', look: S => cells(S, c => c.t === QUBIT) },
+    { text: 'But a line can jump over a block, across or down: two on one side and one on the other are three in a row. Spooky.', look: S => { const i = cells(S, (c, i) => c.t === QUBIT && i % 8 > 1)[0]; return [i - 2, i - 1, i, i + 1]; } },
   ],
   [SERVER.last]: [{ text: 'The last CPU. The BOFH guards it, the Bastard Operator From Hell. After that, the whole office is ours.', point: 'goals' }],
   [WORLD.first]: [{ text: 'Every region we take works for us from now on: less heat, more energy or less to do. The order is up to you.' }],

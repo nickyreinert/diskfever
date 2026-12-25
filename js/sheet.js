@@ -1,5 +1,5 @@
 // The level card: what a level wants, how hot it is, which rules it has and what it pays. Always the same four rows in the same order, on the map and before a level starts.
-import { SERVER, WORLD, BAY, FROM, BAT, CHIP, DISK, TERM, CD, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
+import { SERVER, WORLD, BAY, FROM, BAT, CHIP, DISK, TERM, CD, QUBIT, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
 import { SECTOR, build, bonusKind, picksCard, inServer, source } from './levels.js';
 import { reward, bonusGift, traits, KINDS } from './map.js';
 import { nodes as nodeArt, layers, cartridge } from './mapart.js';
@@ -19,10 +19,10 @@ export const FEATURE = {
   cable: ['SCSI cable', tiles[TERM], `Plugged: each tile cleared on it cools ${LINK_COOL}°. Unplugged: ${LINK_HEAT}° more per move.`], trial: ['Driver CDs', tiles[CD], `Swap one: for ${TRIAL} moves every match leaves a read head.`],
   isdn: ['Duplex', rules.isdn, `Both sides of the sheet: clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy.`], pipe: ['Vents', rules.pipe, `Clear a tile on all ${PIPE} slats to lose ${PIPE_COOL}°.`],
   dark: ['Power cut', rules.dark, 'You only see what is close to your last moves. Tap a tile to look around there.'], bay: ['Hot swap', rules.bay, `Every ${BAY} moves the marked row slides out and comes back with new tiles.`],
-  quant: ['Entanglement', rules.quant, 'A line jumps over the violet fields, whatever lies on them.'],
+  quant: ['Quantum computer', tiles[QUBIT], 'Its blocks stand in the way and nothing breaks them. But a line can jump over one.'],
   raid: ['Mirrored screen', swaps, RAID_TEXT.replace('Mirrored screen: the', 'The')],
 };
-const GOOD = ['cable', 'trial', 'isdn', 'pipe', 'quant', 'raid'];
+const GOOD = ['cable', 'trial', 'isdn', 'pipe', 'raid'];
 export const nameOf = (node, n) => node.region !== undefined ? REGIONS[node.region].name + (node.kind === 'region' ? '' : `, ${nameOf({ kind: node.kind }, n).toLowerCase()}`) : inServer(n) && node.kind === 'normal' ? `CPU ${n - SERVER.first + 1}` : node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
 
 // An entry: art, name, text (what it means), mood: 'bad', 'good' or nothing, brief: the name says it all.

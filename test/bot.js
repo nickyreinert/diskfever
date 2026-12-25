@@ -27,7 +27,7 @@ function slide(S) {
     const g = S.grid.slice(); [g[a], g[b]] = [g[b], g[a]];
     for (const c of [a, b]) for (const d of [c - 1, c + 1, c - 8, c + 8]) if (d >= 0 && d < 64 && E.adjacent(c, d) && !g[c].lock && !g[d].lock) {
       const h = g.slice(); [h[c], h[d]] = [h[d], h[c]];
-      const long = Math.max(0, ...E.groups(h, S.quant).map(q => q.cells.length));
+      const long = Math.max(0, ...E.groups(h).map(q => q.cells.length));
       if (long > top) { top = long; best = [a, b]; }
     }
   }
@@ -40,7 +40,7 @@ function check(S) {
   const ids = S.grid.map(c => c?.id);
   if (ids.includes(undefined) || new Set(ids).size !== 64) throw Error('Broken board');
   if (S.back && (S.back.length !== 64 || S.back.some(c => ids.includes(c.id)))) throw Error('Broken back layer');
-  if (E.groups(S.grid, S.quant).length) throw Error('Match left over');
+  if (E.groups(S.grid).length) throw Error('Match left over');
   if (S.floor.some(f => f < 0) || !(S.heat >= 0) || S.energy > 20 || S.energy < 0) throw Error('Broken values');
 }
 const USE = +process.env.USE || 1 - 2 * SLOPPY;   // chance per move that the bot thinks of the solder iron

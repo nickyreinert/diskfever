@@ -56,7 +56,7 @@ for (const { id } of PROGRAMS) for (const n of [82, 86, 88, 90, 92, 94, 96, 99, 
   assert.deepEqual(json(program(before, id).S), json(after), 'the same board gives the same result, also after a reload');
   assert.deepEqual([after.mind, after.used, ready(after), kinds[0], kinds.at(-1)], [1, S.used + 1, false, 'mind', 'end'], at);
   assert.equal(new Set(after.grid.map(c => c.id)).size, 64, at);
-  assert(!E.groups(after.grid, after.quant).length && (E.won(after) || E.moves(after).length), `${at}: a tidy board with a move left`);
+  assert(!E.groups(after.grid).length && (E.won(after) || E.moves(after).length), `${at}: a tidy board with a move left`);
   // It is one move: five steps, but one turn for the boss.
   assert.equal(after.moves - S.moves, id === 'build' ? 0 : 1, at);
   assert(kinds.filter(k => ['boss', 'stagger', 'phase'].includes(k)).length <= 1, at);

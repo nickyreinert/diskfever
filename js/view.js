@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { area, bright, untilBay, LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, CODE, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { area, bright, untilBay, LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, CODE, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, QUBIT, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -429,7 +429,7 @@ export function createView(canvas, audio, opts, covered) {
   }
   async function refuse(a, b) {
     rushed = false;
-    if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock || S.grid[a].t === STONE || S.grid[b].t === STONE || S.grid[a].t === HOLE || S.grid[b].t === HOLE) { audio.play('nope'); return; }
+    if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock || [a, b].some(i => [STONE, HOLE, QUBIT].includes(S.grid[i].t))) { audio.play('nope'); return; }
     audio.play('swap');
     await swapTween(a, b);
     audio.play('nope');
@@ -488,16 +488,6 @@ export function createView(canvas, audio, opts, covered) {
       g.fillStyle = `rgba(29,20,40,${v * 0.5})`; for (let y = 1; y < CELL; y += 4) g.fillRect(px(i), py(i) + y, CELL, 1);
     }
   }
-  function entangled(i, now) {   // open on all four sides, and two electrons that always face each other
-    const x = px(i), y = py(i), long = CELL - 3, at = calm.matches ? long / 2 : now / 40 % (long * 4);
-    g.fillStyle = '#c792ff';
-    for (const [a, b, w, h] of [[0, 0, 7, 2], [0, 0, 2, 7], [CELL - 7, 0, 7, 2], [CELL - 2, 0, 2, 7], [0, CELL - 2, 7, 2], [0, CELL - 7, 2, 7], [CELL - 7, CELL - 2, 7, 2], [CELL - 2, CELL - 7, 2, 7]]) g.fillRect(x + a, y + b, w, h);
-    g.fillStyle = '#fff8e6';
-    for (const d of [at, (at + long * 2) % (long * 4)]) {
-      const k = Math.floor(d % long), [a, b] = [[k, 0], [long, k], [long - k, long], [0, long - k]][Math.floor(d / long)];
-      g.fillRect(x + a, y + b, 3, 3);
-    }
-  }
   function trashBin() {   // one slot per lane, lit where a log file is on its way
     const flat = !['left', 'right'].includes(S.dir);
     lanes(S).forEach(lane => {
@@ -534,7 +524,6 @@ export function createView(canvas, audio, opts, covered) {
       if (S.grid[i]?.t === HOLE) { g.fillStyle = '#1d1428'; g.fillRect(px(i), py(i), CELL, CELL); continue; }
       g.drawImage(cells[1 - (i + Math.floor(i / W)) % 2], px(i), py(i));
       if (S.floor[i]) g.drawImage(sector[S.floor[i] - 1], px(i), py(i));
-      if (S.quant?.includes(i)) { g.fillStyle = 'rgba(160,92,255,.38)'; g.fillRect(px(i), py(i), CELL, CELL); }
       const f = S.table?.fields?.[i];
       if (f) {   // whose field it is, see turns.js. A frame: it holds one hit
         g.fillStyle = SIDES[+((f > 0 ? 0 : 1) !== ui.side)]; g.fillRect(px(i), py(i), CELL, CELL);
@@ -563,7 +552,7 @@ export function createView(canvas, audio, opts, covered) {
       g.save();
       g.translate(x, y);
       if (S.back) { g.translate(0, 5); g.scale(0.79, 0.79); }
-      if (lookOf(opts).margin) { g.translate(12, 12); g.scale(snug(), snug()); g.translate(-12, -12); }
+      if (lookOf(opts).margin && c.t !== QUBIT) { g.translate(12, 12); g.scale(snug(), snug()); g.translate(-12, -12); }   // a quantum block fills its cell
       const shut = blocked(S, i);
       if (c.t === CD && !shut && !calm.matches) { g.translate(12, 12); g.rotate(Math.floor(now / 400) % 4 * Math.PI / 2); g.translate(-12, -12); }
       if (S.boss?.weak === c.t && !c.lock && !shut && sp.z === 1) {   // weak spot of the boss
@@ -594,7 +583,6 @@ export function createView(canvas, audio, opts, covered) {
     if (S.raid) { g.fillStyle = '#8df1fb'; for (let y = 0; y < SIZE; y += 8) g.fillRect(SIZE / 2 - 1, y + 1, 2, 5); }   // the mirror between the two disks
     if (S.cable) cable(now);
     if (S.pipe) heatPipe(S.pipe);
-    for (const i of S.quant || []) entangled(i, now);
     if (S.mail) trashBin();
     if (S.isdn) channels();
     for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
