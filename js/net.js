@@ -1,7 +1,7 @@
 // The line between two players of a duel. They meet in a room of the worker (see worker/index.js), then WebRTC connects them directly.
 // Until that works, or where a network does not allow it, the messages go through the room.
 const local = globalThis.location?.hostname === 'localhost';
-export const SERVER = local ? 'ws://localhost:8787' : '';   // address of the worker, starting with wss://. Empty: no duels
+export const SERVER = local ? 'ws://localhost:8787' : 'wss://pwned-duell.nyrt.workers.dev';   // address of the worker, starting with wss://. Empty: no duels
 const STUN = [{ urls: 'stun:stun.cloudflare.com:3478' }], FULL = 4001, AGAIN = 4002;
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', LENGTH = 6;   // none that look alike
 export const newCode = () => [...crypto.getRandomValues(new Uint8Array(LENGTH))].map(n => LETTERS[n % LETTERS.length]).join('');
