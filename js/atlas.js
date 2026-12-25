@@ -100,7 +100,7 @@ export function createAtlas(over, game) {
     const go = $('[data-do=ok]'), done = !!marked && n < p.level, free = done && (here(n) === k ? last(marked) : !j);   // a replay of a long way is its last level, practice its first one
     $('[data-do=again]').hidden = !free;
     $('[data-do=again]').textContent = free && !won(n, k) ? 'Practice' : 'Replay';
-    $('[data-do=trainer]').hidden = !(done ? free && p.found : next && !settled && !look && p.trainers) || !options(marked.n).length;
+    $('[data-do=trainer]').hidden = !(done ? free && p.found : next && !settled && !(look && !state().ready) && p.trainers) || !options(marked.n).length;
     if (go) { go.hidden = done; go.disabled = !next; go.textContent = open.length > 1 ? inWorld(p.level) ? 'Attack' : 'Confirm' : `Start level ${label(p.level, legOf(stepAt(seed, p.level).nodes[open[0]], pos.leg))}`; }
   }
   const here = n => state().way[n - 1] ?? stepAt(state().seed, n).plain;   // node index on level n
@@ -231,7 +231,7 @@ export function createAtlas(over, game) {
     $('.inside').innerHTML = `<button ${look ? 'class="go"' : ''} data-do="page" data-id="${a}">Look inside</button>`;
   }
   function open(to, only) {
-    const { p, seed, log, settled, pos, max } = state(), now = areaOf(p.level), help = text => `title="${text}" data-help="${text}"`;
+    const { p, seed, log, settled, pos, max, ready } = state(), now = areaOf(p.level), help = text => `title="${text}" data-help="${text}"`;
     look = only; page = to; marked = null;
     const mine = page === now, ways = pos.open, used = helped(log), world = page === WORLD.area, taken = world ? conquered(log) : [], steps = page && !world ? plan(seed, page).steps : [];
     if (mine && (settled || ways.length === 1)) { const k = settled ? pos.k ?? pos.main : ways[0]; marked = { n: p.level, k, j: k ? 0 : pos.leg }; }
@@ -241,7 +241,7 @@ export function createAtlas(over, game) {
     game.screen(`<div class="top">${page ? pic(picOf(page)) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page && !world ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}</div>
       <div class="board">${world ? '<div class="globe">' : ''}<canvas aria-hidden="true"></canvas>${world ? REGIONS.map(region).join('') : page ? steps.flatMap(s => s.nodes.flatMap((q, k) => q.at.map((_, j) => node(s, q, k, j)))).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(hacker, 'class="token"') : ''}${world ? '</div>' : ''}</div>
       <div class="side"><div class="info" aria-live="polite"></div>${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : ''}${world ? `<p class="news"><span>${pic(signs.world)}${new Set(taken).size} of ${REGIONS.length} regions${helps.length ? `: ${helps.join(', ')}` : ''}</span></p>` : ''}${page === SERVER.area ? `<p class="news"><span>${pic(stages.silicon)}${mining(p.level) / CPU} of ${size(page)} CPUs mine for you${p.level > SERVER.first ? `: +${mining(p.level)} coins a win` : ''}</span></p>` : ''}<div class="extras">${page ? '' : `<span class="inside"></span>${now > SECTOR ? `<button data-do="page" data-id="${SERVER.area}">The server</button>${now === WORLD.area ? `<button data-do="page" data-id="${WORLD.area}">The world</button>` : ''}` : ''}`}<button data-do="trainer" hidden>Trainer</button>${game.shopButton(true)}${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}</div>
-        <div class="bar">${look ? '' : mine ? `<button class="go" data-do="ok" disabled>${world ? 'Attack' : 'Confirm'}</button>` : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}${page ? '<button class="go" data-do="again" hidden>Replay</button>' : ''}${max ? `<button class="maxx" data-do="maxx" ${help(`Continue the last level in virtual reality and collect points. No cards, no coins, no risk.`)}>Score<br>Maxxing</button>` : ''}${page ? `<button class="small" data-do="page" data-id="0" aria-label="The office" ${help('The office: all ten places on one map.')}>${pic(signs.office)}</button>` : ''}<button class="small" data-do="menu" aria-label="${look ? 'Back' : 'Menu'}" ${help(look ? 'Back to where you were.' : 'Menu')}>${look ? 'Back' : pic(icons.menu)}</button></div></div>`, {
+        <div class="bar">${look && !ready ? '' : mine ? `<button class="go" data-do="ok" disabled>${world ? 'Attack' : 'Confirm'}</button>` : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}${page ? '<button class="go" data-do="again" hidden>Replay</button>' : ''}${max ? `<button class="maxx" data-do="maxx" ${help(`Continue the last level in virtual reality and collect points. No cards, no coins, no risk.`)}>Score<br>Maxxing</button>` : ''}${page ? `<button class="small" data-do="page" data-id="0" aria-label="The office" ${help('The office: all ten places on one map.')}>${pic(signs.office)}</button>` : ''}<button class="small" data-do="menu" aria-label="${look ? 'Back' : 'Menu'}" ${help(look ? 'Back to where you were.' : 'Menu')}>${look ? 'Back' : pic(icons.menu)}</button></div></div>`, {
       menu: leave, deal: game.deal, maxx: game.maxx, shop: () => game.shop(() => open(page, look)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(areaOf(m.n), look); marked = m; drawArea(); details(); }); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside
       chief: () => { marked = { n: span(page)[1], k: 0, j: 0 }; game.audio.play('select'); $('.board').scrollTop = 0; drawArea(); details(); },   // on small screens the boss can be out of sight
@@ -261,7 +261,7 @@ export function createAtlas(over, game) {
       if (!calm.matches && game.opts.motion !== 0) { const timer = setInterval(() => { if (!c.isConnected) return clearInterval(timer); clock++; if (fresh !== undefined) fresh++; paintWorld(); }, 160); }
     }
     page ? details() : tell(Math.min(now, SECTOR));
-    $(!page ? '.place[aria-pressed=true]' : marked && !look ? '[data-do=ok]' : '.node.open')?.focus({ preventScroll: true });
+    $(!page ? '.place[aria-pressed=true]' : marked && (!look || ready) ? '[data-do=ok]' : '.node.open')?.focus({ preventScroll: true });
     if (landing) arrive();
   }
   function leave() { moved = false; look ? look() : game.menu(); }

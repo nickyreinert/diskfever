@@ -132,7 +132,7 @@ An expansion card from level 12 on. It adds a tool that takes one kind of tile o
 
 ## Score Maxxing
 
-The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. The button only shows between two levels, not once the next one has begun. On the way in the tiles grow into a city and the camera flies through it (`js/city.js`). As long as nobody has scored in there, Atto explains it. 100,000 points in there earn an achievement, the only one with `vr`.
+The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. The button only shows between two levels, not once the next one has begun. The map in there, and in every replay, can start the next level as well (`ready` in `js/main.js`). On the way in the tiles grow into a city and the camera flies through it (`js/city.js`). As long as nobody has scored in there, Atto explains it. 100,000 points in there earn an achievement, the only one with `vr`.
 
 ## Secrets
 

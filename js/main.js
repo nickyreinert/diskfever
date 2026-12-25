@@ -242,14 +242,15 @@ const atlas = createAtlas($('over'), {
     const { seed, log, run, results = {} } = save.game;
     if (seen?.log !== log || seen.size !== log.length) { seen = { log, size: log.length, p: derive(log), pos: position(seed, log), way: route(seed, log), sides: visited(seed, log) }; queueMicrotask(() => { seen = null; }); }
     const settled = !!run || seen.p.started;
-    return { ...seen, seed, results, max: !settled && canMax(save.game) && save.game.last.level >= seen.p.level - 1, settled };   // max: only right after a level, not while the next one is running
+    return { ...seen, seed, results, max: !settled && canMax(save.game) && save.game.last.level >= seen.p.level - 1, settled, ready: !settled && !waits(seen.p) };   // max: only right after a level, not while the next one is running. ready: the next level can start from the map, also from a replay
   },   // of the real game, also during a replay
   attic: back => attic.open(back),
   trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
-  start: k => { if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
+  start: k => { endReplay(); if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
 });
 const attic = createAttic({ screen, select, audio, note, log: () => save.game.log, stock: () => derive(save.game.log), take: a => { save.game.log.push({ find: a }); store(save); } });
 function plugIn(id, k) {   // a trainer module goes in, and the level starts
+  endReplay();
   if (k !== undefined) save.game.log.push({ node: k });
   save.game.log.push({ plug: id }); audio.play('card');
   startLevel(true);
@@ -347,10 +348,11 @@ function maxOver(s) {
     <div class="bar"><button class="go" data-do="leave">Back to level ${derive(log).level}</button><button data-do="again">Again</button><button data-do="map">Map</button></div>`, { leave: backToGame, again: maxx, map: () => atlas.open(done) });
   soon(done, 1100);
 }
-function backToGame() {
+function endReplay() {
   clearTimeout(later); guide.close();
-  delete save.game.replay; store(save); banner(); slots(); next();
+  delete save.game.replay; store(save); banner(); slots();
 }
+function backToGame() { endReplay(); next(); }
 function banner() {   // tells during the whole replay that it is one
   const { replay: r, log } = save.game;
   $('replay').hidden = !r;
@@ -382,6 +384,7 @@ function openWorkshop(s) {
   guide.show(s, WORKSHOP, () => { save.game.log.push({ build: STAGES[0][0].id }); finishParts(() => { close(); rest(); }); });
 }
 const resume = () => guide.open ? close() : ahead();   // Atto is still explaining: go on where he was
+const waits = p => p.backups <= 0 || p.ending || p.choosing || (p.built.length && filled(p));   // something comes before the next level, see next()
 function next() { due = undefined; TAPE ? watching() ? play() : enter() : CHALLENGE ? S() ? enter() : startChallenge() : BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : S() ? enter() : visit(); }
 
 // All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
