@@ -3,7 +3,7 @@
 import { cleared } from './log.js';
 import { SECTOR, TIRED, MAX_TIRED, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
-import { pick, FROM, SERVER, WORLD, NEW } from './engine.js';
+import { pick, FROM, SERVER, WORLD, NEW, PIXEL } from './engine.js';
 import { AWARDS, HIDDEN } from './awards.js';
 import { PICTURES } from './secrets.js';
 import { shop, inOrder, part, MAX_CODE } from './workshop.js';
@@ -110,6 +110,7 @@ export function load() {
   const { margin, colour, ...opts } = save.opts;   // from before there was a look. Whoever changed one of them keeps both
   save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, motion: 100, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
+  for (const k of ['run', 'last']) if (save.game[k]?.grid?.some(c => c?.t === PIXEL)) save.game[k] = null;   // a picture of glowing pixels, from before the 0days: the level starts again with a new board
   return save;
 }
 export function storeOpts(save) {   // the settings are the same everywhere, and the main game keeps them
