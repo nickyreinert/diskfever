@@ -77,6 +77,7 @@ export function daily(date = new Date()) {
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };   // blocked or broken storage: start over
 export const mainLog = () => read(MAIN)?.game?.log || [];
+export const mainBest = () => read(MAIN)?.best || { level: 1, score: 0 };
 export function load() {
   const own = read(KEY), today = DAILY && daily();
   const save = own?.game?.log && (!DAILY || own.game.day === today.day) ? own : { game: today || fresh(), best: { level: 1, score: 0 }, opts: { music: true, sfx: true } };

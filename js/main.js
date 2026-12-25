@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
-import { derive, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
+import { derive, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
@@ -525,13 +525,14 @@ function statistics(back) {
     <div class="bar"><button class="go" data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
 }
 // The player's own numbers, as a QR code and as a link. back: what happens on leaving.
-const me = () => { filed(); return factsOf(opts.name || '', progress(), save.awards, stats().modes.main); };
+const real = () => derive(CHALLENGE ? mainLog() : save.game.log);   // the main game as it is now, also from a mode or a replay
+const me = () => { filed(); return factsOf(opts.name || '', real(), save.awards, stats().modes.main); };
 const address = () => location.origin + location.pathname;
 function invite(back) {
   screen(`<h2>Who is the better h4x0r?</h2><p>Let a friend scan this. Their phone shows both of you side by side.</p><canvas class="qr" role="img" aria-label="QR code with your numbers"></canvas>
     <label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <label class="field">Their link <input id="link" autocomplete="off" spellcheck="false"></label><p id="result" role="status"></p>
-    <div class="bar"><button class="go" data-do="back">Back</button><button data-do="copy">Copy link</button><button data-do="share">Share</button></div>`, { back, copy, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
+    <div class="bar"><button class="go" data-do="back">Back</button><button data-do="copy">Copy link</button><button data-do="share">Share</button></div>`, { back, copy, share: () => share(shot({ awards: save.awards, best: CHALLENGE ? mainBest() : save.best }, real().level, toLink(me(), address())), toLink(me(), address())) });
   async function copy() {   // many apps drop the link when a picture comes with it
     const link = toLink(me(), address());
     try { await navigator.clipboard.writeText(link); $('result').textContent = 'Link copied.'; } catch { $('result').textContent = link; }
