@@ -9,8 +9,9 @@ import { SECTOR, isBoss, isBonus } from './levels.js';
 export const ATTIC = 5;   // first area whose boss leaves a module
 export const TRAINER_FROM = ATTIC * SECTOR + 1;   // not in FROM of the engine: it changes no board and no step on the map
 export const CHEATS = [
-  { id: 'cool', name: 'No heat', text: 'The PC stays at 0°.', fits: n => n >= FROM.heat },
-  { id: 'energy', name: 'Free tools', text: 'Tools that need energy cost nothing.', fits: n => n >= FROM.tools },
+  { id: 'cool', name: 'IDDQD', text: 'No heat: the PC stays at 0°.', fits: n => n >= FROM.heat },
+  { id: 'energy', name: 'IDKFA', text: 'Free tools: they need no energy.', fits: n => n >= FROM.tools },
+  { id: 'clip', name: 'IDCLIP', text: 'Swap anything: what does not match blows up 3×3 tiles.', fits: n => n >= FROM.tools },   // as strong as free tools, measured with test/human.js. A larger blast is too good against bosses
   { id: 'calm', name: 'Boss asleep', text: 'The boss never attacks.', fits: isBoss },
 ];
 export const cheatName = id => CHEATS.find(c => c.id === id)?.name;

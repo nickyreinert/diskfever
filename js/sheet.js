@@ -1,6 +1,6 @@
 // The level card: what a level wants, how hot it is, which rules it has and what it pays. Always the same four rows in the same order, on the map and before a level starts.
 import { SERVER, WORLD, BAY, FROM, BAT, CHIP, DISK, TERM, CD, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
-import { build, bonusKind, picksCard, inServer, source } from './levels.js';
+import { SECTOR, build, bonusKind, picksCard, inServer, source } from './levels.js';
 import { reward, bonusGift, traits, KINDS } from './map.js';
 import { nodes as nodeArt, layers, cartridge } from './mapart.js';
 import { MINI_NAME } from './minis.js';
@@ -34,7 +34,8 @@ function pays(node, n, p) {
   const cpu = mining(n) && { art: stages.silicon, name: `+${mining(n)} coins`, text: 'The CPUs of the server work for you. Each one mines with every win.', mood: 'good' };
   const own = inServer(n) && { art: stages.silicon, name: 'A CPU', text: `It mines ${CPU} coins with every win from now on.`, mood: 'good' };
   const { gives, guard } = REGIONS[node.region] || {}, help = gives && n <= WORLD.last && { art: { cool: tools.spray, energy: tiles[BAT], force: signs.world }[gives], name: gift(gives, guard), text: 'The PCs of this region work for you, from the next level on and for good.', mood: 'good' };
-  if (node.kind === 'boss') return [help, ...(picksCard(n) ? [cards(3)] : []), full, own, cpu, ...(n < 100 ? [{ art: icons.slots, name: 'A card slot', text: 'Room for one more kind of card.', mood: 'good' }] : [])].filter(Boolean);
+  const module = n > 100 && n % SECTOR === 0 && { art: cartridge, name: 'Trainer module', text: 'One cheat for one level. The boss leaves it in the attic, above the office.', mood: 'good' };
+  if (node.kind === 'boss') return [help, module, ...(picksCard(n) ? [cards(3)] : []), full, own, cpu, ...(n < 100 ? [{ art: icons.slots, name: 'A card slot', text: 'Room for one more kind of card.', mood: 'good' }] : [])].filter(Boolean);
   if (node.kind === 'bonus') return [help, loot(bonusGift(n)), own, cpu].filter(Boolean);
   const r = reward(node.kind === 'mystery' ? { ...node, gift: undefined } : node, n, p), dead = KINDS[node.kind]?.dead;
   const out = [help, r.cards && cards(r.cards), own, cpu, r.extra && { art: coin, name: `+${r.extra} coins`, text: `${r.extra} extra coins for your workshop.`, mood: 'good' }, r.charge && { art: tiles[BAT], name: 'Tool charge', text: 'The next level starts with more energy.', mood: 'good' },

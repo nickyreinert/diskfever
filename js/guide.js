@@ -108,6 +108,7 @@ const TOUR = {
   ],
   [SERVER.first]: [
     { text: 'Every CPU you take over mines for us with every win. The coins make our AGI stronger.' },
+    { text: 'No more cards from here on, the slots are full. Bosses still leave trainer modules in the attic.' },
   ],
   [FROM.dark]: [{ text: 'Power cut! You only see what is close to your last moves. Tap a tile to look around there.' }],
   [FROM.bay]: [{ text: `Hot swap: every ${BAY} moves the marked row slides out and comes back with new tiles.`, look: S => cells(S, (c, i) => Math.floor(i / 8) === S.bay) }],

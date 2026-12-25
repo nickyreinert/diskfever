@@ -215,7 +215,7 @@ const sketch = (S, grid = S.grid) => { const cells = S.secret ? grid.flatMap((c,
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B) || blocked(S, a) || blocked(S, b)) return false;
-  return [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0 || sketch(S, swapped(S.grid, a, b)).length > 0;
+  return S.cheat === 'clip' || [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0 || sketch(S, swapped(S.grid, a, b)).length > 0;
 }
 // A free swap from a patch cable match: any two neighbours, even without a match.
 export const canSlide = (S, a, b) => S.free > 0 && !bonus(S) && adjacent(a, b) && movable(S.grid[a]) && movable(S.grid[b]) && !blocked(S, a) && !blocked(S, b) && !legal(S, a, b);
@@ -558,6 +558,7 @@ export function finish(S, turn) {
 function setOff(S, turn, a, b) {   // a special tile that was swapped but is not part of a match
   const loose = [a, b].filter(i => lone(S.grid[i]) && !groups(S.grid).some(g => g.cells.includes(i)));
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
+  else if (S.cheat === 'clip' && !groups(S.grid).length && !sketch(S).length) { const cells = area(b, 1); turn.chain = 1; clear(S, turn, cells, [], [{ k: 'bomb', i: b, cells }]); }   // cheat: a swap that fits nowhere goes off
 }
 // The zip bomb: a chain of LOOP_CHAIN of your own leaves a marker on one tile, where the chain ended. Match that tile, and LOOP times the tiles fallen in this move turn out to fit.
 // No new ones after the compiler: long chains are common then, and with a loop on top they hardly end.

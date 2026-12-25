@@ -38,7 +38,7 @@ assert.equal(spoils({ kind: 'mystery', seed: 4 }, { level: 58, score: 100, code:
 assert(derive([...wins(57), { side: 1, trainer: 1 }]).trainers === 1 && allowed([...wins(57), { side: 1, trainer: 1 }], 57));
 
 // Cheats: the same board, and only the cheat is different
-assert.deepEqual([3, 6, 47, 55, 60].map(n => options(n).map(c => c.id)), [[], ['cool'], isBonus(47) ? [] : ['cool', 'energy'], ['cool', 'energy'], ['cool', 'energy', 'calm']]);
+assert.deepEqual([3, 6, 47, 55, 60].map(n => options(n).map(c => c.id)), [[], ['cool'], isBonus(47) ? [] : ['cool', 'energy', 'clip'], ['cool', 'energy', 'clip'], ['cool', 'energy', 'clip', 'calm']]);
 for (const { id } of CHEATS) for (const n of [60, 80, 90, 100]) for (let seed = 1; seed <= 4; seed++) {
   const way = [...history(n, true, seed), { find: 5 }], { cheat, ...S } = begin(seed, [...way, { plug: id }]);
   assert.equal(cheat, id);
@@ -48,6 +48,11 @@ for (const { id } of CHEATS) for (const n of [60, 80, 90, 100]) for (let seed = 
     const r = E.move(T, ...strong(T).m); T = r.S; kinds.push(...r.steps.map(q => q.k));
     if (id === 'cool') assert.equal(T.heat, 0);
     if (id === 'energy') { const spray = E.use({ ...T, energy: 0 }, E.TOOLS[2]).S; assert.deepEqual([E.toolCost(T, E.TOOLS[0]), spray.energy], [0, 0]); }
+  }
+  if (id === 'clip') {   // two neighbours that fit nowhere: refused without the cheat, a blast of 3 by 3 with it. Heat as ever, and locked tiles stay where they are
+    const plain = { ...S }, [a, b] = E.moves({ ...S, cheat }).find(([a, b]) => !E.legal(plain, a, b)), r = E.move({ ...S, cheat }, a, b), first = r.steps.find(q => q.k === 'clear');
+    assert.deepEqual([first.blasts.length > 0, first.gone.some(g => g.i === b), r.steps[0].S.heat], [true, true, S.heat + E.heatPerMove(S)]);
+    const c = S.grid.findIndex(c => c.lock); if (c >= 0) assert(!E.moves({ ...S, cheat }).some(m => m.includes(c)));
   }
   if (id === 'calm') assert(!kinds.includes('boss'));
 }

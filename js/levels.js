@@ -14,7 +14,7 @@ export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
 const BONUS = ['bonus', 'puzzle', 'defrag', 'scan', 'chain'];
 export const bonusKind = n => !isBonus(n) ? null : n < FROM.puzzle ? 'bonus' : BONUS.find(k => FROM[k] === n) || (n < FROM.chain ? 'bonus' : BONUS[((n - FROM.chain) / 10 - 1) % BONUS.length]);
 export const isPuzzle = n => bonusKind(n) === 'puzzle';
-export const picksCard = n => n >= FROM.cards && n % 2 === 0;
+export const picksCard = n => n >= FROM.cards && n < SERVER.first && n % 2 === 0;   // after level 100 all slots are full and the cards at their highest ranks
 // Difficulty comes in waves: each block of ten starts easier than the last one ended, then climbs to the boss.
 const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
 const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop

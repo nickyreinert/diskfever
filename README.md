@@ -62,6 +62,14 @@ The map follows from the seed of the game, the way from the log. The log stores 
 
 The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
+## Trainer modules
+
+A module turns on one cheat for one level (`CHEATS` in `js/trainer.js`): IDDQD (no heat), IDKFA (free tools), IDCLIP (any swap is allowed, one that does not match blows up 3 by 3 tiles) or a boss that sleeps. They come from the attic, one for each boss from level 50 on, and from some mystery nodes. A win with one pays no cooling bonus and leaves no best result.
+
+IDCLIP is about as strong as the free tools and weaker than no heat, measured with `test/human.js`. A blast around both tiles was too much against bosses.
+
+From level 101 on there are no more cards: all slots are full and the cards at their highest ranks by then. The bosses still leave their modules.
+
 ## Act two: the server
 
 Levels 101 to 115 (`SERVER` in `js/engine.js`) are one area with a map of its own: the front of a rack with 15 slots, from the bottom up. No choices on the way. What each level is about is fixed in `PLAN` in `js/levels.js`, the board still follows from the seed.
