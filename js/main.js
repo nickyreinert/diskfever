@@ -19,6 +19,7 @@ import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, RAID_TEXT, TILE, HELPER, VR, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
+import { fly } from './city.js';
 import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
@@ -229,7 +230,8 @@ const atlas = createAtlas($('over'), {
   state: () => {   // drawing a map asks for this many times: the progress is worked out once per redraw
     const { seed, log, run, results = {} } = save.game;
     if (seen?.log !== log || seen.size !== log.length) { seen = { log, size: log.length, p: derive(log), pos: position(seed, log), way: route(seed, log), sides: visited(seed, log) }; queueMicrotask(() => { seen = null; }); }
-    return { ...seen, seed, results, max: canMax(save.game) && save.game.last.level, settled: !!run || seen.p.started };
+    const settled = !!run || seen.p.started;
+    return { ...seen, seed, results, max: !settled && canMax(save.game) && save.game.last.level >= seen.p.level - 1, settled };   // max: only right after a level, not while the next one is running
   },   // of the real game, also during a replay
   attic: back => attic.open(back),
   trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
@@ -312,14 +314,11 @@ function replay(n, cheat, k) {
   clearTimeout(later); guide.close();
   startReplay(save.game, n, cheat, k); store(save); enter();
 }
-// Into virtual reality: the board wobbles in 3D with a red and a blue edge. Atto explains it as long as nobody has scored in there.
+// Into virtual reality, see city.js. Atto explains it as long as nobody has scored in there.
 async function putOnGlasses(s) {
-  busy = true; audio.play('phase'); view.announce('Score Maxxing');
-  const far = opts.motion / 100, tilt = [[0, 0, 1], [16, -30, 0.86], [-14, 26, 0.9], [10, -18, 0.94], [-6, 10, 0.97], [0, 0, 1]];
-  if (far && !matchMedia('(prefers-reduced-motion: reduce)').matches) await $('board').animate(tilt.map(([x, y, z]) => ({
-    transform: `perspective(700px) rotateX(${x * far}deg) rotateY(${y * far}deg) scale(${1 - (1 - z) * far})`, filter: `drop-shadow(${y * far / 3}px 0 0 #ff2b4e) drop-shadow(${-y * far / 3}px 0 0 #2be4ff)`, easing: 'ease-in-out',
-  })), 1800).finished;
-  busy = false;
+  busy = true; audio.play('phase');
+  if (opts.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) await fly($('board'), s.grid, opts.motion / 100);
+  busy = false; view.announce('Score Maxxing');
   if (save.best.max) rest(); else guide.show(s, VR, rest);
 }
 function maxx() {   // on with the level won last, see startMax()

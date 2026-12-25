@@ -71,6 +71,7 @@ h1 { display: none; }
 
 #screen { position: relative; align-self: center; margin: auto -10px; width: calc(var(--board) + 20px); padding: 6px; background: #3a3128; border: 4px solid; border-color: var(--shade) var(--lit) var(--lit) var(--shade); border-radius: 10px; image-rendering: pixelated; }
 #board { display: block; width: 100%; aspect-ratio: 1; border-radius: 4px; touch-action: none; cursor: pointer; outline: none; background: var(--dark); }
+.city { position: absolute; border-radius: 4px; touch-action: none; }   /* on the way into virtual reality */
 #board:focus-visible { box-shadow: 0 0 0 3px #8f7aa8; }
 .atto { display: block; flex: none; width: 96px; height: 96px; background: var(--atto) 0 0 / 200% 100%; image-rendering: pixelated; }
 #guide { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 3; display: flex; align-items: flex-end; gap: 8px; }
