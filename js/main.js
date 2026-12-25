@@ -604,20 +604,15 @@ function control(id) {
 const book = () => notes(save.game.log), allOpen = location.hash === '#god-puzzles';   // allOpen: for testing
 const skipTo = n => allOpen ? n + 1 : book().after(n);
 function openPuzzle(n) { save.game.run = make(n); store(save); enter(); }
-function bookTitle() {
-  const { solved, clean, next: first } = book();
-  menu('Puzzle book', `<p>${solved.size ? `${solved.size} solved, ${clean.size} without help.` : 'Clear every tile with few swaps.'}</p>`, `${S() ? 'Continue' : 'Open'} puzzle ${S()?.puzzle.n || first}`, key(1, 'list', 'All puzzles', signs.explain) + key(1, 'leave', 'Main game', signs.back), { go: resume, list: () => bookList(), help: bookRules, leave: () => goTo(location.hash === '#god-puzzles' ? 'god' : '') });
-}
-function bookList(chapter) {
+function bookTitle(chapter) {   // the menu of the book, with all puzzles in it
   const { solved, clean, skipped, last, next: first } = book(), n = S()?.puzzle.n || first, k = Math.max(0, +(chapter ?? Math.floor((n - 1) / CHAPTER))), can = i => allOpen || solved.has(i) || i === first || i <= last && skipped.has(i);
   const cell = i => { const what = clean.has(i) ? 'solved without help' : solved.has(i) ? 'solved' : i <= last && skipped.has(i) ? 'open' : 'new'; return `<button data-do="pick" data-id="${i}" class="${what}" aria-label="Puzzle ${i}, ${what}" ${can(i) ? '' : 'disabled'}>${i}</button>`; };
   const turn = (to, sign, label, on) => `<button data-do="turn" data-id="${to}" aria-label="${label}" ${on ? '' : 'disabled'}>${sign}</button>`;
-  screen(`<h2>All puzzles</h2>
+  menu('Puzzle book', `<p>${solved.size ? `${solved.size} solved, ${clean.size} without help.` : 'Clear every tile with few swaps.'}${(k + 1) * CHAPTER === last ? ' Solve all ten to open the next ten.' : ''}</p>
     <div class="row chapter">${turn(k - 1, '&lt;', 'Earlier puzzles', k)}<b>${k * CHAPTER + 1} to ${(k + 1) * CHAPTER}</b>${turn(k + 1, '&gt;', 'Later puzzles', allOpen || Math.max(last, ...solved) > (k + 1) * CHAPTER)}</div>
     <div class="book">${Array.from({ length: CHAPTER }, (_, i) => cell(k * CHAPTER + i + 1)).join('')}</div>
-    <p class="key"><i class="solved without help"></i> without help <i class="solved"></i> solved <i class="open"></i> skipped</p>${(k + 1) * CHAPTER === last ? '<p>Solve all ten to open the next ten.</p>' : ''}
-    <div class="bar"><button class="go" data-do="back">Back</button></div>`, {
-    back: title, turn: bookList,
+    <p class="key"><i class="solved without help"></i> without help <i class="solved"></i> solved <i class="open"></i> skipped</p>`, `${S() ? 'Continue' : 'Open'} puzzle ${n}`, key(1, 'leave', 'Main game', signs.back), {
+    go: resume, turn: bookTitle, help: bookRules, leave: () => goTo(allOpen ? 'god' : ''),
     pick: id => +id === S()?.puzzle.n ? enter() : openPuzzle(+id),
   });
 }
@@ -630,7 +625,7 @@ function bookRules() {
 function bookResult(n) {
   const { clean } = book(), to = skipTo(n);
   screen(`<img class="big" src="${url(machine(0))}" alt=""><h2>Solved!</h2><p>${isMaster(n) ? 'Master puzzle' : 'Puzzle'} ${n}${clean.has(n) ? ', without help' : ''}.</p>
-    <div class="bar"><button class="go" data-do="on">Puzzle ${to}</button><button data-do="list">All puzzles</button></div>`, { on: () => openPuzzle(to), list: () => bookList() });
+    <div class="bar"><button class="go" data-do="on">Puzzle ${to}</button><button data-do="book">Puzzle book</button></div>`, { on: () => openPuzzle(to), book: () => bookTitle() });
 }
 // Atto's help for puzzles, one level at a time. The book remembers that he was asked.
 function puzzleHelp(step) {
