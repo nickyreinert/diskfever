@@ -43,6 +43,10 @@ Every level is described by the same four rows: goal, heat, rules, reward. Red e
 
 What the cards add to a level (special tiles, wildcards, a magnet, free swaps, double moves, energy, holes in the firewall) is installed in front of the player before the first move, one card after the other. A tap skips it. `gifts()` in `js/cards.js` reads it from the new board.
 
+## Cards
+
+A card on every even level up to 100, and a slot for one more kind per boss. Most cards have no highest rank: after rank 2 or 3 each rank adds less, but there always is one (`grade`, `lucky` and `chill` in `js/engine.js`). Only cards with nothing left to give have a `max` in `js/cards.js`, and the game says so. One of three offers is an upgrade, two once all slots are full. A player who puts everything into one card wins less than one who spreads the ranks.
+
 ## The map
 
 From level 6 on, a map of the office shows between two levels. Each world is a place in it, a small maze with ten numbers. One main way leads to the boss. From level 11 on it has branches, but only where a level brings nothing new. Bosses, bonus games and new features have no way around them.
@@ -62,7 +66,7 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 
 The map follows from the seed of the game, the way from the log. The log stores the choices, `leg` for the first two levels of a long way and `side` for a dead end, see `js/log.js`.
 
-The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
+The Map button (or M) opens the map at any time. The level that runs stays as it is, Continue goes on with it. M or Escape closes the map. From the office and from another area Back first leads back to the area you are in. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
 ## Trainer modules
 
@@ -70,7 +74,7 @@ A module turns on one cheat for one level (`CHEATS` in `js/trainer.js`): IDDQD (
 
 IDCLIP is about as strong as the free tools and weaker than no heat, measured with `test/human.js`. A blast around both tiles was too much against bosses.
 
-From level 101 on there are no more cards: all slots are full and the cards at their highest ranks by then. The bosses still leave their modules.
+From level 101 on there are no more cards. The bosses still leave their modules, and the PC runs a tenth hotter for all the ranks in it.
 
 ## Act two: the server
 
@@ -96,7 +100,11 @@ From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regio
 
 ## The screen
 
-During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. The menu is the same screen in every mode (`menu()` in `js/main.js`): the button to go on, the keys of the mode below it, and under the line what the mode has of statistics, help and settings. Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. So are the margin between the tiles and the color, 75 % each. In front of the first board a small dialog asks for these two once (`chooseLook()` in `js/main.js`). The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
+During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. The start page (`menu()` in `js/main.js`) has the button to go on, the keys of the game below it, and under the line statistics, help, settings and more. Every mode and every replay has one page of the same kind (`modePage()`): what it is, what can be set, links to statistics, help and settings, and the bar.
+
+Back is always at the bottom left and leads one view back: from the board to the menu, from a mode to the list of modes, from a replay to the map. The back gesture of the phone and Escape do the same (`goBack()`). Only on the start page the gesture leaves the game, and where something has to be picked first nothing happens. Chrome reports both through a `CloseWatcher`, other browsers through an entry in the history.
+
+Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. So are the margin between the tiles and the color, 75 % each. In front of the first board a small dialog asks for these two once (`chooseLook()` in `js/main.js`). The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
 
 From the workshop on, the next stage is shown in the menu, on the map and after a win when you pick a card.
 
@@ -152,7 +160,7 @@ The first bonus game, from level 7 on. Put board parts down so that a trace lead
 
 ## Free play
 
-Its own menu entry, next to the challenges: no heat, no goals, no end, no cards or tools. Pick the shape of the board, 4 to 8 columns and rows, and which kinds of tiles are in play (at least 3); each setup keeps its own best score. An order asks for one kind: clear it with a swap within 10 seconds for 200 points, up to five times that for orders in a row. See `js/free.js`, `node test/free.js` checks it.
+One of the game modes, with the choice of the board on its page: no heat, no goals, no end, no cards or tools. Pick the shape of the board, 4 to 8 columns and rows, and which kinds of tiles are in play (at least 3); each setup keeps its own best score. An order asks for one kind: clear it with a swap within 10 seconds for 200 points, up to five times that for orders in a row. See `js/free.js`, `node test/free.js` checks it.
 
 ## Duel
 
@@ -182,7 +190,7 @@ The coach (game modes and races) marks the best swap two moves ahead. It knows t
 
 ## Challenges
 
-`#endless` is one board without goals that gets hotter every 10 moves. `#timed` gives three minutes. Both count points, keep their own saved game and best score, and take the cards and workshop of the main game without writing to it. The title screen offers them after the first boss.
+`#endless` is one board without goals that gets hotter every 10 moves. `#timed` gives three minutes. Both count points, keep their own saved game and best score, and take the cards and workshop of the main game without writing to it. The game modes offer them after the first boss.
 
 ## Puzzle book
 
@@ -213,7 +221,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/combos.js` checks every card combo, `node test/cable.js` the SCSI cable. `node test/late.js` checks everything new from level 61 on, including the three parts of the last boss.
 
 `node test/sheet.js` checks the level card: always four rows, every rule of the board on it, every entry explained.
-`node test/fans.js` checks that lining up fans always cools the PC, and that the last rank of the three cooling cards adds less than the ranks before it.
+`node test/fans.js` checks that lining up fans always cools the PC, and that the later ranks of the three cooling cards add less than the first.
 
 `node test/loop.js` checks the zip bomb and the compiler.
 
@@ -224,6 +232,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/helpers.js` checks the late helpers: rewind and the three programs of the AGI. `node test/trainer.js` checks the trainer modules.
 
 `node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, nodes that were not taken, best results.
+
+`node test/offline.js` checks that `sw.js` has the version of the game and lists every file.
 
 `node test/old.js` loads saves from before the workshop and the pace of news changed.
 
@@ -270,6 +280,6 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/guide.js`: Atto, the helper
 - `js/themes.js`: colours, border and jingle of each sector
 - `js/view.js`, `js/boom.js`, `js/duel.js`, `js/sprites.js`, `js/audio.js`: board, explosions, pixel art, sound
-- `sw.js`: offline mode. Add new game files to its list.
+- `sw.js`: offline first. Everything comes out of the cache, a new version is fetched in the background when the game starts. Raise the version there together with `js/version.js`, and add new game files to its list.
 
 Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `fonts/`).

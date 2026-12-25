@@ -1,9 +1,9 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
-import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_TIRED } from './levels.js';
-import { card, offers, shuffled, shufflePrice, levelOf, comboOf, gifts } from './cards.js';
+import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_SLOTS, MAX_TIRED } from './levels.js';
+import { card, offers, shuffled, shufflePrice, levelOf, topped, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
-import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
+import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
@@ -152,11 +152,12 @@ function challengeGoals(s) {
   return list.map(([n, label]) => `<div><span><b>${n}</b><br>${label}</span></div>`).join('');
 }
 const slots = () => { $('slots').hidden = TAPE || CHALLENGE === 'duel' || progress().level <= E.FROM.cards; };
+const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
 function hand() {   // the installed cards, only to read
   const { cards, slots: room, level } = progress(), have = [...new Set(cards)];
-  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, rank ${levelOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}</li>`; };
+  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}</li>`; };
   screen(`<h2>Your cards</h2><p>${have.length} of ${room} slots used.${room < MAX_SLOTS ? ` Boss ${sectorOf(level) * SECTOR} adds one more.` : ''}</p><ul class="cards">${have.map(li).join('')}</ul>
-    <div class="bar"><button class="go" data-do="back">Back</button></div>`, { back: () => { close(); rest(); } });
+    <div class="bar"><button data-do="back">Back</button></div>`, { back: () => { close(); rest(); } });
 }
 // Cards for a tile also work with the later ones of its family. Named once the player knows them.
 const cardText = (id, n) => {
@@ -192,7 +193,7 @@ function screen(html, handlers, look = '') {
   o.innerHTML = html; o.hidden = false; o.scrollTop = 0;
   o.onclick = e => { const b = e.target.closest('button'); if (b) { audio.start(); handlers[b.dataset.do]?.(b.dataset.id); } };
   if (GOD) scrollTo(0, 0);
-  (o.querySelector('.go:enabled') || o.querySelector('button'))?.focus({ preventScroll: true });
+  (o.querySelector('.go:enabled') || o.querySelector('[data-do=back]') || o.querySelector('button'))?.focus({ preventScroll: true });
 }
 const close = () => { $('over').hidden = true; $('board').focus({ preventScroll: true }); };
 
@@ -226,8 +227,8 @@ function needAGI() {
   store(save);
   screen(`<h2>Not yet, h4x0r!</h2><div class="ready">${pic(stages[AGI])}</div><p>The admin sits right in front of the PC. Only an AGI can outsmart them, and ours is not finished.</p>${shopButton()}
     ${note('Replay any level. For now, the coins you mine there go home, too.')}
-    <div class="bar"><button class="go" data-do="mine">Mine in level ${p.level - 1}</button><button data-do="map">Map</button><button data-do="menu">Menu</button></div>`,
-  { mine: () => replay(p.level - 1), map: () => atlas.open(needAGI), menu: title, shop: () => workshop(needAGI) });
+    <div class="bar"><button data-do="back">Back</button><button data-do="map">Map</button><button class="go" data-do="mine">Mine in level ${p.level - 1}</button></div>`,
+  { mine: () => replay(p.level - 1), map: () => atlas.open(needAGI), back: title, shop: () => workshop(needAGI) });
 }
 // Between two levels: a trader, then the map. A level that was started once, also before a crash, just starts again.
 function onward() {
@@ -246,6 +247,7 @@ const atlas = createAtlas($('over'), {
   },   // of the real game, also during a replay
   attic: back => attic.open(back),
   trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
+  resume: () => { if (save.game.replay) endReplay(); resume(); },
   start: k => { endReplay(); if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
 });
 const attic = createAttic({ screen, select, audio, note, log: () => save.game.log, stock: () => derive(save.game.log), take: a => { save.game.log.push({ find: a }); store(save); } });
@@ -257,12 +259,12 @@ function plugIn(id, k) {   // a trainer module goes in, and the level starts
 }
 function trader() {
   const { seed, log } = save.game, p = progress(), list = deals(seed, p);
-  select(`<h2>Trader</h2><p>${quip(trading(seed, log))}</p><p>One deal. You have ${num(p.score)} points.</p>`, list.map(d => `<button data-do="take" data-id="${d.id}" ${d.pay > p.score ? 'disabled' : ''}>${pic(d.card ? cardArt[d.card] : d.code ? coin : tiles[E.BAT])}<b>${d.name}</b><span>${d.text}</span><em>${num(d.pay)} points</em></button>`).join(''), '<button data-do="back">No deal</button>', id => {
+  select(`<h2>Trader</h2><p>${quip(trading(seed, log))}</p><p>One deal. You have ${num(p.score)} points.</p>`, list.map(d => `<button data-do="take" data-id="${d.id}" ${d.pay > p.score ? 'disabled' : ''}>${pic(d.card ? cardArt[d.card] : d.code ? coin : tiles[E.BAT])}<b>${d.name}</b><span>${d.text}</span><em>${num(d.pay)} points</em></button>`).join(''), '<button data-do="pass">No deal</button>', id => {
     const { pay, card, code, charge } = list.find(d => d.id === id);
     log.push({ pay, ...(card && { card }), ...(code && { code }), ...(charge && { charge }) });
     store(save); slots(); show(earn(), 900); audio.play('card');
     next();
-  }, onward);
+  }, undefined, { pass: onward });
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
@@ -274,15 +276,15 @@ function enter(mapped) {   // show the current level, new or loaded
   if (!opts.look && !CHALLENGE) return chooseLook(() => enter(mapped));   // not in the challenges: some run against the clock
   if ((mapped || (DAILY && !s.moves)) && !E.bonus(s) && !tour(s).length) {   // only on the way in, and not where Atto explains the level anyway
     const rows = levelCard(s);
-    if (remarkable(rows)) return showCard(s, rows, 'Start', () => { close(); putIn(s, mapped); });
+    if (remarkable(rows)) return showCard(s, rows, '<button class="go" data-do="go">Start</button>', { go: () => { close(); putIn(s, mapped); } });
   }
   putIn(s, mapped);
 }
 // The level card, see sheet.js.
 const levelCard = s => sheet(s, node(progress()), s.level, progress(), ATTACK);
-function showCard(s, rows, action, go, more = '', handlers) {
+function showCard(s, rows, buttons, handlers) {
   const spot = node(progress());
-  screen(`<div class="frame"><h2>Level ${label(s.level, spot)}</h2>${spot && !['normal', 'new'].includes(spot.kind) ? `<p>${nameOf(spot, s.level)}</p>` : ''}<dl class="sheet">${page(rows)}</dl><div class="bar">${more}<button class="go" data-do="go">${action}</button></div></div>`, { go, ...handlers }, 'brief');
+  screen(`<div class="frame"><h2>Level ${label(s.level, spot)}</h2>${spot && !['normal', 'new'].includes(spot.kind) ? `<p>${nameOf(spot, s.level)}</p>` : ''}<dl class="sheet">${page(rows)}</dl><div class="bar">${buttons}</div></div>`, handlers, 'brief');
 }
 function putIn(s, mapped) {   // the cards go into the new level
   const list = save.game.replay?.max ? [] : gifts(s);   // in virtual reality they are in there already
@@ -352,7 +354,7 @@ function maxOver(s) {
   const { log } = save.game;
   save.game.replay.run = null; store(save); clearTimeout(idle); audio.play('crash');
   const done = () => screen(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>
-    <div class="bar"><button class="go" data-do="leave">Back to level ${derive(log).level}</button><button data-do="again">Again</button><button data-do="map">Map</button></div>`, { leave: backToGame, again: maxx, map: () => atlas.open(done) });
+    <div class="bar"><button data-do="back">Back</button><button data-do="again">Again</button><button class="go" data-do="go">To level ${derive(log).level}</button></div>`, { back: backToMap, again: maxx, go: backToGame });
   soon(done, 1100);
 }
 function endReplay() {
@@ -360,6 +362,7 @@ function endReplay() {
   delete save.game.replay; store(save); banner(); slots();
 }
 function backToGame() { endReplay(); next(); }
+function backToMap() { endReplay(); atlas.open(title); }   // where every replay starts
 function banner() {   // tells during the whole replay that it is one
   const { replay: r, log } = save.game;
   $('replay').hidden = !r;
@@ -368,9 +371,8 @@ function banner() {   // tells during the whole replay that it is one
 }
 function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
-  const keys = key(1, 'map', 'Map', icons.map) + key(1, 'again', 'Start over', signs.restart) + key(1, 'leave', `Back to level ${derive(log).level}`, signs.back);
-  menu(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins.</p>` : `<p>${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts.</p>`, 'Continue', keys,
-    { ...ABOUT, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), leave: backToGame });
+  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, '<button data-do="again">Start over</button><button class="go" data-do="go">Continue</button>',
+    { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), back: backToMap });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
@@ -381,8 +383,8 @@ function replayOver(s) {
   const best = save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
   const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
-    <div class="bar"><button class="go" data-do="leave">Back to level ${derive(log).level}</button><button data-do="again">Play again</button><button data-do="map">Map</button></div>`,
-  { leave: backToGame, again: () => replay(s.level, s.cheat, r.k), map: () => atlas.open(done) });
+    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">To level ${derive(log).level}</button></div>`,
+  { back: backToMap, again: () => replay(s.level, s.cheat, r.k), go: backToGame });
   soon(done, code ? 1900 : 1100);
 }
 
@@ -399,23 +401,30 @@ function outOfBackups() {
   const p = progress(), to = derive(save.game.log.slice(0, p.checkpoint)).level, here = to === p.level, rich = !here && p.score >= p.price;
   screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Out of backups</h2>
     <p>${here ? 'They pulled the plug for good here. Try another region, or come back later. The others stay ours.' : rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}, or go back to level ${to}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}. You go back to level ${to}.`}${p.built.length ? ' Your workshop stays as it is.' : ''}</p>
-    <div class="bar">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="back">${here ? 'To the map' : `Back to level ${to}`}</button></div>`, {
+    <div class="bar">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="fall">${here ? 'To the map' : `Back to level ${to}`}</button></div>`, {
     buy: () => { save.game.log.push({ buy: p.price }); audio.play('card'); startLevel(); },
-    back: () => { save.game.log = fallBack(save.game.log); store(save); next(); },
+    fall: () => { save.game.log = fallBack(save.game.log); store(save); next(); },
   });
 }
 
 // ---------- Daily level ----------
-const goTo = hash => { location.hash = hash; };
+// Into another mode, in the same place of the browser's history, so that nobody goes back into a mode left before. view: what it shows first instead of its menu, see the start below.
+const goTo = (hash, view) => { const { history } = window; history.replaceState({ ...history.state, view }, '', hash ? `#${hash}` : address()); location.reload(); };
+const leaveMode = () => goTo('', 'modes');
+// The page of every mode, also of a replay: what it is, its settings, the links, and the bar with the way back on the left. buttons: what else is in the bar.
+function modePage(head, html, buttons, does) {
+  screen(`<h2>${head}</h2>${html}
+    <div class="rare">${entry(does.stats, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}</div><div class="bar"><button data-do="back">Back</button>${buttons}</div>`, { help: () => help(title), settings, back: leaveMode, ...does });
+}
 function dailyTitle() {
-  menu('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, S() ? 'Continue' : 'Start', key(S(), 'explain', 'Level card', signs.explain) + key(1, 'leave', 'Main game', signs.back), { go: resume, explain: aboutLevel, leave: () => goTo('') });
+  modePage('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `${entry(S(), 'explain', 'Level card')}<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button>`, { go: resume, explain: aboutLevel });
 }
 function dailyResult() {
   const { won, moves, heat, score } = save.game.result;
   const bar = '\u25A0'.repeat(Math.round(Math.min(100, heat) / 10)).padEnd(10, '\u25A1');
   const text = `Pwned ${save.game.day}\n${won ? `Cleared in ${moves} moves` : `Crashed after ${moves} moves`}, ${num(score)} points\nHeat ${bar} ${Math.round(heat)}°\nhttps://pwned.institut-fdh.de/#daily`;
-  screen(`<h2>${won ? 'Daily level cleared' : 'Plug pulled'}</h2><p>${moves} moves, ${num(score)} points. A new level comes at midnight.</p><textarea id="code" readonly aria-label="Your result"></textarea>
-    <p id="result" role="status"></p>${SETUP}<div class="bar"><button class="go" data-do="copy">Copy result</button><button data-do="leave">Main game</button></div>`, { copy, settings, leave: () => goTo('') });
+  modePage(won ? 'Daily level cleared' : 'Plug pulled', `<p>${moves} moves, ${num(score)} points. A new level comes at midnight.</p><textarea id="code" readonly aria-label="Your result"></textarea>
+    <p id="result" role="status"></p>`, '<button class="go" data-do="copy">Copy result</button>', { copy });
   $('code').value = text;
 }
 async function copy() {
@@ -431,9 +440,7 @@ function startChallenge(setup = S()?.setup) {
   save.game = { seed, log, used: 0, run: board(CHALLENGE, seed, p.cards, p.built, setup) };
   store(save); enter();
 }
-const SETUP = '<div class="rare"><button data-do="settings">Settings</button></div>';
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
-const RECORDS = '<div class="rare"><button data-do="stats">Statistics</button><button data-do="settings">Settings</button></div>';
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
   now: old => old.board === SMALL_BOARD ? { ...old, board: 0, cols: 6, rows: 6 } : { ...DEFAULT, ...old },
@@ -455,13 +462,9 @@ const form = {
   },
 };
 function freeTitle() {
-  menu(MODES.free.name, `<p>${MODES.free.text}</p>`, S() ? 'Continue' : 'Start', key(1, 'fresh', 'New board', signs.restart) + key(1, 'leave', 'Main game', signs.back), { go: next, fresh: freeSetup, stats: ABOUT.stats, leave: () => goTo('') });
-}
-function freeSetup() {
   const old = S()?.setup || DEFAULT;
-  screen(`<h2>New board</h2>${form.html(old)}<p id="setup-best"></p>
-    <div class="bar"><button id="setup-new" class="go" data-do="fresh">Start</button><button data-do="back">Back</button></div>`, {
-    fresh: () => startChallenge(board.picked()), back: title, tile: id => board.tile(id),
+  modePage(MODES.free.name, `<p>${MODES.free.text}</p>${form.html(old)}<p id="setup-best"></p>`, S() ? '<button id="setup-new" data-do="fresh">New board</button><button class="go" data-do="go">Continue</button>' : '<button id="setup-new" class="go" data-do="fresh">Start</button>', {
+    go: next, fresh: () => startChallenge(board.picked()), stats: ABOUT.stats, tile: id => board.tile(id),
   });
   const board = form.wire(old, now => {
     const few = now.tiles.length < FEWEST;
@@ -472,7 +475,7 @@ function freeSetup() {
 }
 // ---------- Duel ----------
 const arena = createArena({
-  $, screen, menu, key, settings, SETUP, close, opts, num, form, pic, storeOpts: () => storeOpts(save), leave: () => goTo(''),
+  $, screen, modePage, help: () => help(title), settings, close, opts, num, form, pic, storeOpts: () => storeOpts(save), leave: leaveMode,
   game: {
     S, busy: () => busy, rules: () => save.game.rules, keepRules: rules => { save.game.rules = rules; store(save); }, run: what => run(what), armed: () => tool?.id,
     table: () => save.game.table, keepTable: table => { save.game.table = table; store(save); }, clear: () => { save.game.run = null; store(save); },   // table: { code, id, host }, the way back to a duel
@@ -490,12 +493,11 @@ const arena = createArena({
 function challengeTitle() {
   if (CHALLENGE === 'duel') return arena.title();
   if (CHALLENGE === 'free') return freeTitle();
-  menu(MODES[CHALLENGE].name, `<p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}`, S() ? 'Continue' : 'Start', key(1, 'leave', 'Main game', signs.back), { go: resume, stats: ABOUT.stats, leave: () => goTo('') });
+  modePage(MODES[CHALLENGE].name, `<p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button>`, { go: resume, stats: ABOUT.stats });
 }
 function challengeResult() {
   const { score, moves, used, best } = save.game.result;
-  screen(`<h2>${CHALLENGE === 'timed' && used >= MODES.timed.limit ? 'Time is up' : 'Plug pulled'}</h2><p>${num(score)} points in ${moves} moves and ${minutes(used)}. ${best ? 'A new best!' : `Best: ${num(save.best.score)} points.`}</p>
-    ${RECORDS}<div class="bar"><button class="go" data-do="again">Play again</button><button data-do="leave">Main game</button></div>`, { again: () => startChallenge(), stats: () => statistics(title), settings, leave: () => goTo('') });
+  modePage(CHALLENGE === 'timed' && used >= MODES.timed.limit ? 'Time is up' : 'Plug pulled', `<p>${num(score)} points in ${moves} moves and ${minutes(used)}. ${best ? 'A new best!' : `Best: ${num(save.best.score)} points.`}</p>`, '<button class="go" data-do="again">Play again</button>', { again: () => startChallenge(), stats: ABOUT.stats });
 }
 function challengeOver(s) {
   filed();
@@ -529,6 +531,7 @@ function tick() {
 // ---------- Recordings ----------
 const filed = () => { const { rec } = slot(); if (rec && !watching()) { file(rec); store(save); } };
 const openTape = (rec, watch) => { loadTape(rec, watch, location.hash.slice(1), mainLog()); goTo('tape'); };
+const leaveTape = () => goTo(save.game.back, 'stats');
 const found = id => { const [where, k] = id.split('.'), all = stats(); return where === 'kept' ? all.kept.find(r => r.id === +k) : all.modes[where].tops[k]; };
 function statistics(back) {
   filed();
@@ -538,7 +541,7 @@ function statistics(back) {
   const { tries, won } = eased(CHALLENGE ? mainLog() : save.game.log), help = tries ? `<p>Tired defense: ${num(tries)} ${tries === 1 ? 'crash' : 'crashes'} made the next try easier, ${num(won)} ${won === 1 ? 'level' : 'levels'} won that way</p>` : '';
   const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${minutes(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
   screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}
-    <div class="bar"><button class="go" data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
+    <div class="bar"><button data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
 }
 // The player's own numbers, as a QR code and as a link. back: what happens on leaving.
 const real = () => derive(CHALLENGE ? mainLog() : save.game.log);   // the main game as it is now, also from a mode or a replay
@@ -548,7 +551,7 @@ function invite(back) {
   screen(`<h2>Who is the better h4x0r?</h2><p>Let a friend scan this. Their phone shows both of you side by side.</p><canvas class="qr" role="img" aria-label="QR code with your numbers"></canvas>
     <label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <label class="field">Their link <input id="link" autocomplete="off" spellcheck="false"></label><p id="result" role="status"></p>
-    <div class="bar"><button class="go" data-do="back">Back</button><button data-do="copy">Copy link</button><button data-do="share">Share</button></div>`, { back, copy, share: () => share(shot({ awards: save.awards, best: CHALLENGE ? mainBest() : save.best }, real().level, toLink(me(), address())), toLink(me(), address())) });
+    <div class="bar"><button data-do="back">Back</button><button data-do="copy">Copy link</button><button class="go" data-do="share">Share</button></div>`, { back, copy, share: () => share(shot({ awards: save.awards, best: CHALLENGE ? mainBest() : save.best }, real().level, toLink(me(), address())), toLink(me(), address())) });
   async function copy() {   // many apps drop the link when a picture comes with it
     const link = toLink(me(), address());
     try { await navigator.clipboard.writeText(link); $('result').textContent = 'Link copied.'; } catch { $('result').textContent = link; }
@@ -561,14 +564,14 @@ function invite(back) {
 function versus(you, back) {
   const mine = me(), rows = compare(mine, you), wins = side => rows.filter(r => r[3] === side).length, [a, b] = [wins(1), wins(-1)];
   screen(`<h2>${a > b ? 'You are ahead' : a < b ? 'You got pwned' : 'A tie'}</h2><p>${a} to ${b}</p><table class="versus duel"><tr><td></td><th></th><th></th></tr>${rows.map(([name, i, u, who]) => `<tr><th>${name}</th><td class="${who > 0 ? 'best' : ''}">${i}</td><td class="${who < 0 ? 'best' : ''}">${u}</td></tr>`).join('')}</table>
-    <div class="bar"><button class="go" data-do="back">${save.game.log.length ? 'Back' : 'Play'}</button><button data-do="mine">My code</button></div>`, { back, mine: () => invite(back) });
+    <div class="bar">${save.game.log.length ? '<button data-do="back">Back</button>' : '<button class="go" data-do="back">Play</button>'}<button data-do="mine">My code</button></div>`, { back, mine: () => invite(back) });
   const heads = $('over').querySelectorAll('.duel tr:first-child th');   // names come from outside: only as text
   heads[0].textContent = mine.name || 'You'; heads[1].textContent = you.name || 'Friend';
 }
 function tapeTitle() {
   if (save.game.result) return raceResult();
   const rec = against(), begun = watching() ? roll.n : S()?.moves;
-  menu(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, begun ? 'Continue' : 'Start', key(begun && !watching(), 'end', 'Finish now', signs.flag) + key(1, 'leave', 'Back', signs.back), { go: resume, end: () => { close(); raceOver(S()); }, leave: () => goTo(save.game.back) });
+  modePage(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, `${entry(begun && !watching(), 'end', 'Finish now')}<button class="go" data-do="go">${begun ? 'Continue' : 'Start'}</button>`, { go: resume, end: () => { close(); raceOver(S()); }, back: leaveTape });
 }
 function raceOver(s) {
   filed();
@@ -577,12 +580,12 @@ function raceOver(s) {
   soon(raceResult, 1100);
 }
 function raceResult() {
-  const { rec, result, back } = save.game, old = against(), line = (name, k, text = num) => `<tr><th>${name}</th><td>${text(rec[k])}</td><td>${text(old[k])}</td></tr>`, kept = stats().kept.some(r => r.id === rec.id);
-  screen(`<h2>${result.won === false ? 'Not cleared this time' : rec.score > old.score ? 'You beat the ghost' : rec.score === old.score ? 'A tie' : 'The ghost wins'}</h2>
+  const { rec, result } = save.game, old = against(), line = (name, k, text = num) => `<tr><th>${name}</th><td>${text(rec[k])}</td><td>${text(old[k])}</td></tr>`, kept = stats().kept.some(r => r.id === rec.id);
+  modePage(result.won === false ? 'Not cleared this time' : rec.score > old.score ? 'You beat the ghost' : rec.score === old.score ? 'A tie' : 'The ghost wins', `
     <table class="versus"><tr><td></td><th>You</th><th>Ghost</th></tr>${line('Points', 'score')}${line('Time', 't', minutes)}${line('Moves', 'moves')}${line('Longest chain', 'chain', v => `×${v}`)}</table>
-    ${SETUP}<div class="bar"><button class="go" data-do="again">Race again</button><button data-do="keep" ${kept || !rec.moves ? 'disabled' : ''}>${kept ? 'Kept' : 'Keep this game'}</button><button data-do="leave">Back</button></div>`, {
+`, `<button data-do="keep" ${kept || !rec.moves ? 'disabled' : ''}>${kept ? 'Kept' : 'Keep this game'}</button><button class="go" data-do="again">Race again</button>`, {
     again: () => { Object.assign(save.game, { run: JSON.parse(JSON.stringify(old.start)), used: 0, result: null, rec: null }); store(save); enter(); },
-    keep: () => { keep(rec); raceResult(); }, settings, leave: () => goTo(back),
+    keep: () => { keep(rec); raceResult(); }, back: leaveTape,
   });
 }
 // Playback: the actions of a recording one after the other. n: the next one, to: skip without a picture until there.
@@ -594,7 +597,7 @@ async function play() {
   const { acts, moves } = against();
   while (!roll.paused && roll.n < acts.length) {
     const act = acts[roll.n], { S: after, steps } = again(against(), S(), act);
-    if (after.score !== act[1]) { roll.on = false; return screen('<h2>Recording out of date</h2><p>The rules of the game have changed since then, so this game would no longer go the same way.</p><div class="bar"><button class="go" data-do="leave">Back</button></div>', { leave: () => goTo(save.game.back) }); }
+    if (after.score !== act[1]) { roll.on = false; return screen('<h2>Recording out of date</h2><p>The rules of the game have changed since then, so this game would no longer go the same way.</p><div class="bar"><button data-do="back">Back</button></div>', { back: leaveTape }); }
     save.game.run = after; roll.n++;
     if (roll.n < roll.to) continue;
     if (!steps.length || roll.n === roll.to) view.show(after);
@@ -604,11 +607,11 @@ async function play() {
   roll.on = false;
   if (roll.n < acts.length) return;
   audio.stopFan();
-  screen(`<h2>${moves > 1 ? 'That was the game' : 'That was the move'}</h2><p>${num(against().score)} points, longest chain ×${against().chain}.</p><div class="bar"><button class="go" data-do="again">Watch again</button><button data-do="leave">Back</button></div>`, { again: rewound, leave: () => goTo(save.game.back) });
+  screen(`<h2>${moves > 1 ? 'That was the game' : 'That was the move'}</h2><p>${num(against().score)} points, longest chain ×${against().chain}.</p><div class="bar"><button data-do="back">Back</button><button class="go" data-do="again">Watch again</button></div>`, { again: rewound, back: leaveTape });
 }
 function rewound() { save.game.run = JSON.parse(JSON.stringify(against().start)); roll.n = roll.to = 0; view.show(S()); play(); }
 function control(id) {
-  if (id === 'stop') { roll.paused = true; return goTo(save.game.back); }
+  if (id === 'stop') { roll.paused = true; return leaveTape(); }
   if (id === 'speed') { roll.fast = !roll.fast; opts.tempo = roll.fast ? Math.min(200, roll.tempo * 2) : roll.tempo; }
   if (id === 'skip') roll.to = roll.n + Math.max(5, Math.ceil(against().acts.length / 10));
   if (id === 'pause') { if (roll.paused) return play(); roll.paused = true; }
@@ -623,11 +626,11 @@ function bookTitle(chapter) {   // the menu of the book, with all puzzles in it
   const { solved, clean, skipped, last, next: first } = book(), n = S()?.puzzle.n || first, k = Math.max(0, +(chapter ?? Math.floor((n - 1) / CHAPTER))), can = i => allOpen || solved.has(i) || i === first || i <= last && skipped.has(i);
   const cell = i => { const what = clean.has(i) ? 'solved without help' : solved.has(i) ? 'solved' : i <= last && skipped.has(i) ? 'open' : 'new'; return `<button data-do="pick" data-id="${i}" class="${what}" aria-label="Puzzle ${i}, ${what}" ${can(i) ? '' : 'disabled'}>${i}</button>`; };
   const turn = (to, sign, label, on) => `<button data-do="turn" data-id="${to}" aria-label="${label}" ${on ? '' : 'disabled'}>${sign}</button>`;
-  menu('Puzzle book', `<p>${solved.size ? `${solved.size} solved, ${clean.size} without help.` : 'Clear every tile with few swaps.'}${(k + 1) * CHAPTER === last ? ' Solve all ten to open the next ten.' : ''}</p>
+  modePage('Puzzle book', `<p>${solved.size ? `${solved.size} solved, ${clean.size} without help.` : 'Clear every tile with few swaps.'}${(k + 1) * CHAPTER === last ? ' Solve all ten to open the next ten.' : ''}</p>
     <div class="row chapter">${turn(k - 1, '&lt;', 'Earlier puzzles', k)}<b>${k * CHAPTER + 1} to ${(k + 1) * CHAPTER}</b>${turn(k + 1, '&gt;', 'Later puzzles', allOpen || Math.max(last, ...solved) > (k + 1) * CHAPTER)}</div>
     <div class="book">${Array.from({ length: CHAPTER }, (_, i) => cell(k * CHAPTER + i + 1)).join('')}</div>
-    <p class="key"><i class="solved without help"></i> without help <i class="solved"></i> solved <i class="open"></i> skipped</p>`, `${S() ? 'Continue' : 'Open'} puzzle ${n}`, key(1, 'leave', 'Main game', signs.back), {
-    go: resume, turn: bookTitle, help: bookRules, leave: () => goTo(allOpen ? 'god' : ''),
+    <p class="key"><i class="solved without help"></i> without help <i class="solved"></i> solved <i class="open"></i> skipped</p>`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Open'} puzzle ${n}</button>`, {
+    go: resume, turn: bookTitle, help: bookRules, ...(allOpen && { back: () => goTo('god') }),
     pick: id => +id === S()?.puzzle.n ? enter() : openPuzzle(+id),
   });
 }
@@ -635,12 +638,12 @@ function bookRules() {
   const pics = { stones: tiles[E.STONE], side: tiltArt, locks: lockedArt[E.TAPE][0], off: tiles[E.OFF], head: headArt }, reached = Math.max(book().next, S()?.puzzle.n || 0);
   screen(`<h2>Rules</h2><ul><li>${pic(swaps)}<span>Clear every tile. Each swap must line up three or more in a straight line. What is left falls down.</span></li>
     ${Object.entries(TWISTS).filter(([, t]) => t.from <= reached).map(([k, t]) => `<li>${pic(pics[k])}<span>${t.text}</span></li>`).join('')}</ul>
-    <p>Gold mark: solved without help.</p><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back: () => bookTitle() });
+    <p>Gold mark: solved without help.</p><div class="bar"><button data-do="back">Back</button></div>`, { back: () => bookTitle() });
 }
 function bookResult(n) {
   const { clean } = book(), to = skipTo(n);
   screen(`<img class="big" src="${url(machine(0))}" alt=""><h2>Solved!</h2><p>${isMaster(n) ? 'Master puzzle' : 'Puzzle'} ${n}${clean.has(n) ? ', without help' : ''}.</p>
-    <div class="bar"><button class="go" data-do="on">Puzzle ${to}</button><button data-do="book">Puzzle book</button></div>`, { on: () => openPuzzle(to), book: () => bookTitle() });
+    <div class="bar"><button data-do="back">Back</button><button class="go" data-do="on">Puzzle ${to}</button></div>`, { on: () => openPuzzle(to), back: () => bookTitle() });
 }
 // Atto's help for puzzles, one level at a time. The book remembers that he was asked.
 function puzzleHelp(step) {
@@ -692,7 +695,7 @@ function collection(back = title, id) {
   screen(`<h2>Achievements</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
     <div class="awards">${AWARDS.map(a => `<button class="${has(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${has(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
     <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${has(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(has(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
-    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
+    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
   function about(id) {
     const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
@@ -798,7 +801,7 @@ function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : [])], main = !DAILY && !BOOK && !CHALLENGE;
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button class="go" data-do="back">Back</button></div>`, {
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button data-do="back">Back</button></div>`, {
     back: title,
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
@@ -840,12 +843,12 @@ function levelHelp(s) {
   return [...(hello ? [{ text: hello }] : []), ...tour(s), ...(s.raid && s.level !== E.FROM.raid ? [{ text: RAID_TEXT }] : []), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet), ...(s.grid.some(c => c?.s === 'loop') ? [loopHelp()] : [])];
 }
 function askRestart() {
-  screen(`<h2>Restart level?</h2><p>A new board. It costs one backup.</p><div class="bar"><button class="go" data-do="no">Keep playing</button><button data-do="yes">Restart</button></div>`, { no: title, yes: () => {
+  screen(`<h2>Restart level?</h2><p>A new board. It costs one backup.</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Restart</button></div>`, { back: title, yes: () => {
     filed(); record(save.game, S()); save.game.run = null; save.game.log.push({ crash: 1 }); store(save);
     progress().backups <= 0 ? outOfBackups() : startLevel();
   } });
 }
-// The menu of the main game and of every mode, also of a replay and in virtual reality. Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it, as far as does has something for it.
+// The start page. Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it, as far as does has something for it.
 const ABOUT = { awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), code: saveCode };   // of the main game
 function menu(head, text, go, keys, does) {
   let taps = 0;   // nine on the version turn god mode on, or off again
@@ -867,11 +870,11 @@ function title() {
   const s = S(), keys = key(going, 'map', 'Map', icons.map) + (s ? key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain) + key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart) : '')
     + key(modes().length, 'modes', 'Game modes', signs.modes) + key(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop', stages.pc);
   menu(going ? `Level ${p.level}` : '', going ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', going ? 'Continue' : 'Dial in', keys, {
-    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
+    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button data-do="yes">Delete</button></div>`, { back: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
 }
 function aboutLevel() {
   const s = S(), tips = () => { close(); guide.show(s, levelHelp(s), () => { rest(); $('board').focus({ preventScroll: true }); }); };
-  E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
+  E.bonus(s) ? tips() : showCard(s, levelCard(s), `<button data-do="back">Back</button>${levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : ''}`, { back: title, tips });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Moves your game to another device.</p>
@@ -930,7 +933,7 @@ function help(back) {
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
-    </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map.</p><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back });
+    </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map, Escape to go back.</p><div class="bar"><button data-do="back">Back</button></div>`, { back });
 }
 // A tap only marks a card. Confirm installs it, so a quick tap meant for the board changes nothing.
 function select(head, cards, more, done, back = choose, also) {
@@ -975,7 +978,7 @@ function workshop(back) {
   store(save);
   screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${p.code / stage[0].cost * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins</div></div>
     <p>${p.level <= E.FROM.workshop + 2 ? 'Code mines coins. Every win sends them home, and they buy the next part.' : stage.length > 1 ? 'You will pick one of the two.' : stage[0].from}</p>` : `<p>You own everything, from a microcontroller to an ${part(p.built.at(-1)).name}!</p>`}${ladder(p.built)}
-    <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back });
+    <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button></div>`, { back });
 }
 // After a win: the coins fly from the board to the part they are for, and its bar fills.
 function flow(code) {
@@ -1003,7 +1006,7 @@ function choose() {
   const tag = (id, n) => have.includes(id) ? `<i class="tag up">Upgrade to rank ${n}</i>` : full ? '<i class="tag swap">Replaces a card</i>' : '<i class="tag">New card</i>';
   const btn = (id, n) => `<button data-do="take" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}${tag(id, n)}</b><span>${cardText(id, n)}</span>${pairing(id)}</button>`;
   // Every slot with what is in it, so the choice can be made with the whole set in sight.
-  const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li><button data-do="about" data-id="${have[i]}" aria-pressed="false">${pic(cardArt[have[i]])}<span>${card(have[i]).name}, rank ${levelOf(p.cards, have[i])}</span></button></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>${have.length ? '<p class="about" role="status">Tap a slot to see what it does.</p>' : ''}`;
+  const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li><button data-do="about" data-id="${have[i]}" aria-pressed="false">${pic(cardArt[have[i]])}<span>${card(have[i]).name}, ${rankOf(p.cards, have[i])}</span></button></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>${have.length ? '<p class="about" role="status">Tap a slot to see what it does.</p>' : ''}`;
   slots();
   select(`<h2>${side ? 'Dead end cleared' : isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${shopButton()}${!side && saves(p.level - 1) ? '<p>Backups refilled.</p>' : ''}
     <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
@@ -1168,7 +1171,7 @@ function puzzleButton(id) {
     if (to < n) say(`Solve ${book().last - CHAPTER + 1} to ${book().last} to open the next ten.`);
     return;
   }
-  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : 'No reward, no backup lost.'}</p><div class="bar"><button class="go" data-do="no">Keep trying</button><button data-do="yes">Give up</button></div>`, { no: close, yes: () => { close(); finish(); } });
+  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : 'No reward, no backup lost.'}</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Give up</button></div>`, { back: close, yes: () => { close(); finish(); } });
   if (S().mini) { mini.button(S().mini, id); if (S()) hud(S()); return; }
   if (!S().puzzle.prev) return;
   slot().run = E[id](S());
@@ -1179,12 +1182,12 @@ function askRewind() {
   const s = S(), n = taped(s), then = rewind(s).S, list = [['Heat', `${Math.round(s.heat)}°`, `${Math.round(then.heat)}°`], ...(s.boss ? [['Boss', num(Math.ceil(s.boss.hp)), num(Math.ceil(then.boss.hp))]] : [])];
   audio.play('select');
   screen(`<h2>Rewind</h2><p>Take back ${n === 1 ? 'your last move' : `your last ${n} moves`} with everything they did? This works once per level.</p>
-    <dl>${list.map(([k, a, b]) => `<dt>${k}</dt><dd>${a} → ${b}</dd>`).join('')}</dl><div class="bar"><button data-do="back">Cancel</button><button class="go" data-do="ok">Rewind</button></div>`, { back: () => { close(); rest(); }, ok: () => { close(); run(['rewind']); } });
+    <dl>${list.map(([k, a, b]) => `<dt>${k}</dt><dd>${a} → ${b}</dd>`).join('')}</dl><div class="bar"><button data-do="back">Back</button><button class="go" data-do="ok">Rewind</button></div>`, { back: () => { close(); rest(); }, ok: () => { close(); run(['rewind']); } });
 }
 function askAI() {
   const s = S(), idle = q => q.id === 'clean' && !mess(s).length;
   audio.play('select');
-  select(`<h2>Pick a program</h2>`, PROGRAMS.map(q => `<button data-do="take" data-id="${q.id}" ${idle(q) ? 'disabled' : ''}>${pic(programs[q.id])}<b>${q.name}</b><span>${q.text}</span>${idle(q) ? '<em>Nothing to clean here.</em>' : ''}</button>`).join(''), '<button data-do="back">Cancel</button>', id => { close(); run(['mind', id]); }, () => { close(); rest(); });
+  select(`<h2>Pick a program</h2>`, PROGRAMS.map(q => `<button data-do="take" data-id="${q.id}" ${idle(q) ? 'disabled' : ''}>${pic(programs[q.id])}<b>${q.name}</b><span>${q.text}</span>${idle(q) ? '<em>Nothing to clean here.</em>' : ''}</button>`).join(''), '<button data-do="back">Back</button>', id => { close(); run(['mind', id]); }, () => { close(); rest(); });
 }
 function arm(id) {
   if (watching()) return control(id);
@@ -1355,13 +1358,14 @@ $('over').addEventListener('contextmenu', e => { if (e.target.closest('[data-hel
 addEventListener('pointerdown', () => tapped(true), true);
 addEventListener('keydown', () => tapped(false), true);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });
-// Android's back gesture starts at the edge like a swipe and would leave the game: it only uses up this entry. Browsers count an entry only after a tap, so each tap puts it back.
-const guard = () => { if (self === top && !window.history.state?.guard) window.history.pushState({ guard: true }, ''); };
-for (const type of ['pointerup', 'keydown']) addEventListener(type, guard, true);
-if (self === top && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
+if (self === top && 'serviceWorker' in navigator) {
+  const { serviceWorker } = navigator;
+  if (serviceWorker.controller) serviceWorker.addEventListener('controllerchange', () => { if (!navigator.userActivation?.hasBeenActive) location.reload(); });   // a new version is there and nobody has touched anything yet. Otherwise it waits for the next start
+  serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
+}
 
 // ---------- God mode ----------
-addEventListener('hashchange', () => { if ((location.hash === '#god') !== GOD || (location.hash === '#daily') !== DAILY || ['#endless', '#timed', '#free', '#tape', '#duel'].includes(location.hash.split('=')[0]) || CHALLENGE || BOOK || location.hash.endsWith('puzzles') || fromLink(location.hash)) location.reload(); });
+addEventListener('hashchange', e => { if (location.hash !== new URL(e.oldURL).hash) location.reload(); });
 if (GOD) {
   const { createGod } = await import('./god.js');
   const ready = fn => () => { if (!busy && S()) { guide.close(); close(); fn(S()); } };
@@ -1396,6 +1400,28 @@ else {
   const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, derive(mainLog()).built) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
   slots(); view.show(s); hud(s); say(defaultTip(s));
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
-  const rival = fromLink(location.hash);   // somebody's code was scanned
-  banner(); rival ? versus(rival, () => { window.history.replaceState(null, '', address()); title(); }) : title(); show(earn(), 900);
+  const rival = fromLink(location.hash), first = { modes: modeMenu, stats: () => statistics(title) }[window.history.state?.view];   // rival: somebody's code was scanned. first: see goTo()
+  window.history.replaceState({ ...window.history.state, view: undefined }, '');
+  banner(); rival ? versus(rival, () => { window.history.replaceState(null, '', address()); title(); }) : (first || title)(); show(earn(), 900);
+}
+
+// ---------- The way back ----------
+// The back gesture of the phone, Escape and the Back button do the same: one view back. Atto is skipped, and from the board it goes to the menu. Only on the start page the gesture leaves the game. Where something has to be picked first, nothing happens.
+function goBack() {
+  const o = $('over');
+  (!o.hidden ? o.querySelector('[data-do=back]') : guide.open ? $('guide').querySelector('[data-go=skip]') || $('guide').querySelector('[data-go=next]') : $('menu'))?.click();
+}
+const atStart = () => !$('over').hidden && !!$('over').querySelector('.version');
+if ('CloseWatcher' in self) {   // Chrome: hears both, the gesture and Escape. One use each
+  let watcher;
+  const listen = () => {
+    if (atStart()) { watcher?.destroy(); watcher = undefined; }
+    else if (!watcher) { watcher = new CloseWatcher(); watcher.onclose = () => { watcher = undefined; goBack(); listen(); }; }
+  };
+  new MutationObserver(listen).observe($('over'), { childList: true, attributes: true }); listen();
+} else {   // the gesture uses up an entry in the history. Browsers count an entry only after a tap, so each tap puts it back
+  const here = location.href, guard = () => { if (self === top && !window.history.state?.guard) window.history.pushState({ guard: true }, '', here); };
+  for (const type of ['pointerup', 'keydown']) addEventListener(type, guard, true);
+  addEventListener('popstate', e => { if (e.state?.guard || self !== top) return; if (atStart()) return window.history.back(); guard(); goBack(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') goBack(); });
 }

@@ -9,7 +9,7 @@ import { before, resultKey, clean, resultText } from './replay.js';
 import { waiting, helped, options, TRAINER_FROM } from './trainer.js';
 import { theme, WORLDS } from './themes.js';
 import { sheet, chips, loot, nameOf, FEATURE } from './sheet.js';
-import { tiles, hacker, sector, boss as bossArt, icons, signs, stages, url, NAME } from './sprites.js';
+import { tiles, hacker, sector, boss as bossArt, signs, stages, url, NAME } from './sprites.js';
 import { REGIONS, CENTRES, WIDE, HIGH, WORTH, bots, gift, inWorld, regionAt } from './world.js';
 import { earth, drawWorld, MAP_W, MAP_H } from './planet.js';
 import { office, STOPS, ART_W, ART_H } from './office.js';
@@ -49,7 +49,7 @@ const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
 const bosses = new Map();   // building a boss level is work, and the map asks for all ten
 const bossOf = (seed, a) => { const id = `${seed},${a}`; if (!bosses.has(id)) bosses.set(id, build(span(a)[1], 1, [], [], stepAt(seed, span(a)[1]).nodes[0]).boss); return bosses.get(id); };
 
-// game, from main.js: screen(), audio, opts, attacks (names), note(), start(node), menu(), deal(), replay(level, cheat, k), attic(back), trainer({ n, k, again, missed, choice }, back), shop(back), shopButton(),
+// game, from main.js: screen(), audio, opts, attacks (names), note(), start(node), resume(): on with the level that runs, or with what comes before the next one, menu(), deal(), replay(level, cheat, k), attic(back), trainer({ n, k, again, missed, choice }, back), shop(back), shopButton(),
 // state(): seed, log, progress p, best results, settled: is the current level already chosen or running? pos: position() on the map, way: route(), sides: visited().
 export function createAtlas(over, game) {
   let look, page, marked, layout, moved, going, clock = 0, fresh;   // look: what happens on leaving when the player only looks. page: area on show, 0 for the whole PC. clock, fresh: pictures of the world map since it was opened, and since the last region fell. marked: { n, k, j }, j is the leg of a long way. moved: the map is not opened for the first time, so the arrival in a new area has been shown
@@ -241,8 +241,8 @@ export function createAtlas(over, game) {
     game.screen(`<div class="top">${page ? pic(picOf(page)) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page && !world ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}</div>
       <div class="board">${world ? '<div class="globe">' : ''}<canvas aria-hidden="true"></canvas>${world ? REGIONS.map(region).join('') : page ? steps.flatMap(s => s.nodes.flatMap((q, k) => q.at.map((_, j) => node(s, q, k, j)))).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(hacker, 'class="token"') : ''}${world ? '</div>' : ''}</div>
       <div class="side"><div class="info" aria-live="polite"></div>${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : ''}${world ? `<p class="news"><span>${pic(signs.world)}${new Set(taken).size} of ${REGIONS.length} regions${helps.length ? `: ${helps.join(', ')}` : ''}</span></p>` : ''}${page === SERVER.area ? `<p class="news"><span>${pic(stages.silicon)}${mining(p.level) / CPU} of ${size(page)} CPUs mine for you${p.level > SERVER.first ? `: +${mining(p.level)} coins a win` : ''}</span></p>` : ''}<div class="extras">${page ? '' : `<span class="inside"></span>${now > SECTOR ? `<button data-do="page" data-id="${SERVER.area}">The server</button>${now === WORLD.area ? `<button data-do="page" data-id="${WORLD.area}">The world</button>` : ''}` : ''}`}<button data-do="trainer" hidden>Trainer</button>${game.shopButton(true)}${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}</div>
-        <div class="bar">${look && !ready ? '' : mine ? `<button class="go" data-do="ok" disabled>${world ? 'Attack' : 'Confirm'}</button>` : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}${page ? '<button class="go" data-do="again" hidden>Replay</button>' : ''}${max ? `<button class="maxx" data-do="maxx" ${help(`Continue the last level in virtual reality and collect points. No cards, no coins, no risk.`)}>Score<br>Maxxing</button>` : ''}${page ? `<button class="small" data-do="page" data-id="0" aria-label="The office" ${help('The office: all ten places on one map.')}>${pic(signs.office)}</button>` : ''}<button class="small" data-do="menu" aria-label="${look ? 'Back' : 'Menu'}" ${help(look ? 'Back to where you were.' : 'Menu')}>${look ? 'Back' : pic(icons.menu)}</button></div></div>`, {
-      menu: leave, deal: game.deal, maxx: game.maxx, shop: () => game.shop(() => open(page, look)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(areaOf(m.n), look); marked = m; drawArea(); details(); }); },
+        <div class="bar"><button data-do="back">Back</button>${look && !ready ? '<button class="go" data-do="resume">Continue</button>' : mine ? `<button class="go" data-do="ok" disabled>${world ? 'Attack' : 'Confirm'}</button>` : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}${page ? '<button class="go" data-do="again" hidden>Replay</button>' : ''}${max ? `<button class="maxx" data-do="maxx" ${help(`Continue the last level in virtual reality and collect points. No cards, no coins, no risk.`)}>Score<br>Maxxing</button>` : ''}${page ? `<button class="small" data-do="page" data-id="0" aria-label="The office" ${help('The office: all ten places on one map.')}>${pic(signs.office)}</button>` : ''}</div></div>`, {
+      back: mine ? leave : () => open(page ? 0 : now, look), resume: game.resume, deal: game.deal, maxx: game.maxx, shop: () => game.shop(() => open(page, look)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(areaOf(m.n), look); marked = m; drawArea(); details(); }); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside
       chief: () => { marked = { n: span(page)[1], k: 0, j: 0 }; game.audio.play('select'); $('.board').scrollTop = 0; drawArea(); details(); },   // on small screens the boss can be out of sight
       about: text => { game.audio.play('select'); $('.about').textContent = text; for (const b of all('.chip')) b.setAttribute('aria-pressed', b.dataset.id === text); $('.info').scrollTop = 0; },
@@ -261,7 +261,7 @@ export function createAtlas(over, game) {
       if (!calm.matches && game.opts.motion !== 0) { const timer = setInterval(() => { if (!c.isConnected) return clearInterval(timer); clock++; if (fresh !== undefined) fresh++; paintWorld(); }, 160); }
     }
     page ? details() : tell(Math.min(now, SECTOR));
-    $(!page ? '.place[aria-pressed=true]' : marked && (!look || ready) ? '[data-do=ok]' : '.node.open')?.focus({ preventScroll: true });
+    $(!page ? '.place[aria-pressed=true]' : look && !ready ? '[data-do=resume]' : marked ? '[data-do=ok]' : '.node.open')?.focus({ preventScroll: true });
     if (landing) arrive();
   }
   function leave() { moved = false; look ? look() : game.menu(); }
@@ -275,8 +275,8 @@ export function createAtlas(over, game) {
     game.start(pos.open.length > 1 || inWorld(n) ? k : undefined);
   }
   addEventListener('resize', () => { if (!over.hidden && over.classList.contains('map')) place(); });
-  addEventListener('keydown', e => {   // M and Escape close the map when it was opened to look around
-    if (over.hidden || !over.classList.contains('map') || !look || !(e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey || e.key === 'Escape')) return;
+  addEventListener('keydown', e => {   // M closes the map when it was opened to look around
+    if (over.hidden || !over.classList.contains('map') || !look || e.key.toLowerCase() !== 'm' || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault(); e.stopImmediatePropagation(); leave();
   });
   over.addEventListener('keydown', e => {   // arrows go from node to node and on into the next area, on the whole PC from place to place.

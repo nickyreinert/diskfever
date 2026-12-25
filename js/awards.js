@@ -51,7 +51,7 @@ export const AWARDS = [
   { id: 'meta', metal: 1, vr: true, name: 'Metaverse mogul', text: 'Score 100,000 points in virtual reality.', test: ({ s }) => s?.goals?.[0]?.k === 'max' && s.score >= 1e5 },
   { id: 'half', metal: 1, name: 'Middle management', text: 'Defeat 5 bosses.', test: ({ p }) => p.level > FROM.boss * 5 },
   { id: 'chill', metal: 2, name: 'Frosty finish', text: 'Clear a level after level 30 with less than 20° on the meter.', test: ({ s, won }) => won && s.level > 30 && !!s.heatStep && s.heat < 20 },
-  { id: 'match', metal: 2, name: 'Perfect fit', text: 'Own both cards of a combo at full rank.', test: ({ p, log }) => Object.values(PAIRS).some(ids => log.some(e => ids.includes(e.card)) && ids.every(id => levelOf(p.cards, id) >= card(id).max)) },
+  { id: 'match', metal: 2, name: 'Perfect fit', text: 'Own both cards of a combo at rank 3, or as high as they go.', test: ({ p, log }) => Object.values(PAIRS).some(ids => log.some(e => ids.includes(e.card)) && ids.every(id => levelOf(p.cards, id) >= Math.min(3, card(id).max || 3))) },
   { id: 'flood', metal: 2, name: 'Avalanche', text: 'Get a chain of 12.', test: ({ steps }) => chain(steps) >= 12 },
   { id: 'uptime', metal: 2, name: 'Five nines', text: 'Clear 50 levels in a row without a crash.', test: ({ log }) => calmWins(log) >= 50 },
   { id: 'rich', metal: 2, name: 'Seven digits', text: 'Have 1,000,000 points.', test: ({ p }) => p.score >= 1e6 },

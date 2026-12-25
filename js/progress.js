@@ -1,9 +1,9 @@
 // Saved game as a log (stack of events). Level, cards, slots,
 // backups and a pending card choice are derived from it.
 import { cleared } from './log.js';
-import { SECTOR, TIRED, MAX_TIRED, picksCard, hash } from './levels.js';
+import { SECTOR, slotsAt, TIRED, MAX_TIRED, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
-import { pick, FROM, SERVER, WORLD, NEW } from './engine.js';
+import { pick, FROM, SERVER, WORLD, NEW, PIXEL } from './engine.js';
 import { AWARDS, HIDDEN } from './awards.js';
 import { PICTURES } from './secrets.js';
 import { shop, inOrder, part, MAX_CODE } from './workshop.js';
@@ -17,7 +17,7 @@ export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
 export const CHALLENGE = { '#endless': 'endless', '#timed': 'timed', '#free': 'free', '#tape': 'tape', '#duel': 'duel' }[globalThis.location?.hash.split('=')[0]];   // see challenge.js. tape: a recording to watch or to play against, see record.js. duel: can have a code behind it, see arena.js
 const MAIN = 'pwned.v1', KEY = GOD ? 'pwned.god' : DAILY ? 'pwned.daily' : CHALLENGE ? `pwned.${CHALLENGE}` : BOOK ? `pwned.${location.hash.slice(1)}` : MAIN;
-export const FINAL = 100, BACKUPS = 3, MAX_SLOTS = 12, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
+export const FINAL = 100, BACKUPS = 3, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 export const saves = n => n % SAVE_POINT === 0 || n >= SERVER.last;   // in the world with every region, so none is ever lost
 
 // start: a new game from a later level begins with that many events nobody played.
@@ -36,7 +36,7 @@ export function derive(log) {
     level: wins + 1, cards, checkpoint: point, crashes,
     failed: log.slice(lastDone + 1).filter(e => e.crash).length + log.flatMap(e => e.tries || []).filter(n => n === wins + 1).length,   // tries of this level so far, also those from before a fall back to the save point
     tired: log.findLast(e => 'tired' in e)?.tired ?? TIRED,   // tired defense: how many percent each of them takes off the heat, from the settings
-    slots: Math.min(MAX_SLOTS, 3 + Math.floor(wins / SECTOR)),
+    slots: slotsAt(wins),
     backups: since.reduce((b, e) => e.crash ? b - 1 : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // fix: a repair shop brought one back
     allCrashes: log.reduce((s, e) => s + (e.crash || e.lost || 0), 0),   // lost: crashes from before a fall back to the save point
     score: log.reduce((s, e) => s + (e.win || e.leg || e.side || 0) - (e.buy || 0) - (e.pay || 0), 0),   // pay: a deal with the trader
@@ -110,6 +110,7 @@ export function load() {
   const { margin, colour, ...opts } = save.opts;   // from before there was a look. Whoever changed one of them keeps both
   save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, motion: 100, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
+  for (const k of ['run', 'last']) if (save.game[k]?.grid?.some(c => c?.t === PIXEL)) save.game[k] = null;   // a picture of glowing pixels, from before the 0days: the level starts again with a new board
   return save;
 }
 export function storeOpts(save) {   // the settings are the same everywhere, and the main game keeps them

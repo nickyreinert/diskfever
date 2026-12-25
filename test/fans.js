@@ -17,13 +17,13 @@ for (let n = E.FROM.heat; n <= E.FROM.finale; n++) if (!isBonus(n)) for (let see
   }
 }
 assert(checked > 1000);
-{   // The three cooling cards: every rank helps, the last one less than those before it. Heat stays a whole number
-  const ranks = (id, value) => Array.from({ length: CARDS.find(c => c.id === id).max + 1 }, (_, n) => value(Array(n).fill(id)));
+{   // The three cooling cards: every rank helps, and the later ones add less than the first. Heat stays a whole number
+  const ranks = (id, value) => Array.from({ length: (CARDS.find(c => c.id === id).max || 8) + 1 }, (_, n) => value(Array(n).fill(id)));
   const total = (cards, wanted) => { let sum = 0; for (let seed = 0; seed < 12; seed++) for (const moves of [0, 1]) { const S = { ...build(E.FROM.workshop - 1, seed, [], []), cards, moves, heat: 500 }; for (const m of E.moves(S)) { const r = E.move(S, ...m); assert(Number.isInteger(r.S.heat), `${cards}: ${r.S.heat}`); if (wanted(S, m, r)) sum -= r.S.heat; } } return sum; };
   const lines = kind => (S, m, r) => E.groups(r.steps.find(q => q.k === 'swap').S.grid).some(g => g.t === kind);
   for (const [id, wanted] of [['sink', () => true], ['fan', lines(E.FAN)], ['cache', lines(E.CHIP)]]) {
     const cool = ranks(id, cards => total(cards, wanted)), more = cool.slice(1).map((v, i) => v - cool[i]);
-    assert(more.every(v => v > 0) && more.at(-1) < more.at(-2), `${id}: ${more}`);
+    assert(more.every(v => v > 0) && Math.max(...more.slice(2)) < more[0], `${id}: ${more}`);
   }
 }
 console.log(`${checked} swaps that line up fans: all cool`);

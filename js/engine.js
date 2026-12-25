@@ -149,11 +149,13 @@ export const FINALE = [
 export const RETURN = 12;   // damage of a log file that goes back to the last boss
 export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floor((S.boss.max - S.boss.hp) * FINALE.length / S.boss.max)) : 0;
 
-// The top ranks of the three cooling cards add less than the ranks before: at full strength all of them together took the heat out of the game.
-export const fanCool = rank => 3 + Math.min(rank, 2.5);
-const sinkCool = S => Math.min(count(S, 'sink'), 2 + S.moves % 2), cached = S => Math.min(0.5 * count(S, 'cache'), 0.75);
+// What the ranks of a card are worth. There is no end to them, but the later ones add less: at full strength they took the heat out of the game.
+export const grade = rank => Math.min(rank, 2) + Math.max(0, rank - 2) / 2, fanCool = rank => 3 + grade(rank);
+export const lucky = rank => (2 * Math.min(rank, 3) + Math.max(0, rank - 3)) / 10, chill = rank => 3 * Math.min(rank, 3) + Math.max(0, rank - 3);   // packer and sound card
+const inTurns = (v, k) => Math.floor(v * (k + 1)) - Math.floor(v * k);   // 2.5° are 2° and 3° in turns
+const sinkCool = S => inTurns(grade(count(S, 'sink')), S.moves), cached = S => [0, 0.5, 0.75, 0.9, 1][Math.min(4, count(S, 'cache'))];
 // Tired defense takes off less than a degree: 14.5° are 14° and 15° in turns.
-const step = S => Math.floor(S.heatStep * (S.moves + 1)) - Math.floor(S.heatStep * S.moves);
+const step = S => inTurns(S.heatStep, S.moves);
 // Heat of the next move. Water cooling: every 5th move is free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || lasts(S, 'still') > 0;
 export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, step(S) - sinkCool(S) + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
@@ -327,6 +329,7 @@ export function deliver(S, turn) {   // a log file reaches its reader
   if (S.boss) hurt(S, turn, RETURN);
 }
 
+const luck = S => { const p = lucky(count(S, 'packer')), sure = Math.floor(p); return sure + (rnd(S) < p - sure); };   // how often a goal tile counts on top
 function removeTile(S, turn, i, c) {
   if (S.floor[i]) S.floor[i]--;
   if (c.t === SCANNER) { turn.killed++; return; }
@@ -339,7 +342,7 @@ function removeTile(S, turn, i, c) {
     return;
   }
   for (const g of S.goals) if (g.k === 'clear') g.have++;
-  const m = turn.twice ? 2 : 1, twice = m * (rnd(S) < 0.2 * count(S, 'packer') ? 2 : 1);
+  const m = turn.twice ? 2 : 1, twice = m * (1 + luck(S));
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
   if (c.t === FAN) S.heat = Math.max(0, S.heat - m * fanCool(count(S, 'fan')));
   if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + m * (1 + 0.5 * count(S, 'akku')));
@@ -388,7 +391,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
   const open = S.pipe?.cells.filter(i => S.pipe.open.includes(i) || hit.includes(i)), flushed = open?.length === PIPE;
   if (open) S.pipe = { cells: S.pipe.cells, open };
   if (turn.chain >= 3) {
-    S.heat = Math.max(0, S.heat - 3 * count(S, 'sound'));
+    S.heat = Math.max(0, S.heat - chill(count(S, 'sound')));
     if (active(S.cards, 'mixtape')) S.energy = Math.min(MAX_ENERGY, S.energy + 2);
   }
   S.heat = Math.round(S.heat);   // fans can cool half degrees
@@ -427,7 +430,7 @@ export function cascade(S, turn, hot = []) {
       else if (g.t === SPEAKER) made.push({ i: at, t: SPEAKER, full: 1 });
       if (g.t === SPEAKER) did.push({ t: SPEAKER, i: at });
       if (g.t === BUFFER) did.push({ t: BUFFER, i: at, n: g.cells.reduce((a, c) => a + (S.grid[c].n || 0), 0) });
-      if (g.t === PATCH) { S.free = Math.min(MAX_FREE, (S.free || 0) + 1); did.push({ t: PATCH, i: at }); }
+      if (g.t === PATCH) { S.free = Math.max(S.free || 0, Math.min(MAX_FREE, (S.free || 0) + 1)); did.push({ t: PATCH, i: at }); }
       if (g.t === MONITOR) { S.twice = Math.max(S.twice || 0, S.moves + 1); did.push({ t: MONITOR, i: at }); }
       if (g.t === CODE || g.t === MONITOR) S.code = (S.code || 0) + g.cells.length - 2;
       if (g.t === CODE) did.push({ t: CODE, i: at, n: g.cells.length - 2 });
@@ -577,8 +580,8 @@ export function finish(S, turn) {
     S.heat = Math.max(0, S.heat - BUNDLE_COOL); S.energy = Math.min(MAX_ENERGY, S.energy + BUNDLE_ENERGY);
     snap(S, turn, { k: 'bundle' });
   }
-  if (!won(S) && S.heat >= 100 && count(S, 'ups') && !S.upsUsed) {
-    S.upsUsed = true; S.heat = active(S.cards, 'bypass') ? 30 : 60; snap(S, turn, { k: 'ups' });
+  if (!won(S) && S.heat >= 100 && count(S, 'ups') > (S.upsUsed || 0)) {
+    S.upsUsed = (S.upsUsed || 0) + 1; S.heat = active(S.cards, 'bypass') ? 30 : 60; snap(S, turn, { k: 'ups' });
   }
   if (!won(S) && (!moves(S).length || groups(S.grid).length)) { settle(S); snap(S, turn, { k: 'shuffle' }); }   // no move left, or a chain that reached its limit
   shine(S, turn.steps.flatMap(q => q.k === 'clear' ? q.gone.map(g => g.i) : []));
