@@ -3,11 +3,12 @@ import { area, bright, untilBay, LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFE
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
+import { STRONG } from './turns.js';
 import { tiles, face, outline, attackArt, locked, grey, popup, sector, COLOUR, NAME } from './sprites.js';
 import { theme } from './themes.js';
 import { areaOf } from './levels.js';
 import { PROGRAMS } from './ai.js';
-const CELL = 26, SIZE = CELL * W;
+const CELL = 26, SIZE = CELL * W, SIDES = ['#1f8fa6', '#c2562a'];   // SIDES: the fields of a duel, mine and theirs
 const px = i => (i % W) * CELL, py = i => Math.floor(i / W) * CELL;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -267,6 +268,11 @@ export function createView(canvas, audio, opts, covered) {
       for (const i of q.cells) burst(i, 'lock', 12);
       await wait(400);
     },
+    async card(q, next) {   // an action in a duel in turns
+      audio.play('made'); S = next;
+      for (const i of q.cells) burst(i, 'lock', 6);
+      await wait(350);
+    },
     async copy(q) { audio.play('copy'); for (const i of q.cells) burst(i, LOG, 10); await wait(200); },
     async popup(q, next) { audio.play('popup'); S = next; for (const i of q.cells) burst(i, 'lock', 3); await wait(220); },
     async flush(q, next) {
@@ -497,6 +503,11 @@ export function createView(canvas, audio, opts, covered) {
       if (S.grid[i]?.t === HOLE) { g.fillStyle = '#1d1428'; g.fillRect(px(i), py(i), CELL, CELL); continue; }
       g.drawImage(cells[1 - (i + Math.floor(i / W)) % 2], px(i), py(i));
       if (S.floor[i]) g.drawImage(sector[S.floor[i] - 1], px(i), py(i));
+      const f = S.table?.fields?.[i];
+      if (f) {   // whose field it is, see turns.js. A frame: it holds one hit
+        g.fillStyle = SIDES[+((f > 0 ? 0 : 1) !== ui.side)]; g.fillRect(px(i), py(i), CELL, CELL);
+        if (Math.abs(f) === STRONG) { g.strokeStyle = '#fff8e6'; g.lineWidth = 1; g.strokeRect(px(i) + .5, py(i) + .5, CELL - 1, CELL - 1); }
+      }
       if (S.puzzle && ['left', 'right'].includes(S.dir) && !S.grid[i] && (i + Math.floor(i / W)) % 2) {   // small arrow: tiles slide this way
         g.fillStyle = 'rgba(255,248,230,.16)';
         for (let n = 0; n < 4; n++) g.fillRect(px(i) + (S.dir === 'left' ? 11 + n : 14 - n), py(i) + 12 - n, 2, 1 + n * 2);

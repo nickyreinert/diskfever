@@ -2,14 +2,15 @@
 import { FAN, DISK, CHIP, JOY, TAPE, N, MAX_POPUPS, clone, newTurn, plain, openPopup, pick, snap, finish, crashed } from './engine.js';
 import { freeBoard, BOARDS, TILES, FEWEST, LEAST, DEFAULT } from './free.js';
 
-export const TIMES = [60, 180, 300], HEAT = 5;
-export const RULES = { setup: { ...DEFAULT, tiles: [DISK, CHIP, JOY, TAPE, FAN] }, limit: 180, heat: true, junk: true };
-export const fits = ({ setup, heat }) => setup.tiles.length < FEWEST ? `Pick at least ${FEWEST} kinds.` : heat && !setup.tiles.includes(FAN) ? 'Heat needs fans on the board.' : '';
+export const TIMES = [60, 180, 300], TURNS = [10, 15, 20], HEAT = 5;   // TURNS: for each player
+export const MODES = { race: 'Race', points: 'In turns: points', fields: 'In turns: conquest' };   // the last two are in turns.js
+export const RULES = { mode: 'race', setup: { ...DEFAULT, tiles: [DISK, CHIP, JOY, TAPE, FAN] }, limit: 180, heat: true, junk: true, turns: 15, cards: true };
+export const fits = ({ mode, setup, heat }) => setup.tiles.length < FEWEST ? `Pick at least ${FEWEST} kinds.` : mode === 'race' && heat && !setup.tiles.includes(FAN) ? 'Heat needs fans on the board.' : '';
 // What came over the line is checked, whoever sent it.
 const whole = (n, low, high, other) => Number.isInteger(n) && n >= low && n <= high ? n : other;
-export function readRules({ setup, limit, heat, junk } = {}) {
+export function readRules({ mode, setup, limit, heat, junk, turns, cards } = {}) {
   const { board, cols, rows, tiles } = setup || {}, kinds = TILES.filter(t => Array.isArray(tiles) && tiles.includes(t));
-  const rules = { setup: { board: whole(board, 0, BOARDS.length - 1, 0), cols: whole(cols, LEAST, 8, 8), rows: whole(rows, LEAST, 8, 8), tiles: kinds }, limit: TIMES.includes(limit) ? limit : RULES.limit, heat: !!heat, junk: !!junk };
+  const rules = { mode: Object.keys(MODES).includes(mode) ? mode : 'race', setup: { board: whole(board, 0, BOARDS.length - 1, 0), cols: whole(cols, LEAST, 8, 8), rows: whole(rows, LEAST, 8, 8), tiles: kinds }, limit: TIMES.includes(limit) ? limit : RULES.limit, heat: !!heat, junk: !!junk, turns: TURNS.includes(turns) ? turns : RULES.turns, cards: !!cards };
   return fits(rules) ? RULES : rules;
 }
 export function duelBoard(rules, seed) {

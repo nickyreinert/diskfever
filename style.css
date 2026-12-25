@@ -230,6 +230,11 @@ nav { display: flex; justify-content: space-between; gap: 2px; }   /* five butto
 #over .rules select { font: inherit; min-height: 44px; padding: 4px 8px; background: #2f2242; color: var(--glow); border: 3px solid #5d4a78; border-radius: 4px; }
 #over .rules input { width: 24px; height: 24px; accent-color: #6be39a; }
 #over .code { font-size: 40px; letter-spacing: .15em; line-height: 1; user-select: text; }
+#over .rules[hidden] { display: none; }
+#goals .side { border: 3px solid transparent; }
+#goals .mine { background: #14606f; }
+#goals .theirs { background: #83381a; }
+#goals .on { border-color: #ffd447; }
 #goals .rival { flex: 2; justify-content: flex-start; }
 #goals .rival img { width: 72px; height: 72px; image-rendering: pixelated; }
 /* A race: the clock shows the ghost. */

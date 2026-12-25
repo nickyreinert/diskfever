@@ -38,6 +38,7 @@ import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
 import { createArena } from './arena.js';
 import { SERVER } from './net.js';
+import { CARDS, aims } from './turns.js';
 import { REWIND, REWIND_FROM, hasRewind, taped, rewind } from './rewind.js';
 
 const $ = id => document.getElementById(id);
@@ -64,7 +65,7 @@ const node = p => DAILY || BOOK || CHALLENGE ? undefined : save.game.replay?.k !
 const TAPE = CHALLENGE === 'tape', against = () => save.game.against, watching = () => TAPE && !!save.game.watch;   // against: the recording to watch, or the ghost to play against
 const mode = () => TAPE ? against()?.mode : CHALLENGE || 'main';
 const timeUp = () => S() && mode() === 'timed' && save.game.used >= MODES.timed.limit;
-const locked = () => busy || watching() || guide.open || !$('over').hidden || !S() || timeUp();
+const locked = () => busy || watching() || guide.open || !$('over').hidden || !S() || timeUp() || (CHALLENGE === 'duel' && !arena.mayMove(S()));
 
 // ---------- Display ----------
 // Tools for once per level say how far they are, the others what they cost.
@@ -90,14 +91,14 @@ function hud(s, chain = 0) {
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
   const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : sealed(derive(save.game.log)) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
-  $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(CHALLENGE ? s.score : p.score + s.score)}</b>points`;
+  $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(s.table ? arena.total(s) : CHALLENGE ? s.score : p.score + s.score)}</b>${s.table?.fields ? 'fields' : 'points'}`;
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
   const next = nextStage(p.built, p.level), home = !DAILY && !BOOK && !CHALLENGE && !r && p.level >= E.FROM.workshop && next;
   $('rig').hidden = !home;
   if (home) $('rig').innerHTML = `${pic(stages[next[0].id])}<i class="life"><i style="width:${Math.min(1, p.code / next[0].cost) * 100}%"></i></i>`;
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
-  $('tools').hidden = !tooled && !E.bonus(s) && !watching();
+  $('tools').hidden = !tooled && !E.bonus(s) && !watching() && !s.table?.hands;
   const wave = s.boss?.plan.act === 'heat' && s.boss.plan.in === 1 && s.cheat !== 'calm' ? E.force(s, 'heat') : 0;
   $('heat').className = [heat >= 70 && 'hot', heat + add + wave >= 100 && 'crit'].filter(Boolean).join(' ');   // crit: the next move can crash the PC
   $('heat').title = `+${add}° per move, crash at 100°`;
@@ -118,6 +119,7 @@ function hud(s, chain = 0) {
     return `<div class="${done}">${pic(img)}<span><b>${done ? 'Done' : n}</b><br>${label}</span></div>`;
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
   if (watching()) $('tools').innerHTML = [['pause', roll.paused ? 'Play' : 'Pause'], ['speed', `Speed ×${roll.fast ? 2 : 1}`], ['skip', 'Skip ahead'], ['stop', 'Stop']].map(([id, name]) => `<button data-tool="${id}"><b>${name}</b></button>`).join('');
+  else if (s.table) $('tools').innerHTML = arena.hand(s);
   else if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${E.toolCost(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
@@ -183,7 +185,7 @@ const lateTip = s => E.trialLeft(s) ? `Driver CD: matches leave a read head for 
   : s.pipe ? `Vents: ${s.pipe.open.length} of ${E.PIPE} open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move: duplex.` : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.cable && !E.linkUp(s) ? 'A terminator is missing! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.cable && !E.linkUp(s) ? 'A terminator is missing! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -451,17 +453,18 @@ function freeTitle() {
 }
 // ---------- Duel ----------
 const arena = createArena({
-  $, screen, close, opts, num, form, storeOpts: () => storeOpts(save), leave: () => goTo(''),
+  $, screen, close, opts, num, form, pic, storeOpts: () => storeOpts(save), leave: () => goTo(''),
   game: {
-    S, busy: () => busy, rules: () => save.game.rules, keepRules: rules => { save.game.rules = rules; store(save); },
-    start: (run, seed) => { clearTimeout(later); Object.assign(save.game, { seed, run }); store(save); enter(); },
+    S, busy: () => busy, rules: () => save.game.rules, keepRules: rules => { save.game.rules = rules; store(save); }, run: what => run(what), armed: () => tool?.id,
+    table: () => save.game.table, keepTable: table => { save.game.table = table; store(save); }, clear: () => { save.game.run = null; store(save); },   // table: { code, id, host }, the way back to a duel
+    start: (run, seed, side) => { clearTimeout(later); Object.assign(save.game, { seed, run }); view.ui.side = side; store(save); enter(); },
     stop: won => { save.game.run = null; store(save); clearTimeout(idle); audio.stopFan(); audio.play(won ? 'win' : 'crash'); },
     paint: () => { $('goals').innerHTML = arena.goals(); },
     async play({ S: after, steps }) {
       busy = true; view.ui.sel = -1; view.ui.hint = null; slot().run = after; store(save);
       await view.play(steps, q => hud(q.S));
-      if (S()) { hud(after); rest(); }
       busy = false;
+      if (S()) { hud(after); say(defaultTip(after)); rest(); }
     },
   },
 });
@@ -1019,7 +1022,7 @@ function finish() {
   soon(() => p.backups <= 0 ? outOfBackups() : screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Plug pulled</h2><p>Too hot, somebody noticed. ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. A new board, a bit cooler.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`That happens. Backups refill every ${SAVE_POINT} levels.`) : ''}<div class="bar"><button class="go" data-do="go">Restore backup</button>${!dead && p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Trainer</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) }), 1100);
 }
 async function run(act) {   // act: what the player does, see perform in record.js
-  const from = S(), { S: after, steps, paid } = perform(from, mode(), act), { rec } = slot();
+  const from = S(), { S: after, steps, paid } = from.table ? arena.make(from, act) : perform(from, mode(), act), { rec } = slot();
   busy = true; hideTip(); clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
   if (save.game.replay?.max && after.score > maxBest(after)) (save.best.max ||= {})[after.level] = after.score;
@@ -1073,6 +1076,7 @@ async function trySwap(a, b) {
   busy = false;
 }
 function tap(i) {
+  if (tool && S().table) { if (aims(S(), tool.id, i)) run(['card', tool.id, i]); else { audio.play('nope'); say('That tile will not work.'); } return; }
   if (tool) {
     if (E.canUse(S(), tool, i)) run([tool.id, i]); else { audio.play('nope'); say(tool === E.COMPILER && S().types.includes(S().grid[i]?.t) ? 'Your goal still needs that kind.' : 'That tile will not work.'); }
     return;
@@ -1115,6 +1119,12 @@ function askAI() {
 function arm(id) {
   if (watching()) return control(id);
   if (S()?.puzzle || S()?.mini) { if (!locked()) puzzleButton(id); return; }
+  if (S()?.table) {   // an action in a duel in turns
+    if (locked()) return;
+    tool = tool?.id === id ? null : { ...CARDS[id], id };
+    view.ui.aim = !!tool; view.ui.sel = -1;
+    hud(S()); say(tool ? `${tool.text} Pick a tile.` : defaultTip(S())); return audio.play('select');
+  }
   const t = S() && toolsOf(S()).find(q => q.id === id);
   if (!t || locked() || !E.canUse(S(), { ...t, aim: false })) return;
   if (!usable(S(), t)) return;

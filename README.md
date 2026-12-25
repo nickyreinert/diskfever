@@ -153,11 +153,19 @@ Its own menu entry, next to the challenges: no heat, no goals, no end, no cards 
 
 ## Duel
 
-`#duel`: two players on two devices, the same board and the same time, without cards and workshop. One hosts: picks the board as in free play, the time, heat and attacks, and gets a code (link, QR code or six characters). The other one joins with it. Both see the other board as a small picture. A crash loses, otherwise the points count. With attacks on, a chain of 5 or more locks tiles, opens a warning window or heats up the other PC. Nothing of it counts for the main game.
+`#duel`: two players on two devices, without cards and workshop. One hosts, picks the board as in free play and the game, and gets a code (link, QR code or six characters). The other one joins with it. Nothing of it counts for the main game.
 
-`js/match.js` has the rules, `js/arena.js` the screens, `js/net.js` the line. The players meet in a room of a Cloudflare Worker (`worker/`), then WebRTC connects them directly. Until that works, or where a mobile network does not allow it, the worker passes the moves on, so no TURN server is needed. It stores nothing. On a direct line both devices learn each other's IP address. After a break the game reconnects by itself, 15 seconds without the other side end the duel without a winner.
+- Race: a board each, both start with the same one, against the clock. A crash loses, otherwise the points count. With attacks on, a chain of 5 or more locks tiles, opens a warning window or heats up the other PC. Both see the other board as a small picture.
+- In turns, points: one board for both, 10 to 20 turns each.
+- In turns, conquest: what a move clears belongs to the player. Clearing an own field again makes it hold one hit. The most fields win.
 
-Setting it up: `cd worker && npx wrangler deploy`, then put the address into `SERVER` in `js/net.js` (`wss://...`). As long as it is empty, the menu has no duel. The worker only answers the pages in `ORIGINS` (`worker/wrangler.toml`). Trying it out locally: `npx wrangler dev --var "ORIGINS:http://localhost:8000"` and the game on that port of localhost. `node test/match.js` checks the rules.
+With actions on, both hold up to three (slide a row, bomb, lock, firewall) and can play one instead of a swap. Every swap draws a new one. In simulated games the last move is no advantage worth mentioning, and the better player wins nearly always.
+
+`js/match.js` has the rules of the race, `js/turns.js` those of the games in turns, `js/arena.js` the screens, `js/net.js` the line. The players meet in a room of a Cloudflare Worker (`worker/`). For a race WebRTC then connects them directly. Until that works, or where a mobile network does not allow it, the worker passes the moves on, so no TURN server is needed. On a direct line both devices learn each other's IP address. 15 seconds without the other side end a race without a winner.
+
+A game in turns is only its rules, its seed and the list of moves. The room keeps that for two weeks after the last move, so both can close the app. Whoever wants gets a notification (Web Push, without any content, `worker/push.js`) when the other player has joined or moved: once, until they come back. The room keeps the address for it for a day while waiting, or as long as the game. On an iPhone this needs the installed app. If a change to the game makes the same moves lead to another board, `node test/turns.js` fails: raise `EDITION` then, running games end.
+
+Setting it up: `cd worker && npx wrangler deploy`, then put the address into `SERVER` in `js/net.js` (`wss://...`). As long as it is empty, the menu has no duel. The worker only answers the pages in `ORIGINS` (`worker/wrangler.toml`). Trying it out locally: `npx wrangler dev --var "ORIGINS:http://localhost:8000"` and the game on that port of localhost. `node test/match.js` and `node test/turns.js` check the rules.
 
 ## Board shapes
 
