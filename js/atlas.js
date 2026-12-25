@@ -42,7 +42,7 @@ const bossOf = (seed, a) => { const id = `${seed},${a}`; if (!bosses.has(id)) bo
 // game, from main.js: screen(), audio, opts, attacks (names), note(), start(node), menu(), deal(), replay(level, cheat, k), attic(back), trainer({ n, k, again, missed, choice }, back), shop(back), shopButton(),
 // state(): seed, log, progress p, best results, settled: is the current level already chosen or running? pos: position() on the map, way: route(), sides: visited().
 export function createAtlas(over, game) {
-  let look, page, round = 0, marked, layout, moved, going;   // look: what happens on leaving when the player only looks. page: area on show, 0 for the whole PC. round: the PC starts over after ten areas. marked: { n, k, j }, j is the leg of a long way. moved: the token has arrived
+  let look, page, round = 0, marked, layout, moved, going;   // look: what happens on leaving when the player only looks. page: area on show, 0 for the whole PC. round: the PC starts over after ten areas. marked: { n, k, j }, j is the leg of a long way. moved: the map is not opened for the first time, so the arrival in a new area has been shown
   const state = game.state, $ = q => over.querySelector(q), all = q => [...over.querySelectorAll(q)];
   const swift = () => calm.matches || game.opts.tempo > 150;
 
@@ -97,11 +97,12 @@ export function createAtlas(over, game) {
   // ---------- Drawing ----------
   const at = ([c, r]) => [Math.round(layout.w * (0.14 + 0.72 * c / (COLUMNS - 1))), Math.round(layout.h - (r ? 24 + (r - 0.3) * layout.pitch : 12))];
   const cell = ([n, k, j]) => stepAt(state().seed, n).nodes[k].at[j];
-  // Where the token stands: in the current level, or in the one before it.
+  // Where the token stands: in the current level, or in the one played last. It only moves on when the next level starts. After a crash in a dead end it is back where that branches off.
   function stand() {
-    const { p, pos, settled, seed } = state(), { plain } = stepAt(seed, p.level);
+    const { p, pos, settled, seed, log } = state(), { plain } = stepAt(seed, p.level), end = log.findLast(e => 'win' in e || 'side' in e || e.back);
     if (settled) return [p.level, pos.k ?? plain, pos.k === undefined || pos.k === plain ? pos.leg : 0];
     if (pos.leg) return [p.level, plain, pos.leg - 1];
+    if (end && 'side' in end) return [p.level, pos.done.at(-1), 0];
     return p.level % SECTOR === 1 ? undefined : [p.level - 1, here(p.level - 1), stepAt(seed, p.level - 1).nodes[here(p.level - 1)].legs - 1];
   }
   function line(g, points, colour, wide, edge = '#0f0a16') {   // pixel line with a dark edge
@@ -145,20 +146,25 @@ export function createAtlas(over, game) {
     $('.board').scrollTop = (top + STOPS[now < SECTOR ? Math.max(0, now) : 0].at[1]) * z - room / 2;
   }
   function place() {   // measures the free space and puts everything where it belongs
-    const box = $('.board'), w = box.clientWidth, room = box.clientHeight, { seed, settled } = state();
+    const box = $('.board'), w = box.clientWidth, room = box.clientHeight, { seed } = state();
     if (!page) return drawPC(w, room);
     const { steps, wires, rows } = plan(seed, page), pitch = Math.max(66, Math.min(76, Math.floor((room - 28) / (rows + 0.3))));
     layout = { steps, wires, w, h: Math.max(room, Math.ceil(pitch * (rows + 0.3)) + 28) & ~1, pitch };
     drawArea();
-    const t = $('.token'), now = stand(), spot = q => q && sectorOf(q[0]) === page ? at(cell(q)) : at([layout.wires[0].path[0][0], 0]);
-    box.scrollTop = (t ? spot(now)[1] : layout.h) - room * 0.6;
+    const t = $('.token'), now = stand(), to = at(now ? cell(now) : layout.wires[0].path[0]);
+    box.scrollTop = (t ? to[1] : layout.h) - room * 0.6;
     if (!t) return;
-    const to = spot(now), from = layout.wires.find(q => settled && now && q.to.join() === now.join())?.from;
     t.style.left = `${to[0]}px`; t.style.top = `${to[1]}px`;
-    if (!moved && !look && from) hop(t, spot(from), to, 350);
     moved = true;
   }
-  const hop = (t, [x, y], [u, v], ms) => swift() ? null : t.animate([{ transform: `translate(${x - u}px, ${y - v}px) translate(-50%, -50%)` }, { transform: 'translate(-50%, -50%)' }], { duration: ms, easing: 'steps(9)' }).finished.catch(() => {});
+  // The token walks along the traces to node [n, k, j], out of a dead end first.
+  function walk(t, id) {
+    const path = q => layout.wires.find(w => w.to.join() === q.join()).path, now = stand(), way = [...(now && now[0] === id[0] && KINDS[stepAt(state().seed, now[0]).nodes[now[1]].kind]?.dead ? path(now).toReversed() : []), ...path(id)].map(at);
+    const [u, v] = way.at(-1), far = way.map(([x, y], i) => i && Math.abs(x - way[i - 1][0]) + Math.abs(y - way[i - 1][1])), total = far.reduce((a, b) => a + b);
+    let sum = 0;
+    t.style.left = `${u}px`; t.style.top = `${v}px`;
+    return swift() ? null : t.animate(way.map(([x, y], i) => ({ offset: (sum += far[i]) / total, transform: `translate(${x - u}px, ${y - v}px) translate(-50%, -50%)` })), { duration: 160 + total * 1.4, easing: `steps(${Math.ceil(total / 8)})` }).finished.catch(() => {});
+  }
 
   // The next stop: the token arrives through the cable. Short, and any tap or key ends it.
   function arrive() {
@@ -210,12 +216,11 @@ export function createAtlas(over, game) {
   }
   function leave() { moved = false; look ? look() : game.menu(); }
   async function ok() {
-    const { pos } = state(), { n, k, j } = marked, t = $('.token'), from = [parseInt(t.style.left), parseInt(t.style.top)], to = at(cell([n, k, j]));
+    const { pos } = state(), { n, k, j } = marked;
     if (going) return;
     going = true;
-    t.style.left = `${to[0]}px`; t.style.top = `${to[1]}px`;
     game.audio.play('swap');
-    await hop(t, from, to, 260);
+    await walk($('.token'), [n, k, j]);
     going = moved = false;
     game.start(pos.open.length > 1 ? k : undefined);
   }
