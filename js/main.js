@@ -354,9 +354,9 @@ function banner() {   // tells during the whole replay that it is one
 }
 function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
-  const keys = key(1, 'map', 'Map', icons.map) + key(1, 'again', 'Start over', signs.restart) + key(1, 'leave', `Back to level ${derive(log).level}`, signs.skip);
-  menu(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `Level ${level} in virtual reality. Only points, no cards and no coins.` : `${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts.`, 'Continue', keys,
-    { go: () => enter(), again: max ? maxx : () => replay(level, S()?.cheat, k), leave: backToGame });
+  const keys = key(1, 'map', 'Map', icons.map) + key(1, 'again', 'Start over', signs.restart) + key(1, 'leave', `Back to level ${derive(log).level}`, signs.back);
+  menu(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins.</p>` : `<p>${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts.</p>`, 'Continue', keys,
+    { ...ABOUT, go: () => enter(), again: max ? maxx : () => replay(level, S()?.cheat, k), leave: backToGame });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
@@ -393,7 +393,7 @@ function outOfBackups() {
 // ---------- Daily level ----------
 const goTo = hash => { location.hash = hash; };
 function dailyTitle() {
-  pauseMenu('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button>`, { go: resume, leave: () => goTo('') });
+  menu('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, S() ? 'Continue' : 'Start', key(S(), 'explain', 'Level card', signs.explain) + key(1, 'leave', 'Main game', signs.back), { go: resume, explain: aboutLevel, leave: () => goTo('') });
 }
 function dailyResult() {
   const { won, moves, heat, score } = save.game.result;
@@ -417,8 +417,7 @@ function startChallenge(setup = S()?.setup) {
   store(save); enter();
 }
 const SETUP = '<div class="rare"><button data-do="settings">Settings</button></div>';
-// The menu of every mode besides the main game: the same picture, links and buttons at the same places.
-const pauseMenu = (head, text, bar, handlers) => screen(`<img class="big" src="${url(machine(40))}" alt=""><h2>${head}</h2>${text}${handlers.stats ? RECORDS : SETUP}<div class="bar">${bar}</div>`, { settings, ...handlers });
+const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
 const RECORDS = '<div class="rare"><button data-do="stats">Statistics</button><button data-do="settings">Settings</button></div>';
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
@@ -441,10 +440,13 @@ const form = {
   },
 };
 function freeTitle() {
+  menu(MODES.free.name, `<p>${MODES.free.text}</p>`, S() ? 'Continue' : 'Start', key(1, 'fresh', 'New board', signs.restart) + key(1, 'leave', 'Main game', signs.back), { go: next, fresh: freeSetup, stats: ABOUT.stats, leave: () => goTo('') });
+}
+function freeSetup() {
   const old = S()?.setup || DEFAULT;
-  screen(`<h2>${MODES.free.name}</h2><p>${MODES.free.text}</p>${form.html(old)}<p id="setup-best"></p>${RECORDS}
-    <div class="bar">${S() ? '<button class="go" data-do="go">Continue</button>' : ''}<button id="setup-new" ${S() ? '' : 'class="go"'} data-do="fresh">New board</button><button data-do="leave">Main game</button></div>`, {
-    go: next, fresh: () => startChallenge(board.picked()), leave: () => goTo(''), stats: () => statistics(title), settings, tile: id => board.tile(id),
+  screen(`<h2>New board</h2>${form.html(old)}<p id="setup-best"></p>
+    <div class="bar"><button id="setup-new" class="go" data-do="fresh">Start</button><button data-do="back">Back</button></div>`, {
+    fresh: () => startChallenge(board.picked()), back: title, tile: id => board.tile(id),
   });
   const board = form.wire(old, now => {
     const few = now.tiles.length < FEWEST;
@@ -455,7 +457,7 @@ function freeTitle() {
 }
 // ---------- Duel ----------
 const arena = createArena({
-  $, screen, pauseMenu, settings, SETUP, close, opts, num, form, pic, storeOpts: () => storeOpts(save), leave: () => goTo(''),
+  $, screen, menu, key, settings, SETUP, close, opts, num, form, pic, storeOpts: () => storeOpts(save), leave: () => goTo(''),
   game: {
     S, busy: () => busy, rules: () => save.game.rules, keepRules: rules => { save.game.rules = rules; store(save); }, run: what => run(what), armed: () => tool?.id,
     table: () => save.game.table, keepTable: table => { save.game.table = table; store(save); }, clear: () => { save.game.run = null; store(save); },   // table: { code, id, host }, the way back to a duel
@@ -473,7 +475,7 @@ const arena = createArena({
 function challengeTitle() {
   if (CHALLENGE === 'duel') return arena.title();
   if (CHALLENGE === 'free') return freeTitle();
-  pauseMenu(MODES[CHALLENGE].name, `<p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button><button data-do="leave">Main game</button>`, { go: resume, stats: () => statistics(title), leave: () => goTo('') });
+  menu(MODES[CHALLENGE].name, `<p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}`, S() ? 'Continue' : 'Start', key(1, 'leave', 'Main game', signs.back), { go: resume, stats: ABOUT.stats, leave: () => goTo('') });
 }
 function challengeResult() {
   const { score, moves, used, best } = save.game.result;
@@ -549,7 +551,7 @@ function versus(you, back) {
 function tapeTitle() {
   if (save.game.result) return raceResult();
   const rec = against(), begun = watching() ? roll.n : S()?.moves;
-  pauseMenu(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, `<button class="go" data-do="go">${begun ? 'Continue' : 'Start'}</button>${begun && !watching() ? '<button data-do="end">Finish now</button>' : ''}<button data-do="leave">Back</button>`, { go: resume, end: () => { close(); raceOver(S()); }, leave: () => goTo(save.game.back) });
+  menu(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, begun ? 'Continue' : 'Start', key(begun && !watching(), 'end', 'Finish now', signs.flag) + key(1, 'leave', 'Back', signs.back), { go: resume, end: () => { close(); raceOver(S()); }, leave: () => goTo(save.game.back) });
 }
 function raceOver(s) {
   filed();
@@ -599,16 +601,20 @@ function control(id) {
 // ---------- Puzzle book ----------
 const book = () => notes(save.game.log);
 function openPuzzle(n) { save.game.run = make(n); store(save); enter(); }
-function bookTitle(chapter) {
+function bookTitle() {
+  const { solved, clean, next: first } = book();
+  menu('Puzzle book', `<p>${solved.size ? `${solved.size} solved, ${clean.size} without help.` : 'Clear every tile with few swaps.'}</p>`, `${S() ? 'Continue' : 'Open'} puzzle ${S()?.puzzle.n || first}`, key(1, 'list', 'All puzzles', signs.explain) + key(1, 'leave', 'Main game', signs.back), { go: resume, list: () => bookList(), help: bookRules, leave: () => goTo(location.hash === '#god-puzzles' ? 'god' : '') });
+}
+function bookList(chapter) {
   const { solved, clean, next: first } = book(), n = S()?.puzzle.n || first, k = Math.max(0, +(chapter ?? Math.floor((n - 1) / CHAPTER))), all = location.hash === '#god-puzzles';
   const cell = i => { const what = clean.has(i) ? 'solved without help' : solved.has(i) ? 'solved' : i < first ? 'open' : 'new'; return `<button data-do="pick" data-id="${i}" class="${what}" aria-label="Puzzle ${i}, ${what}" ${i > first && !all ? 'disabled' : ''}>${i}</button>`; };
   const turn = (to, sign, label, on) => `<button data-do="turn" data-id="${to}" aria-label="${label}" ${on ? '' : 'disabled'}>${sign}</button>`;
-  screen(`<h2>Puzzle book</h2><p>${solved.size ? `${solved.size} solved, ${clean.size} without help.` : 'Clear every tile with few swaps.'}</p>
+  screen(`<h2>All puzzles</h2>
     <div class="row chapter">${turn(k - 1, '&lt;', 'Earlier puzzles', k)}<b>${k * CHAPTER + 1} to ${(k + 1) * CHAPTER}</b>${turn(k + 1, '&gt;', 'Later puzzles', all || first > (k + 1) * CHAPTER)}</div>
     <div class="book">${Array.from({ length: CHAPTER }, (_, i) => cell(k * CHAPTER + i + 1)).join('')}</div>
     <p class="key"><i class="solved without help"></i> without help <i class="solved"></i> solved <i class="open"></i> skipped</p>
-    ${SETUP}<div class="bar"><button data-do="rules">Rules</button><button data-do="leave">Main game</button><button class="go" data-do="go">${S() ? 'Continue' : 'Open'} puzzle ${n}</button></div>`, {
-    go: resume, turn: bookTitle, rules: bookRules, settings, leave: () => goTo(all ? 'god' : ''),
+    <div class="bar"><button class="go" data-do="back">Back</button></div>`, {
+    back: title, turn: bookList,
     pick: id => +id === S()?.puzzle.n ? enter() : openPuzzle(+id),
   });
 }
@@ -621,7 +627,7 @@ function bookRules() {
 function bookResult(n) {
   const { clean } = book();
   screen(`<img class="big" src="${url(machine(0))}" alt=""><h2>Solved!</h2><p>${isMaster(n) ? 'Master puzzle' : 'Puzzle'} ${n}${clean.has(n) ? ', without help' : ''}.</p>
-    <div class="bar"><button class="go" data-do="on">Puzzle ${n + 1}</button><button data-do="list">All puzzles</button></div>`, { on: () => openPuzzle(n + 1), list: () => bookTitle() });
+    <div class="bar"><button class="go" data-do="on">Puzzle ${n + 1}</button><button data-do="list">All puzzles</button></div>`, { on: () => openPuzzle(n + 1), list: () => bookList() });
 }
 // Atto's help for puzzles, one level at a time. The book remembers that he was asked.
 function puzzleHelp(step) {
@@ -803,16 +809,16 @@ function askRestart() {
     progress().backups <= 0 ? outOfBackups() : startLevel();
   } });
 }
-// The main menu, also of a replay and in virtual reality. Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it.
-const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);
-function menu(head, text, go, keys, also) {
+// The menu of the main game and of every mode, also of a replay and in virtual reality. Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it, as far as does has something for it.
+const ABOUT = { awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), code: saveCode };   // of the main game
+function menu(head, text, go, keys, does) {
   let taps = 0;   // nine on the version turn god mode on, or off again
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
-    <p>${text}</p>
+    ${text}
     <div class="title"><button class="go" data-do="go">${go}</button></div>${keys && `<div class="keys">${keys}</div>`}${shopButton()}
-    <div class="meta">${entry(1, 'awards', 'Achievements')}${entry(1, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(1, 'code', 'Save code')}${entry(also.reset, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`, {
-    version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode,
-    install: () => { install.prompt(); install = null; title(); }, ...also,
+    <div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.stats, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`, {
+    version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), settings,
+    install: () => { install.prompt(); install = null; title(); }, ...does,
   });
 }
 function title() {
@@ -824,11 +830,12 @@ function title() {
   const p = progress(), going = save.game.log.length || S();
   const s = S(), keys = key(going, 'map', 'Map', icons.map) + (s ? key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain) + key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart) : '')
     + key(modes().length, 'modes', 'Game modes', signs.modes) + key(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop', stages.pc);
-  menu(going ? `Level ${p.level}` : '', going ? `${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Get in from outside and take over the PC.', going ? 'Continue' : 'Dial in', keys, {
-    go: resume, restart: askRestart, explain: () => {
-      const tips = () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); };
-      E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
-    }, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
+  menu(going ? `Level ${p.level}` : '', going ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', going ? 'Continue' : 'Dial in', keys, {
+    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
+}
+function aboutLevel() {
+  const s = S(), tips = () => { close(); guide.show(s, levelHelp(s), () => { rest(); $('board').focus({ preventScroll: true }); }); };
+  E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Moves your game to another device.</p>

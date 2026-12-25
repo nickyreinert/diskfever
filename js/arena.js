@@ -7,7 +7,7 @@ import { fresh } from './progress.js';
 import { cleanName } from './versus.js';
 import { minutes } from './challenge.js';
 import { drawCode } from './shot.js';
-import { COLOUR, tiles, sector, attackArt, tools } from './sprites.js';
+import { COLOUR, tiles, sector, attackArt, signs, tools } from './sprites.js';
 import { VERSION } from './version.js';
 
 const GONE = 15, PATIENCE = 6;   // seconds: without a line until the duel ends, and to wait for the other result
@@ -27,7 +27,7 @@ const CARD_ART = { row: tiles[MOUSE], bomb: tools.solder, lock: attackArt.lock, 
 const canPush = 'PushManager' in window && 'Notification' in window;
 
 // game: what the page keeps, see main.js. form: the choice of the board, shared with free play.
-export function createArena({ $, screen, pauseMenu, settings, SETUP, close, opts, storeOpts, num, form, pic, game, leave }) {
+export function createArena({ $, screen, menu, key, settings, SETUP, close, opts, storeOpts, num, form, pic, game, leave }) {
   // duel, a race: { rules, until, theirs, mine: set once it is over here, ready: the other side has seen the end, too }. turns: the game in turns, see turns.js. waiting: draws the screen that waits for the other side
   let link = null, code = '', host = false, rival = null, duel = null, turns = null, inbox = [], waiting = null, endpoint = null, seen = null;   // endpoint: where notifications go. seen: seed of the game whose result was shown
   const side = () => host ? 0 : 1, board = () => turns && game.S()?.table ? game.S() : null;
@@ -232,11 +232,11 @@ export function createArena({ $, screen, pauseMenu, settings, SETUP, close, opts
 
   // ---------- The menu button, and the start of the page ----------
   function title() {
-    if (running()) return pauseMenu('Duel', '<p>The clock keeps running.</p>', '<button class="go" data-do="go">Keep playing</button><button data-do="up">Give up</button>', { go: close, up: () => { close(); end(true); } });
+    if (running()) return menu('Duel', '<p>The clock keeps running.</p>', 'Continue', key(1, 'up', 'Give up', signs.flag), { go: close, up: () => { close(); end(true); } });
     if (duel) return duel.shown && result();   // over, but the last move is still running
     if (board()) {
       if (over(board())) return score();
-      return pauseMenu('Duel', `<p>${MODES[turns.rules.mode]}, against ${name()}. The game stays for two weeks after the last turn.</p>${bell()}<p id="result" role="status"></p>`, `<button class="go" data-do="go">Keep playing</button><button data-do="leave">Main game</button><button data-do="up">Give up</button>`, { go: close, notify, leave, up: () => { close(); game.run(['quit', side()]); } });
+      return menu('Duel', `<p>${MODES[turns.rules.mode]}, against ${name()}. The game stays for two weeks after the last turn.</p>${bell()}<p id="result" role="status"></p>`, 'Continue', key(1, 'up', 'Give up', signs.flag) + key(1, 'leave', 'Main game', signs.back), { go: close, notify, leave, up: () => { close(); game.run(['quit', side()]); } });
     }
     const to = cleanCode(location.hash), table = game.table();
     if (!link && (to || table)) {

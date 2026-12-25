@@ -175,6 +175,7 @@ nav { display: flex; justify-content: space-between; gap: 2px; }   /* five butto
 .keys:has(> :nth-child(4)) button { flex-direction: column; gap: 3px; min-width: 0; font-size: var(--small); text-align: center; }
 @media (max-width: 399px) { .keys button { min-width: 0; gap: 4px; font-size: var(--small); } }
 .meta { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 6px; padding-top: 6px; border-top: 2px solid #3b2b50; font-size: var(--small); }
+.meta:not(:has(> :nth-child(3))) { grid-template-columns: 1fr 1fr; }
 .meta button { min-height: 40px; padding: 0; background: none; border-color: transparent; color: var(--quiet); }
 .meta button:active { color: var(--glow); }
 #over > .version { align-self: center; width: auto; padding: 8px 24px; background: none; border: 0; box-shadow: none; text-shadow: none; touch-action: manipulation; user-select: none; color: var(--quiet); font-size: var(--small); }
