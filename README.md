@@ -183,7 +183,7 @@ The coach (game modes and races) marks the best swap two moves ahead. It knows t
 
 ## Puzzle book
 
-`#puzzles` opens the puzzle book: numbered puzzles, the same for everybody, without an end. It is in the menu from level 27 on and has its own saved game. `#god-puzzles` opens it for testing with all puzzles unlocked.
+`#puzzles` opens the puzzle book: numbered puzzles, the same for everybody, without an end. It is in the menu from level 27 on and has its own saved game. Ten puzzles are open at a time: Skip leads around in them, and the next ten open once all are solved (`notes()` in `js/book.js`). `#god-puzzles` opens it for testing with all puzzles unlocked.
 
 Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blocks), 21 (tilted), 31 (locks), 41 (off switches) and 51 (read heads). The number decides the puzzle, so changes to `js/book.js` or `js/puzzle.js` give everybody other puzzles.
 

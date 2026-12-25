@@ -68,3 +68,8 @@ for (const { n, p, m, tiles } of rows) if (n <= 11 || n % 10 < 2 || n % 10 === 5
 console.log(`${BOOK} puzzles of the book, all solved, ${compared} compared swap by swap. Build: median ${mid(time, 0.5).toFixed(0)} ms, 95 % under ${mid(time, 0.95).toFixed(0)}, max ${mid(time, 1).toFixed(0)}`);
 const seen = notes([{ solve: 1 }, { help: 2 }, { solve: 2 }, { skip: 3 }, { help: 4 }, { solve: 4 }, { solve: 4 }]);
 if (seen.next !== 5 || [...seen.solved].join() !== '1,2,4' || [...seen.clean].join() !== '1,4') throw Error('Notes broken');
+// Skipping only leads around in the ten that are open. The next ten open once all of them are solved.
+const each = (k, from, to) => Array.from({ length: to - from + 1 }, (_, i) => ({ [k]: from + i })), where = log => { const { last, next } = notes(log); return `${last}/${next}`; };
+for (const [log, want] of [[[], '10/1'], [each('skip', 1, 10), '10/1'], [[...each('solve', 1, 2), ...each('skip', 3, 10)], '10/3'], [each('solve', 1, 9), '10/10'], [each('solve', 1, 10), '20/11'], [[...each('solve', 1, 9), ...each('solve', 11, 25)], '10/10'], [each('solve', 1, 25), '30/26']]) if (where(log) !== want) throw Error(`Book: ${where(log)} instead of ${want}`);
+const open = notes([...each('solve', 1, 2), { solve: 5 }]);
+if ([3, 4, 10, 2, 11].map(open.after).join() !== '4,6,3,3,3' || notes(each('solve', 1, 9)).after(10) !== undefined || notes(each('solve', 1, 10)).after(10) !== 11) throw Error('Skipping leads to the wrong puzzle');

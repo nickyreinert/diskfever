@@ -47,7 +47,7 @@ export function make(n) {
 export function bookTour(S) {
   if (S.puzzle.n === 1) return [
     { text: 'Welcome to the puzzle book! Clear every tile with the swaps you have.', point: 'goals' },
-    { text: 'Undo, restart and skip are free, take all the time you want. If you are stuck, tap me: I help in three small steps.', point: 'help' },
+    { text: 'Undo, restart and skip are free, take all the time you want. Solve all ten to open the next ten. If you are stuck, tap me: I help in three small steps.', point: 'help' },
   ];
   const twist = TWISTS[twistAt(S.puzzle.n)];
   return twist ? [{ text: twist.text, look: q => twist.look ? q.grid.flatMap((c, i) => twist.look(c) ? [i] : []) : [] }] : [];
@@ -55,12 +55,15 @@ export function bookTour(S) {
 
 // Notes of the player, derived from the log: { solve: n }, { skip: n } and { help: n } (asked Atto about puzzle n).
 export function notes(log) {
-  const solved = new Set(), clean = new Set(), helped = new Set();
-  let next = 1;
+  const solved = new Set(), clean = new Set(), helped = new Set(), skipped = new Set();
   for (const { solve, skip, help } of log) {
     if (help) helped.add(help);
     if (solve) { solved.add(solve); if (!helped.delete(solve)) clean.add(solve); }
-    next = Math.max(next, (solve || skip || 0) + 1);
+    if (skip) skipped.add(skip);
   }
-  return { solved, clean, helped, next };   // next: the first puzzle that was never finished or skipped
+  // Ten puzzles are open at a time. The next ten follow once all of these are solved, so skipping only leads around in them.
+  let last = 0, rest = [];
+  while (!rest.length) { last += CHAPTER; rest = Array.from({ length: CHAPTER }, (_, i) => last - CHAPTER + i + 1).filter(i => !solved.has(i)); }
+  const next = rest.find(i => !skipped.has(i)) ?? rest[0], after = n => rest.find(i => i > n) ?? rest.find(i => i !== n);
+  return { solved, clean, helped, skipped, last, next, after };   // last: the last open puzzle, next: the first open one that was never skipped, after(n): where skipping leads, undefined when n is the only one left
 }
