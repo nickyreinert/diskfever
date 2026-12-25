@@ -222,8 +222,12 @@ Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `f
 
 ## Ideas
 
-- Act two, after level 100 (agreed, not to be built yet): the office is one floor of an office complex, and the next target is its server. No new map of a hundred levels but a short tower: five floors with three levels each, every floor ends at a server. A floor mixes the rules that are there already.
-  - AGI upgrades: once the AGI is built, coins go on into versions of it, each more expensive than the last (say 500, 800, 1,300): charges with fewer coins, two programs per level, and at the end it improves itself: every win makes it a little better. They become further entries of `STAGES`, so the save needs nothing new.
-  - Instead of the present last scene: level 100 ends with the admin's phone ringing, act two ends with an open-plan office where 50 PCs show "You have been pwned" and 50 printers print it at the same time.
-  - Afterwards there is no new start. Virtual reality, races, secrets and the versions of the AGI stay.
-- Act three, world domination (idea, open): the PCs taken over become a botnet. The map is the world, and every PC we own blinks on it. The final level is reached when all of it blinks. Open: how many levels, and what keeps them from being a grind. Proposal: about 30 levels instead of 100, and no pile of new tiles but decisions between the levels: which region next, what the bots there do for us, and which region to defend.
+- Act two, the server (agreed, not to be built yet): 15 levels after level 100, one board each, mixed from the rules that are there. The surroundings look like a server rack.
+  - The map is the front of a rack with 15 slots. Every level won takes over a CPU, its slot lights up and from then on it mines coins for us with every win. How many there are follows from the log.
+  - The coins complete the AGI: further, stronger versions as entries of `STAGES`. By the end of the act it is finished. All versions together may cost about 1,450 coins if a CPU mines 10 per win: 15 levels bring about 435 on the board (29 each, simulated in levels 89 to 99) and 1,050 from the CPUs.
+  - Open: a surprise or two. Ideas: a power cut with a dark board, a rack row that slides out, a false ending.
+  - It ends with an open-plan office where 50 PCs show "You have been pwned" and 50 printers print it at the same time.
+- Act three, the botnet (agreed, not to be built yet): a map of the world with 30 regions, taken in any order, no line to follow. The PCs taken over blink. No region is ever lost.
+  - It gets harder with the number of regions taken, not with the region, so no order is wrong.
+  - Open: what the bots do, as the AGI needs no coins any more. Idea: every region has a bonus of its own that shows before the attack, such as cooler, more energy or a weaker boss.
+  - With the whole world taken, every region can be played as often as the player likes. The endless levels that now start at 101 move there.
