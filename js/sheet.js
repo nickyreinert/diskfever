@@ -19,9 +19,10 @@ export const FEATURE = {
   cable: ['SCSI cable', tiles[TERM], `Plugged: each tile cleared on it cools ${LINK_COOL}°. Unplugged: ${LINK_HEAT}° more per move.`], trial: ['Driver CDs', tiles[CD], `Swap one: for ${TRIAL} moves every match leaves a read head.`],
   isdn: ['Duplex', rules.isdn, `Both sides of the sheet: clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy.`], pipe: ['Vents', rules.pipe, `Clear a tile on all ${PIPE} slats to lose ${PIPE_COOL}°.`],
   dark: ['Power cut', rules.dark, 'You only see what is close to your last moves. Tap a tile to look around there.'], bay: ['Hot swap', rules.bay, `Every ${BAY} moves the marked row slides out and comes back with new tiles.`],
+  quant: ['Entanglement', rules.quant, 'A line jumps over the violet fields, whatever lies on them.'],
   raid: ['Mirrored screen', swaps, RAID_TEXT.replace('Mirrored screen: the', 'The')],
 };
-const GOOD = ['cable', 'trial', 'isdn', 'pipe', 'raid'];
+const GOOD = ['cable', 'trial', 'isdn', 'pipe', 'quant', 'raid'];
 export const nameOf = (node, n) => node.region !== undefined ? REGIONS[node.region].name + (node.kind === 'region' ? '' : `, ${nameOf({ kind: node.kind }, n).toLowerCase()}`) : inServer(n) && node.kind === 'normal' ? `CPU ${n - SERVER.first + 1}` : node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
 
 // An entry: art, name, text (what it means), mood: 'bad', 'good' or nothing, brief: the name says it all.

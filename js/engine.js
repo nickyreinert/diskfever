@@ -13,7 +13,7 @@ export const kin = t => KIN[t] ?? t;
 export const MAX_FREE = 3, MAX_DRAGS = 2, COPIES = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps and line drags you can keep, tiles a worm turns, charge of a frame buffer
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
 // From level 11 on something new comes every two to four levels, never two in a row (see test/pace.js). Bonus games keep the levels ending in 7, bosses the tens.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, patch: 13, sector: 16, workshop: 19, side: 22, worm: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, speaker: 39, joker: 42, cable: 45, pause: 54, scan: 57, tab: 59, mail: 62, mouse: 64, chain: 67, hot: 69, trial: 72, buffer: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, monitor: 94, finale: 100, dark: 102, bay: 104 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, patch: 13, sector: 16, workshop: 19, side: 22, worm: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, speaker: 39, joker: 42, cable: 45, pause: 54, scan: 57, tab: 59, mail: 62, mouse: 64, chain: 67, hot: 69, trial: 72, buffer: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, monitor: 94, finale: 100, dark: 102, bay: 104, quant: 108 };
 // Act two, the server: one area of 15 levels after the last boss. Every one that is won is a CPU that works for us, see mining() in workshop.js.
 export const SERVER = { area: FROM.finale / 10 + 1, first: FROM.finale + 1, last: FROM.finale + 15 };
 export const WORLD = { area: SERVER.area + 1, first: SERVER.last + 1, last: SERVER.last + 30 };   // act three: one level for each region
@@ -27,6 +27,7 @@ export const POPUP = 4, MAX_POPUPS = 4;   // an open warning window opens anothe
 export const CHANNEL = 4, BUNDLE_COOL = 8, BUNDLE_ENERGY = 1;   // duplex: tiles needed on each half in one move, and the reward
 export const GLOW = 2;   // power cut: moves a lit cell stays bright
 export const BAY = 4;   // hot swap: one row is replaced every so many moves
+export const QUANT = 5;   // entangled fields in a level
 export const PIPE = 6, PIPE_COOL = 35;   // cooling vents: how many, cooling once all of it is open
 export const PICK_MORE = 2;   // the tweezers get dearer with each use in a level, so they help out but do not replace a plan
 export const TOOLS = [
@@ -99,6 +100,15 @@ const across = i => i - x(i) + W - 1 - x(i);   // same row, other side
 // Duplex: the left and the right half of the board are the two sides of the sheet.
 const channel = i => x(i) < W / 2 ? 0 : 1;
 
+// Entanglement: S.quant are fields that a line jumps over, whatever lies on them. Never two in one row or column, and none at the edge, where nothing would be on the other side.
+export function entangle(S) {
+  const cells = [];
+  for (let k = 0; k < QUANT; k++) {
+    const free = [...Array(N).keys()].filter(i => [x(i), y(i)].every(v => v > 0 && v < W - 1) && !cells.some(j => x(i) === x(j) || y(i) === y(j)) && [i, ...neighbours(i)].every(j => S.grid[j]?.t !== HOLE));
+    if (free.length) cells.push(pick(S, free));
+  }
+  return cells;
+}
 // Cooling vents: { cells, open }. A bent row that never touches itself.
 export function layPipe(S) {
   for (;;) {
@@ -170,7 +180,8 @@ export function newTile(S) { return S.blind ? { id: S.next, t: UNKNOWN + S.next+
 // Off switches only clear once nothing else is left (bolted blocks do not count).
 const waiting = grid => grid.some(c => c && c.t !== OFF && c.t !== STONE);
 // Runs of 3 or more; crossing runs of the same kind become one group. A wildcard takes the kind of its run and can belong to two.
-export function groups(grid) {
+// quant: the entangled fields, see entangle().
+export function groups(grid, quant = []) {
   const runs = [], wait = grid.some(c => c?.t === OFF) && waiting(grid);
   for (const [step, startOk] of [[1, i => x(i)], [W, i => y(i)]]) {
     for (let i = 0; i < N; i++) {
@@ -184,6 +195,14 @@ export function groups(grid) {
         cells.push(j);
       }
       if (cells.length >= 3 && !(grid[i].t === JOKER && before === t)) runs.push({ t, cells, dirs: [step], long: cells.length });
+    }
+  }
+  for (const q of quant) for (const [step, at] of [[1, x(q)], [W, y(q)]]) {   // on both sides of an entangled field the line goes on
+    const sides = [Array.from({ length: at }, (_, k) => q - (k + 1) * step), Array.from({ length: W - 1 - at }, (_, k) => q + (k + 1) * step)];
+    for (const t of new Set(sides.map(side => side.map(i => grid[i]?.t).find(u => u !== JOKER)))) {
+      if (typeof t !== 'number' || grid[q]?.t === t || grid[q]?.t === JOKER) continue;
+      const [a, b] = sides.map(side => { const end = side.findIndex(i => ![t, JOKER].includes(grid[i]?.t)); return end < 0 ? side : side.slice(0, end); });
+      if (a.length && b.length && a.length + b.length >= 3) runs.push({ t, cells: [...a.reverse(), ...b], dirs: [step], long: a.length + b.length });
     }
   }
   const out = [];
@@ -220,7 +239,7 @@ const sketch = (S, grid = S.grid) => { const cells = S.secret ? grid.flatMap((c,
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B) || blocked(S, a) || blocked(S, b)) return false;
-  return S.cheat === 'clip' || [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0 || sketch(S, swapped(S.grid, a, b)).length > 0;
+  return S.cheat === 'clip' || [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b), S.quant).length > 0 || sketch(S, swapped(S.grid, a, b)).length > 0;
 }
 const alike = (a, b) => ['t', 's', 'hot', 'n', 'full'].every(k => (a[k] || 0) === (b[k] || 0));   // swapping them would change nothing
 // A free swap from a patch cable match: any two neighbours, even without a match.
@@ -256,7 +275,7 @@ export function moves(S) {
 export function settle(S) {   // shuffles until there is no ready match but at least one move
   if (S.blind) return;
   for (let tries = 0; tries < 200; tries++) {
-    if (!groups(S.grid).length && moves(S).length) return;
+    if (!groups(S.grid, S.quant).length && moves(S).length) return;
     if (tries === 100) {   // hardly a free tile left: a board without any move would be a dead end, so everything that blocks goes
       if (S.popups) S.popups = [];
       S.grid = S.grid.map(c => [SCANNER, LOG].includes(c?.t) ? { id: c.id, t: pick(S, S.types) } : c?.lock ? { ...c, lock: 0 } : c);
@@ -385,7 +404,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
 
 export function cascade(S, turn, hot = []) {
   const sent = () => S.mail ? tray(S).filter(i => S.grid[i]?.t === LOG) : [];   // log files that have reached the tray
-  for (let found; ((found = groups(S.grid)).length || sent().length || sketch(S).length) && turn.chain < 40; hot = []) {
+  for (let found; ((found = groups(S.grid, S.quant)).length || sent().length || sketch(S).length) && turn.chain < 40; hot = []) {
     turn.chain++;
     const secret = sketch(S), hits = [...sent(), ...secret], made = [], did = [];
     if (secret.length) snap(S, turn, { k: 'secret', id: S.secret, cells: secret });
@@ -511,7 +530,7 @@ function change(S, turn) {
   const place = (amount, made) => { for (; amount > 0; amount--) { const i = pick(S, logsFit(S)); S.grid[i] = made(S.grid[i]); } };
   if (n === 1) { openPopup(S); openPopup(S); place(2, c => ({ id: c.id, t: CD })); }
   if (n === 2) { S.isdn = 1; S.pipe = layPipe(S); place(3, c => ({ ...c, hot: 1 })); }
-  if (groups(S.grid).length) settle(S);
+  if (groups(S.grid, S.quant).length) settle(S);
   B.weak = pick(S, S.types.filter(t => t !== B.weak));
   B.acts = FINALE[n].acts; B.plan = nextIntent(B.acts);
   snap(S, turn, { k: 'phase', n });
@@ -557,15 +576,15 @@ export function finish(S, turn) {
   if (!won(S) && S.heat >= 100 && count(S, 'ups') && !S.upsUsed) {
     S.upsUsed = true; S.heat = active(S.cards, 'bypass') ? 30 : 60; snap(S, turn, { k: 'ups' });
   }
-  if (!won(S) && (!moves(S).length || groups(S.grid).length)) { settle(S); snap(S, turn, { k: 'shuffle' }); }   // no move left, or a chain that reached its limit
+  if (!won(S) && (!moves(S).length || groups(S.grid, S.quant).length)) { settle(S); snap(S, turn, { k: 'shuffle' }); }   // no move left, or a chain that reached its limit
   shine(S, turn.steps.flatMap(q => q.k === 'clear' ? q.gone.map(g => g.i) : []));
   snap(S, turn, { k: 'end' });
   return { S, steps: turn.steps };
 }
 function setOff(S, turn, a, b) {   // a special tile that was swapped but is not part of a match
-  const loose = [a, b].filter(i => lone(S.grid[i]) && !groups(S.grid).some(g => g.cells.includes(i)));
+  const loose = [a, b].filter(i => lone(S.grid[i]) && !groups(S.grid, S.quant).some(g => g.cells.includes(i)));
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
-  else if (S.cheat === 'clip' && !groups(S.grid).length && !sketch(S).length) { const cells = area(b, 1); turn.chain = 1; clear(S, turn, cells, [], [{ k: 'bomb', i: b, cells }]); }   // cheat: a swap that fits nowhere goes off
+  else if (S.cheat === 'clip' && !groups(S.grid, S.quant).length && !sketch(S).length) { const cells = area(b, 1); turn.chain = 1; clear(S, turn, cells, [], [{ k: 'bomb', i: b, cells }]); }   // cheat: a swap that fits nowhere goes off
 }
 // The zip bomb: a chain of LOOP_CHAIN of your own leaves a marker on one tile, where the chain ended. Match that tile, and LOOP times the tiles fallen in this move turn out to fit.
 // No new ones after the compiler: long chains are common then, and with a loop on top they hardly end.
@@ -574,7 +593,7 @@ export const LOOP_CHAIN = 5, LOOP = 3;
 export const newTurn = S => ({ from: S.next, steps: [], chain: 0, killed: 0, dealt: 0, chip: false, lines: [0, 0], phase: phase(S) });   // lines: tiles cleared per side of the sheet
 
 // A swap that lines up fans adds no heat. Otherwise a warm level eats up all that three fans cool, and the PC does not get any cooler.
-const linesFans = (S, a, b) => groups(swapped(S.grid, a, b)).some(g => g.t === FAN);
+const linesFans = (S, a, b) => groups(swapped(S.grid, a, b), S.quant).some(g => g.t === FAN);
 export function move(from, a, b, free = false) {
   const S = clone(from), turn = newTurn(from);
   const cost = free || linesFans(S, a, b) ? 0 : heatPerMove(S);

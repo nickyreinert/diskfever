@@ -42,6 +42,7 @@ export function about(S, i) {
     S.target === c.id && `Marked: becomes a scanner in ${moves(untilSpread(S))}.`,
     S.floor[i] && `Firewall below: match here${S.floor[i] > 1 ? ' twice' : ''} to break it.`,
     S.pipe?.cells.includes(i) && `Vent: ${S.pipe.open.includes(i) ? 'open already' : 'clear a tile here to open it'}. All ${PIPE} open: ${PIPE_COOL}° cooler.`,
+    S.quant?.includes(i) && 'Entangled field: a line jumps over it, whatever lies here.',
     cableCells(S).includes(i) && c.t !== TERM && (linkUp(S) ? `SCSI cable: every tile cleared on it cools ${LINK_COOL}°.` : S.cable.includes(i) ? 'Terminator missing: clear this tile to put it back.' : `SCSI cable is down: ${LINK_HEAT}° more every move.`),
     S.mail && c.t !== LOG && tray(S).includes(i) && 'Trash: log files go in at this edge.',
     S.back && 'Behind it waits the next tile.',

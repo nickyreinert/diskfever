@@ -1,6 +1,6 @@
 // Level generator: same number + same seed = same level.
 import { secretAt, begun, whole } from './secrets.js';
-import { SERVER, WORLD, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, PIXEL, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
+import { SERVER, WORLD, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, PIXEL, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, entangle, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
@@ -21,7 +21,7 @@ const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], lat
 // The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
 // The server is hotter than the levels after it, as the AGI grows there. Mirrored boards are hot anyway.
 // In the world the AGI is complete and every region taken helps, so it is hotter still. After it the heat grows by itself with every ten levels.
-const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inWorld(n) ? n === WORLD.last ? 1.75 : isRaid(n) ? 2.05 : 2.1 : inServer(n) ? n === SERVER.last ? 2.9 : isRaid(n) ? 1.7 : isBoss(n) ? 1.4 : isFirst(n) ? 1.5 : 2.1 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
+const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inWorld(n) ? n === WORLD.last ? 1.75 : isRaid(n) ? 2.05 : 2.1 : inServer(n) ? n === SERVER.last ? 2.9 : isRaid(n) ? 1.7 : isBoss(n) ? 1.4 : n === FROM.quant ? 2.2 : isFirst(n) ? 1.5 : 2.1 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
 // tilt: from the node on the map, 2 for shortcuts and overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat and more to do.
 const full = n => n > 80 && n <= 100;
 const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
@@ -32,7 +32,7 @@ const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   //
 const mice = n => kinds(n).includes(MOUSE), MORE = 1.35, WARMER = 1.12;
 export const inServer = n => n >= SERVER.first && n <= SERVER.last;
 // What each of them is about, instead of a random mix. Levels with something new and the bonus game need no entry.
-const PLAN = { 101: ['trial'], 103: ['hot'], 105: ['mail', 'isdn'], 106: ['lock'], 108: ['dark', 'trial'], 109: ['bay', 'popup', 'pipe'], 110: ['flip'], 111: ['dark', 'isdn'], 112: ['bay', 'hot', 'cable'], 113: ['hot', 'lock'], 114: ['dark', 'bay'], 115: ['bay', 'trial'] };
+const PLAN = { 101: ['trial'], 103: ['hot'], 105: ['mail', 'isdn'], 106: ['lock'], 109: ['bay', 'popup', 'pipe'], 110: ['flip'], 111: ['dark', 'isdn'], 112: ['bay', 'hot', 'quant'], 113: ['hot', 'lock'], 114: ['dark', 'bay'], 115: ['bay', 'trial'] };
 export const isBoss = n => n % SECTOR === 0 || n === SERVER.last || n === WORLD.last;
 export const isRaid = n => n >= FROM.raid && n !== WORLD.first && [3, 6].includes(n % 10);   // mirrored boards: twice in every ten levels, on endings that are free of bonus games and bosses
 export const sectorOf = n => Math.ceil(n / SECTOR);
@@ -63,7 +63,7 @@ const virusTurn = n => (n - FROM.virus) % 3 === 0;   // scanners only every thir
 const isFirst = n => Object.values(FROM).includes(n);   // something is new here
 
 // Later features of a level. A new one comes alone. From the mouse world on there are at most two hazards and one helper, those of the same world more often.
-const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup', 'dark', 'bay'], HELPERS = ['cable', 'trial', 'isdn', 'pipe'];
+const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup', 'dark', 'bay'], HELPERS = ['cable', 'trial', 'isdn', 'pipe', 'quant'];
 const some = (S, n, list, amount) => list.filter(k => FROM[k] <= n && (k !== 'virus' || virusTurn(n))).map(k => ({ k, r: rnd(S) + (block(FROM[k]) === block(n) ? 0.5 : 0) })).sort((a, b) => b.r - a.r).slice(0, amount).map(q => q.k);
 function mix(S, n) {
   if (newTileAt(n)) return [];
@@ -117,6 +117,10 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   // Another outline, but not together with a rule that needs particular cells
   if (!['cable', 'mail', 'pipe', 'popup', 'isdn'].some(has) && !S.back) for (const i of holes(n)) S.grid[i] = { id: S.grid[i].id, t: HOLE };
 
+  if (has('quant')) {
+    S.quant = entangle(S);
+    for (let g; (g = groups(S.grid, S.quant)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
+  }
   if (has('cable')) {
     const at = 2 + Math.floor(rnd(S) * 4);
     S.cable = n === FROM.cable || rnd(S) < 0.5 ? [at * W, at * W + W - 1] : [at, N - W + at];
@@ -196,7 +200,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   }
   settle(S);
   for (let k = count(S, 'tees') + (n === FROM.joker ? 4 : S.wild ? 1 : 0); k > 0; k--) {   // wildcards fit anywhere, so they go where they do not match at once
-    const put = i => S.grid.map((c, j) => i === j ? { id: c.id, t: JOKER } : c), spots = logsFit(S).filter(i => S.grid[i].t !== JOKER && !groups(put(i)).length);
+    const put = i => S.grid.map((c, j) => i === j ? { id: c.id, t: JOKER } : c), spots = logsFit(S).filter(i => S.grid[i].t !== JOKER && !groups(put(i), S.quant).length);
     if (spots.length) S.grid = put(pick(S, spots));
   }
   if (secretAt(n) && !isBonus(n)) draw(S, secretAt(n));

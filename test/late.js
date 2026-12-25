@@ -11,17 +11,17 @@ const pair = [58, 59];   // swapping these two makes a match of three in the low
 const ready = S => { for (const i of [56, 57, 59]) S.grid[i].t = E.BAT; S.grid[60].t = 0; return S; };
 
 // Calendar: every new thing comes alone, never more than two hazards and one helper
-const parts = S => ({ hazards: [S.flip, S.spark, S.grid.some(c => c?.lock), S.mail, S.popups, S.lit, S.bay !== undefined].filter(Boolean).length, helpers: [S.cable, S.grid.some(c => c?.t === CD), S.isdn, S.pipe, S.raid].filter(Boolean).length });
+const parts = S => ({ hazards: [S.flip, S.spark, S.grid.some(c => c?.lock), S.mail, S.popups, S.lit, S.bay !== undefined].filter(Boolean).length, helpers: [S.cable, S.grid.some(c => c?.t === CD), S.isdn, S.pipe, S.quant, S.raid].filter(Boolean).length });
 for (let n = 1; n <= 140; n++) for (let seed = 0; seed < 30; seed++) {
   const S = build(n, seed, []), { hazards, helpers } = parts(S), calm = !!newTileAt(n), first = n >= FROM.mail && Object.values(FROM).includes(n);
-  for (const [k, on] of [['mail', S.mail], ['popup', S.popups], ['isdn', S.isdn], ['pipe', S.pipe], ['trial', S.grid.some(c => c?.t === CD)]]) {
+  for (const [k, on] of [['mail', S.mail], ['popup', S.popups], ['isdn', S.isdn], ['pipe', S.pipe], ['quant', S.quant], ['trial', S.grid.some(c => c?.t === CD)]]) {
     if (n < FROM[k]) assert(!on, `${k} too early in level ${n}`);
     if (n === FROM[k]) assert(on, `${k} missing in level ${n}`);
   }
   if (n >= FROM.mail && !isBonus(n)) assert(hazards <= 2 && helpers <= 1 && (!first || hazards + helpers === (calm ? 0 : 1)), `level ${n} seed ${seed}: ${hazards} hazards, ${helpers} helpers`);
   if (S.mail) assert(!S.flip && !S.back && !E.tray(S).some(i => S.grid[i].t === LOG), 'letters start away from the tray');
   if (S.pipe) assert(new Set(S.pipe.cells).size === E.PIPE && S.pipe.cells.every((c, i, l) => !i || E.adjacent(c, l[i - 1])), 'pipe is one tube');
-  if (!isBonus(n)) assert(E.moves(S).length && !E.won(S) && !E.groups(S.grid).length, 'playable');
+  if (!isBonus(n)) assert(E.moves(S).length && !E.won(S) && !E.groups(S.grid, S.quant).length, 'playable');
 }
 assert.deepEqual([7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127].map(bonusKind), ['bonus', 'bonus', 'puzzle', 'defrag', 'bonus', 'scan', 'chain', 'bonus', 'puzzle', 'defrag', 'scan', 'chain', 'bonus']);
 

@@ -79,6 +79,7 @@ Levels 101 to 115 (`SERVER` in `js/engine.js`) are one area with a map of its ow
 - Every level won is a CPU that mines 10 coins with every later win (`mining()` in `js/workshop.js`). Nothing is stored, it follows from the number of wins.
 - The coins buy three more versions of the AGI: AGI 95 (420) runs twice per level, AGI 2000 (520) starts charged, AGI XP (650) runs as often as it is charged and cools 25° each time. They only show up from level 101 on. An average player has them all at about the end of the act.
 - Power cut (from 102): only what the last two moves have lit is in the light, and a tap on a tile lights its surroundings (`S.lit`). The rules are the same in the dark. The mark of the AI only shows moves in the light.
+- Entanglement (from 108): a line jumps over the violet fields, whatever lies on them (`S.quant`, five per level). Two floppies, anything, one floppy are three in a row, across or down. The tile on the field stays. It is a rule of the board like the vents and nothing to buy, comes back in act three and never on mirrored boards.
 - Hot swap (from 104): every four moves the marked row slides out and comes back with new tiles (`S.bay`). Log files, scanners and other special things in it stay.
 - Level 115 is a boss, The BOFH. Then comes the closing scene in `js/hall.js`: an open-plan office drawn like the rooms of the old adventures. 50 PCs fall one after the other, each PC and each printer has a pace of its own, one printer jams, and the night watchman comes by. Only the printer in front can be heard.
 

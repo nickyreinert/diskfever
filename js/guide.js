@@ -112,6 +112,10 @@ const TOUR = {
   ],
   [FROM.dark]: [{ text: 'Power cut! You only see what is close to your last moves. Tap a tile to look around there.' }],
   [FROM.bay]: [{ text: `Hot swap: every ${BAY} moves the marked row slides out and comes back with new tiles.`, look: S => cells(S, (c, i) => Math.floor(i / 8) === S.bay) }],
+  [FROM.quant]: [
+    { text: 'Entanglement! A line jumps over a violet field, whatever lies on it. Spooky action at a distance.', look: S => S.quant || [] },
+    { text: 'Two on one side and one on the other are three in a row. Across or down.', look: S => S.quant ? [-2, -1, 1].map(d => S.quant.find(i => i % 8 > 1) + d) : [] },
+  ],
   [SERVER.last]: [{ text: 'The last CPU. The BOFH guards it, the Bastard Operator From Hell. After that, the whole office is ours.', point: 'goals' }],
   [WORLD.first]: [{ text: 'Every region we take works for us from now on: less heat, more energy or less to do. The order is up to you.' }],
   [WORLD.last]: [{ text: 'The last region. The WOPR guards it. Shall we play a game?', point: 'goals' }],

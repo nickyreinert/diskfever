@@ -182,7 +182,7 @@ const lateTip = s => E.trialLeft(s) ? `Driver CD: matches leave a read head for 
   : s.popups?.length ? s.popups.length < E.MAX_POPUPS ? `Next warning in ${inMoves(E.POPUP, s)}. Clear a tile next to a window to close it.` : 'Clear a tile next to a warning window to close it.'
   : s.mail && s.grid.some(c => c.t === E.LOG) ? `New tiles come ${source(s)}. A log file copies itself in ${inMoves(E.COPY, s)}.`
   : s.lit ? 'Power cut: tap a tile to look around there.' : s.bay !== undefined ? `The marked row is replaced in ${inMoves(E.BAY, s)}.`
-  : s.pipe ? `Vents: ${s.pipe.open.length} of ${E.PIPE} open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move: duplex.` : '';
+  : s.pipe ? `Vents: ${s.pipe.open.length} of ${E.PIPE} open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move: duplex.` : s.quant ? 'Lines jump over the violet fields.' : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
 const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.cable && !E.linkUp(s) ? 'A terminator is missing! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
@@ -911,6 +911,7 @@ function help(back) {
     ${level < E.FROM.finale ? '' : li(bossArt(7), `The admin has ${E.FINALE.length} parts.`)}
     ${level < E.FROM.dark ? '' : li(rules.dark, 'Power cut: you only see what is close to your last moves. Tap a tile to look around there.')}
     ${level < E.FROM.bay ? '' : li(rules.bay, `Hot swap: every ${E.BAY} moves the marked row is replaced.`)}
+    ${level < E.FROM.quant ? '' : li(rules.quant, 'Entanglement: a line jumps over the violet fields, whatever lies on them.')}
     ${level < E.FROM.bonus ? '' : li(minis.bonus, 'Solder: connect the power below to the lamp. Win: a tool charge.')}
     ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with few swaps. Win: a card.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: line up each file in order. Win: a card.')}
