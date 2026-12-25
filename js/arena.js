@@ -50,25 +50,23 @@ export function createArena({ $, screen, close, opts, storeOpts, num, form, game
 
   // ---------- Before ----------
   function show(...what) { waiting = null; screen(...what); }
-  function lobby(problem = '') {
-    show(`<h2>Duel</h2><p>Two players, the same board. Crash and you lose, otherwise the points count.</p>
-      <label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
-      <label class="field">Their code <input id="their-code" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><p id="result" role="status">${problem}</p>
-      <div class="bar"><button class="go" data-do="host">New duel</button><button data-do="join">Join</button><button data-do="leave">Main game</button></div>`, {
-      host: setup, leave, join: () => { const to = cleanCode($('their-code').value); if (to) { open(to, false); room(); } else $('result').textContent = 'Type the six characters the other player sees.'; },
-    });
-    $('name').value = opts.name || '';
-    $('name').addEventListener('input', () => { opts.name = cleanName($('name').value); storeOpts(); });
-  }
-  function setup() {
+  function lobby(problem = '') {   // host or join. With somebody on the line already only the rules are left to pick
     const old = game.rules() || RULES, box = (id, text) => `<label><input type="checkbox" id="${id}-on"${old[id] ? ' checked' : ''}> ${text}</label>`;
     const picked = () => ({ setup: board.picked(), limit: +$('limit').value, heat: $('heat-on').checked, junk: $('junk-on').checked });
-    show(`<h2>New duel</h2>${form.html(old.setup)}<div class="rules"><label>Time <select id="limit">${TIMES.map(t => `<option value="${t}"${t === old.limit ? ' selected' : ''}>${minutes(t)}</option>`).join('')}</select></label>
+    show(`<h2>Duel</h2><p>Two players, the same board. Crash and you lose, otherwise the points count.</p>
+      ${link ? '' : `<label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
+      <div class="field join"><label for="their-code">Their code</label><input id="their-code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-do="join">Join</button></div><p id="result" role="status">${problem}</p><h3>Or host one</h3>`}
+      ${form.html(old.setup)}<div class="rules"><label>Time <select id="limit">${TIMES.map(t => `<option value="${t}"${t === old.limit ? ' selected' : ''}>${minutes(t)}</option>`).join('')}</select></label>
       ${box('heat', 'Heat')}${box('junk', 'Attacks')}</div><p>Attacks: chains of ${JUNK_CHAIN} or more hit the other board.</p><p id="setup-best" role="status"></p>
-      <div class="bar"><button id="setup-new" class="go" data-do="go">${rival ? 'Start' : 'Create code'}</button><button data-do="back">Back</button></div>`, {
-      tile: id => board.tile(id), back: () => { hang(); lobby(); },
+      <div class="bar"><button id="setup-new" class="go" data-do="go">${link ? 'Start' : 'Create code'}</button><button data-do="leave">${link ? 'Leave' : 'Main game'}</button></div>`, {
+      tile: id => board.tile(id), leave: () => { if (!link) return leave(); hang(); lobby(); },
+      join: () => { const to = cleanCode($('their-code').value); if (to) { open(to, false); room(); } else $('result').textContent = 'Type the six characters the other player sees.'; },
       go: () => { game.keepRules(picked()); if (link?.here()) return launch(); if (!link) open(newCode(), true); room(); },
     });
+    if (!link) {
+      $('name').value = opts.name || '';
+      $('name').addEventListener('input', () => { opts.name = cleanName($('name').value); storeOpts(); });
+    }
     const check = () => { const problem = fits(picked()); $('setup-best').textContent = problem; $('setup-new').disabled = !!problem; };
     const board = form.wire(old.setup, check);
     $('heat-on').onchange = check;
@@ -134,7 +132,7 @@ export function createArena({ $, screen, close, opts, storeOpts, num, form, game
     duel.shown = true;
     const why = !theirs.done ? `No answer from ${name()}. This one does not count.` : mine.out && theirs.out ? 'Both PCs are down, the points decide.' : mine.out ? 'Your PC is down.' : theirs.out ? `The PC of ${name()} is down.` : 'Time is up.';
     show(`<h2>${!theirs.done ? 'Connection lost' : who > 0 ? `You pwned ${name()}` : who < 0 ? 'You got pwned' : 'A tie'}</h2><p>${why}</p><table class="versus duel"><tr><td></td><th>You</th><th>${name()}</th></tr>${line('Points', 'score', who > 0 ? 'best' : '', who < 0 ? 'best' : '')}${line('Moves', 'moves')}</table>
-        ${host || !link.here() ? '' : '<p>The host starts the next duel.</p>'}<div class="bar">${host ? `<button class="go" data-do="again"${duel.ready || !link.here() ? '' : ' disabled'}>Play again</button><button data-do="setup">Change rules</button>` : ''}<button data-do="back">Leave</button></div>`, { again: launch, setup, back: () => { hang(); lobby(); } });
+        ${host || !link.here() ? '' : '<p>The host starts the next duel.</p>'}<div class="bar">${host ? `<button class="go" data-do="again"${duel.ready || !link.here() ? '' : ' disabled'}>Play again</button><button data-do="setup">Change rules</button>` : ''}<button data-do="back">Leave</button></div>`, { again: launch, setup: () => lobby(), back: () => { hang(); lobby(); } });
   }
   function title() {   // the menu button, and the start of the page
     if (running()) return show('<h2>Duel</h2><p>The clock keeps running.</p><div class="bar"><button class="go" data-do="go">Keep playing</button><button data-do="up">Give up</button></div>', { go: close, up: () => { close(); end(true); } });
