@@ -20,8 +20,8 @@ const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
 const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop
 // The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
 // The server is hotter than the levels after it, as the AGI grows there. Mirrored boards are hot anyway.
-// In the world the AGI is complete and every region taken helps, so it is hotter still.
-const hotter = n => inWorld(n) ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inServer(n) ? n === SERVER.last ? 2 : isRaid(n) ? 1.25 : isBoss(n) ? 1.4 : 1.5 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
+// In the world the AGI is complete and every region taken helps, so it is hotter still. After it the heat grows by itself with every ten levels.
+const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inWorld(n) ? n === WORLD.last ? 1.75 : isRaid(n) ? 2.05 : 2.1 : inServer(n) ? n === SERVER.last ? 2.9 : isRaid(n) ? 1.7 : isBoss(n) ? 1.4 : isFirst(n) ? 1.5 : 2.1 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
 // tilt: from the node on the map, 2 for shortcuts and overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat and more to do.
 const full = n => n > 80 && n <= 100;
 const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
@@ -78,7 +78,7 @@ function mix(S, n) {
 // seed fills the board and changes with every try. tilt: 1 for a harder level, -1 for an easier one.
 // crashes: how often this level crashed already. Each one makes the PC run a little cooler, so nobody is stuck for good.
 export const RELIEF = 0.07, MAX_RELIEF = 5;
-// People do not play like the bot: how much of the heat above they get, per block of ten levels, and in the boss fight at its end. Tuned with test/human.js: up to level 100 that player wins about 70 % at the first try.
+// People do not play like the bot: how much of the heat above they get, per block of ten levels, and in the boss fight at its end. Tuned with test/human.js: up to level 145 that player wins about 70 % at the first try.
 const GENTLE = [[2.7, 3.7], [2.5, 2.4], [2.55, 2.7], [2.08, 1.92], [2.45, 1.94], [1.83, 2.25], [1.44, 1.17], [1.17, 0.57], [1.42, 1.3], [1.39, 0.84], [0.56, 0.5]];
 const HEAT = 0.75;   // share of that heat every level gets, so cooling needs attention less often
 const climb = n => n > 100 ? 1 : 0.5;   // how much of the wave the heat follows. With all of it the levels before a boss took three tries
