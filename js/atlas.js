@@ -92,9 +92,15 @@ export function createAtlas(over, game) {
   // ---------- Drawing ----------
   const at = (n, k) => { const m = layout.steps[(n - 1) % SECTOR].nodes.length; return [Math.round(layout.w * (m === 1 ? 0.55 : m === 2 ? [0.36, 0.74][k] : [0.25, 0.55, 0.85][k])), Math.round(layout.h - 24 - ((n - 1) % SECTOR + 0.5) * layout.pitch)]; };
   const entry = () => [Math.round(layout.w * 0.55), layout.h - 12];
-  function line(g, [x, y], [u, v], colour, wide, edge = '#0f0a16') {   // pixel line with a dark edge
-    const n = Math.max(1, Math.max(Math.abs(u - x), Math.abs(v - y)) / 2);
-    for (const [c, r] of [[edge, wide + 2], [colour, wide]]) { g.fillStyle = c; for (let k = 0; k <= n; k++) g.fillRect(Math.round((x + (u - x) * k / n - r) / 2), Math.round((y + (v - y) * k / n - r) / 2), r, r); }
+  function line(g, points, colour, wide, edge = '#0f0a16') {   // pixel line with a dark edge
+    for (const [c, r] of [[edge, wide + 2], [colour, wide]]) { g.fillStyle = c; points.slice(1).forEach(([u, v], k) => { const [x, y] = points[k]; g.fillRect(Math.round((Math.min(x, u) - r) / 2), Math.round((Math.min(y, v) - r) / 2), Math.round(Math.abs(u - x) / 2) + r, Math.round(Math.abs(v - y) / 2) + r); }); }
+  }
+  // Traces only run up and sideways, like on a circuit board. Each node has a height of its own for the way across, and traces that meet at a node arrive side by side, so none seems to lead where it does not.
+  function traces(from, to, links) {
+    const side = (a, b) => Math.sign(from[a][0] - to[b][0]), end = ([a, b]) => to[b][0] + side(a, b) * 12 * links.filter(([p, q]) => q === b && side(p, b) === side(a, b) && (side(a, b) > 0 ? p <= a : p >= a)).length;
+    const ends = from.map((_, a) => links.filter(([p]) => p === a).map(end)), over = (a, c) => c > a ? Math.max(...ends[a]) > from[c][0] - 14 : c < a && Math.min(...ends[a]) < from[c][0] + 14;   // a crosses the column of c, so it has to pass above
+    const rise = a => Math.max(0, ...from.map((_, c) => over(a, c) ? rise(c) + 1 : 0)), top = Math.max(...from.map((_, a) => rise(a)));
+    return links.map(([a, b]) => { const y = to[b][1] + layout.pitch / 2 + top * 5 - rise(a) * 10, x = end([a, b]); return [from[a], [from[a][0], y], [x, y], [x, to[b][1]]]; });
   }
   function ground(w, h, { floor }, seed) {   // quiet board with a few parallel traces
     const c = $('canvas'), g = c.getContext('2d');
@@ -105,13 +111,15 @@ export function createAtlas(over, game) {
   }
   function drawArea() {
     const { p, seed, log, settled } = state(), { steps, w, h } = layout, way = route(seed, log), first = steps[0].n, g = ground(w, h, theme(page), page * 7), look = theme(page);
-    const lines = steps[0].nodes.map((_, k) => ({ from: entry(), to: at(first, k), rank: way[first - 1] === k && first < p.level + settled ? 2 : reachable(first).includes(k) && (!marked || marked.n !== first || marked.k === k) ? first === p.level ? 3 : 1 : 0 }));
-    steps.slice(0, -1).forEach(s => s.links.forEach(([a, b]) => {
+    const spots = s => s.nodes.map((_, k) => at(s.n, k)), start = traces([entry()], spots(steps[0]), steps[0].nodes.map((_, k) => [0, k]));
+    const lines = steps[0].nodes.map((_, k) => ({ points: start[k], rank: way[first - 1] === k && first < p.level + settled ? 2 : reachable(first).includes(k) && (!marked || marked.n !== first || marked.k === k) ? first === p.level ? 3 : 1 : 0 }));
+    steps.slice(0, -1).forEach((s, i) => traces(spots(s), spots(steps[i + 1]), s.links).forEach((points, j) => {
+      const [a, b] = s.links[j];
       const done = way[s.n - 1] === a && way[s.n] === b && s.n + 1 < p.level + settled, from = s.n + 1 === p.level ? here(s.n) === a : reachable(s.n).includes(a) && (s.n > p.level || settled || marked?.n !== p.level || marked.k === a);
-      lines.push({ from: at(s.n, a), to: at(s.n + 1, b), rank: done ? 2 : from && reachable(s.n + 1).includes(b) ? s.n + 1 === p.level ? 3 : 1 : 0 });
+      lines.push({ points, rank: done ? 2 : from && reachable(s.n + 1).includes(b) ? s.n + 1 === p.level ? 3 : 1 : 0 });
     }));
     if (page === sectorOf(p.level)) { g.fillStyle = 'rgba(255, 212, 71, .16)'; g.fillRect(0, Math.round((at(p.level, 0)[1] - layout.pitch / 2) / 2), w, Math.round(layout.pitch / 2)); }   // the row of the current level
-    for (const { from, to, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, from, to, [look.line, '#5b5668', '#3d8f9c', '#ffd447'][rank], rank > 1 ? 4 : 2, rank ? undefined : look.floor[0]);   // walked: dull blue, the next step: gold, what lies further on: grey
+    for (const { points, rank } of lines.sort((a, b) => a.rank - b.rank)) line(g, points, [look.line, '#5b5668', '#3d8f9c', '#ffd447'][rank], rank > 1 ? 4 : 2, rank ? undefined : look.floor[0]);   // walked: dull blue, the next step: gold, what lies further on: grey
     for (const b of all('.node')) {
       const n = +b.dataset.n, k = +b.dataset.k, [x, y] = at(n, k), done = n < p.level + settled && here(n) === k, next = n === p.level && !settled && reachable(n).includes(k), shut = !done && !next && !reachable(n).includes(k);
       g.globalAlpha = marked?.n === n && marked.k === k || next || n === p.level && done ? 1 : n > p.level || shut ? 0.15 : 0.4; g.drawImage(sockets[placeOf(page)], Math.round((x - SOCKET_W) / 2), Math.round((y - SOCKET_H) / 2)); g.globalAlpha = 1;
@@ -184,10 +192,9 @@ export function createAtlas(over, game) {
     const mine = page === now, ways = choices(seed, log, p.level), used = helped(log), steps = page ? area(seed, page) : [];
     if (mine && (settled || ways.length === 1)) marked = { n: p.level, k: settled ? here(p.level) : ways[0] };
     const node = (s, q, k) => `<button class="node${page > now && q.kind === 'boss' ? ' veiled' : ''}" data-do="mark" data-id="${s.n},${k}" data-n="${s.n}" data-k="${k}" aria-label="Level ${s.n}, ${nameOf(q, s.n)}${won(s.n, k) ? `, won${!clean(result(s.n, k)) && used.has(s.n) ? ', with trainer' : ''}` : missed(s.n, k) ? ', not taken' : ''}${result(s.n, k) ? `, best ${resultText(result(s.n, k))}` : ''}${clean(result(s.n, k)) ? ', clean' : ''}">${clean(result(s.n, k)) ? pic(tick, 'class="tick"') : won(s.n, k) && used.has(s.n) ? pic(cartridge, 'class="tick"') : ''}${q.kind === 'boss' ? pic(bossArt(build(s.n, 1, [], [], q).boss.face), 'class="face"') : pic(nodeArt[q.kind])}</button>`;
-    game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}${page ? '<button data-do="page" data-id="0">The office</button>' : now > SECTOR ? `<button data-do="round">Level ${round ? '1 to 100' : '101 and up'}</button>` : ''}</div>
-      ${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : '<p></p>'}
+    game.screen(`<div class="top">${page ? pic(places[placeOf(page)]) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}</div>
       <div class="board"><canvas aria-hidden="true"></canvas>${page ? steps.map(s => `<i class="num" aria-hidden="true">${s.n}</i>${s.nodes.map((q, k) => node(s, q, k)).join('')}`).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(hacker, 'class="token"') : ''}</div>
-      <div class="side"><div class="info" aria-live="polite"></div><div class="bar"><button data-do="menu">${look ? 'Back' : 'Menu'}</button>${page ? '<button class="go" data-do="again" hidden>Replay</button><button data-do="trainer" hidden>Trainer</button>' : '<span class="inside"></span>'}${game.shopButton(true)}${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}${look ? '' : mine ? '<button class="go" data-do="ok" disabled>Confirm</button>' : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}</div></div>`, {
+      <div class="side"><div class="info" aria-live="polite"></div>${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : ''}<div class="bar"><button data-do="menu">${look ? 'Back' : 'Menu'}</button>${page ? '<button data-do="page" data-id="0">The office</button>' : now > SECTOR ? `<button data-do="round">Level ${round ? '1 to 100' : '101 and up'}</button>` : ''}${page ? '<button class="go" data-do="again" hidden>Replay</button><button data-do="trainer" hidden>Trainer</button>' : '<span class="inside"></span>'}${game.shopButton(true)}${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}${look ? '' : mine ? '<button class="go" data-do="ok" disabled>Confirm</button>' : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}</div></div>`, {
       menu: leave, deal: game.deal, shop: () => game.shop(() => open(page, look, round)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(sectorOf(m.n), look); marked = m; drawArea(); details(); }); }, round: () => { game.audio.play('select'); open(0, look, round ? 0 : Math.floor((now - 1) / SECTOR)); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside
       chief: () => { marked = { n: page * SECTOR, k: 0 }; game.audio.play('select'); $('.board').scrollTop = 0; drawArea(); details(); },   // on small screens the boss can be out of sight

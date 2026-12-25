@@ -11,7 +11,7 @@ const UNDO = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', 'Give up']], SC
 export const buttons = m => m.k === 'scan' ? SCAN : UNDO;
 // Goals line: [picture, number, label], the first one is what is left to do.
 export const facts = m => ({
-  bonus: () => [[art.bonus, m.parts.length - placed(m).size, 'Parts in the tray']],
+  bonus: () => [],   // the tray shows what is left
   defrag: () => [[art.defrag, MINIS.defrag.left(m), 'Files to tidy'], [swaps, movesLeft(m), movesLeft(m) === 1 ? 'Move left' : 'Moves left']],
   scan: () => [[art.plate, MINIS.scan.left(m), 'Good left'], [sector[0], m.count - errors(m) - m.marks.length, 'Bad left'], [swaps, m.tries - errors(m), m.tries - errors(m) === 1 ? 'Try left' : 'Tries left']],
   chain: () => [[art.chain, MINIS.chain.left(m), 'Cards left'], [art.spare, state(m).spare.length, 'Spare cards']],

@@ -193,3 +193,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `sw.js`: offline mode. Add new game files to its list.
 
 Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `fonts/`).
+
+## Ideas
+
+- Play on: after a win, go on playing on the same board, without heat and without points or code. Possible name: Virtual Reality Experience.
