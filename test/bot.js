@@ -1,6 +1,6 @@
 // Plays runs with a greedy bot and prints the success rate per level. Usage: node test/bot.js [runs] [levels] [slips 0-1] [start seed]
 // It builds workshop stages as soon as it can pay for them. Environment: PATHS=board or pocket fixes the choice, SHOP=0 closes the workshop, REWIND=0 and AI=0 leave these helpers alone, PROGRAM=chain, clean or build fixes the program, STAGES=1 prints when each stage was built.
-// ROUTE decides where the traces split: normal (default, today's levels), safe, hard, smart (looks at backups, cards and code) or random. TILT=1 or -1 makes all of these levels harder or easier. SUM=1 adds crashes, lost sets of backups and deals.
+// ROUTE decides where the traces split: long (default), short, full (long ways and all dead ends) or random. TILT=1 or -1 makes all of these levels harder or easier. SUM=1 adds crashes, lost sets of backups and deals.
 import * as E from '../js/engine.js';
 import { build, isBoss, isBonus } from '../js/levels.js';
 import { offers } from '../js/cards.js';
@@ -9,7 +9,7 @@ import { solve } from '../js/puzzle.js';
 import { MINIS } from '../js/minis.js';
 import { cells as disk } from '../js/defrag.js';
 import { moves as fitting } from '../js/chain.js';
-import { nodeAt, choices, ahead, stepAt, reward, spoils, deals, trading, single, CHARGE, FORK_FROM } from '../js/map.js';
+import { nodeAt, position, stepAt, KINDS, spoils, deals, trading, single, CHARGE } from '../js/map.js';
 import { nextStage, filled, strong, TYPICAL } from '../js/workshop.js';
 import { ready, mess, program } from '../js/ai.js';
 import { taped, onTape, rewind } from '../js/rewind.js';
@@ -99,31 +99,24 @@ function play(S) {
   }
   return S;
 }
-// Takes a node for level n. safe and hard go for the easiest or hardest one, smart also looks at the reward and at what it leads to.
-const ROUTE = process.env.ROUTE || 'normal', TILT = { hot: 1, cool: -1 };
-function choose(seed, log, n) {
-  const { nodes, plain } = stepAt(seed, n), open = choices(seed, log, n), p = derive(log);
-  if (ROUTE === 'normal') return plain;
+// Takes a node. short takes every shortcut, long the long ways, all of these no dead ends. full takes the long ways and all dead ends.
+const ROUTE = process.env.ROUTE || 'long';
+function choose(seed, log) {
+  const { n, open } = position(seed, log), { nodes } = stepAt(seed, n), dead = k => KINDS[nodes[k].kind]?.dead;
   if (ROUTE === 'random') return open[Math.floor(Math.random() * open.length)];
-  const worth = (node, m) => {
-    const r = reward(node, m, p), t = TILT[node.kind] || 0;
-    if (ROUTE !== 'smart') return (ROUTE === 'hard' ? t : -t) * 10;
-    return r.cards * (m < 60 ? 1 : 0.3) + (r.extra + r.code * 9) / 4 - t * (p.backups < 3 ? 3 : 1.5) + (r.fix ? (3 - p.backups) * 3 : 0) + (r.charge ? 1 : 0) + (node.kind === 'trader' ? 2 : 0);
-  };
-  const best = (k, m) => worth(stepAt(seed, m).nodes[k], m) + (m % 10 && !single(m + 1) ? 0.7 * Math.max(...ahead(seed, m, [k])[1].map(j => best(j, m + 1))) : 0);
-  return open.sort((a, b) => best(b, n) - best(a, n))[0];
+  return open.find(k => ROUTE === 'full' ? dead(k) : ROUTE === 'short' && nodes[k].kind === 'short') ?? 0;
 }
 const stat = {}, reached = {}, sums = { crashes: 0, falls: 0, deals: 0 };
 for (let r = FROM; r < FROM + RUNS; r++) {
   const log = [];
   for (let n = 1; n <= TOP; n++) {
     let S = { score: 100 * n };
-    if (n >= FORK_FROM && !single(n)) log.push({ node: choose(r, log, n) });
+    if (position(r, log).open.length > 1) log.push({ node: choose(r, log) });
     const node = { ...nodeAt(r, log, n), ...(process.env.TILT && !single(n) && { tilt: +process.env.TILT }) };
-    if (ONLY && !ONLY.includes(n)) { log.push(isBonus(n) ? { win: S.score, prize: 1 } : spoils(node, { score: 200 * n, level: n, code: TYPICAL }, 200 * n, derive(log))); install(n); continue; }
+    if (ONLY && !ONLY.includes(n)) { log.push(isBonus(n) ? { win: S.score, prize: 1 } : spoils(node, { score: 200 * n, level: n, code: TYPICAL }, 200 * n, derive(log))); install(n); n = derive(log).level - 1; continue; }
     for (let t = 0; t < (isBonus(n) ? 1 : 6); t++) {
       const p = derive(log);
-      S = build(n, r * 977 + t, p.cards, p.built, node);
+      S = build(n, r * 977 + t + log.length * 31, p.cards, p.built, node);
       if (p.charged) S.energy = Math.min(E.MAX_ENERGY, S.energy + CHARGE);
       S = play(S);
       (stat[n] ||= []).push({ ok: E.won(S), moves: S.moves, heat: S.heat, code: S.code });
@@ -135,6 +128,7 @@ for (let r = FROM; r < FROM + RUNS; r++) {
     }
     log.push(E.bonus(S) ? { win: S.score, code: S.code, ...(E.won(S) && { prize: 1 }) } : spoils(node, S, Math.max(0, 100 - S.heat) * 5 * n, derive(log)));
     install(n);
+    n = derive(log).level - 1;   // legs of a long way and dead ends keep the number
   }
   function install(n) {
     if (process.env.SHOP !== '0' && n + 1 >= E.FROM.workshop) for (let p; filled(p = derive(log));) {
@@ -143,7 +137,7 @@ for (let r = FROM; r < FROM + RUNS; r++) {
     }
     const d = derive(log);
     if (!d.choosing) return trade(log);
-    const o = offers(n, d.cards, r * 31 + n, isBonus(n) ? 3 : reward(nodeAt(r, log, n), n, d).cards), uniq = [...new Set(d.cards)];
+    const o = offers(n, d.cards, r * 31 + n, 3), uniq = [...new Set(d.cards)];
     const c = o.map(k => k.id).sort((a, b) => PRIO.indexOf(a) - PRIO.indexOf(b)).find(id => uniq.includes(id) || uniq.length < d.slots);
     if (c) log.push({ card: c });
     trade(log);

@@ -7,7 +7,7 @@ const chevron = (p, c, y, up) => { for (let k = 0; k < 5; k++) for (const x of [
 const NODE = {
   normal(p) { p(O, 6, 3, 8, 14); p(O, 3, 6, 14, 8); p(O, 4, 4, 12, 12); p('#c8923a', 6, 4, 8, 12); p('#c8923a', 4, 6, 12, 8); p('#c8923a', 5, 5, 10, 10); p('#ffe0a0', 6, 4, 8, 1); p('#ffe0a0', 5, 5, 1, 4); p(O, 8, 7, 4, 6); p(O, 7, 8, 6, 4); },
   hot(p) { plate(p, '#c22a1c', '#ff8a70', '#6d1008'); chevron(p, '#fff2b0', 4, true); chevron(p, '#fff2b0', 9, true); },
-  cool(p) { plate(p, '#23689a', '#8df1fb', '#0f3350'); chevron(p, '#e4fbff', 12); },
+  short(p) { plate(p, '#23689a', '#8df1fb', '#0f3350'); p('#e4fbff', 9, 6, 2, 11); chevron(p, '#e4fbff', 4, true); },
   repair(p) { plate(p, '#1f7f4a', '#7deba8', '#0a3d23'); for (let k = 0; k < 7; k++) p('#e6ecee', 5 + k, 13 - k, 3, 3); p('#e6ecee', 10, 4, 3, 5); p('#e6ecee', 11, 7, 5, 3); p('#e6ecee', 14, 6, 2, 2); p('#8d9aa0', 5, 15, 3, 1); },
   trader(p) { plate(p, '#6a2f86', '#d9a2ee', '#33123f'); p('#7a4a05', 6, 4, 8, 12); p('#7a4a05', 4, 6, 12, 8); p('#ffc928', 6, 5, 8, 10); p('#ffc928', 5, 6, 10, 8); p('#fff2b0', 6, 5, 7, 1); p('#7a4a05', 9, 7, 2, 6); },
   mystery(p) { plate(p, '#3b3350', '#9a8fb8', '#1d1830'); for (const [x, y, w, h] of [[7, 4, 6, 2], [6, 5, 2, 3], [12, 5, 2, 4], [10, 9, 3, 2], [9, 10, 2, 3], [9, 14, 2, 2]]) p('#fff8e6', x, y, w, h); },

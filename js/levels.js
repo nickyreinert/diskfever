@@ -18,9 +18,9 @@ const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
 const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop
 // The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
 const hotter = n => n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
-// Overclocked (tilt 1) and cool (-1) nodes of the map. Levels 81 to 100 are hot enough already, so there an overclocked node only wants more.
+// tilt: from the node on the map, 1 for overclocked ones, -1 for easy ones. Levels 81 to 100 are hot enough already, so there an overclocked node only wants more.
 const full = n => n > 80 && n <= 100;
-const heatTilt = (n, tilt) => tilt > 0 ? (full(n) ? 0 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
+const heatTilt = (n, tilt) => tilt > 0 ? (full(n) ? 0 : tilt * (2 + block(n) * 0.35)) : tilt * (1.8 + block(n) * 0.3);
 const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : full(n) ? 0.7 : 0.2);
 // How much longer a level lasts: more to do and as much less heat per move. Level 1 stays short, from level 9 on it is the full length.
 const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   // the last boss stays as it was

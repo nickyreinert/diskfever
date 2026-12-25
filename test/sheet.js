@@ -11,7 +11,7 @@ globalThis.document = { createElement: () => ({ getContext: () => pen, toDataURL
 const { sheet, FEATURE, remarkable } = await import('../js/sheet.js');
 const { about } = await import('../js/about.js');
 
-const attacks = new Proxy({}, { get: (_, k) => [k, n => `${k} ${n}`] }), moods = { hot: 0, cool: 0 };
+const attacks = new Proxy({}, { get: (_, k) => [k, n => `${k} ${n}`] }), moods = { hot: 0, short: 0 };
 let cards = 0;
 for (let seed = 1; seed <= 6; seed++) for (let n = MAP_FROM; n <= 120; n++) {
   const p = derive(history(n));
@@ -24,11 +24,11 @@ for (let seed = 1; seed <= 6; seed++) for (let n = MAP_FROM; n <= 120; n++) {
     }
     if (S) for (const k of traits(S)) assert(rows[2].items.some(q => q.name === FEATURE[k][0]), `${at}: ${k} is missing`);
     if (node.kind === 'mystery') assert(rows.slice(0, 3).every(r => r.items[0].name === 'Unknown') && !remarkable([rows[0], rows[1]]), at);
-    if (S && !S.raid && S.heatStep && node.kind in moods) moods[node.kind] += rows[1].items[0].mood === { hot: 'bad', cool: 'good' }[node.kind];
+    if (S && !S.raid && S.heatStep && node.kind in moods) moods[node.kind] += rows[1].items[0].mood === 'bad';
     cards++;
   }
 }
-assert(moods.hot && moods.cool, 'hot and cool nodes are marked');
+assert(moods.hot && moods.short, 'harder nodes are marked');
 // The help for a single cell: every tile and every state has words, and nothing is left undefined
 {
   const seen = new Set();
@@ -47,4 +47,4 @@ assert(moods.hot && moods.cool, 'hot and cool nodes are marked');
   }
   for (const word of ['Warning', 'Log', 'Driver', 'Code', 'Virus', 'Terminator', 'Locked', 'Two', 'On', 'Marked', 'Firewall', 'Vent', 'SCSI', 'Trash', 'Behind', 'Gravity', 'Weak', 'Read', 'Esc', 'Worm', 'Charge']) assert(seen.has(word), word);
 }
-console.log(`${cards} level cards, ${moods.hot} marked hot, ${moods.cool} marked cool: ok`);
+console.log(`${cards} level cards, ${moods.hot} marked hot, ${moods.short} shortcuts: ok`);

@@ -365,14 +365,15 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 .map .node.open::before, .map .node[aria-pressed=true]::before { content: ""; position: absolute; inset: 0 -9px; border: 3px solid #fff8e6; border-radius: 6px; animation: wink .9s steps(1) infinite; }
 .map .node[aria-pressed=true]::before { border: 5px solid #ffd447; animation: none; }
 @keyframes wink { 50% { border-color: #d9a24a; } }
-.map .num { position: absolute; left: 6px; transform: translateY(-50%); font-style: normal; font-size: 18px; color: var(--quiet); }
-.map .num.current { padding: 2px 6px; border-radius: 3px; background: #ffd447; color: var(--ink); }
+/* The number of a level sits on the corner of its node. */
+.map .num { position: absolute; left: -12px; top: -7px; z-index: 2; padding: 1px 4px; border-radius: 3px; background: var(--dark); font-style: normal; font-size: 16px; line-height: 1; color: var(--quiet); }
+.map :is(.open, .now) .num { background: #ffd447; color: var(--ink); }
 /* Where the player stands: a big round marker that keeps pulsing. */
 .map .token { width: 48px; height: 48px; padding: 5px; z-index: 1; border: 4px solid #fff8e6; border-radius: 50%; background: var(--dark); pointer-events: none; animation: here 1.2s steps(6) infinite alternate; }
 @keyframes here { from { box-shadow: 0 0 0 0 rgba(255, 248, 230, .7); } to { box-shadow: 0 0 0 8px rgba(255, 248, 230, 0); } }
 /* Only the current level has all its colours. What is not reached yet, or not on the way, is a grey shadow until it is tapped. */
-.map :is(.far, .shut):not([aria-pressed=true]) img { opacity: .3; }
-.map :is(.far, .shut):not(.veiled, [aria-pressed=true]) img { filter: grayscale(1); }
+.map .far:not([aria-pressed=true]) img { opacity: .3; }
+.map .far:not(.veiled, [aria-pressed=true]) img { filter: grayscale(1); }
 .map .node.open img { width: 48px; height: 48px; }
 .map .side { display: grid; }
 .map .info { height: clamp(166px, 31dvh, 250px); overflow-y: auto; display: grid; gap: 6px; align-content: start; font-size: 18px; line-height: 1.1; }

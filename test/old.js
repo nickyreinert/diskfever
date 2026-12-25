@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { moves, bonus } from '../js/engine.js';
 import { derive, fromCode, toCode } from '../js/progress.js';
-import { route, stepAt, choices } from '../js/map.js';
+import { route, stepAt, position } from '../js/map.js';
 import { before, begin, startReplay } from '../js/replay.js';
 import { assemble, filled, inOrder } from '../js/workshop.js';
 
@@ -28,7 +28,7 @@ for (const [then, code] of SAVES) {
     `${k} at level ${then.level}`);
   // Choices on the map stay possible, also where traces meet at other places now
   route(seed, log).forEach((k, i) => assert(stepAt(seed, i + 1).nodes[k], `node of level ${i + 1}`));
-  assert(choices(seed, log, then.level).length > 0);
+  assert(position(seed, log).open.length > 0);
   for (let n = 1; n < then.level; n++) {
     const game = { seed, log, run: null };
     startReplay(game, n);

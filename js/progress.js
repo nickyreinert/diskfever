@@ -1,12 +1,13 @@
 // Saved game as a log (stack of events). Level, cards, slots,
 // backups and a pending card choice are derived from it.
+import { cleared } from './log.js';
 import { SECTOR, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
 import { pick, FROM, NEW } from './engine.js';
 import { AWARDS } from './awards.js';
 import { shop, inOrder, part, MAX_CODE } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
-import { MAX_NODES, FORK_FROM, TRADE } from './map.js';
+import { MAX_NODES, LEGS, FORK_FROM, TRADE } from './map.js';
 const GONE = ['overclock'];   // cards that are no longer in the game. Old saves stay valid, and the slot is free again
 const HELPERS = ['rewind', 'mind', 'compiler', 'loop'];   // late tools and the zip bomb, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
@@ -26,20 +27,20 @@ export function derive(log) {
   const last = log.filter(e => !e.crash && !e.lost && !aside(e)).at(-1) || {};
   const cards = log.reduce((c, e) => e.card ? [...c.filter(id => id !== e.out), e.card] : c, []).filter(id => !GONE.includes(id));
   const refill = Math.max(point, log.findLastIndex(e => e.buy) + 1);   // bought backups count like a save point
-  const { built, mined, code } = shop(log), lastWin = log.findLastIndex(e => 'win' in e);
+  const { built, mined, code } = shop(log), lastWin = log.findLastIndex(e => 'win' in e), lastDone = log.findLastIndex(cleared);
   const since = log.slice(refill), crashes = since.filter(e => e.crash).length;
   return {
     level: wins + 1, cards, checkpoint: point, crashes,
     slots: Math.min(MAX_SLOTS, 3 + Math.floor(wins / SECTOR)),
     backups: since.reduce((b, e) => e.crash ? b - 1 : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // fix: a repair shop brought one back
     allCrashes: log.reduce((s, e) => s + (e.crash || e.lost || 0), 0),   // lost: crashes from before a fall back to the save point
-    score: log.reduce((s, e) => s + (e.win || 0) - (e.buy || 0) - (e.pay || 0), 0),   // pay: a deal with the trader
+    score: log.reduce((s, e) => s + (e.win || e.leg || e.side || 0) - (e.buy || 0) - (e.pay || 0), 0),   // pay: a deal with the trader
     price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
-    choosing: 'win' in last && (picksCard(wins) || !!last.prize),   // prize: bonus game won
+    choosing: 'win' in last && picksCard(wins) || cleared(last) && !!last.prize,   // prize: bonus game won, or found in a dead end
     built, mined, code, ...stock(log),
     met: log.flatMap(e => e.met || []),   // tiles and late tools Atto has explained
-    charged: lastWin >= 0 && log.slice(lastWin).some(e => e.charge),   // the current level starts with more energy
-    started: log.slice(lastWin + 1).some(e => 'node' in e || e.crash),   // the node of the current level is settled
+    charged: lastDone >= 0 && log.slice(lastDone).some(e => e.charge),   // the current level starts with more energy
+    started: log.slice(lastWin + 1).reduce((on, e) => 'node' in e || e.crash && !e.back ? true : cleared(e) || e.back ? false : on, false),   // the node of the current level is settled. back: a crash in a dead end, the player stands before it again
     ending: wins === FINAL && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
   };
 }
@@ -99,19 +100,22 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v) || GONE.includes(v);
-  const kinds = { win: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { prize: one, end: one, fix: one, charge: one, trainer: one, out: known, code: whole, chips: whole };   // chips: what the workshop took before there was code
+  const kinds = { win: whole, leg: whole, side: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < MAX_NODES, build: v => !!part(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { back: one, prize: one, end: one, fix: one, charge: one, trainer: one, out: known, code: whole, chips: whole };   // chips: what the workshop took before there was code
   const valid = { ...kinds, ...extras };
-  const amount = e => e.code === undefined || 'lost' in e || ('win' in e && e.code <= MAX_CODE) || ('pay' in e && e.code === TRADE);
-  const deal = e => (!('fix' in e) || 'win' in e) && (!('charge' in e) || 'win' in e || 'pay' in e) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
-  // Choices on the map: one per level, none before the traces split. Whether the node exists is up to route() in map.js, because the map may change with new features.
+  const amount = e => e.code === undefined || 'lost' in e || (cleared(e) && e.code <= MAX_CODE) || ('pay' in e && e.code === TRADE);
+  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
+  // Choices on the map: one per level and another after a dead end, none before the traces split. At most one dead end and all but the last leg of a long way next to a number. Whether the node exists is up to route() in map.js, because the map may change with new features.
   const once = log => log.every((e, i) => {
-    if (!('node' in e)) return true;
+    if (!('node' in e || 'leg' in e || 'side' in e)) return true;
     const before = log.slice(0, i), current = before.slice(before.findLastIndex(q => 'win' in q) + 1);
-    return Object.keys(e).length === 1 && before.filter(q => 'win' in q).length + 1 >= FORK_FROM && !current.some(q => 'node' in q);
+    if (before.filter(q => 'win' in q).length + 1 < FORK_FROM) return false;
+    if ('leg' in e) return !('win' in e || 'side' in e || 'prize' in e) && current.filter(q => 'leg' in q).length < LEGS - 1;
+    if ('side' in e) return !('win' in e) && !current.some(q => 'side' in q);
+    return Object.keys(e).length === 1 && !current.slice(current.findLastIndex(q => 'side' in q || q.back) + 1).some(q => 'node' in q);
   });
   const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v)) && amount(e) && deal(e);
-  // Best results: { level: [moves, heat] }, only for levels below the highest one reached. 'level.k' is a node that was not taken.
-  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?$/.test(n) && Math.floor(n) < top && (!n.includes('.') || n >= FORK_FROM) && Array.isArray(q) && q.length === 2 && q.every(whole) && q[0] < 1e5 && q[1] < 100));
+  // Best results: { level: [moves, heat] }, only for levels below the highest one reached. 'level.k' is a node beside the way, which can also lie next to the current level.
+  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?$/.test(n) && (n.includes('.') ? Math.floor(n) <= top && n >= FORK_FROM : n < top) && Array.isArray(q) && q.length === 2 && q.every(whole) && q[0] < 1e5 && q[1] < 100));
   try {
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;

@@ -39,18 +39,21 @@ What the cards add to a level (special tiles, wildcards, a magnet, free swaps, d
 
 ## The map
 
-From level 6 on, a map of the office shows between two levels. Each world is a place in it with ten steps, one per level. From level 11 on the traces split wherever a level brings nothing new, and the player picks one of two or three nodes. Bosses, bonus games and new features are places where all traces meet.
+From level 6 on, a map of the office shows between two levels. Each world is a place in it, a small maze with ten numbers. One main way leads to the boss. From level 11 on it has branches, but only where a level brings nothing new. Bosses, bonus games and new features have no way around them.
+
+- Long way and shortcut, two per world: the main way becomes three levels of the same difficulty (14a, 14b, 14c). A single, slightly harder level (14) leads around them. The shortcut saves time, the long way brings more points and code. The card of the number comes on both.
+- Dead ends, up to two per world: one extra level with something special in it, then back to where it branched off. A crash there costs a backup as usual, but the player can go another way.
 
 | Node | Level | Reward |
 | --- | --- | --- |
 | Normal | as usual | card on even levels, points, code |
-| Overclocked | harder | even levels: pick from 3 cards, odd levels: extra code or a tool charge |
-| Cool lane | easier | pick from 2 cards, half the code |
-| Repair shop | as usual | one backup back, but no code and no cooling bonus |
-| Trader | as usual | one deal for points: card rank, tool charge or code |
-| Mystery | unknown | cards, code, tool charge or a backup |
+| Shortcut | a bit harder, instead of three | like the last level of the long way |
+| Overclocked | dead end, clearly harder | pick from 3 cards or extra code |
+| Repair shop | dead end | one backup back, but no code and no cooling bonus |
+| Trader | dead end | one deal for points: card rank, tool charge or code |
+| Mystery | dead end, unknown | cards, code, tool charge, a backup or a trainer module |
 
-The map follows from the seed of the game, the way from the log. The log stores only the choice.
+The map follows from the seed of the game, the way from the log. The log stores the choices, `leg` for the first two levels of a long way and `side` for a dead end, see `js/log.js`.
 
 The Map button (or M) opens the map at any time, only to look around. M or Escape closes it. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
@@ -138,7 +141,7 @@ prints how many tries a simple human player needs per level. This is the measure
 
 A bot plays the generated levels, far better than people do, and prints its success rate per level. The second number is how often it makes a random move. It also builds in the workshop; `SHOP=0` in front of the command closes the workshop for comparison, `REWIND=0` and `AI=0` leave these helpers alone, `PROGRAM=chain`, `clean` or `build` fixes the program of the AGI.
 
-`ROUTE=safe`, `hard`, `smart` or `random` in front lets the bot choose nodes on the map, without it the bot stays on the normal ones. `SUM=1` in front of `node test/bot.js` adds crashes and deals.
+`ROUTE=short`, `full` (long ways and all dead ends) or `random` in front lets the bot choose nodes on the map, without it the bot takes the long ways and no dead ends. `SUM=1` in front of `node test/bot.js` adds crashes and deals.
 
 With `ONLY=65,75` in front it plays just these levels and counts all others as won.
 
@@ -179,6 +182,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/sheet.js`: the level card with goal, heat, rules and reward, small on the map and large before a level
 - `js/record.js`, `js/coach.js`: recordings with records and playback, and the best move
 - `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.
+- `js/log.js`: which events of the log end a level
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/office.js`: the office as a picture: the map of the whole way, and the closing scene
 - `js/replay.js`: boards of earlier levels, best results

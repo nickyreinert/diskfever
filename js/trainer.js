@@ -1,8 +1,9 @@
 // Trainer modules: old cheat cartridges. One of them, plugged in before a level, switches on one cheat for that level.
-// Everything follows from the log: { find: a } is the module that the boss of area a left in the attic, a win with trainer: 1 is one from a
+// Everything follows from the log: { find: a } is the module that the boss of area a left in the attic, a win or side with trainer: 1 is one from a
 // mystery node, and { plug: 'cool' } uses one up. It works until the level is won, also after a crash.
 // A win with a trainer pays no cooling bonus and leaves no best result, so it can never be a clean win. Never in the daily level.
 import { FROM } from './engine.js';
+import { cleared } from './log.js';
 import { SECTOR, isBoss, isBonus } from './levels.js';
 
 export const ATTIC = 5;   // first area whose boss leaves a module
@@ -26,14 +27,14 @@ export function waiting(log) {
   return Array.from({ length: Math.max(0, beaten - ATTIC + 1) }, (_, i) => ATTIC + i).filter(a => !taken.includes(a));
 }
 export function stock(log) {
-  const found = log.filter(e => e.find || e.trainer).length, since = log.slice(log.findLastIndex(e => 'win' in e) + 1);
+  const found = log.filter(e => e.find || e.trainer).length, since = log.slice(log.findLastIndex(cleared) + 1);
   return { found, trainers: found - log.filter(e => e.plug).length, cheat: since.find(e => e.plug)?.plug };   // cheat: in use in the current level
 }
 // Levels that were won with a trainer.
 export function helped(log) {
   const out = new Set();
   let n = 1, on = false;
-  for (const e of log) if ('win' in e) { if (on) out.add(n); n++; on = false; } else if (e.plug) on = true;
+  for (const e of log) if ('win' in e) { if (on) out.add(n); n++; on = false; } else if (cleared(e)) on = false; else if (e.plug) on = true;
   return out;
 }
 // Is the entry at this place in the log possible? For save codes.
@@ -41,5 +42,5 @@ export function allowed(log, i) {
   const e = log[i], past = log.slice(0, i), alone = Object.keys(e).length === 1;
   if ('find' in e) return alone && waiting(past).includes(e.find);
   if ('plug' in e) return alone && stock(past).trainers > 0 && !stock(past).cheat && options(wins(past) + 1).some(c => c.id === e.plug);
-  return !('trainer' in e) || 'win' in e && wins(past) + 1 >= TRAINER_FROM && !isBonus(wins(past) + 1) && !isBoss(wins(past) + 1);
+  return !('trainer' in e) || ('win' in e || 'side' in e) && wins(past) + 1 >= TRAINER_FROM && !isBonus(wins(past) + 1) && !isBoss(wins(past) + 1);
 }

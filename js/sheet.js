@@ -27,12 +27,13 @@ function pays(node, n, p) {
   if (!node) return [{ name: 'A result to share', text: 'The daily level gives nothing for the main game.' }];
   const cards = many => ({ art: icons.slots, name: `1 of ${many} cards`, text: `After the level you pick one of ${many} cards.`, mood: 'good' });
   const full = { art: tiles[DISK], name: 'All backups', text: 'Your backups are filled up again.', mood: 'good' };
+  if (node.more) return [{ name: 'Points and code', text: 'One of three levels of a long way. A shortcut leads around them.' }];
   if (node.kind === 'boss') return [cards(3), full, ...(n < 100 ? [{ art: icons.slots, name: 'A card slot', text: 'Room for one more kind of card.', mood: 'good' }] : [])];
   if (node.kind === 'bonus') return [cards(3)];
-  const r = reward({ ...node, gift: undefined }, n, p);
+  const r = reward(node.kind === 'mystery' ? { ...node, gift: undefined } : node, n, p), dead = KINDS[node.kind]?.dead;
   const out = [r.cards && cards(r.cards), r.extra && { art: tiles[CODE], name: `+${r.extra} code`, text: `${r.extra} extra code for your workshop.`, mood: 'good' }, r.charge && { art: tiles[BAT], name: 'Tool charge', text: 'The next level starts with more energy.', mood: 'good' },
     r.fix && { art: tiles[DISK], name: '1 backup', text: p.backups > 2 ? 'Fixes one backup, but you have all of them.' : 'Fixes one backup.', mood: 'good' }, node.kind === 'trader' && { art: nodeArt.trader, name: 'A deal', text: 'After the level you can spend points here.', mood: 'good' },
-    node.kind === 'mystery' && { art: nodeArt.mystery, name: 'A surprise', text: 'You find out after the level.', mood: 'good' }, n % 5 === 0 && full, !r.points && { name: 'No cooling bonus', text: 'A cool PC gives no extra points here.', mood: 'bad' },
+    node.kind === 'mystery' && { art: nodeArt.mystery, name: 'A surprise', text: 'You find out after the level.', mood: 'good' }, n % 5 === 0 && !dead && full, !r.points && { name: 'No cooling bonus', text: 'A cool PC gives no extra points here.', mood: 'bad' },
     n >= FROM.workshop && r.code < 1 && { art: tiles[CODE], name: r.code ? 'Half the code' : 'No code', text: `${r.code ? 'Only half' : 'None'} of the code you mine reaches your workshop.`, mood: 'bad' }].filter(Boolean);
   return out.length ? out : [{ name: 'Points', text: 'Points, and more of them the cooler the PC is.' }];
 }
