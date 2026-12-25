@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf, gifts } from './cards.js';
-import { derive, aside, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
+import { derive, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
 import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
@@ -274,7 +274,7 @@ function greet(s, mapped) {   // jingle, name of the level and what Atto has to 
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
-  const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...newCombo(), ...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.map(meet)];
+  const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.map(meet)];
   const helper = DAILY || intro.length ? undefined : toolsOf(s).map(t => t.id).find(id => HELPER[id] && !progress().met.includes(id));   // also in a level that is already running
   if (helper) { intro.push(HELPER[helper]); strange.push(helper); }
   const opens = !E.bonus(s) && !DAILY && progress().level >= E.FROM.workshop && !progress().built.length && (s.moves || !tour(s).length);   // one new thing at a time
@@ -334,14 +334,6 @@ function replayOver(s) {
 // Atto opens the workshop once, with the microcontroller as the first part. Its entry in the log says that the workshop is open.
 function openWorkshop(s) {
   guide.show(s, WORKSHOP, () => { save.game.log.push({ build: STAGES[0][0].id }); finishParts(() => { close(); rest(); }); });
-}
-// Did the card installed last complete a combo? Read from the log, so nothing extra is stored.
-function newCombo() {
-  const { log } = save.game, at = log.findLastIndex(e => !aside(e) && !('node' in e)), last = log[at];
-  if (!last?.card) return [];
-  const c = comboOf(last.card, progress().cards);
-  if (!c?.on || derive(log.slice(0, at)).cards.includes(last.card)) return [];
-  return [{ text: `Combo! ${card(last.card).name} and ${card(c.partner).name} work together now. ${c.name}: ${c.text}`, point: 'slots' }];
 }
 const resume = () => guide.open ? close() : next();   // Atto is still explaining: go on where he was
 function next() { TAPE ? watching() ? play() : enter() : CHALLENGE ? S() ? enter() : startChallenge() : BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : S() ? enter() : visit(); }
