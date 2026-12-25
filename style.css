@@ -199,8 +199,9 @@ nav { display: flex; justify-content: space-between; gap: 2px; }   /* five butto
 #over .rack.pick button[aria-pressed=true] { border-color: #ffd447; }
 /* Free play: shape and size of the board, with a small picture of it. */
 #over .setup { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; width: 100%; max-width: 440px; }
-.setup p { margin: 0 0 6px; display: grid; grid-template-columns: 72px 1fr; align-items: center; text-align: left; }
-#over .setup select { font: inherit; min-height: 44px; min-width: 0; padding: 4px 8px; background: #2f2242; color: var(--glow); border: 3px solid #5d4a78; border-radius: 4px; }
+.setup > :first-child { display: grid; gap: 12px; }
+.setup p { margin: 0; display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: center; text-align: left; }
+#over :is(.setup, .field) select { font: inherit; min-height: 44px; min-width: 0; padding: 4px 8px; background: #2f2242; color: var(--glow); border: 3px solid #5d4a78; border-radius: 4px; }
 #setup-shape { display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; width: clamp(80px, 28vw, 112px); aspect-ratio: 1; }
 #setup-shape i { aspect-ratio: 1; background: #2a1e3a; }
 #setup-shape .on { background: #6be39a; }
@@ -221,16 +222,16 @@ nav { display: flex; justify-content: space-between; gap: 2px; }   /* five butto
 .duel tr:first-child th { color: var(--glow); overflow-wrap: anywhere; }
 .duel .best { color: #ffd447; }
 #over .qr { width: min(64vw, 34dvh, 260px); height: auto; image-rendering: pixelated; border-radius: 4px; }
-#over .field { width: 100%; max-width: 440px; display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; text-align: left; }
+#over .field { width: 100%; max-width: 440px; display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; text-align: left; }   /* on every screen names take 90px and 8px follow, so all controls start on one line: also .setup p and .options */
 #over .field input { font: inherit; min-width: 0; min-height: 44px; padding: 4px 8px; background: #2f2242; color: var(--glow); border: 3px solid #5d4a78; border-radius: 4px; }
 /* A duel. */
 #over .join { grid-template-columns: 90px 1fr auto; }
-#over .rules { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; }
+#over .rules { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
 #over .rules label { display: flex; align-items: center; gap: 6px; min-height: 44px; }
-#over .rules select { font: inherit; min-height: 44px; padding: 4px 8px; background: #2f2242; color: var(--glow); border: 3px solid #5d4a78; border-radius: 4px; }
-#over .rules input { width: 24px; height: 24px; accent-color: #6be39a; }
+#over .rules input { width: 24px; height: 24px; margin: 0; accent-color: #6be39a; }
+@media (max-width: 350px) { #over .rules select { flex: 1 0 100%; } }   /* the list above, the ticks below it */
 #over .code { font-size: 40px; letter-spacing: .15em; line-height: 1; user-select: text; }
-#over .rules[hidden] { display: none; }
+#over .field[hidden] { display: none; }
 #goals .side { border: 3px solid transparent; }
 #goals .mine { background: #14606f; }
 #goals .theirs { background: #83381a; }
@@ -301,7 +302,7 @@ nav button[aria-pressed=true] { background: #ffd447; border-color: transparent; 
 .map .shop img { width: 24px; height: 24px; }
 .map .shop .life { height: 5px; margin-top: 2px; }
 
-.options { display: grid; grid-template-columns: auto minmax(90px, 1fr) 64px; align-items: center; gap: 12px; width: 100%; text-align: left; }
+.options { display: grid; grid-template-columns: 90px minmax(90px, 1fr) 64px; align-items: center; gap: 12px 8px; width: 100%; text-align: left; }
 .options span { color: var(--quiet); font-size: var(--small); display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .options .clock { font-weight: 400; }
 .options output { font-size: var(--small); text-align: center; }
@@ -316,12 +317,12 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px;
 input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 40px; background: #ddd2b3; border: 3px solid; border-color: var(--lit) var(--shade) var(--shade) var(--lit); border-radius: 4px; }
 input[type=range]:focus-visible { outline: 3px solid var(--focus); }
 
-#over .awards { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
-#over .awards button { min-height: 0; padding: 4px; background: none; border: 0; box-shadow: none; }
+#over .awards { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+#over .awards button { min-height: 0; padding: 0; background: none; border: 0; box-shadow: none; }
 #over .awards img { display: block; width: 100%; max-width: 72px; height: auto; margin: auto; }
 #over .awards .open img { filter: grayscale(1) brightness(.4); }
 #over .awards [aria-pressed=true] { outline: 3px solid #ffd447; }
-#over .awards ~ .about { min-height: 3em; }
+#over .awards ~ .about { min-height: 3em; text-align: center; }
 #earned { position: fixed; top: 8px; left: 12px; z-index: 5; }   /* as high as the head and on its left: goals, points and buttons stay free */
 #earned button { height: 44px; display: flex; align-items: center; gap: var(--gap); background: var(--dark); color: var(--glow); border-color: #ffc928; padding: 0 10px 0 4px; font-size: var(--small); line-height: 1; text-align: left; white-space: nowrap; animation: drop .25s steps(5); }
 #earned img { width: 32px; height: 32px; }

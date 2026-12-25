@@ -70,9 +70,9 @@ export function createArena({ $, screen, close, opts, storeOpts, num, form, pic,
     show(`<h2>Duel</h2>
       ${link ? '' : `<label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
       <div class="field join"><label for="their-code">Their code</label><input id="their-code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-do="join">Join</button></div><p id="result" role="status">${problem}</p><h3>Or host one</h3>`}
-      <div class="rules"><label>Game ${select('mode', Object.entries(MODES), old.mode)}</label></div><p id="about-mode"></p>
-      ${form.html(old.setup)}<div class="rules" id="race-rules"><label>Time ${select('limit', TIMES.map(t => [t, minutes(t)]), old.limit)}</label>${box('heat', 'Heat')}${box('junk', 'Attacks')}</div>
-      <div class="rules" id="turn-rules"><label>Turns each ${select('turns', TURNS.map(t => [t, t]), old.turns)}</label>${box('cards', 'Actions')}</div><p id="setup-best" role="status"></p>
+      <div class="field"><label for="mode">Game</label>${select('mode', Object.entries(MODES), old.mode)}</div><p id="about-mode"></p>
+      ${form.html(old.setup)}<div class="field" id="race-rules"><label for="limit">Time</label><div class="rules">${select('limit', TIMES.map(t => [t, minutes(t)]), old.limit)}${box('heat', 'Heat')}${box('junk', 'Attacks')}</div></div>
+      <div class="field" id="turn-rules"><label for="turns">Turns each</label><div class="rules">${select('turns', TURNS.map(t => [t, t]), old.turns)}${box('cards', 'Actions')}</div></div><p id="setup-best" role="status"></p>
       <div class="bar"><button id="setup-new" class="go" data-do="go">${link ? 'Start' : 'Create code'}</button><button data-do="leave">${link ? 'Leave' : 'Main game'}</button></div>`, {
       tile: id => shape.tile(id), leave: () => { if (!link) return leave(); hang(); lobby(); },
       join: () => { const to = cleanCode($('their-code').value); if (to) { open(to, false); room(); } else $('result').textContent = 'Type the six characters the other player sees.'; },
