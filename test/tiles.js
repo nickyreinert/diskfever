@@ -150,11 +150,10 @@ const clear = turn => turn.steps.find(q => q.k === 'clear'), did = (turn, t) => 
   const holes = bare({ drags: 1 }, { 0: { t: E.HOLE }, 7: { t: E.HOLE } });
   assert.deepEqual(E.track(holes, 3, 'row'), [1, 2, 3, 4, 5, 6], 'holes at the edge are left out');
 }
-// Code: a match next to it mines it. It never matches itself
-assert.equal(line(MONITOR, { code: 0 }, { 49: { t: E.CODE } }).S.code, 1);
-assert.equal(E.groups(Array.from({ length: 64 }, () => ({ t: E.CODE }))).length, 0);
-for (const n of [18, 19, 50, 100]) assert.equal(!!build(n, 3, []).mine, n >= E.FROM.workshop);
-assert(build(19, 3, []).grid.filter(c => c.t === E.CODE).length >= 3);
+// Code: a normal tile that takes the place of the chips. A match gives one, each tile more another one. Old levels still mine it next to a match
+assert.deepEqual([line(E.CODE, { code: 0 }), line(MONITOR, { code: 0 }), line(TAB, { code: 0 }), line(MONITOR, { code: 0 }, { 49: { t: E.OLD_CODE } })].map(r => r.S.code), [1, 1, 0, 2]);
+assert.equal(line(E.CODE, { code: 0 }, { 59: E.CODE }).S.code, 2);
+for (let n = 1; n < 130; n++) if (!isBonus(n)) assert.equal(kinds(n).includes(CHIP) || !kinds(n).some(t => t === E.CODE || t === MONITOR), n < E.FROM.workshop, `level ${n}`);
 // Families: cards count the later tiles too
 assert.equal(clear(line(TAB, { cards: ['tape'] })).S.energy >= 6, true);
 // Cards

@@ -50,12 +50,12 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 
 | Node | Level | Reward |
 | --- | --- | --- |
-| Normal | as usual | card on even levels, points, code |
+| Normal | as usual | card on even levels, points, coins |
 | Shortcut | clearly hotter and more to do, instead of three | like the last level of the long way |
-| Overclocked | dead end, clearly harder | pick from 3 cards or extra code |
-| Repair shop | dead end | one backup back, but no code and no cooling bonus |
-| Trader | dead end | one deal for points: card rank, tool charge or code |
-| Mystery | dead end, unknown | cards, code, tool charge, a backup or a trainer module |
+| Overclocked | dead end, clearly harder | pick from 3 cards or extra coins |
+| Repair shop | dead end | one backup back, but no coins and no cooling bonus |
+| Trader | dead end | one deal for points: card rank, tool charge or coins |
+| Mystery | dead end, unknown | cards, coins, tool charge, a backup or a trainer module |
 | Bonus game | from level 7 on, every tenth | tool charge, the first one a backup |
 
 The map follows from the seed of the game, the way from the log. The log stores the choices, `leg` for the first two levels of a long way and `side` for a dead end, see `js/log.js`.
@@ -74,9 +74,9 @@ Eight tracks, each with a name, generated live. Every level starts its own one. 
 
 ## Workshop
 
-It opens at level 19. From then on `</>` tiles lie between the others: code, which stands for mined crypto. A match next to one mines it, so does a blast. It never matches itself. When a level is won, the code is sent home and flows into the current part. A part with all its code is finished at once, nobody has to buy it. Only the server comes in two versions, there the player picks one.
+It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins, because there is nothing else to spend them on. Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
 
-| Part | Code | What it does | Typical level |
+| Part | Coins | What it does | Typical level |
 | --- | --- | --- | --- |
 | Microcontroller | 0 | solder iron: one short circuit | 19 |
 | Processor | 45 | first use per level: two tiles | 23 |
@@ -84,11 +84,11 @@ It opens at level 19. From then on `</>` tiles lie between the others: code, whi
 | Server rack or Mini server | 90 | first use: a whole row, or every use for 6 energy | 34 |
 | Data centre | 110 | first use: row and column (Mini server: a row) | 42 |
 | AI | 220 | marks a strong move | 58 |
-| AGI | 415 | three programs, charged by code | 87 |
+| AGI | 415 | three programs, charged by the coins of the level | 87 |
 
-Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Until it is finished, replays of won levels send their code home as well (`{ mine: n }` in the log), so nobody gets stuck.
+Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Until it is finished, replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
 
-The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and code survive a fall back to the save point.
+The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and coins survive a fall back to the save point.
 
 ## Zip bomb
 
@@ -100,7 +100,7 @@ An expansion card from level 12 on. It adds a tool that takes one kind of tile o
 
 ## Score Maxxing
 
-The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no code. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`.
+The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`.
 
 ## Daily level
 
@@ -163,7 +163,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
 
-`node test/workshop.js` checks the workshop: code, costs, every part, old saves and save codes.
+`node test/workshop.js` checks the workshop: coins, costs, every part, old saves and save codes.
 
 `node test/helpers.js` checks the late helpers: rewind and the three programs of the AGI. `node test/trainer.js` checks the trainer modules.
 
@@ -195,7 +195,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/office.js`: the office as a picture: the map of the whole way, and the closing scene
 - `js/replay.js`: boards of earlier levels, best results
-- `js/workshop.js`: the workshop, from microcontroller to AGI: parts, costs, code
+- `js/workshop.js`: the workshop, from microcontroller to AGI: parts, costs, coins
 - `js/ai.js`: the AGI: charge and its three programs
 - `js/trainer.js`, `js/attic.js`: trainer modules, one cheat for one level: rules, and the attic and menu
 - `js/rewind.js`: the tape of the last moves

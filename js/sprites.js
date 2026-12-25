@@ -1,5 +1,5 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
-import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, STONE, OFF } from './engine.js';
+import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, OLD_CODE, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
 export const PX = 24;
 
@@ -128,13 +128,19 @@ const ART = {
     p('#2b2433', 11, 4, 2, 9);
   },
 };
+
+ART[OLD_CODE] = ART[CODE];
+export const coin = sheet(PX, (p, g) => {   // what the code mines
+  for (const [c, r] of [['#7a4a10', 11.5], ['#ffc928', 10.5], ['#d99a1c', 8.5], ['#ffd447', 7.5]]) { g.fillStyle = c; g.beginPath(); g.arc(12, 12, r, 0, 7); g.fill(); }
+  for (const [x, y, w, h] of [[10, 5, 1, 14], [13, 5, 1, 14], [8, 7, 7, 2], [8, 11, 7, 2], [8, 15, 7, 2], [9, 7, 2, 10], [15, 8, 2, 3], [15, 13, 2, 3]]) p('#7a4a10', x, y, w, h);
+});
 export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [k, sheet(PX, draw)]));
 // Tiles that show a state: a loud speaker, and frame buffers with one to three lamps on.
 export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[SPEAKER], 0, 0); for (const [x, w] of [[4, 2], [18, 2]]) { p('#ffd447', x, 9, w, 12); p('#fff2b0', x, 9, 1, 12); } p('#ffd447', 7, 13, 9, 4); p('#ff6b75', 9, 11, 5, 8); p('#ffffff', 10, 13, 3, 3); p('#ffd447', 9, 3, 5, 3); });
 export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => sheet(PX, (p, g) => { g.drawImage(tiles[BUFFER], 0, 0); for (let k = 0; k < n; k++) { p('#ffc928', 4 + k * 6, 17, 4, 4); p('#fff2b0', 4 + k * 6, 17, 4, 1); } }));
 export const face = c => c.full ? warm : c.t === BUFFER ? charged[c.n || 0] : tiles[c.t];
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [PATCH]: '#f6f1df', [TAB]: '#ffb04a', [WORM]: '#ff9a78', [SPEAKER]: '#b4c4f4', [JOKER]: '#b9c6cc', [PAUSE]: '#c5f04a', [MOUSE]: '#ff9cc4', [BUFFER]: '#b98cff', [MONITOR]: '#7deba8', [SCANNER]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [LOG]: '#f6f1df', [CODE]: '#c5f04a', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
-export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [PATCH]: 'Patch cables', [TAB]: 'Esc keys', [WORM]: 'Worms', [SPEAKER]: 'Speakers', [JOKER]: 'Wildcards', [PAUSE]: 'Pause keys', [MOUSE]: 'Mice', [BUFFER]: 'Frame buffers', [MONITOR]: 'Monitors', [OFF]: 'Off switches' };
+export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [PATCH]: '#f6f1df', [TAB]: '#ffb04a', [WORM]: '#ff9a78', [SPEAKER]: '#b4c4f4', [JOKER]: '#b9c6cc', [PAUSE]: '#c5f04a', [MOUSE]: '#ff9cc4', [BUFFER]: '#b98cff', [MONITOR]: '#7deba8', [SCANNER]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [LOG]: '#f6f1df', [CODE]: '#c5f04a', [OLD_CODE]: '#c5f04a', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
+export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [PATCH]: 'Patch cables', [TAB]: 'Esc keys', [WORM]: 'Worms', [SPEAKER]: 'Speakers', [JOKER]: 'Wildcards', [PAUSE]: 'Pause keys', [MOUSE]: 'Mice', [BUFFER]: 'Frame buffers', [MONITOR]: 'Monitors', [CODE]: 'Code tiles', [OFF]: 'Off switches' };
 
 // Tiles the player cannot move are drawn in grey.
 export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (p, g) => {

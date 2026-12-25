@@ -159,7 +159,7 @@ export function deals(seed, p) {
   return [
     ...(up ? [{ id: 'card', pay: 2500 * n, card: up.id, name: `${card(up.id).name}, rank ${levelOf(p.cards, up.id) + 1}`, text: card(up.id).text(levelOf(p.cards, up.id) + 1) }] : []),
     { id: 'charge', pay: 500 * n, charge: 1, name: 'Tool charge', text: `The next level starts with ${CHARGE} more energy, crash or not.` },
-    ...(p.built.length && nextStage(p.built) ? [{ id: 'code', pay: 1200 * n, code: TRADE, name: `${TRADE} code`, text: `For your workshop: ${nextStage(p.built).map(q => q.name).join(' or ')}.` }] : []),
+    ...(p.built.length && nextStage(p.built) ? [{ id: 'code', pay: 1200 * n, code: TRADE, name: `${TRADE} coins`, text: `For your workshop: ${nextStage(p.built).map(q => q.name).join(' or ')}.` }] : []),
   ];
 }
 // The trader the player still stands at, without a deal so far.

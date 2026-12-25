@@ -2,12 +2,12 @@
 // Win, crash and open goals are derived from S, not stored.
 import { MINIS, lostMini } from './minis.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
-export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', CODE = 'k', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
+export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', OLD_CODE = 'k', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
 // Some keys are older than the story and stayed: virus is a virus scanner (we are the virus here), mail are log files, trial is the driver CD, isdn is duplex printing, pipe are the vents, tab is the Esc key.
-// Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The wildcard has no family.
-export const PATCH = 7, SPEAKER = 8, TAB = 9, MONITOR = 10, WORM = 11, BUFFER = 12, PAUSE = 13, JOKER = 14, MOUSE = 15;
-export const NEW = { patch: PATCH, tab: TAB, worm: WORM, speaker: SPEAKER, joker: JOKER, pause: PAUSE, mouse: MOUSE, buffer: BUFFER, monitor: MONITOR };   // by key in FROM
-export const KIN = { [PATCH]: JOY, [WORM]: JOY, [PAUSE]: JOY, [SPEAKER]: DISK, [TAB]: TAPE, [MOUSE]: TAPE, [MONITOR]: CHIP, [BUFFER]: BAT };
+// Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The wildcard has no family. OLD_CODE is code from before V2.20, mined by a match next to it: only in running levels and recordings of that time.
+export const PATCH = 7, SPEAKER = 8, TAB = 9, MONITOR = 10, WORM = 11, BUFFER = 12, PAUSE = 13, JOKER = 14, MOUSE = 15, CODE = 16;
+export const NEW = { patch: PATCH, workshop: CODE, tab: TAB, worm: WORM, speaker: SPEAKER, joker: JOKER, pause: PAUSE, mouse: MOUSE, buffer: BUFFER, monitor: MONITOR };   // by key in FROM
+export const KIN = { [PATCH]: JOY, [WORM]: JOY, [PAUSE]: JOY, [SPEAKER]: DISK, [TAB]: TAPE, [MOUSE]: TAPE, [CODE]: CHIP, [MONITOR]: CHIP, [BUFFER]: BAT };
 export const kin = t => KIN[t] ?? t;
 export const MAX_FREE = 3, MAX_DRAGS = 2, COPIES = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps and line drags you can keep, tiles a worm turns, charge of a frame buffer
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
@@ -137,7 +137,7 @@ export const crashed = S => S.heat >= 100 && !won(S);
 const FEW_FANS = 8, UNKNOWN = 1000;
 const fanShort = S => S.moves > 0 && S.heatStep > 0 && S.types.includes(FAN) && S.grid.filter(c => c?.t === FAN).length < FEW_FANS;
 // blind: the coach thinks ahead and must not know what comes next. Such a tile matches nothing.
-export function newTile(S) { return S.blind ? { id: S.next, t: UNKNOWN + S.next++ } : { id: S.next++, t: S.mine && rnd(S) < S.mine ? CODE : S.wild && rnd(S) < S.wild ? JOKER : fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
+export function newTile(S) { return S.blind ? { id: S.next, t: UNKNOWN + S.next++ } : { id: S.next++, t: S.mine && rnd(S) < S.mine ? OLD_CODE : S.wild && rnd(S) < S.wild ? JOKER : fanShort(S) && rnd(S) < 0.3 - S.level * 0.006 ? FAN : pick(S, S.types), ...(S.spark && rnd(S) < S.spark && { hot: 1 }) }; }
 
 // Off switches only clear once nothing else is left (bolted blocks do not count).
 const waiting = grid => grid.some(c => c && c.t !== OFF && c.t !== STONE);
@@ -276,7 +276,7 @@ function removeTile(S, turn, i, c) {
   if (S.floor[i]) S.floor[i]--;
   if (c.t === SCANNER) { turn.killed++; return; }
   if (c.t === TERM) return;
-  if (c.t === CODE) { S.code = (S.code || 0) + 1; return; }
+  if (c.t === OLD_CODE) { S.code = (S.code || 0) + 1; return; }
   if (c.t === CD) { S.trial = S.moves + TRIAL; return; }
   if (c.t === LOG) {
     if (!tray(S).includes(i)) return;   // taken out before: gone, but nobody says thanks
@@ -359,7 +359,7 @@ export function cascade(S, turn, hot = []) {
     for (const g of found) {
       hits.push(...g.cells);
       for (const c of g.cells) if (S.grid[c].t === JOKER && g.t !== JOKER) { S.grid[c].t = g.t; did.push({ t: JOKER, i: c }); }
-      for (const c of g.cells) for (const n of neighbours(c)) if ([SCANNER, CODE].includes(S.grid[n]?.t)) hits.push(n);
+      for (const c of g.cells) for (const n of neighbours(c)) if ([SCANNER, OLD_CODE].includes(S.grid[n]?.t)) hits.push(n);
       const spots = g.cells.filter(c => !S.cable?.includes(c));   // the ends of a cable are for terminators
       const at = spots.find(c => hot.includes(c)) ?? spots[Math.floor(spots.length / 2)];
       if (S.level < FROM.special || bonus(S)) { /* special tiles are not unlocked yet */ }
@@ -373,6 +373,8 @@ export function cascade(S, turn, hot = []) {
       if (g.t === BUFFER) did.push({ t: BUFFER, i: at, n: g.cells.reduce((a, c) => a + (S.grid[c].n || 0), 0) });
       if (g.t === PATCH) { S.free = Math.min(MAX_FREE, (S.free || 0) + 1); did.push({ t: PATCH, i: at }); }
       if (g.t === MONITOR) { S.twice = Math.max(S.twice || 0, S.moves + 1); did.push({ t: MONITOR, i: at }); }
+      if (g.t === CODE || g.t === MONITOR) S.code = (S.code || 0) + g.cells.length - 2;
+      if (g.t === CODE) did.push({ t: CODE, i: at, n: g.cells.length - 2 });
       if (g.t === PAUSE) { S.still = S.moves + 1; did.push({ t: PAUSE, i: at }); }
       if (g.t === TAB) {   // straight across, never a log file or a tile below an warning window
         const cells = g.cells.map(across).filter(i => !g.cells.includes(i) && S.grid[i].t !== LOG && S.grid[i].t !== TERM && !blocked(S, i));

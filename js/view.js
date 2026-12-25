@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, CODE, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -16,8 +16,8 @@ export const canBuzz = 'vibrate' in navigator && matchMedia('(any-pointer: coars
 export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibrate(pattern);
 
 // Abilities of matched tiles: sound, and a short text where the tile leaves something behind.
-const SOUND = { [PATCH]: 'click', [SPEAKER]: 'tube', [TAB]: 'dial', [MONITOR]: 'memory', [WORM]: 'print', [BUFFER]: 'laser', [PAUSE]: 'beep', [JOKER]: 'snap', [MOUSE]: 'stamp' };
-const GIFT = { [PATCH]: () => 'Free swap!', [MOUSE]: () => 'Line drag!', [MONITOR]: () => 'Next move ×2', [PAUSE]: () => 'Next move: no heat', [BUFFER]: d => d.n && `+${d.n} energy` };
+const SOUND = { [PATCH]: 'click', [SPEAKER]: 'tube', [TAB]: 'dial', [MONITOR]: 'memory', [WORM]: 'print', [BUFFER]: 'laser', [PAUSE]: 'beep', [JOKER]: 'snap', [MOUSE]: 'stamp', [CODE]: 'digital' };
+const GIFT = { [CODE]: d => `+${d.n} coin${d.n > 1 ? 's' : ''}`, [PATCH]: () => 'Free swap!', [MOUSE]: () => 'Line drag!', [MONITOR]: () => 'Next move ×2', [PAUSE]: () => 'Next move: no heat', [BUFFER]: d => d.n && `+${d.n} energy` };
 
 // covered: a full screen menu hides the board, so there is nothing to draw.
 export function createView(canvas, audio, opts, covered) {
@@ -199,7 +199,7 @@ export function createView(canvas, audio, opts, covered) {
       for (const d of new Map((q.did || []).filter(d => d.t !== BUFFER || d.n).map(d => [d.t, d])).values()) audio.play(SOUND[d.t]);   // each sound once
       for (const d of q.did || []) {
         const text = GIFT[d.t]?.(d);
-        if (text && !prog) say(text, px(d.i) + 13, py(d.i) - 6, COLOUR[d.t], 18);
+        if (text && !prog) say(text, px(d.i) + 13, py(d.i) + (d.t === CODE ? 30 : -6), COLOUR[d.t], 18);
         if (d.t === TAB && d.cells.length) beams.push({ k: 'row', cells: d.cells, life: 1 });
         if (d.t === WORM) for (const i of d.cells) burst(i, d.t, 9);
       }

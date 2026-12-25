@@ -42,14 +42,13 @@ const since = t => FROM[Object.keys(NEW).find(k => NEW[k] === t)] || 0;
 export const newTileAt = n => NEW[Object.keys(NEW).find(k => FROM[k] === n)];
 export function world(n) {   // tiles next to the fans. After the last world every block of ten draws its own mix
   const S = { rng: hash(block(n), 64) };
-  return (WORLDS[block(n)]?.tiles || [...FAMILIES.map(f => pick(S, f)), ...(rnd(S) < 0.5 ? [JOKER] : [])]).map(t => n < since(t) ? KIN[t] : t).filter(t => t !== undefined);
+  return (WORLDS[block(n)]?.tiles || [...FAMILIES.map(f => pick(S, f)), ...(rnd(S) < 0.5 ? [JOKER] : [])]).map(t => n < since(t) ? KIN[t] : t).map(t => t === CHIP && n >= FROM.workshop ? CODE : t).filter(t => t !== undefined);
 }
 export const kinds = n => {   // normal types on the board, never more than six
   const [a, b, c, d, e] = isBonus(n) ? WORLDS[0].tiles : world(n);
   return [a, b, c, d, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [e] : [])];
 };
 const WILD = 0.03;   // share of wildcards among new tiles
-export const MINE = 0.04;   // share of code, from the workshop on
 const virusTurn = n => (n - FROM.virus) % 3 === 0;   // scanners only every third level, so never several in a row
 const isFirst = n => Object.values(FROM).includes(n);   // something is new here
 
@@ -95,7 +94,6 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     return S;
   }
   if (isRaid(n)) S.raid = 1;
-  if (n >= FROM.workshop) S.mine = MINE;
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
@@ -171,7 +169,6 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   }
   if (active(cards, 'overkill')) place(1, i => { S.grid[i] = { id: S.grid[i].id, t: MAGNET }; });
   place(count(S, 'boot'), i => { S.grid[i].s = pick(S, ['row', 'col', 'bomb']); });
-  if (n === FROM.workshop) place(3, i => { S.grid[i] = { id: S.grid[i].id, t: CODE }; });
   if (n === FROM.finale) S.code = FULL;   // the AGI has waited for this day: charged from the first move
   if (n === FROM.hot) place(4, i => { S.grid[i].hot = 1; });
   if (n === FROM.special) {   // one of each to try out

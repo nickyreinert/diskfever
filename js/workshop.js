@@ -20,7 +20,7 @@ export const STAGES = [
     { id: 'pocket', name: 'Mini server', cost: 90, solder: true, from: 'Small, quiet, and it hardly needs any power.', text: (built, r = 1) => `Every use costs ${POCKET_COST} energy instead of 9. The first one still blasts ${side(r) + 1}×${side(r) + 1}.` }],
   [{ id: 'pc', name: 'Data centre', cost: 110, solder: true, from: 'Rows and rows of racks. The neighbours think it is a sauna.', text: (built, r = 1) => built.includes('pocket') ? `First use per level: a row of short circuits, an 8×${side(r)} blast. Every use still costs ${POCKET_COST} energy.` : 'First use per level: short circuits across a row and a column. Match one to blow them all.' }],
   [{ id: 'ai', name: 'AI', cost: 220, from: 'It lives in the data centre, reads along and has opinions.', text: () => 'Marks a strong move for you, before every move.' }],
-  [{ id: AGI, name: 'AGI', cost: 415, from: 'The AI has read the whole internet. Twice. Now it writes its own code.', text: () => 'Runs one of three programs for you, once per level. The code you mine charges it. And only the AGI can outsmart the admin in level 100.' }],
+  [{ id: AGI, name: 'AGI', cost: 415, from: 'The AI has read the whole internet. Twice. Now it writes its own code.', text: () => 'Runs one of three programs for you, once per level. The coins you mine in a level charge it. And only the AGI can outsmart the admin in level 100.' }],
 ];
 export const part = id => STAGES.flat().find(p => p.id === id);
 export const inOrder = built => built.every((id, i) => STAGES[i]?.some(p => p.id === id));

@@ -93,7 +93,7 @@ for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15]], [POCKET, [1, 2, 4,
 // Chips are counted while playing
 {
   let S = build(24, 3, []), seen = 0;
-  for (let n = 0; n < 5; n++) { const r = E.move(S, ...E.moves(S)[0]); seen += r.steps.filter(q => q.k === 'clear').flatMap(q => q.gone).filter(g => g.t === E.CODE).length; S = r.S; }
+  for (let n = 0; n < 5; n++) { const r = E.move(S, ...E.moves(S)[0]); seen += r.steps.filter(q => q.k === 'clear').flatMap(q => q.did).filter(d => d.t === E.CODE).reduce((a, d) => a + d.n, 0); S = r.S; }
   assert.equal(S.code, seen);
 }
 

@@ -1,7 +1,7 @@
 // Challenges next to the main game: one board without goals that runs until the PC crashes, or until the clock runs out. Points are all that counts.
 // Cards and workshop are those of the main game at the start of a try. Nothing is written back to it.
-import { owns } from './engine.js';
-import { build, MINE } from './levels.js';
+import { owns, CHIP, CODE } from './engine.js';
+import { build } from './levels.js';
 import { AGI } from './workshop.js';
 import { freeBoard, DEFAULT } from './free.js';
 
@@ -16,7 +16,7 @@ export function board(mode, seed, cards, built, setup = DEFAULT) {
   const S = build(LEVEL, seed, cards, built);
   S.goals = [{ k: mode }];
   S.heatStep = MODES[mode].heat;
-  if (owns(S, AGI)) S.mine = MINE;   // it runs on code
+  if (owns(S, AGI)) { const code = t => t === CHIP ? CODE : t; S.types = S.types.map(code); S.grid = S.grid.map(c => ({ ...c, t: code(c.t) })); }   // it runs on code
   return S;
 }
 export const minutes = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

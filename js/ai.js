@@ -5,7 +5,7 @@
 import { W, N, FAN, SCANNER, MAGNET, LOG, area, row, col, plain, clone, newTurn, snap, clear, cascade, perform, answer, finish, deliver, settle, pick, moves, lasts, blocked, adjacent, won, left, phase, owns, bonus } from './engine.js';
 import { AGI, strong } from './workshop.js';
 
-export const AI = { id: AGI, name: 'AGI', cost: 0, aim: false, text: 'Runs one of three programs. The code you mine charges it. Once per level.' };
+export const AI = { id: AGI, name: 'AGI', cost: 0, aim: false, text: 'Runs one of three programs. The coins you mine charge it. Once per level.' };
 export const FULL = 10;   // code to mine in the level
 export const PROGRAMS = [
   { id: 'chain', name: 'Chain reaction', text: 'Five moves, bigger and bigger blasts. Good when it gets hot.' },

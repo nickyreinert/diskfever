@@ -1,5 +1,5 @@
 // What is on one cell of the board, in a few words: the tile, its state, and whatever lies above, below or behind it. For the small help next to the finger or the mouse.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, STONE, OFF, HOLE, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, left, linkUp, tray, untilSpread } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, STONE, OFF, HOLE, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, left, linkUp, tray, untilSpread } from './engine.js';
 import { TILE } from './guide.js';
 
 const EDGE = { up: 'top', left: 'left', right: 'right' };
@@ -13,7 +13,7 @@ const KIND = {
   [TERM]: () => 'Terminator: holds the end of the SCSI cable. Only a blast knocks it off.',
   [LOG]: S => `Log file: bring it to the ${EDGE[S.dir] || 'bottom'} edge, into the trash. ${LOG_COOL}° cooler${S.boss ? `, and ${RETURN} damage` : ''}. One copies itself every ${COPY} moves.`,
   [CD]: () => `Driver CD: swap it with any neighbour. For ${TRIAL} moves your matches leave read heads.`,
-  [CODE]: () => 'Code: match next to it to mine it. A win sends it home to the workshop.',
+  [OLD_CODE]: () => 'Code: match next to it to mine a coin.',
   [STONE]: () => 'Bolted down: it never moves.', [OFF]: () => 'Off switch: only clears when nothing else is left.',
 };
 const SPECIAL = {

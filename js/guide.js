@@ -113,18 +113,19 @@ export const TILE = {
   [PATCH]: 'Patch cable: match three for a free swap, even without a match.',
   [SPEAKER]: 'Speaker: a match leaves a loud one. Match that again and it blasts.',
   [TAB]: 'Esc key: a match also clears straight across.',
-  [MONITOR]: 'Monitor: your next move counts double.',
+  [MONITOR]: 'Monitor: mines coins like code, and your next move counts double.',
   [WORM]: `Worm: swap it to line up three. It copies the tile you swapped with it onto ${COPIES} tiles next to the line.`,
   [BUFFER]: 'Frame buffer: fills up when neighbours clear. Full ones give lots of energy.',
   [PAUSE]: 'Pause key: your next move adds no heat, nobody attacks.',
   [MOUSE]: 'Mouse: match three to drag a whole row or column. Tap the mouse below the board first.',
+  [CODE]: 'Code: line up three to mine a coin. More in a row, more coins.',
   [JOKER]: 'Wildcard: joins any line.',
 };
 // New tiles on this board that were not explained yet: at most two at once, the latest first, and none next to another new thing.
 // Tools that join late, explained once.
 export const HELPER = {
   rewind: { text: 'Rewind: takes back three moves, once per level.', point: 'tools' },
-  mind: { text: 'AGI: mine code to charge it, then tap.', point: 'tools' },
+  mind: { text: 'AGI: mine coins to charge it, then tap.', point: 'tools' },
   compiler: { text: 'Compiler: tap it, then a kind of tile you do not need. It is gone until the level ends.', point: 'tools' },
 };
 export const strangers = (S, met) => tour(S).length ? [] : Object.values(NEW).reverse().filter(t => !met.includes(t) && S.grid.some(c => c?.t === t)).slice(0, 2);
@@ -141,8 +142,7 @@ export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(
 
 // Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
 export const WORKSHOP = [
-  { text: 'See the </>? That is code. We mine crypto on their PC: their power bill, our rig at home. Match next to it to grab it.', look: kind(CODE) },
-  { text: 'Every win sends the code home. It pays for the rig, part by part.' },
+  { text: 'See the </>? We mine crypto on their PC: their power bill, our rig at home. Every win sends the coins home, and they buy the next part.', look: kind(CODE) },
   { text: 'This is our workshop. Now it is one tiny microcontroller, one day it will be an AGI. Every part helps you.', point: 'rig' },
 ];
 
