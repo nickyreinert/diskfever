@@ -306,6 +306,10 @@ nav button[aria-pressed=true] { background: #ffd447; border-color: transparent; 
 .options .clock { font-weight: 400; }
 .options output { font-size: var(--small); text-align: center; }
 .options button { padding: 0; }
+.options .sample { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); border: 3px solid var(--ink); }   /* two rows of a board, for margin and color */
+.sample i { display: block; padding: 3.85%; background: #1d2831; }
+.sample i:nth-child(-2n+7), .sample i:nth-child(2n+10) { background: #232f39; }
+.sample img { display: block; width: 100%; image-rendering: pixelated; transform: scale(var(--snug)); }
 .options button[aria-pressed=true] { background: #1b7065; color: #fff; border-color: #0b3a38 #4cb8a6 #4cb8a6 #0b3a38; }
 input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: linear-gradient(#4a3860, #4a3860) center / 100% 12px no-repeat; cursor: pointer; }
 input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 40px; background: #ddd2b3; border: 3px solid; border-color: var(--lit) var(--shade) var(--shade) var(--lit); border-radius: 4px; }
