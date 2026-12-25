@@ -144,7 +144,7 @@ export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatSt
 export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : tool.id === 'compiler' ? COMPILE_MORE * (S.compiled || []).length : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
-  endless: () => 1, timed: () => 1, free: () => 1, max: () => 1,   // challenges are never won
+  endless: () => 1, timed: () => 1, free: () => 1, max: () => 1, duel: () => 1,   // challenges are never won
   sector: () => S.floor.reduce((a, b) => a + b, 0),
   virus: () => S.grid.filter(c => c?.t === SCANNER).length,
   mail: () => logs(S).length,

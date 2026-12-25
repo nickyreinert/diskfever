@@ -151,6 +151,14 @@ The first bonus game, from level 7 on. Put board parts down so that a trace lead
 
 Its own menu entry, next to the challenges: no heat, no goals, no end, no cards or tools. Pick the shape of the board, 4 to 8 columns and rows, and which kinds of tiles are in play (at least 3); each setup keeps its own best score. An order asks for one kind: clear it with a swap within 10 seconds for 200 points, up to five times that for orders in a row. See `js/free.js`, `node test/free.js` checks it.
 
+## Duel
+
+`#duel`: two players on two devices, the same board and the same time, without cards and workshop. One hosts: picks the board as in free play, the time, heat and attacks, and gets a code (link, QR code or six characters). The other one joins with it. Both see the other board as a small picture. A crash loses, otherwise the points count. With attacks on, a chain of 5 or more locks tiles, opens a warning window or heats up the other PC. Nothing of it counts for the main game.
+
+`js/match.js` has the rules, `js/arena.js` the screens, `js/net.js` the line. The players meet in a room of a Cloudflare Worker (`worker/`), then WebRTC connects them directly. Until that works, or where a mobile network does not allow it, the worker passes the moves on, so no TURN server is needed. It stores nothing. On a direct line both devices learn each other's IP address. After a break the game reconnects by itself, 15 seconds without the other side end the duel without a winner.
+
+Setting it up: `cd worker && npx wrangler deploy`, then put the address into `SERVER` in `js/net.js` (`wss://...`). As long as it is empty, the menu has no duel. The worker only answers the pages in `ORIGINS` (`worker/wrangler.toml`). Trying it out locally: `npx wrangler dev --var "ORIGINS:http://localhost:8000"` and the game on that port of localhost. `node test/match.js` checks the rules.
+
 ## Board shapes
 
 From level 14 on every third level has another outline, see `js/shapes.js`. Levels with a cable, log files, warnings, duplex, vents or tiles from behind stay square.

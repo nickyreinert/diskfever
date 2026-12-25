@@ -259,6 +259,14 @@ export function createView(canvas, audio, opts, covered) {
       for (const i of q.cells) burst(i, q.act === 'virus' ? SCANNER : 'lock', 12);
       await wait(900);
     },
+    async junk(q, next) {   // from the other player of a duel
+      audio.play('boss'); buzz(opts, [40, 50, 40]);
+      say({ lock: `${q.n} tiles locked!`, popup: 'Warning window!', heat: `+${q.n}° heat!` }[q.act], SIZE / 2, SIZE / 2, '#ff6b75', 22);
+      S = next;
+      nudge(8);
+      for (const i of q.cells) burst(i, 'lock', 12);
+      await wait(400);
+    },
     async copy(q) { audio.play('copy'); for (const i of q.cells) burst(i, LOG, 10); await wait(200); },
     async popup(q, next) { audio.play('popup'); S = next; for (const i of q.cells) burst(i, 'lock', 3); await wait(220); },
     async flush(q, next) {
@@ -345,7 +353,7 @@ export function createView(canvas, audio, opts, covered) {
       const high = cells.reduce((a, i) => a + py(i), 0) / cells.length < SIZE / 2;   // the text keeps clear of the tiles that change
       audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, high ? SIZE - 24 : 50, '#8df1fb', 24);
       // The tiles rise, turn over into another kind like a card and drop back, in slow motion if the player likes it, but not against the clock. A tap ends the slow motion.
-      const all = (list, to) => list.map(i => ({ sp: sprites.get(S.grid[i].id), to })), other = cells.filter(i => S.grid[i].t !== next.grid[i].t), calmly = opts.slow && !prog && S.goals[0]?.k !== 'timed';
+      const all = (list, to) => list.map(i => ({ sp: sprites.get(S.grid[i].id), to })), other = cells.filter(i => S.grid[i].t !== next.grid[i].t), calmly = opts.slow && !prog && !['timed', 'duel'].includes(S.goals[0]?.k);
       if (calmly) { slow = 0.36; lit = cells; }
       await tween(130, smooth, all(cells, { z: 1.5 }));
       if (calmly) await wait(170);   // time to see the old kind, and after the turn the new one
