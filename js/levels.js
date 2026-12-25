@@ -172,7 +172,11 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (n === FROM.workshop) place(3, i => { S.grid[i] = { id: S.grid[i].id, t: CODE }; });
   if (n === FROM.finale) S.code = FULL;   // the AGI has waited for this day: charged from the first move
   if (n === FROM.hot) place(4, i => { S.grid[i].hot = 1; });
-  if (n === FROM.special) place(1, i => { S.grid[i].s = 'row'; });   // one to try out
+  if (n === FROM.special) {   // one of each to try out
+    place(1, i => { S.grid[i].s = 'row'; });
+    place(1, i => { S.grid[i].s = 'bomb'; });
+    place(1, i => { S.grid[i] = { id: S.grid[i].id, t: MAGNET }; });
+  }
   settle(S);
   for (let k = count(S, 'tees') + (n === FROM.joker ? 4 : S.wild ? 1 : 0); k > 0; k--) {   // wildcards fit anywhere, so they go where they do not match at once
     const put = i => S.grid.map((c, j) => i === j ? { id: c.id, t: JOKER } : c), spots = logsFit(S).filter(i => S.grid[i].t !== JOKER && !groups(put(i)).length);

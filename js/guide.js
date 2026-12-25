@@ -32,8 +32,9 @@ const TOUR = {
     { text: 'Your cards. A new one every second level.', point: 'slots' },
   ],
   [FROM.special]: [
-    { text: 'Four in a row: a read head. It clears a line.', look: special },
-    { text: 'L or T: clears 3×3. Five in a row: a magnet takes one whole kind.' },
+    { text: 'Four in a row: a read head. It clears a line.', look: S => cells(S, c => c.s === 'row') },
+    { text: 'L or T: a short circuit. It clears 3×3.', look: S => cells(S, c => c.s === 'bomb') },
+    { text: 'Five in a row: a magnet. It takes one whole kind.', look: kind(MAGNET) },
     { text: 'Swap one to set it off. Swap two for a bigger bang.', look: special },
   ],
   [FROM.bonus]: [

@@ -45,6 +45,14 @@ for (const [k, t] of Object.entries(NEW)) {
 }
 assert(Math.max(...Object.entries(NEW).filter(([k]) => k !== 'monitor').map(([k]) => FROM[k])) >= 70, 'something new until level 75');
 
+// Special tiles: one of each lies on the board, and Atto points at each on its own
+for (let seed = 0; seed < 50; seed++) {
+  const S = build(FROM.special, seed, []), looks = tour(S).map(q => q.look(S));
+  assert.deepEqual(looks.map(l => l.length), [1, 1, 1, 3]);
+  assert.deepEqual(looks.slice(0, 3).map(([i]) => S.grid[i].s || S.grid[i].t), ['row', 'bomb', E.MAGNET]);
+  assert(E.moves(S).length && !E.groups(S.grid).length && !E.won(S));
+}
+
 // Board without matches. put: { cell: tile }
 const bare = (change = {}, put = {}) => {
   const S = { ...build(60, 5, []), types: [0, 1, 2, 3, 4, 5], wild: 0, dir: 'down', back: undefined, flip: false, spark: 0, cable: undefined, boss: null, floor: Array(N).fill(0), goals: [{ k: 'collect', t: 0, have: 0, need: 99 }], heat: 50, energy: 5, ...change };
