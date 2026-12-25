@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -117,7 +117,7 @@ export const TILE = {
   [WORM]: `Worm: swap it to line up three. It copies the tile you swapped with it onto ${COPIES} tiles next to the line.`,
   [BUFFER]: 'Frame buffer: fills up when neighbours clear. Full ones give lots of energy.',
   [PAUSE]: 'Pause key: your next move adds no heat, nobody attacks.',
-  [CURSOR]: 'Cursor: removes one log file, scanner, window, lock or fire.',
+  [MOUSE]: 'Mouse: match three to drag a whole row or column. Tap the mouse below the board first.',
   [JOKER]: 'Wildcard: joins any line.',
 };
 // New tiles on this board that were not explained yet: at most two at once, the latest first, and none next to another new thing.
@@ -188,7 +188,7 @@ function miniAdvice(m) {
   if (m.k === 'defrag') { const c = diskCells(m)[next[0]]; return { text: `Move part ${String.fromCharCode(65 + c.f)}${c.p + 1} over to the empty spot. From there you can still make it.`, look: () => next }; }
   return { text: next < 0 ? 'Take a spare card now. That keeps the way open.' : 'Take this card. From there you can still clear the table.', look: () => [next] };
 }
-export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Firewalls', FROM.sector], ['Tilted gravity', FROM.side], ['Scanners', FROM.virus], ['The workshop', FROM.workshop], ['Patch cables', FROM.patch], ['Esc keys', FROM.tab], ['Worms', FROM.worm], ['Speakers', FROM.speaker], ['Wildcards', FROM.joker], ['Pause keys', FROM.pause], ['Cursors', FROM.cursor], ['Frame buffers', FROM.buffer], ['Monitors', FROM.monitor], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Mirrored screens', FROM.raid], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['SCSI cables', FROM.cable], ['Sector scans', FROM.scan], ['Rewind', REWIND_FROM], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Log files', FROM.mail], ['Driver CDs', FROM.trial], ['Warnings', FROM.popup], ['Duplex printing', FROM.isdn], ['Double locks', FROM.twin], ['Vents', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
+export const upcoming = level => [['Special tiles', FROM.special], ['Heat', FROM.heat], ['Bonus games', FROM.bonus], ['Tools', FROM.tools], ['Bosses', FROM.boss], ['Firewalls', FROM.sector], ['Tilted gravity', FROM.side], ['Scanners', FROM.virus], ['The workshop', FROM.workshop], ['Patch cables', FROM.patch], ['Esc keys', FROM.tab], ['Worms', FROM.worm], ['Speakers', FROM.speaker], ['Wildcards', FROM.joker], ['Pause keys', FROM.pause], ['Mice', FROM.mouse], ['Frame buffers', FROM.buffer], ['Monitors', FROM.monitor], ['Write protection', FROM.lock], ['Puzzles', FROM.puzzle], ['Depth', FROM.depth], ['Mirrored screens', FROM.raid], ['Defrag games', FROM.defrag], ['Turning gravity', FROM.flip], ['SCSI cables', FROM.cable], ['Sector scans', FROM.scan], ['Rewind', REWIND_FROM], ['Burning tiles', FROM.hot], ['Card games', FROM.chain], ['Log files', FROM.mail], ['Driver CDs', FROM.trial], ['Warnings', FROM.popup], ['Duplex printing', FROM.isdn], ['Double locks', FROM.twin], ['Vents', FROM.pipe]].sort((a, b) => a[1] - b[1]).find(([, n]) => n > level);
 
 export function createGuide(box, view, audio) {
   let look = null;

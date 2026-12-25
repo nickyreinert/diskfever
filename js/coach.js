@@ -4,7 +4,7 @@ import { worth } from './free.js';
 
 const WIDE = 5, LATER = 0.8;   // first moves that are thought through, and what a second move counts, because it is less certain
 const open = S => S.goals.reduce((a, g) => a + (left(S, g) || 0), 0);
-const stock = S => (S.free || 0) + lasts(S, 'twice') + lasts(S, 'still') + S.grid.filter(c => c?.s || c?.t === MAGNET).length;
+const stock = S => (S.free || 0) + (S.drags || 0) + lasts(S, 'twice') + lasts(S, 'still') + S.grid.filter(c => c?.s || c?.t === MAGNET).length;
 const points = S => ['free', 'endless', 'timed'].includes(S.goals[0]?.k);   // only the score counts there
 const chain = steps => Math.max(0, ...steps.map(q => q.chain || 0));
 

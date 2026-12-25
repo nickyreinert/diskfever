@@ -1,5 +1,5 @@
 // Level generator: same number + same seed = same level.
-import { CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
+import { CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
@@ -18,12 +18,14 @@ const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
 const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop
 // The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
 const hotter = n => n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
-// tilt: from the node on the map, 1 for overclocked ones, -1 for easy ones. Levels 81 to 100 are hot enough already, so there an overclocked node only wants more.
+// tilt: from the node on the map, 2 for shortcuts and overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat and more to do.
 const full = n => n > 80 && n <= 100;
-const heatTilt = (n, tilt) => tilt > 0 ? (full(n) ? 0 : tilt * (2 + block(n) * 0.35)) : tilt * (1.8 + block(n) * 0.3);
-const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : full(n) ? 0.7 : 0.2);
+const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
+const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : full(n) ? 0.35 : 0.2);
 // How much longer a level lasts: more to do and as much less heat per move. Level 1 stays short, from level 9 on it is the full length.
 const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   // the last boss stays as it was
+// Line drags do a lot, so levels with mice want more and run warmer. Measured with test/human.js, with and without drags.
+const mice = n => kinds(n).includes(MOUSE), MORE = 1.35, WARMER = 1.12;
 export const isBoss = n => n % SECTOR === 0;
 export const isRaid = n => n >= FROM.raid && [3, 6].includes(n % 10);   // mirrored boards: twice in every ten levels, on endings that are free of bonus games and bosses
 export const sectorOf = n => Math.ceil(n / SECTOR);
@@ -35,7 +37,7 @@ const FRONT = ['Boot', 'Net', 'Disk', 'File', 'Data', 'Port', 'Root', 'Byte'];
 const BACK = ['guard', 'shield', 'warden', 'doctor', 'sentry', 'marshal', 'keeper', 'sheriff'];
 
 const FINALE_HP = 1980;   // three parts of the same size, so it must divide by three
-const FAMILIES = [[DISK, SPEAKER], [CHIP, MONITOR], [JOY, PATCH, WORM, PAUSE], [TAPE, TAB, CURSOR], [BAT, BUFFER]];
+const FAMILIES = [[DISK, SPEAKER], [CHIP, MONITOR], [JOY, PATCH, WORM, PAUSE], [TAPE, TAB, MOUSE], [BAT, BUFFER]];
 const since = t => FROM[Object.keys(NEW).find(k => NEW[k] === t)] || 0;
 export const newTileAt = n => NEW[Object.keys(NEW).find(k => FROM[k] === n)];
 export function world(n) {   // tiles next to the fans. After the last world every block of ten draws its own mix
@@ -74,7 +76,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, code: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round((HEAT * hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5)) };
+    heatStep: n < FROM.heat ? 0 : Math.round((HEAT * (mice(n) ? WARMER : 1) * hotter(n) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5)) };
   const again = Math.min(MAX_RELIEF, crashes);
   if (S.heatStep) S.heatStep = Math.max(2, S.heatStep - Math.max(again, Math.round(S.heatStep * RELIEF * again)));   // at least 1° for each crash
   if (isPuzzle(n)) {
@@ -127,7 +129,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (has('pipe')) S.pipe = layPipe(S);
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(long(n) * (110 + 58 * (rank - 1) + late(n) * 45 + (rank > 10 ? 160 : rank > 8 ? 680 : 0)));
+    const hp = Math.round(long(n) * (mice(n) ? MORE : 1) * (110 + 58 * (rank - 1) + late(n) * 45 + (rank > 10 ? 160 : rank > 8 ? 680 : 0)));
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
@@ -149,7 +151,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
       if (kind === 'collect') {
         const t = colours.includes(newTileAt(n)) ? newTileAt(n) : pick(D, colours);   // a new tile is wanted in its first level
         colours.splice(colours.indexOf(t), 1);
-        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(long(n) * extra(n) * Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1) * goalTilt(n, tilt)) });
+        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(long(n) * (mice(n) ? MORE : 1) * extra(n) * Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1) * goalTilt(n, tilt)) });
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
         const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i) && S.grid[i].t !== HOLE);

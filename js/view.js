@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -16,15 +16,15 @@ export const canBuzz = 'vibrate' in navigator && matchMedia('(any-pointer: coars
 export const buzz = (opts, pattern) => canBuzz && opts.vibrate && navigator.vibrate(pattern);
 
 // Abilities of matched tiles: sound, and a short text where the tile leaves something behind.
-const SOUND = { [PATCH]: 'click', [SPEAKER]: 'tube', [TAB]: 'dial', [MONITOR]: 'memory', [WORM]: 'print', [BUFFER]: 'laser', [PAUSE]: 'beep', [JOKER]: 'snap', [CURSOR]: 'stamp' };
-const GIFT = { [PATCH]: () => 'Free swap!', [MONITOR]: () => 'Next move ×2', [PAUSE]: () => 'Next move: no heat', [BUFFER]: d => d.n && `+${d.n} energy` };
+const SOUND = { [PATCH]: 'click', [SPEAKER]: 'tube', [TAB]: 'dial', [MONITOR]: 'memory', [WORM]: 'print', [BUFFER]: 'laser', [PAUSE]: 'beep', [JOKER]: 'snap', [MOUSE]: 'stamp' };
+const GIFT = { [PATCH]: () => 'Free swap!', [MOUSE]: () => 'Line drag!', [MONITOR]: () => 'Next move ×2', [PAUSE]: () => 'Next move: no heat', [BUFFER]: d => d.n && `+${d.n} energy` };
 
 // covered: a full screen menu hides the board, so there is nothing to draw.
 export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lens = { n: W, x: 0, y: 0 }, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, turns: {}, best: null, mark: false, drag: null };   // mark, drag: mini-games
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, turns: {}, best: null, mark: false, drag: null, shift: null };   // mark, drag: mini-games
   // How much moves besides the tiles, from the settings: 1 is everything, 0 is the same as a system that asks for reduced motion.
   const calm = { get level() { return still.matches ? 0 : (opts.motion ?? 100) / 100; }, get matches() { return this.level === 0; } };
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
@@ -79,7 +79,7 @@ export function createView(canvas, audio, opts, covered) {
 
   function tween(ms, ease, items) {
     return new Promise(done => {
-      const from = items.map(({ sp }) => ({ x: sp.x, y: sp.y, z: sp.z })), t0 = performance.now(), len = Math.max(1, ms * speed());
+      const from = items.map(({ sp }) => ({ ...sp })), t0 = performance.now(), len = Math.max(1, ms * speed());
       const frame = now => {
         const t = Math.min(1, Math.max(0, (now - t0) / len));
         items.forEach(({ sp, to }, n) => { for (const key in to) sp[key] = from[n][key] + (to[key] - from[n][key]) * ease(t); });
@@ -89,7 +89,36 @@ export function createView(canvas, audio, opts, covered) {
     });
   }
   const smooth = t => t * t * (3 - 2 * t);
-  const drop = t => t < 0.8 ? (t / 0.8) ** 2 : 1 - Math.sin((t - 0.8) / 0.2 * Math.PI) * 0.035;
+  const fallen = t => t < 0.8 ? (t / 0.8) ** 2 : 1 - Math.sin((t - 0.8) / 0.2 * Math.PI) * 0.035;
+
+  // A line drag: ui.shift = { i, x, y } from the first touch, then also axis, line and o, how many cells the line has moved. No line: something in it is stuck.
+  function pull(line, o) {
+    const long = line.length, [dx, dy] = [px(line[1]) - px(line[0]), py(line[1]) - py(line[0])];
+    Object.assign(ui.shift, { line, o, ghost: null });
+    line.forEach((i, k) => {
+      const t = ((k + o) % long + long) % long, f = Math.floor(t), r = t - f, sp = sprites.get(S.grid[i].id), out = [px(line[f]) + dx * r, py(line[f]) + dy * r];
+      if (f < long - 1 || !r) return Object.assign(sp, { x: out[0], y: out[1] });
+      const back = [px(line[0]) - dx * (1 - r), py(line[0]) - dy * (1 - r)], [near, far] = r < 0.5 ? [out, back] : [back, out];   // it leaves on one side and comes back on the other
+      Object.assign(sp, { x: near[0], y: near[1] }); ui.shift.ghost = { c: S.grid[i], at: far };
+    });
+  }
+  const grab = (i, x = 0, y = 0) => { ui.shift = { i, x, y }; };
+  function tug(dx, dy) {   // in cells since the first touch. Tells whether the line can move
+    const g = ui.shift;
+    if (!g.axis && Math.max(Math.abs(dx), Math.abs(dy)) < 0.3) return true;
+    g.axis ||= Math.abs(dx) > Math.abs(dy) ? 'row' : 'col';
+    const line = g.line || track(S, g.i, g.axis);
+    if (!line) { ui.shift = null; return false; }
+    pull(line, Math.max(1 - line.length, Math.min(line.length - 1, g.axis === 'row' ? dx : dy)));
+    return true;
+  }
+  const tugAt = e => { const { x, y } = pointAt(e); return tug((x - ui.shift.x) / CELL, (y - ui.shift.y) / CELL); };
+  function drop() {   // the finger lets go: { i, axis, n }, or nothing when the line is back where it was
+    const { i, axis, line, o } = ui.shift, n = Math.round(o || 0);
+    if (n) return { i, axis, n };
+    if (line) pull(line, 0);
+    ui.shift = null;
+  }
 
   async function swapTween(a, b) {
     const A = sprites.get(S.grid[a].id), B = sprites.get(S.grid[b].id);
@@ -111,7 +140,7 @@ export function createView(canvas, audio, opts, covered) {
       await Promise.all((q.cells || []).map(async (i, n) => {
         await wait(n * 130);
         const sp = sprite(i);
-        if (!calm.matches) { Object.assign(sp, { y: -CELL, z: 1, fly: true }); await tween(380, drop, [{ sp, to: { y: py(i) } }]); }
+        if (!calm.matches) { Object.assign(sp, { y: -CELL, z: 1, fly: true }); await tween(380, fallen, [{ sp, to: { y: py(i) } }]); }
         Object.assign(sp, { z: 1, fly: false });
         audio.play('card'); burst(i, S.grid[i].t, 12);
       }));
@@ -124,6 +153,13 @@ export function createView(canvas, audio, opts, covered) {
   const q3 = i => [i - W, i - 1, i, i + 1, i + W].filter(j => j >= 0 && j < N);
   const NAMES = Object.fromEntries(PROGRAMS.map(p => [p.id, p.name]));
   const act = {
+    async shift({ line, n }, next) {   // the rest of the way after the finger has let go, or all of it in a recording
+      const { o = 0 } = ui.shift || {}, sp = { get o() { return ui.shift.o; }, set o(v) { pull(line, v); } };
+      ui.shift = { line, o };
+      audio.play('swap');
+      await tween(60 + 40 * Math.abs(n - o), smooth, [{ sp, to: { o: n } }]);
+      ui.shift = null; S = next;
+    },
     async slide({ a, b }) { audio.play('click'); await swapTween(a, b); },
     async swap({ a, b }) { audio.play('swap'); await swapTween(a, b); },
     async clear(q, next) {
@@ -165,12 +201,12 @@ export function createView(canvas, audio, opts, covered) {
         const text = GIFT[d.t]?.(d);
         if (text && !prog) say(text, px(d.i) + 13, py(d.i) - 6, COLOUR[d.t], 18);
         if (d.t === TAB && d.cells.length) beams.push({ k: 'row', cells: d.cells, life: 1 });
-        if (d.t === WORM || d.t === CURSOR) for (const i of d.cells) burst(i, d.t, 9);
+        if (d.t === WORM) for (const i of d.cells) burst(i, d.t, 9);
       }
       if (next.popups?.length < S.popups?.length) audio.play('close');
       if (trialLeft(next) > trialLeft(S)) { audio.play('trial'); say('Trial started!', SIZE / 2, SIZE / 2 + 30, '#e79bf2', 22); }
       if (next.isdn) { if (Math.min(...q.lines) >= CHANNEL && Math.min(...lines) < CHANNEL) audio.play('plug'); lines = q.lines; }
-      if (q.gone.some(({ i, t }) => t !== 'lock' && S.grid[i]?.s === 'loop')) { audio.play('trial'); say('Zip bomb!', SIZE / 2, SIZE / 2 + 30, '#8df1fb', 20); }
+      if (q.gone.some(({ i, t }) => t !== 'lock' && S.grid[i]?.s === 'loop')) { audio.play('trial'); say('Zip bomb!', SIZE / 2, q.gone.reduce((a, { i }) => a + py(i), 0) / q.gone.length < SIZE / 2 ? SIZE - 60 : 80, '#8df1fb', 20); }
       for (const { i, t } of q.gone) burst(i, t, q.gone.length > 24 ? 4 : 7);
       if (q.gone.length && !prog) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
@@ -205,7 +241,7 @@ export function createView(canvas, audio, opts, covered) {
       }
       S = next;
       const far = Math.max(0, ...items.map(({ sp, to }) => Math.abs(to.y - sp.y) + Math.abs(to.x - sp.x))) / CELL;
-      await tween(150 + 45 * far, drop, items);
+      await tween(150 + 45 * far, fallen, items);
       audio.play('land');
     },
     async spread(q) { audio.play('spread'); burst(q.i, SCANNER, 12); await wait(260); },
@@ -296,14 +332,21 @@ export function createView(canvas, audio, opts, covered) {
     },
     async build({ cells }, next) { audio.play('made'); S = next; show(next); for (const i of cells) burst(i, MAGNET, 12); await wait(420); },
     async compile({ t, cells }, next) { audio.play('sweep'); for (const i of cells) burst(i, t, 8); S = next; say(`${NAME[t]} compiled!`, SIZE / 2, SIZE / 2, '#8df1fb', 24); await wait(500); },
-    async loop({ cells }, next) { audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, SIZE / 2, '#8df1fb', 24); 
-      // The tiles rise, turn into another kind at the top and drop back, in slow motion if the player likes it, but not against the clock. A tap ends the slow motion.
-      const jump = z => cells.map(i => ({ sp: sprites.get(S.grid[i].id), to: { z } }));
-      if (opts.slow && !prog && S.goals[0]?.k !== 'timed') { slow = 0.35; lit = cells; }
-      await tween(180, smooth, jump(1.5));
+    async loop({ cells }, next) {
+      const high = cells.reduce((a, i) => a + py(i), 0) / cells.length < SIZE / 2;   // the text keeps clear of the tiles that change
+      audio.play('made'); say(`Unpacking ${LOOP - next.loop} of ${LOOP}`, SIZE / 2, high ? SIZE - 24 : 50, '#8df1fb', 24);
+      // The tiles rise, turn over into another kind like a card and drop back, in slow motion if the player likes it, but not against the clock. A tap ends the slow motion.
+      const all = (list, to) => list.map(i => ({ sp: sprites.get(S.grid[i].id), to })), other = cells.filter(i => S.grid[i].t !== next.grid[i].t), calmly = opts.slow && !prog && S.goals[0]?.k !== 'timed';
+      if (calmly) { slow = 0.3; lit = cells; }
+      await tween(130, smooth, all(cells, { z: 1.5 }));
+      if (calmly) await wait(170);   // time to see the old kind, and after the turn the new one
+      for (const i of cells) sprites.get(S.grid[i].id).w = 1;
+      await tween(calmly ? 110 : 60, smooth, all(other, { w: 0 }));
       S = next;
-      for (const i of cells) burst(i, S.grid[i].t, 5);
-      await tween(270, smooth, jump(1));
+      for (const i of other) burst(i, S.grid[i].t, 8);
+      await tween(calmly ? 110 : 60, smooth, all(other, { w: 1 }));
+      if (calmly) await wait(170);
+      await tween(130, smooth, all(cells, { z: 1 }));
       slow = 1; lit = null;
     },
     async armed({ i, chain }, next) {   // where it comes from: the chain is named and everything but the new tile goes dark for a moment
@@ -460,11 +503,16 @@ export function createView(canvas, audio, opts, covered) {
         g.globalAlpha = calm.matches ? 0.9 : 0.6 + 0.4 * Math.sin(now / 230);
         g.drawImage(outline[c.t], -2, -2); g.globalAlpha = 1;
       }
-      g.drawImage(c.lock ? locked[c.t][c.lock - 1] : shut ? grey[c.t] : face(c), o, o, d, d);
+      g.drawImage(c.lock ? locked[c.t][c.lock - 1] : shut ? grey[c.t] : face(c), o + d * (1 - (sp.w ?? 1)) / 2, o, d * (sp.w ?? 1), d);
       if (sp.z > 0.99 && !shut) { special(c, 0, 0, now, crowded); if (c.hot) flame(now + i * 90); }
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 600) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     }); }
+    if (ui.shift?.line) {
+      const { line, ghost } = ui.shift, [a, b] = [line[0], line.at(-1)];
+      if (ghost) g.drawImage(face(ghost.c), Math.round(ghost.at[0]) + 1, Math.round(ghost.at[1]) + 1, PX_, PX_);
+      g.strokeStyle = '#ffd447'; g.lineWidth = 2; g.strokeRect(px(a), py(a), px(b) - px(a) + CELL, py(b) - py(a) + CELL);
+    }
     if (veil > 0) { g.fillStyle = `rgba(13,8,28,${veil})`; g.fillRect(0, 0, SIZE, SIZE); }
     if (S.raid) { g.fillStyle = '#8df1fb'; for (let y = 0; y < SIZE; y += 8) g.fillRect(SIZE / 2 - 1, y + 1, 2, 5); }   // the mirror between the two disks
     if (S.cable) cable(now);
@@ -528,5 +576,5 @@ export function createView(canvas, audio, opts, covered) {
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, hush, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, hush, tug, drop, tugAt, grab: (i, e) => { const { x, y } = e ? pointAt(e) : {}; grab(i, x, y); }, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

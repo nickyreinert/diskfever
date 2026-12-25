@@ -2,7 +2,7 @@
 import { FROM, BAT, CHIP, CODE, DISK, TERM, CD, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
 import { build, bonusKind, source } from './levels.js';
 import { reward, traits, KINDS } from './map.js';
-import { nodes as nodeArt, layers } from './mapart.js';
+import { nodes as nodeArt, layers, cartridge } from './mapart.js';
 import { MINI_NAME } from './minis.js';
 import { RAID_TEXT } from './guide.js';
 import { tiles, sector, attackArt, boss as bossArt, rules, popup, tiltArt, headArt, swaps, minis, stages, tools, icons, locked, url, NAME } from './sprites.js';
@@ -37,6 +37,9 @@ function pays(node, n, p) {
     n >= FROM.workshop && r.code < 1 && { art: tiles[CODE], name: r.code ? 'Half the code' : 'No code', text: `${r.code ? 'Only half' : 'None'} of the code you mine reaches your workshop.`, mood: 'bad' }].filter(Boolean);
   return out.length ? out : [{ name: 'Points', text: 'Points, and more of them the cooler the PC is.' }];
 }
+// What a mystery node held, from its entry in the log.
+export const loot = e => e.trainer ? { art: cartridge, name: 'Trainer module', text: 'Turns on one cheat for one level. Plug it in on the map.', mood: 'good' } : e.fix ? { art: tiles[DISK], name: '1 backup', text: 'One of your lost backups is back.', mood: 'good' }
+  : e.charge ? { art: tiles[BAT], name: 'Tool charge', text: 'The next level starts with more energy.', mood: 'good' } : e.prize ? { art: icons.slots, name: 'A card', text: 'You picked one of 3 cards.', mood: 'good' } : { art: tiles[CODE], name: 'Extra code', text: 'More code for your workshop.', mood: 'good' };
 // The four rows. S: the board, or nothing for a node that keeps its secret. attacks: names and texts from main.js.
 export function sheet(S, node, n, p, attacks) {
   const row = (title, ...items) => ({ title, items: items.flat().filter(Boolean) }), last = row('Reward', pays(node, n, p));

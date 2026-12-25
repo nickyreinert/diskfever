@@ -75,17 +75,17 @@ for (let seed = 0; seed < SEEDS; seed += 8) {
     if (what === 'side') { sides.push(`${n}.${k}`); assert.deepEqual(position(seed, log).open, [0], 'only once'); }
     if (what === 'win') took.push(k);
   }
-  assert.deepEqual([route(seed, log), [...visited(seed, log)]], [took, sides]);
+  assert.deepEqual([route(seed, log), [...visited(seed, log).keys()]], [took, sides]);
   assert.equal(took.filter((k, i) => k && KINDS[stepAt(seed, i + 1).nodes[k].kind].dead).length, 0);
   assert(levels >= 90, 'level 100 stays where it is');
   assert(fromCode(toCode({ game: { seed, log }, best: { level: 101, score: 1 }, awards: [] })), 'the log fits into a save code');
 }
-{   // the three levels of a long way: same heat, own goals. A shortcut is a bit harder, an overclocked node clearly
+{   // the three levels of a long way: same heat, own goals. A shortcut is clearly hotter
   let other = 0, all = 0;
   for (let seed = 0; seed < 40; seed++) for (const s of area(seed, 5).filter(q => q.nodes[0].legs > 1)) {
     const boards = [0, 1, 2].map(j => build(s.n, 7, [], [], legOf(s.nodes[0], j))), short = build(s.n, 7, [], [], s.nodes[1]);
     assert.equal(new Set(boards.map(b => b.heatStep)).size, 1);
-    assert(short.heatStep > boards[0].heatStep && short.heatStep < build(s.n, 7, [], [], { ...s.nodes[1], tilt: 1 }).heatStep);
+    assert(short.heatStep >= boards[0].heatStep * 1.3, `level ${s.n}: ${boards[0].heatStep}, ${short.heatStep}`);
     all++; other += new Set(boards.map(b => JSON.stringify([b.goals, b.dir]))).size > 1;
     const log = [...wins(s.n - 1), { node: 0 }], first = begin(seed, log), next = begin(seed, [...log, { leg: 5 }]);
     assert.notDeepEqual(first.grid, next.grid);

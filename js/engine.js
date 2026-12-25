@@ -5,14 +5,14 @@ export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', CODE = 'k', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
 // Some keys are older than the story and stayed: virus is a virus scanner (we are the virus here), mail are log files, trial is the driver CD, isdn is duplex printing, pipe are the vents, tab is the Esc key.
 // Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The wildcard has no family.
-export const PATCH = 7, SPEAKER = 8, TAB = 9, MONITOR = 10, WORM = 11, BUFFER = 12, PAUSE = 13, JOKER = 14, CURSOR = 15;
-export const NEW = { patch: PATCH, tab: TAB, worm: WORM, speaker: SPEAKER, joker: JOKER, pause: PAUSE, cursor: CURSOR, buffer: BUFFER, monitor: MONITOR };   // by key in FROM
-export const KIN = { [PATCH]: JOY, [WORM]: JOY, [PAUSE]: JOY, [SPEAKER]: DISK, [TAB]: TAPE, [CURSOR]: TAPE, [MONITOR]: CHIP, [BUFFER]: BAT };
+export const PATCH = 7, SPEAKER = 8, TAB = 9, MONITOR = 10, WORM = 11, BUFFER = 12, PAUSE = 13, JOKER = 14, MOUSE = 15;
+export const NEW = { patch: PATCH, tab: TAB, worm: WORM, speaker: SPEAKER, joker: JOKER, pause: PAUSE, mouse: MOUSE, buffer: BUFFER, monitor: MONITOR };   // by key in FROM
+export const KIN = { [PATCH]: JOY, [WORM]: JOY, [PAUSE]: JOY, [SPEAKER]: DISK, [TAB]: TAPE, [MOUSE]: TAPE, [MONITOR]: CHIP, [BUFFER]: BAT };
 export const kin = t => KIN[t] ?? t;
-export const MAX_FREE = 3, COPIES = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps you can keep, tiles a worm turns, charge of a frame buffer
+export const MAX_FREE = 3, MAX_DRAGS = 2, COPIES = 3, MAX_CHARGE = 3, DRAG_COOL = 4;   // free swaps and line drags you can keep, tiles a worm turns, charge of a frame buffer
 // Level at which each feature unlocks. Logic, level generator, display and Atto all derive from this.
 // From level 11 on something new comes every two to four levels, never two in a row (see test/pace.js). Bonus games keep the levels ending in 7, bosses the tens.
-export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, patch: 13, sector: 16, workshop: 19, side: 22, worm: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, speaker: 39, joker: 42, cable: 45, pause: 54, scan: 57, tab: 59, mail: 62, cursor: 64, chain: 67, hot: 69, trial: 72, buffer: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, monitor: 94, finale: 100 };
+export const FROM = { special: 3, cards: 4, heat: 5, bonus: 7, tools: 9, boss: 10, patch: 13, sector: 16, workshop: 19, side: 22, worm: 24, puzzle: 27, lock: 29, depth: 32, virus: 34, defrag: 37, speaker: 39, joker: 42, cable: 45, pause: 54, scan: 57, tab: 59, mail: 62, mouse: 64, chain: 67, hot: 69, trial: 72, buffer: 74, raid: 76, popup: 78, isdn: 82, twin: 85, flip: 88, pipe: 92, monitor: 94, finale: 100 };
 export const mirror = i => i - x(i) + W - 1 - x(i);   // RAID 1: the same spot on the other half
 export const CALM_SCANNER = 60, SLOW = 2;   // up to this level scanners need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves
@@ -117,11 +117,11 @@ export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floo
 
 // Heat of the next move. Water cooling: every 5th move is free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || lasts(S, 'still') > 0;
-export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + (S.goals[0]?.k === 'endless' ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
+export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, S.heatStep - count(S, 'sink') + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
 export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : tool.id === 'compiler' ? COMPILE_MORE * (S.compiled || []).length : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
-  endless: () => 1, timed: () => 1, free: () => 1,   // challenges are never won
+  endless: () => 1, timed: () => 1, free: () => 1, max: () => 1,   // challenges are never won
   sector: () => S.floor.reduce((a, b) => a + b, 0),
   virus: () => S.grid.filter(c => c?.t === SCANNER).length,
   mail: () => logs(S).length,
@@ -200,6 +200,20 @@ export function slide(from, a, b) {   // costs no move and no heat
   if (active(S.cards, 'drag')) S.heat = Math.max(0, S.heat - DRAG_COOL);
   S.grid = swapped(S.grid, a, b);
   snap(S, turn, { k: 'slide', a, b });
+  return finish(S, turn);
+}
+// A line drag from a mouse match: the row or column of tile i, without the holes of the board. Nothing in it may be stuck.
+export function track(S, i, axis) {
+  const line = [...Array(W).keys()].map(k => axis === 'row' ? i - x(i) + k : x(i) + k * W).filter(j => S.grid[j]?.t !== HOLE);
+  return !bonus(S) && line.length > 1 && line.every(j => movable(S.grid[j]) && !blocked(S, j)) ? line : undefined;
+}
+export function shift(from, i, axis, n) {   // moves that line by n cells, what leaves on one side comes back on the other. Costs no move and no heat, like a free swap
+  const S = clone(from), turn = newTurn(from), line = track(S, i, axis), long = line.length;
+  S.drags--;
+  line.forEach((_, k) => { S.grid[line[(k + n % long + long) % long]] = from.grid[line[k]] && { ...from.grid[line[k]] }; });
+  snap(S, turn, { k: 'shift', line, n });
+  cascade(S, turn);
+  change(S, turn);
   return finish(S, turn);
 }
 export function moves(S) {
@@ -364,7 +378,7 @@ export function cascade(S, turn, hot = []) {
         const cells = g.cells.map(across).filter(i => !g.cells.includes(i) && S.grid[i].t !== LOG && S.grid[i].t !== TERM && !blocked(S, i));
         hits.push(...cells); did.push({ t: TAB, i: at, cells });
       }
-      if (g.t === CURSOR) sendOff(S, turn, hits, did, at);
+      if (g.t === MOUSE) { S.drags = Math.min(MAX_DRAGS, (S.drags || 0) + 1); did.push({ t: MOUSE, i: at }); }
       if (g.t === WORM && hot.length) did.push({ t: WORM, i: at, g });
       if (g.cells.length >= 4) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'turbo'));
       if (kin(g.t) === TAPE) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'tape'));
@@ -400,19 +414,6 @@ function rig(S, turn) {
   }
   if (cells.length) snap(S, turn, { k: 'loop', cells });
   return cells.length > 0;
-}
-// A cursor sends one nuisance away: a log file, a scanner, an warning window, a lock or a fire, in this order.
-const TROUBLE = [c => c.t === LOG, c => c.t === SCANNER, (c, i, S) => blocked(S, i), c => c.lock, c => c.hot];
-function sendOff(S, turn, hits, did, at) {
-  const found = TROUBLE.map(t => S.grid.flatMap((c, i) => !hits.includes(i) && t(c, i, S) ? [i] : [])).find(l => l.length), i = found && pick(S, found);
-  did.push({ t: CURSOR, i: at, cells: found ? [i] : [] });
-  if (!found) return;
-  const c = S.grid[i];
-  if (blocked(S, i)) S.popups = S.popups.filter(p => !covered(p).includes(i));
-  else if (c.t === LOG) { deliver(S, turn); S.grid[i] = { id: c.id, t: pick(S, S.types) }; }
-  else if (c.t === SCANNER) hits.push(i);
-  else if (c.lock) S.grid[i] = { ...c, lock: 0 };
-  else S.grid[i] = { ...c, hot: 0 };
 }
 // Worms lined up by hand: tiles around them turn into the kind they were swapped with.
 function print(S, d, hot, hits) {

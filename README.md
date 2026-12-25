@@ -22,12 +22,16 @@ Ten places with ten levels each. The bosses are the good ones: security programs
 | 31 to 40 | Sound card | virus scanners, speakers |
 | 41 to 50 | Hard disk | wildcards, SCSI cable |
 | 51 to 60 | Keyboard | pause keys, Esc keys |
-| 61 to 70 | Mouse | log files, cursors, burning tiles |
+| 61 to 70 | Mouse | log files, mice (drag a whole line), burning tiles |
 | 71 to 80 | Graphics card | driver CD, frame buffers, mirrored screen, warnings |
 | 81 to 90 | Printer | duplex, double locks, turning gravity |
 | 91 to 100 | Monitor | vents, monitors, the admin |
 
 Some keys in the code are older than the story: `virus` is a scanner, `mail` a log file, `isdn` duplex printing, `pipe` the vents, `tab` the Esc key.
+
+## Mouse
+
+Matching three mice gives a line drag, up to two can be kept. Tap the mouse below the board, then drag a whole row or column: what leaves on one side comes back on the other. It costs no move and no heat. A line with a lock, a window or anything else that is stuck does not move. Levels with mice want more and run warmer to make up for it, see `mice` in `js/levels.js`.
 
 ## Level card
 
@@ -41,13 +45,13 @@ What the cards add to a level (special tiles, wildcards, a magnet, free swaps, d
 
 From level 6 on, a map of the office shows between two levels. Each world is a place in it, a small maze with ten numbers. One main way leads to the boss. From level 11 on it has branches, but only where a level brings nothing new. Bosses, bonus games and new features have no way around them.
 
-- Long way and shortcut, two per world: the main way becomes three levels of the same difficulty (14a, 14b, 14c). A single, slightly harder level (14) leads around them. The shortcut saves time, the long way brings more points and code. The card of the number comes on both.
+- Long way and shortcut, two per world: the main way becomes three levels of the same difficulty (14a, 14b, 14c). A single, clearly hotter level (14) leads around them. The shortcut saves time, the long way brings more points and code. The card of the number comes on both.
 - Dead ends, up to two per world: one extra level with something special in it, then back to where it branched off. A crash there costs a backup as usual, but the player can go another way.
 
 | Node | Level | Reward |
 | --- | --- | --- |
 | Normal | as usual | card on even levels, points, code |
-| Shortcut | a bit harder, instead of three | like the last level of the long way |
+| Shortcut | clearly hotter and more to do, instead of three | like the last level of the long way |
 | Overclocked | dead end, clearly harder | pick from 3 cards or extra code |
 | Repair shop | dead end | one backup back, but no code and no cooling bonus |
 | Trader | dead end | one deal for points: card rank, tool charge or code |
@@ -93,6 +97,10 @@ A chain of 5 leaves a zip bomb on a tile where the chain ended. The bomb unpacks
 
 An expansion card from level 12 on. It adds a tool that takes one kind of tile out until the level ends: its tiles turn into the other kinds, and no new ones come. Each rank is one more use per level, for 10 and 15 energy. Four kinds always stay, because with three the chains hardly end. A kind that a goal still needs cannot go. No new zip bombs appear after the first use.
 
+## Score Maxxing
+
+The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no code. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`.
+
 ## Daily level
 
 `#daily` opens the level of the day. Board and cards come from the date, so everybody plays the same one. It has its own saved game.
@@ -127,7 +135,7 @@ Every tenth puzzle is a harder master puzzle. New twists start at 11 (bolted blo
 
 ## God mode
 
-Add `#god` to the address to test: jump to any level, feature or kind of node, open the map, watch the closing scene, win, crash, set heat, charge all tools (also Rewind and the AGI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. On wide screens the panel floats in the corner, a click on its title folds it. Later levels have more modules there. It has its own saved game, so real progress is never touched.
+Tap the version in the menu nine times, or add `#god` to the address. The taps start it as a copy of the current game, End god mode goes back to the real one, which stays as it was. For testing: jump to any level, feature or kind of node, open the map, watch the closing scene, win, crash, set heat, charge all tools (also Rewind and the AGI, again and again). Trainer modules: jump to the attic, open the map, choose The office and tap the hatch at the top. On wide screens the panel floats in the corner, a click on its title folds it. Later levels have more modules there. It has its own saved game, so real progress is never touched.
 
 ## Check the difficulty
 

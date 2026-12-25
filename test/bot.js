@@ -84,6 +84,10 @@ function play(S) {
     if (S.heat > 60 && E.canUse(S, spray)) { S = E.use(S, spray).S; continue; }
     const slid = S.free && Math.random() > SLOPPY && slide(S);
     if (slid) { S = slid; check(S); continue; }
+    if (S.drags) {   // a line drag: the best of all
+      const best = [...Array(8).keys()].flatMap(k => [[k * 8, 'row'], [k, 'col']]).filter(q => E.track(S, ...q)).flatMap(q => [1, 2, 3, 4, 5, 6, 7].map(n => E.shift(S, ...q, n).S)).sort((a, b) => value(b) - value(a))[0];
+      if (best && value(best) > value(S) + 3) { S = best; check(S); continue; }
+    }
     let opts = E.moves(S);
     if (!opts.length) throw Error('No move possible');
     // Every way leads to a crash: take the last moves back and start with another one.

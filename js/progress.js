@@ -90,6 +90,7 @@ export function storeOpts(save) {   // the settings are the same everywhere, and
   const main = KEY !== MAIN && read(MAIN);
   if (main) try { localStorage.setItem(MAIN, JSON.stringify({ ...main, opts: save.opts })); } catch { /* as in store */ }
 }
+export const branch = () => localStorage.setItem('pwned.god', localStorage.getItem(MAIN));   // god mode starts as a copy of the real game, which stays as it is
 export function store(save) {
   try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode: the game runs without saving */ }
 }

@@ -5,6 +5,7 @@ import { FROM, CD, rnd } from './engine.js';
 import { SECTOR, isBoss, isBonus, picksCard, hash } from './levels.js';
 import { offers, card, levelOf } from './cards.js';
 import { holdsTrainer } from './trainer.js';
+import { BACKUPS } from './progress.js';
 import { SWEEP, MAX_CODE, nextStage } from './workshop.js';
 import { cleared } from './log.js';
 
@@ -12,14 +13,14 @@ export const MAP_FROM = 6, FORK_FROM = 11;   // first level with a map, first le
 export const MAX_NODES = 3, LEGS = 3;   // MAX_NODES: older maps had up to three nodes on a step, and their choices are still in the logs. LEGS: levels of a long way
 export const EXTRA = 15, TRADE = 20, CHARGE = 8;   // code of an overclocked node, of a deal; extra energy at the start of a charged level
 
-// tilt: how much harder (1) or easier (-1) a level is, see build() in levels.js. dead: a dead end.
+// tilt: how much harder (1, 2) or easier (-1) a level is, see build() in levels.js. dead: a dead end.
 export const KINDS = {
-  normal: { name: 'Normal node', text: 'A level like you know them.' },
-  short: { name: 'Shortcut', text: 'One level instead of three, a bit harder. You miss the points and the code of the long way.', tilt: 0.5 },
-  hot: { name: 'Overclocked node', text: 'A dead end. Clearly harder, but it pays.', tilt: 1, dead: 1 },
-  repair: { name: 'Repair shop', text: 'A dead end. Fixes one backup.', dead: 1 },
-  trader: { name: 'Trader', text: 'A dead end. After the level you can spend points here.', dead: 1 },
-  mystery: { name: 'Mystery node', text: 'A dead end. Easy or hard, and what for? You find out inside.', dead: 1 },
+  normal: { name: 'Normal node' },
+  short: { name: 'Shortcut', tilt: 2 },
+  hot: { name: 'Overclocked node', tilt: 2, dead: 1 },
+  repair: { name: 'Repair shop', dead: 1 },
+  trader: { name: 'Trader', dead: 1 },
+  mystery: { name: 'Mystery node', dead: 1 },
 };
 const GIFTS = ['cards', 'code', 'charge', 'fix'];   // what a mystery node can hold
 
@@ -119,10 +120,10 @@ export function route(seed, log) {
   const now = picks.pop(), out = picks.map((k, i) => { const { nodes, plain } = stepAt(seed, i + 1); return nodes[k] && !KINDS[nodes[k].kind]?.dead ? k : plain; });
   return now === undefined ? out : [...out, position(seed, log).k];
 }
-// Dead ends that were visited, as 'n.k'.
+// Dead ends that were visited, as 'n.k', each with its entry in the log.
 export function visited(seed, log) {
-  const out = new Set();
-  log.forEach((e, i) => { if ('side' in e) { const past = log.slice(0, i + 1), { n, done } = position(seed, past); for (const k of done) out.add(`${n}.${k}`); } });
+  const out = new Map();
+  log.forEach((e, i) => { if ('side' in e) { const past = log.slice(0, i + 1), { n, done } = position(seed, past); for (const k of done) if (!out.has(`${n}.${k}`)) out.set(`${n}.${k}`, e); } });
   return out;
 }
 export function nodeAt(seed, log, n) {
@@ -133,7 +134,7 @@ export function nodeAt(seed, log, n) {
 // ---------- Rewards ----------
 // What a node gives on top of points and code. p is the derived progress. cards: how many to pick from, 0 for none.
 export function reward(node, n, p) {
-  const dead = !!KINDS[node.kind]?.dead, due = !dead && !node.more && picksCard(n), open = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.gift !== 'code' || open ? node.gift : node.kind === 'hot' ? 'cards' : 'charge';
+  const dead = !!KINDS[node.kind]?.dead, due = !dead && !node.more && picksCard(n), open = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.gift === 'fix' && p.backups >= BACKUPS ? 'charge' : node.gift !== 'code' || open ? node.gift : node.kind === 'hot' ? 'cards' : 'charge';
   return {
     cards: gift === 'cards' || node.kind === 'bonus' || due ? 3 : 0,
     code: node.kind === 'repair' ? 0 : 1,     // share of the mined code that reaches the workshop

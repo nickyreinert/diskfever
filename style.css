@@ -91,6 +91,7 @@ h1 { display: none; }
 #held { flex: none; display: flex; gap: 4px; }
 #held:empty { display: none; }
 #held > * { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--dark); color: var(--glow); border: 0; font-size: var(--number); line-height: 1; }
+#held [aria-pressed=true] { background: #ffd447; color: var(--ink); }
 #held img { width: 24px; height: 24px; }
 /* What you have and what you can use it on, in one box. */
 #kit { display: grid; gap: var(--gap); }
@@ -169,7 +170,7 @@ nav { display: flex; justify-content: space-between; gap: 2px; }   /* five butto
 .meta { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 6px; padding-top: 6px; border-top: 2px solid #3b2b50; font-size: var(--small); }
 .meta button { min-height: 40px; padding: 0; background: none; border-color: transparent; color: var(--quiet); }
 .meta button:active { color: var(--glow); }
-#over > .version { color: var(--quiet); font-size: var(--small); }
+#over > .version { align-self: center; width: auto; padding: 8px 24px; background: none; border: 0; box-shadow: none; text-shadow: none; touch-action: manipulation; user-select: none; color: var(--quiet); font-size: var(--small); }
 .rare button { background: none; border-color: transparent; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; padding: 0; }
 
 .note { display: flex; align-items: center; gap: 10px; text-align: left; max-width: 440px; }
@@ -389,7 +390,18 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 #over.map .legend img { width: 24px; height: 24px; }
 .map .small { color: var(--quiet); }
 .map .bar { padding: 6px 0 8px; }
-.map .bar button, .map .bar .go { flex: 1 1 calc((100% - 2 * var(--gap)) / 3); min-width: 0; padding: 4px; }   /* up to three in a row, all of the same width */
+.map .bar { flex-wrap: nowrap; }
+.map .bar button, .map .bar .go { flex: 1 1 0; order: 0; min-width: 0; padding: 4px; line-height: .95; }
+.map .bar .small { flex: 0 0 52px; }   /* the office and the menu: icons, always in the corner */
+.map .bar .small img { display: block; width: 32px; height: 32px; margin: auto; }
+.extras { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.extras > * { flex: 1 1 0; }
+.extras button { width: 100%; min-height: 44px; padding: 4px; }
+.extras .inside:empty { display: none; }
+.extras:has(button:not([hidden])) { padding-top: 6px; }
+.map .bar .maxx { background: #1d6d7a; color: #fff; border-color: #5bd8e8 #0c3b44 #0c3b44 #5bd8e8; }
+[data-help] { position: relative; touch-action: manipulation; user-select: none; -webkit-touch-callout: none; }
+.bubble { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5; width: max-content; max-width: 220px; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 6px; background: #e4f5ee; color: var(--ink); font-size: var(--small); line-height: 1.05; text-align: left; pointer-events: none; }
 .map .inside { display: contents; }
 .map .place { min-height: 0; padding: 0; background: none; border: 3px solid transparent; border-radius: 6px; }
 .map .place b { position: absolute; transform: translate(-50%, -50%); margin: -3px; font-weight: 400; font-size: 18px; line-height: 1; background: #fff8e6; color: var(--ink); padding: 1px 6px; border: 2px solid var(--ink); border-radius: 3px; }

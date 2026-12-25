@@ -1,5 +1,5 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
-import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, STONE, OFF } from './engine.js';
+import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
 export const PX = 24;
 
@@ -73,11 +73,10 @@ const ART = {
     p('#17202b', 1, 2, 23, 22); p('#4a5f7a', 0, 1, 23, 21); p('#a9c3e0', 0, 1, 23, 1); p('#a9c3e0', 0, 1, 1, 21); p('#2b3b50', 0, 18, 23, 4);
     p('#1c2b06', 3, 3, 17, 14); for (const x of [6, 13]) { p('#c5f04a', x, 5, 4, 10); p('#efffb0', x, 5, 4, 1); }
   },
-  [CURSOR](p) {   // big mouse pointer
-    for (let k = 0; k < 17; k++) p('#fff8e6', 4, k, Math.min(k + 2, 17), 2);
-    for (let k = 0; k < 9; k++) p('#fff8e6', 9 + (k >> 1), 14 + k, 7, 2);
-    for (let k = 0; k < 13; k++) p(k < 5 ? '#ff9cc4' : '#d43a7c', 6, 3 + k, Math.min(k + 1, 11), 1);
-    for (let k = 0; k < 8; k++) p('#d43a7c', 10 + (k >> 1), 13 + k, 4, 2); p('#ffd6e7', 6, 4, 1, 11);
+  [MOUSE](p) {   // ball mouse from above, the cord leaves at the top
+    p('#8d9aa0', 11, 0, 2, 3); p('#8d9aa0', 13, 0, 5, 2);
+    for (const [c, d] of [['#7a2f52', 1], ['#ffd6e7', 0]]) { p(c, 6 + d, 4 + d, 12, 19 - d); p(c, 5 + d, 6 + d, 14, 14); p(c, 8 + d, 3 + d, 8, 20 - d * 2); }
+    p('#e79ab8', 6, 20, 12, 1); p('#e79ab8', 8, 21, 8, 1); p('#a8486f', 5, 11, 14, 1); p('#a8486f', 11, 3, 2, 8); p('#ffffff', 8, 4, 2, 5); p('#d43a7c', 14, 5, 3, 5);
   },
   [BUFFER](p) {   // graphics memory with a picture in it, three lamps show how full it is
     p('#24124a', 2, 1, 22, 23); p('#8b5cf0', 1, 0, 22, 23); p('#d0baff', 1, 0, 22, 1); p('#d0baff', 1, 0, 1, 23); p('#5a34ad', 1, 21, 22, 2);
@@ -134,8 +133,8 @@ export const tiles = Object.fromEntries(Object.entries(ART).map(([k, draw]) => [
 export const warm = sheet(PX, (p, g) => { g.drawImage(tiles[SPEAKER], 0, 0); for (const [x, w] of [[4, 2], [18, 2]]) { p('#ffd447', x, 9, w, 12); p('#fff2b0', x, 9, 1, 12); } p('#ffd447', 7, 13, 9, 4); p('#ff6b75', 9, 11, 5, 8); p('#ffffff', 10, 13, 3, 3); p('#ffd447', 9, 3, 5, 3); });
 export const charged = Array.from({ length: MAX_CHARGE + 1 }, (_, n) => sheet(PX, (p, g) => { g.drawImage(tiles[BUFFER], 0, 0); for (let k = 0; k < n; k++) { p('#ffc928', 4 + k * 6, 17, 4, 4); p('#fff2b0', 4 + k * 6, 17, 4, 1); } }));
 export const face = c => c.full ? warm : c.t === BUFFER ? charged[c.n || 0] : tiles[c.t];
-export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [PATCH]: '#f6f1df', [TAB]: '#ffb04a', [WORM]: '#ff9a78', [SPEAKER]: '#b4c4f4', [JOKER]: '#b9c6cc', [PAUSE]: '#c5f04a', [CURSOR]: '#ff9cc4', [BUFFER]: '#b98cff', [MONITOR]: '#7deba8', [SCANNER]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [LOG]: '#f6f1df', [CODE]: '#c5f04a', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
-export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [PATCH]: 'Patch cables', [TAB]: 'Esc keys', [WORM]: 'Worms', [SPEAKER]: 'Speakers', [JOKER]: 'Wildcards', [PAUSE]: 'Pause keys', [CURSOR]: 'Cursors', [BUFFER]: 'Frame buffers', [MONITOR]: 'Monitors', [OFF]: 'Off switches' };
+export const COLOUR = { [DISK]: '#7fa4ff', [CHIP]: '#6be39a', [JOY]: '#ff6b75', [TAPE]: '#e79bf2', [FAN]: '#8df1fb', [BAT]: '#ffd447', [PATCH]: '#f6f1df', [TAB]: '#ffb04a', [WORM]: '#ff9a78', [SPEAKER]: '#b4c4f4', [JOKER]: '#b9c6cc', [PAUSE]: '#c5f04a', [MOUSE]: '#ff9cc4', [BUFFER]: '#b98cff', [MONITOR]: '#7deba8', [SCANNER]: '#a4e02e', [MAGNET]: '#ff9b98', [TERM]: '#e6ecee', [LOG]: '#f6f1df', [CODE]: '#c5f04a', [CD]: '#e79bf2', [OFF]: '#efe5c9', lock: '#f6f1df' };
+export const NAME = { [DISK]: 'Floppies', [CHIP]: 'Chips', [JOY]: 'Joysticks', [TAPE]: 'Tapes', [FAN]: 'Fans', [BAT]: 'Batteries', [PATCH]: 'Patch cables', [TAB]: 'Esc keys', [WORM]: 'Worms', [SPEAKER]: 'Speakers', [JOKER]: 'Wildcards', [PAUSE]: 'Pause keys', [MOUSE]: 'Mice', [BUFFER]: 'Frame buffers', [MONITOR]: 'Monitors', [OFF]: 'Off switches' };
 
 // Tiles the player cannot move are drawn in grey.
 export const grey = Object.fromEntries(Object.keys(ART).map(t => [t, sheet(PX, (p, g) => {
@@ -204,6 +203,7 @@ export const icons = {
 };
 // More buttons in the same look, for the menu and the music player.
 export const signs = {
+  office: sheet(PX, p => { p('#2a1f1a', 2, 1, 9, 9); p('#8df1fb', 3, 2, 7, 7); p('#2a1f1a', 6, 2, 1, 7); p('#2a1f1a', 12, 4, 10, 9); p('#3f6df0', 13, 5, 8, 6); p('#8fb0ff', 13, 5, 8, 1); p('#2a1f1a', 15, 13, 4, 2); p('#2a1f1a', 1, 15, 22, 3); p('#b06a35', 2, 15, 20, 2); for (const x of [2, 19]) p('#2a1f1a', x, 18, 3, 5); p('#2a1f1a', 12, 18, 7, 3); p('#b06a35', 13, 18, 5, 2); }),   // a window, a desk and a PC
   explain: sheet(PX, p => { p('#2a1f1a', 3, 1, 18, 22); p('#fff8e6', 4, 2, 16, 20); for (const [y, c] of [[4, '#d8361f'], [10, '#3f6df0'], [16, '#1b7065']]) { p(c, 6, y, 4, 4); p('#6d624c', 12, y + 1, 6, 2); } }),
   restart: sheet(PX, p => { for (const [x, y, w, h] of [[6, 4, 9, 3], [3, 7, 3, 10], [6, 17, 11, 3], [17, 11, 3, 6]]) p('#2a1f1a', x, y, w, h); for (let k = 0; k < 5; k++) p('#d8361f', 14 + k, 1 + k, 1, 9 - k * 2); }),
   modes: sheet(PX, p => { p('#2a1f1a', 1, 6, 22, 13); p('#3f6df0', 2, 7, 20, 11); p('#8fb0ff', 2, 7, 20, 1); p('#fff8e6', 5, 11, 6, 2); p('#fff8e6', 7, 9, 2, 6); p('#ffd447', 14, 12, 3, 3); p('#d8361f', 18, 9, 3, 3); }),

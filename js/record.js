@@ -1,7 +1,7 @@
 // Recordings: the board at the start and every action since, enough to play a game again exactly, because the state brings its own random numbers.
 // A recording: { id, mode, label, start, acts: [[seconds, score after it, kind, ...]], t: seconds, score, moves, chain: longest one, coach: played with its help }.
 // The best ones are kept as records, for each mode on its own, together with the games the player wants to keep. They have their own place in the storage, so every mode can read them.
-import { TOOLS, COMPILER, move, slide, solveMove, use, bonus } from './engine.js';
+import { TOOLS, COMPILER, move, slide, shift, solveMove, use, bonus } from './engine.js';
 import { deliver, second } from './free.js';
 import { onTape, rewind } from './rewind.js';
 import { program } from './ai.js';
@@ -12,7 +12,7 @@ export const TOPS = { chain: 'Longest chain', burst: 'Best single move', score: 
 const copy = v => JSON.parse(JSON.stringify(v));
 
 // ---------- Playing and playing again ----------
-const DO = { swap: (S, a, b) => move(S, a, b), slide: (S, a, b) => slide(S, a, b), solve: (S, a, b) => solveMove(S, a, b), rewind: S => rewind(S), mind: (S, id) => program(S, id) };
+const DO = { swap: (S, a, b) => move(S, a, b), slide: (S, a, b) => slide(S, a, b), shift: (S, i, axis, n) => shift(S, i, axis, n), solve: (S, a, b) => solveMove(S, a, b), rewind: S => rewind(S), mind: (S, id) => program(S, id) };
 export function perform(S, mode, [kind, ...what]) {   // every move and every tool goes through here, in a game as well as in its recording
   const { S: next, steps } = DO[kind] ? DO[kind](S, ...what) : use(S, [...TOOLS, COMPILER].find(t => t.id === kind), ...what);
   const paid = mode === 'free' ? deliver(next, steps) : 0;

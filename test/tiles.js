@@ -9,7 +9,7 @@ const pen = new Proxy({}, { get: (_, k) => k === 'getImageData' ? () => ({ data:
 globalThis.document = { createElement: () => ({ getContext: () => pen }) };
 const { TILE, strangers, tour } = await import('../js/guide.js');
 
-const { FROM, NEW, KIN, W, N, DISK, CHIP, JOY, TAPE, FAN, BAT, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, CURSOR, LOG, SCANNER } = E, PICK = E.TOOLS[0];
+const { FROM, NEW, KIN, W, N, DISK, CHIP, JOY, TAPE, FAN, BAT, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, LOG, SCANNER } = E, PICK = E.TOOLS[0];
 const FAMILIES = [DISK, CHIP, JOY, TAPE];
 
 // Worlds: at most six kinds, one per family, fans where there is heat, energy where there are tools
@@ -126,15 +126,29 @@ const clear = turn => turn.steps.find(q => q.k === 'clear'), did = (turn, t) => 
   const energy = (...n) => clear(line(BUFFER, {}, { 56: { t: BUFFER, n: n[0] }, 57: { t: BUFFER, n: n[1] }, 50: { t: BUFFER, n: n[2] } })).S.energy;
   assert.deepEqual([energy(0, 0, 0), energy(1, 2, 3)], [5, 11]);
 }
-// Stamp: one nuisance, letters first
+// Mouse: a match gives a line drag. The line turns round, what leaves on one side comes back on the other, and whatever fits then is cleared
 {
-  const post = line(CURSOR, { mail: 1, heatStep: 0 }, { 3: { t: LOG }, 5: { t: SCANNER } });
-  assert(!clear(post).S.grid.some(c => c?.t === LOG) && clear(post).S.heat === 50 - E.LOG_COOL && clear(post).S.grid.some(c => c?.t === SCANNER));
-  assert(!clear(line(CURSOR, {}, { 5: { t: SCANNER } })).S.grid.some(c => c?.t === SCANNER));
-  assert.equal(clear(line(CURSOR, { popups: [0] })).S.popups.length, 0);
-  assert.equal(clear(line(CURSOR, {}, { 5: { t: 1, lock: 2 } })).S.grid[5].lock, 0);
-  assert.equal(clear(line(CURSOR, {}, { 5: { t: 1, hot: 1 } })).S.grid[5].hot, 0);
-  assert.deepEqual(did(line(CURSOR), CURSOR).cells, []);
+  assert.equal(clear(line(MOUSE)).S.drags, 1);
+  assert.equal(line(MOUSE, { drags: E.MAX_DRAGS }).S.drags, E.MAX_DRAGS);
+  let drags = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const S = { ...build(66, seed, []), drags: 1 };
+    for (const axis of ['row', 'col']) for (let k = 0; k < W; k++) {
+      const i = axis === 'row' ? k * W + 3 : 2 * W + k, way = E.track(S, i, axis), stuck = [...Array(W).keys()].map(j => axis === 'row' ? k * W + j : j * W + k).some(j => S.grid[j].lock || [SCANNER, E.TERM].includes(S.grid[j].t) || E.blocked(S, j));
+      assert.equal(!way, stuck, 'a line with something stuck in it does not move');
+      if (!way) continue;
+      for (const n of [1, -3, 7]) {
+        const { S: T, steps } = E.shift(S, i, axis, n), moved = steps[0].S;
+        way.forEach((j, at) => assert.equal(moved.grid[way[(at + n + W) % W]].id, S.grid[j].id));
+        assert(moved.grid.every((c, j) => way.includes(j) || c.id === S.grid[j].id) && T.moves === S.moves && moved.drags === 0);
+        assert(!E.groups(T.grid).length && (E.won(T) || E.moves(T).length), 'the board is ready for the next move');
+        drags++;
+      }
+    }
+  }
+  assert(drags > 500, `${drags} drags`);
+  const holes = bare({ drags: 1 }, { 0: { t: E.HOLE }, 7: { t: E.HOLE } });
+  assert.deepEqual(E.track(holes, 3, 'row'), [1, 2, 3, 4, 5, 6], 'holes at the edge are left out');
 }
 // Code: a match next to it mines it. It never matches itself
 assert.equal(line(MONITOR, { code: 0 }, { 49: { t: E.CODE } }).S.code, 1);

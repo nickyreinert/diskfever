@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { isBoss, sectorOf, sectorName, hash, source, SECTOR } from './levels.js';
 import { card, offers, levelOf, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
-import { derive, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
+import { derive, fresh, history, played, load, store, storeOpts, toCode, fromCode, fallBack, FINAL, MAX_SLOTS, BACKUPS, SAVE_POINT, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog } from './progress.js';
 import { VERSION } from './version.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
@@ -21,11 +21,11 @@ import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, RAID_TEXT, TILE, HELPER, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { nodeAt, stepAt, position, route, visited, label, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { begin, before, startReplay, canReplay, resultKey, record, clean, resultText } from './replay.js';
+import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
-import { sheet, page, remarkable, nameOf } from './sheet.js';
+import { loot, sheet, page, remarkable, nameOf } from './sheet.js';
 import { STAGES, part, nextStage, filled, assemble, solderText, typical, strong, sealed, AGI, MAX_CODE } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
@@ -80,7 +80,7 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = sectorName(sectorOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
-  const [name, detail] = r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : sealed(derive(save.game.log)) ? 'Your code goes home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : sealed(derive(save.game.log)) ? 'Your code goes home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(CHALLENGE ? s.score : p.score + s.score)}</b>points`;
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
@@ -92,7 +92,7 @@ function hud(s, chain = 0) {
   $('heat').title = `+${add}° per move, crash at 100°`;
   $('heat').innerHTML = `<ol aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<li class="${heat > i * 5 ? 'on' : heat + add > i * 5 ? 'next' : ''}" style="--c:${i < 8 ? '#4fc98a' : i < 14 ? '#ffc928' : '#ff4b2e'}"></li>`).join('')}</ol><b>${heat}°</b><span aria-label="plus ${add} degrees per move">+${add}°</span>`;
   $('case').classList.toggle('boss', !!s.boss);
-  $('goals').innerHTML = CHALLENGE && mode() !== 'main' ? challengeGoals(s) : s.mini ? facts(s.mini).map(([img, n, label], k) => `<div class="${!k && E.won(s) ? 'done' : ''}">${pic(img)}<span><b>${!k && E.won(s) ? 'Done' : n}</b><br>${label}</span></div>`).join('') : s.goals.map(g => {
+  $('goals').innerHTML = r?.max ? [[num(s.score), 'Points'], [s.moves, 'Moves'], [num(maxBest(s)), 'Best']].map(([n, what]) => `<div><span><b>${n}</b><br>${what}</span></div>`).join('') : CHALLENGE && mode() !== 'main' ? challengeGoals(s) : s.mini ? facts(s.mini).map(([img, n, label], k) => `<div class="${!k && E.won(s) ? 'done' : ''}">${pic(img)}<span><b>${!k && E.won(s) ? 'Done' : n}</b><br>${label}</span></div>`).join('') : s.goals.map(g => {
     const n = E.left(s, g), done = n === 0 ? 'done' : '';
     if (g.k === 'boss') {
       const b = s.boss;
@@ -111,7 +111,7 @@ function hud(s, chain = 0) {
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${id !== 'quit' && !s.puzzle.prev ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${E.toolCost(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six', 'six seven'][Math.max(0, $('tools').children.length - 4)];
-  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}</b></span>` : '') + held(s).map(([t, n, text]) => `<button aria-label="${n}: ${text}" data-about="${text}">${pic(tiles[t])}<b>${n}</b></button>`).join('');
+  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}</b></span>` : '') + held(s).map(([t, n, text, id]) => `<button aria-label="${n}: ${text}" ${id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}"`}>${pic(tiles[t])}<b>${n}</b></button>`).join('');
   audio.setHeat(heat);
 }
 // The ghost: how many points the old game had after the same time. Green while the player is ahead.
@@ -128,6 +128,7 @@ function setupKey(setup) {   // free play keeps one best score for each. The fir
   const where = size === `${E.W}x${E.W}` ? board : board === 0 && size === '6x6' ? SMALL_BOARD : `${board}/${size}`;
   return `${where}:${kinds.every((t, i) => t === TILES[i]) ? kinds.length : kinds.join('.')}`;
 }
+const maxBest = s => save.best.max?.[s.level] || 0;   // most points in virtual reality, per level
 const freeBest = setup => save.best.free?.[setupKey(setup)] || 0;
 function challengeGoals(s) {
   const top = TAPE ? against().score : mode() === 'free' ? freeBest(s.setup) : save.best.score;
@@ -151,9 +152,12 @@ const cardText = (id, n) => {
 const say = text => { $('msg').textContent = text; };
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
 const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. ${['left', 'right'].includes(s.dir) ? `Tiles slide to the ${s.dir}.` : 'Each swap must line up three.'}` : 'Dead end: it cannot be solved from here. Undo your last swap.';
-// Abilities waiting to be used: picture, amount, and what they do.
+// A line drag is armed like a tool, but it comes from the mice.
+const DRAG = { id: 'shift', text: 'Drag a whole row or column. It wraps around.' };
+// Abilities waiting to be used: picture, amount, what they do, and the id of the one that has to be armed.
 const held = s => [
   s.free > 0 && [E.PATCH, s.free, 'Free swap: swap any two neighbours, even without a match.'],
+  s.drags > 0 && [E.MOUSE, s.drags, DRAG.text, DRAG.id],
   E.lasts(s, 'twice') && [E.MONITOR, '×2', 'Your next move counts double.'],
   E.lasts(s, 'still') && [E.PAUSE, '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
 ].filter(Boolean);
@@ -216,11 +220,11 @@ function onward() {
 const visit = () => !DAILY && trading(save.game.seed, save.game.log) ? trader() : onward();
 let seen = null;
 const atlas = createAtlas($('over'), {
-  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, shop: workshop, shopButton,
+  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, maxx, shop: workshop, shopButton,
   state: () => {   // drawing a map asks for this many times: the progress is worked out once per redraw
     const { seed, log, run, results = {} } = save.game;
     if (seen?.log !== log || seen.size !== log.length) { seen = { log, size: log.length, p: derive(log), pos: position(seed, log), way: route(seed, log), sides: visited(seed, log) }; queueMicrotask(() => { seen = null; }); }
-    return { ...seen, seed, results, settled: !!run || seen.p.started };
+    return { ...seen, seed, results, max: canMax(save.game) && save.game.last.level, settled: !!run || seen.p.started };
   },   // of the real game, also during a replay
   attic: back => attic.open(back),
   trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
@@ -243,7 +247,7 @@ function trader() {
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
-  reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null;
+  reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null; view.ui.shift = null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
@@ -261,7 +265,7 @@ function showCard(s, rows, action, go, more = '', handlers) {
   screen(`<div class="frame"><h2>Level ${label(s.level, spot)}</h2>${spot && !['normal', 'new'].includes(spot.kind) ? `<p>${nameOf(spot, s.level)}</p>` : ''}<dl class="sheet">${page(rows)}</dl><div class="bar">${more}<button class="go" data-do="go">${action}</button></div></div>`, { go, ...handlers }, 'brief');
 }
 function putIn(s, mapped) {   // the cards go into the new level
-  const list = gifts(s);
+  const list = save.game.replay?.max ? [] : gifts(s);   // in virtual reality they are in there already
   if (!list.length) return greet(s, mapped);
   busy = true; view.ui.best = null;
   view.arrive(list, q => {   // what the cards add to this level
@@ -271,7 +275,7 @@ function putIn(s, mapped) {   // the cards go into the new level
 }
 function greet(s, mapped) {   // jingle, name of the level and what Atto has to say
   if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MODES[CHALLENGE].name); }
-  if (save.game.replay) { audio.play('boot'); return view.announce(s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
+  if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
@@ -302,6 +306,18 @@ function replay(n, cheat, k) {
   clearTimeout(later); guide.close();
   startReplay(save.game, n, cheat, k); store(save); enter();
 }
+function maxx() {   // on with the level won last, see startMax()
+  if (!canMax(save.game)) return;
+  clearTimeout(later); guide.close();
+  startMax(save.game); store(save); enter();
+}
+function maxOver(s) {
+  const { log } = save.game;
+  save.game.replay.run = null; store(save); clearTimeout(idle); audio.play('crash');
+  const done = () => screen(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>
+    <div class="bar"><button class="go" data-do="leave">Back to level ${derive(log).level}</button><button data-do="again">Again</button><button data-do="map">Map</button></div>`, { leave: backToGame, again: maxx, map: () => atlas.open(done) });
+  soon(done, 1100);
+}
 function backToGame() {
   clearTimeout(later); guide.close();
   delete save.game.replay; store(save); banner(); slots(); next();
@@ -313,7 +329,10 @@ function banner() {   // tells during the whole replay that it is one
   if (r) $('replay').innerHTML = `<button>To level ${derive(log).level}</button>`;
 }
 function replayMenu() {
-  const { replay: { level, k }, log } = save.game;
+  const { replay: { level, k, max }, log } = save.game;
+  if (max) return screen(`<h2>Score Maxxing</h2><p>Level ${level} in virtual reality. Only points, no cards and no code.</p>
+    <div class="bar"><button class="go" data-do="go">Continue</button><button data-do="again">Start over</button><button data-do="map">Map</button><button data-do="help">How to play</button><button data-do="leave">Back to level ${derive(log).level}</button></div>`,
+  { go: () => enter(), again: maxx, map: () => atlas.open(title), help: () => help(title), leave: backToGame });
   screen(`<h2>${k === undefined ? 'Replay' : 'Practice'} of level ${level}</h2><p>${sealed(derive(log)) ? 'The code you mine goes home.' : 'Just for fun.'} Your best result counts.</p>
     <div class="bar"><button class="go" data-do="go">Continue</button><button data-do="again">Start over</button><button data-do="map">Map</button><button data-do="help">How to play</button><button data-do="leave">Back to level ${derive(log).level}</button></div>`,
   { go: () => enter(), again: () => replay(level, S()?.cheat, k), map: () => atlas.open(title), help: () => help(title), leave: backToGame });
@@ -664,6 +683,7 @@ function title() {
   if (CHALLENGE) return save.game.result ? challengeResult() : challengeTitle();
   if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
+  let taps = 0;   // nine on the version turn god mode on, or off again
   const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);
   const s = S(), keys = key(going, 'map', 'Map', icons.map) + (s ? key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain) + key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart) : '')
     + key(modes().length, 'modes', 'Game modes', signs.modes) + key(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop', stages.pc);
@@ -671,8 +691,8 @@ function title() {
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${going ? `<h2>Level ${p.level}</h2>` : ''}
     <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Get in from outside and take over the PC.'}</p>
     <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Dial in'}</button></div>${keys && `<div class="keys">${keys}</div>`}${shopButton()}
-    <div class="meta">${entry(1, 'awards', 'Achievements')}${entry(1, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><p class="version">V${VERSION}</p>`,
-  { go: resume, restart: askRestart, explain: () => {
+    <div class="meta">${entry(1, 'awards', 'Achievements')}${entry(1, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`,
+  { go: resume, restart: askRestart, version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, explain: () => {
     const tips = () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); };
     E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
   }, help: () => help(title), awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
@@ -829,6 +849,11 @@ function choose() {
     },
   });
 }
+function surprise(gain) {   // a mystery node opens
+  const { art, name, text } = loot(gain);
+  audio.play('made');
+  screen(`<h2>Mystery solved!</h2><div class="ready">${pic(art)}</div><h3>${gain.prize ? 'A card for you' : name}</h3><p>${gain.prize ? 'Pick one of three.' : text}</p><div class="bar"><button class="go" data-do="go">${gain.prize ? 'Show me' : 'Take it'}</button></div>`, { go: next });
+}
 function finish() {
   const s = S();
   audio.stopFan();   // the level is over: no fan noise behind the screens that follow
@@ -846,7 +871,7 @@ function finish() {
     return;
   }
   filed();
-  if (save.game.replay) return replayOver(s);
+  if (save.game.replay) return save.game.replay.max ? maxOver(s) : replayOver(s);
   if (TAPE) return raceOver(s);
   if (CHALLENGE) return challengeOver(s);
   const spot = node(progress()), dead = !!KINDS[spot?.kind]?.dead, k = position(save.game.seed, save.game.log).k;
@@ -855,13 +880,15 @@ function finish() {
     const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.cheat ? 0 : Math.round((100 - s.heat) * 5 * s.level);
     save.game.log.push(extra ? { win: s.score + bonus, ...(s.code >= 0 && { code: s.code }), ...(E.won(s) && { prize: 1 }) } : spoils(spot, s, bonus, progress()));
     const p = progress();
-    save.best = { level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
+    if (!extra) { const { tape, rewound, cheat, ...last } = s; save.game.last = last; }   // for Score Maxxing
+    save.best = { ...save.best, level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
     say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No extra card this time.` : 'Puzzle skipped. No extra card this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && spot.kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
     const code = p.built.length ? save.game.log.at(-1).code : 0;
     flow(code);
     if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : dead ? 'Dead end cleared' : `Level ${label(s.level, spot)} cleared`);
-    soon(next, code ? 1900 : p.choosing ? 1100 : 1700);
+    const gain = save.game.log.findLast(cleared);
+    soon(spot?.kind === 'mystery' ? () => surprise(gain) : next, code ? 1900 : p.choosing ? 1100 : 1700);
     return;
   }
   save.game.log.push({ crash: 1, ...(dead && { back: 1 }) });   // a dead end is no trap: the player can go another way
@@ -873,6 +900,7 @@ async function run(act) {   // act: what the player does, see perform in record.
   const from = S(), { S: after, steps, paid } = perform(from, mode(), act), { rec } = slot();
   busy = true; hideTip(); clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
   if (god?.safe && after.heat >= 100) after.heat = 99;
+  if (save.game.replay?.max && after.score > maxBest(after)) (save.best.max ||= {})[after.level] = after.score;
   if (CHALLENGE === 'free' && after.score > freeBest(after.setup)) (save.best.free ||= {})[setupKey(after.setup)] = after.score;
   if (rec) { noteAct(rec, from, after, steps, act); noteMove(rec, from, after, steps, act); }
   slot().run = after; store(save);   // save at once, reloading does not undo a move
@@ -1000,6 +1028,7 @@ $('board').addEventListener('pointerdown', e => {
   down = view.cellAt(e);
   $('board').setPointerCapture(e.pointerId);
   if (S().mini) { if (down >= 0) mini.tap(S().mini, down, view.ui.mark || e.button === 2); return; }
+  if (tool === DRAG) { if (down >= 0) view.grab(down, e); return; }
   if (down >= 0) tap(down);
 });
 $('board').addEventListener('pointermove', e => {
@@ -1007,6 +1036,7 @@ $('board').addEventListener('pointermove', e => {
     const i = view.cellAt(e);
     if (i !== over) { hideTip(); over = i; asking = setTimeout(() => { if (i >= 0 && view.ui.sel < 0 && !locked() && curious(S(), i)) showTip(e, i); }, 700); }
   }
+  if (view.ui.shift && down >= 0 && !locked()) { if (!view.tugAt(e)) { down = -1; stuck(); } return; }
   if (down < 0 || locked() || tool) return;
   if (S().mini) return mini.drag(S().mini, down, e);
   const i = view.cellAt(e);
@@ -1014,6 +1044,7 @@ $('board').addEventListener('pointermove', e => {
 });
 for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, e => {
   if (down >= 0 && !locked() && S().mini) mini.drop(S().mini, e);
+  if (view.ui.shift && down >= 0 && !locked()) letGo();
   if (down >= 0) clearTimeout(asking);
   down = -1;
 });
@@ -1026,6 +1057,15 @@ $('board').addEventListener('keydown', e => {
   if (locked()) return;
   audio.start();
   if (S().mini && !'123'.includes(e.key)) return mini.key(S().mini, e);
+  const { shift } = view.ui;
+  if (shift && step) {   // Enter takes hold of the line, the arrows drag it, Enter lets go
+    e.preventDefault();
+    const by = shift.axis ? shift.o : 0, across = Math.abs(step) === 1;
+    if (shift.axis && (shift.axis === 'row') !== across) return;
+    if (!view.tug(across ? by + step : 0, across ? 0 : by + step / E.W)) stuck();
+    return;
+  }
+  if (tool === DRAG && [' ', 'Enter'].includes(e.key) && view.ui.cursor >= 0) { e.preventDefault(); return shift ? letGo() : view.grab(view.ui.cursor); }
   if (step) {
     e.preventDefault();
     const c = Math.max(0, view.ui.cursor), n = c + step;
@@ -1039,7 +1079,19 @@ function explain(text) {   // what is it? tap it, and the answer goes away again
   clearTimeout(asked);
   asked = setTimeout(() => { if (S() && !busy) say(defaultTip(S())); }, 4000);
 }
-$('held').addEventListener('click', e => { const b = e.target.closest('[data-about]'); if (b) explain(b.dataset.about); });
+function armDrag() {
+  if (locked() || !S().drags) return;
+  audio.start(); audio.play('select');
+  tool = tool === DRAG ? null : DRAG;
+  view.ui.aim = !!tool; view.ui.sel = -1;
+  hud(S()); say(tool ? DRAG.text : defaultTip(S()));
+}
+function letGo() {   // the line drops into its new place
+  const d = view.drop();
+  if (d) run(['shift', d.i, d.axis, d.n]);
+}
+const stuck = () => { audio.play('nope'); say('Something in that line is stuck.'); };
+$('held').addEventListener('click', e => { if (e.target.closest('[data-arm]')) return armDrag(); const b = e.target.closest('[data-about]'); if (b) explain(b.dataset.about); });
 $('goals').addEventListener('click', e => { if (e.target.closest('.boss') && S()?.boss && !locked()) explain(attackTip(S())); });
 $('note').innerHTML = pic(signs.on); $('skip').innerHTML = pic(signs.skip);
 $('player').addEventListener('click', e => {
@@ -1085,6 +1137,16 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey
 // ---------- App ----------
 const tapped = on => document.documentElement.classList.toggle('tap', on);
 tapped(matchMedia('(pointer: coarse)').matches);
+// Buttons with data-help say what they do when they are held for a moment. The mouse gets the same text from title.
+$('over').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-help]');
+  if (!b || e.pointerType === 'mouse') return;
+  const later = setTimeout(() => { b.insertAdjacentHTML('beforeend', `<span class="bubble" role="status">${b.dataset.help}</span>`); addEventListener('click', stop, true); }, 450);
+  const stop = c => { c.preventDefault(); c.stopPropagation(); };   // letting go is no tap
+  const end = () => { clearTimeout(later); b.querySelector('.bubble')?.remove(); for (const t of ['pointerup', 'pointercancel']) removeEventListener(t, end, true); setTimeout(() => removeEventListener('click', stop, true), 50); };
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, end, true);
+});
+$('over').addEventListener('contextmenu', e => { if (e.target.closest('[data-help]')) e.preventDefault(); });
 addEventListener('pointerdown', () => tapped(true), true);
 addEventListener('keydown', () => tapped(false), true);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });

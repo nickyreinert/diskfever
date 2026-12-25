@@ -2,7 +2,7 @@
 // The nodes on the way that were not taken can be played too, as practice under the same rules. Then the replay also has k, the index of that node.
 // Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run, k },
 // and never writes to the log: no points, cards, code, backups or achievements. The one exception is needAGI() in main.js. It only records the best result per level, separately for a node that was not taken.
-import { MAX_ENERGY, bonus, won } from './engine.js';
+import { MAX_ENERGY, bonus, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { cleared } from './log.js';
 import { derive, aside } from './progress.js';
@@ -29,6 +29,16 @@ export function startReplay(game, n, cheat, k) {   // the running level stays in
   if (!canReplay(game, n, k)) return;
   const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k);
   game.replay = { level: n, run: { ...run, ...(cheat && { cheat }) }, ...(k !== undefined && { k }) };
+}
+// Score Maxxing: the level won last goes on in virtual reality, for fun. The board stays as it is and so do the points, but there are no goals and no boss, and every ten moves it gets hotter.
+// It ends with a crash that costs nothing. It lives in game.replay like a replay, with max: 1. game.last is the board at the end of that level.
+export const canMax = game => !!game.last && game.last.level <= wins(game.log) + 1;   // after falling back to a save point it is too far ahead
+export function startMax(game) {
+  if (!canMax(game)) return;
+  const { boss, loop, still, twice, trial, soldered, picked, compiled, upsUsed, mind, ...S } = clone(game.last);
+  Object.assign(S, { goals: [{ k: 'max' }], moves: 0, heat: 0 });
+  settle(S);   // a level can end on a board without any move
+  game.replay = { level: S.level, run: S, max: 1 };
 }
 // Best result per level: [fewest moves, lowest final heat], each on its own. Lost bonus games and wins with a trainer do not count.
 export const resultKey = (level, k) => k === undefined ? level : `${level}.${k}`;   // k: a node that was not taken
