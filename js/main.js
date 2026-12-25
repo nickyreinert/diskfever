@@ -528,7 +528,11 @@ function invite(back) {
   screen(`<h2>Who is the better h4x0r?</h2><p>Let a friend scan this. Their phone shows both of you side by side.</p><canvas class="qr" role="img" aria-label="QR code with your numbers"></canvas>
     <label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <label class="field">Their link <input id="link" autocomplete="off" spellcheck="false"></label><p id="result" role="status"></p>
-    <div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
+    <div class="bar"><button class="go" data-do="back">Back</button><button data-do="copy">Copy link</button><button data-do="share">Share</button></div>`, { back, copy, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
+  async function copy() {   // many apps drop the link when a picture comes with it
+    const link = toLink(me(), address());
+    try { await navigator.clipboard.writeText(link); $('result').textContent = 'Link copied.'; } catch { $('result').textContent = link; }
+  }
   const paint = () => drawCode($('over').querySelector('.qr'), toLink(me(), address()));
   $('name').value = opts.name || ''; paint();
   $('name').addEventListener('input', () => { opts.name = cleanName($('name').value); storeOpts(save); paint(); });
@@ -669,7 +673,7 @@ function collection(back = title, id) {
   screen(`<h2>Achievements</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
     <div class="awards">${AWARDS.map(a => `<button class="${has(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${has(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
     <h3>Secrets: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${has(a) ? a.name : 'Secret, not found'}" aria-pressed="false">${pic(has(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
-    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address()))) });
+    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
   function about(id) {
     const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
