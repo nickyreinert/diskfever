@@ -1,7 +1,7 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
 import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, OLD_CODE, PIXEL, STONE, OFF } from './engine.js';
 import { AWARDS } from './awards.js';
-import { SECRETS, done } from './secrets.js';
+import { ZERODAYS } from './secrets.js';
 export const PX = 24;
 
 export function sheet(size, draw, height = size) {
@@ -131,7 +131,7 @@ const ART = {
 };
 
 ART[OLD_CODE] = ART[CODE];
-ART[PIXEL] = p => { p('#0a3d24', 0, 0, 24, 24); p('#1fa35a', 1, 1, 22, 22); p('#6bffb0', 3, 3, 18, 18); p('#d6ffe8', 5, 5, 14, 14); p('#6bffb0', 8, 8, 11, 11); };   // one dot of an old green screen
+ART[PIXEL] = p => { p('#0a3d24', 0, 0, 24, 24); p('#1fa35a', 1, 1, 22, 22); p('#6bffb0', 3, 3, 18, 18); p('#d6ffe8', 5, 5, 14, 14); p('#6bffb0', 8, 8, 11, 11); };   // one dot of an old green screen. Only on boards from before the 0days
 export const coin = sheet(PX, (p, g) => {   // what the code mines
   for (const [c, r] of [['#7a4a10', 11.5], ['#ffc928', 10.5], ['#d99a1c', 8.5], ['#ffd447', 7.5]]) { g.fillStyle = c; g.beginPath(); g.arc(12, 12, r, 0, 7); g.fill(); }
   for (const [x, y, w, h] of [[10, 5, 1, 14], [13, 5, 1, 14], [8, 7, 7, 2], [8, 11, 7, 2], [8, 15, 7, 2], [9, 7, 2, 10], [15, 8, 2, 3], [15, 13, 2, 3]]) p('#7a4a10', x, y, w, h);
@@ -343,7 +343,7 @@ export const badge = Object.fromEntries(AWARDS.map(({ id, metal }) => [id, sheet
 
 // Secrets: the finished picture on a green screen, and a question mark for one that was not found yet.
 const glow = draw => sheet(PX, p => { p('#0a3d24', 0, 0, 24, 24); p('#1fa35a', 1, 1, 22, 22); p('#06170e', 3, 3, 18, 18); draw(p); });
-for (const s of SECRETS) badge[s.id] = glow(p => { const list = done(s), w = Math.max(...list.map(c => c[0])) + 1, h = Math.max(...list.map(c => c[1])) + 1, z = Math.floor(16 / Math.max(w, h)); for (const [x, y] of list) p('#6bffb0', 12 - (w * z >> 1) + x * z, 12 - (h * z >> 1) + y * z, z, z); });
+for (const { id, art } of ZERODAYS) badge[id] = glow(p => { const list = art.flatMap((row, y) => [...row].flatMap((c, x) => c === '#' ? [[x, y]] : [])), w = Math.max(...list.map(c => c[0])) + 1, h = Math.max(...list.map(c => c[1])) + 1, z = Math.floor(16 / Math.max(w, h)); for (const [x, y] of list) p('#6bffb0', 12 - (w * z >> 1) + x * z, 12 - (h * z >> 1) + y * z, z, z); });
 export const unknown = glow(p => { for (const [x, y, w, h] of [[9, 5, 6, 2], [7, 7, 2, 3], [15, 7, 2, 4], [13, 11, 2, 2], [11, 13, 2, 2], [11, 17, 2, 2]]) p('#1fa35a', x, y, w, h); });
 
 // Expansion cards: every card has its own picture, none looks like a tile on the board.

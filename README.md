@@ -134,9 +134,9 @@ An expansion card from level 12 on. It adds a tool that takes one kind of tile o
 
 The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. The button only shows between two levels, not once the next one has begun. The map in there, and in every replay, can start the next level as well (`ready` in `js/main.js`). On the way in the tiles grow into a city and the camera flies through it (`js/city.js`). As long as nobody has scored in there, Atto explains it. 100,000 points in there earn an achievement, the only one with `vr`.
 
-## Secrets
+## 0days
 
-Ten levels hide a picture made of glowing pixels, one move short of being finished (`js/secrets.js`). Pixels match nothing, a match next to one deletes it. A long press on a pixel says what to do, and the achievements have a hint for each picture. The move that finishes the picture is always allowed: the picture lights up, clears itself and counts as a secret. The list is kept with the achievements in the save, and replays can earn secrets, too. The picture lies where the tiles come to rest. On up to a tenth of the boards of level 86 there is no room for it.
+Ten levels hide 0days (`js/secrets.js`): one to three cells flicker for a moment when the level starts, as soon as nothing covers the board. A match of the player's own on exactly that cell finds the 0day (`S.zero`). Chain reactions, blasts, tools and the AGI do not count, and no move of the starting board can hit one by chance. All cells of a level have to be found in the same try. The very first one flickers three times and bright, and Atto explains it once it is found. After that they only show for less than half a second. The achievements have a hint for each. The list is kept with the achievements in the save, and replays can earn 0days, too. A person who remembers every spot finds all of them in two thirds of the tries or more, in level 98 in about four of ten.
 
 ## Comparing players
 
@@ -233,7 +233,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/server.js` checks act two: power cuts, hot swaps, the coins of the CPUs and the map of the server.
 
-`node test/secrets.js` checks the secret pictures: where they are, that one move finishes them, and that ordinary moves are left.
+`node test/secrets.js` checks the 0days: where they are, and that only a match of the player's own finds them.
 
 `node test/versus.js` checks the comparison: links, who is ahead, QR codes.
 

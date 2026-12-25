@@ -53,10 +53,11 @@ export function createView(canvas, audio, opts, covered) {
   const speed = () => rushed ? 0 : (prog?.pace ?? 1) / tempo();
   let glows = Array(N).fill(1);   // how bright each cell is during a power cut
   let rush = null;   // ends the pause that is running
+  let glitch = null;   // { cells, plain, at }: the 0days show themselves
   const wait = ms => new Promise(r => { rush = r; setTimeout(r, ms * speed()); });
 
   function show(state) {   // adopt without animation
-    S = state; lines = [0, 0]; sprites.clear(); focus();
+    S = state; lines = [0, 0]; glitch = null; sprites.clear(); focus();
     if (!S.boss) journal = [];
     S.grid.forEach((c, i) => c && sprites.set(c.id, { x: px(i), y: py(i), z: 1 }));
   }
@@ -382,11 +383,12 @@ export function createView(canvas, audio, opts, covered) {
       say(`Chain ×${chain}: a zip bomb!`, SIZE / 2, i < N / 2 ? SIZE * 0.75 : SIZE * 0.3, '#8df1fb', 16);
       ui.look = [i]; await wait(1100); ui.look = null;
     },
-    async secret({ cells }) {   // the picture lights up, everything else goes dark
-      audio.play('award'); buzz(opts, [30, 50, 30]); ui.look = cells;
-      for (const i of cells) burst(i, S.grid[i].t, 5);
-      say('Secret found!', SIZE / 2, cells.reduce((a, i) => a + py(i), 0) / cells.length < SIZE / 2 ? SIZE * 0.85 : SIZE * 0.15, '#6bffb0', 28);
-      await wait(1500); ui.look = null;
+    async zero({ cells, id }, next) {
+      const { cells: all, open } = next.zero;
+      audio.play('award'); buzz(opts, [30, 50, 30]); ui.look = id ? all : cells;
+      for (const i of ui.look) burst(i, S.grid[i].t, 14);
+      say(id ? '0day found!' : `0day ${open.length} of ${all.length}`, SIZE / 2, py(cells[0]) < SIZE / 2 ? SIZE * 0.85 : SIZE * 0.15, '#6bffb0', 28);
+      await wait(id ? 1500 : 800); ui.look = null;
     },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
@@ -474,6 +476,17 @@ export function createView(canvas, audio, opts, covered) {
       g.fillStyle = open.includes(i) ? '#36b9cd' : '#857b8c';
       for (const [j, a, b, w, h] of [[i - W, 0, 0, CELL, 2], [i + W, 0, CELL - 2, CELL, 2], [i - 1, 0, 0, 2, CELL], [i + 1, CELL - 2, 0, 2, CELL]]) if (!joined.includes(j)) g.fillRect(x + a, y + b, w, h);
     });
+  }
+  // A 0day shows itself once: plain ones three times and bright, all others for less than half a second. At most two flashes a second.
+  const flicker = (cells, plain) => { glitch = { cells, plain, at: performance.now() }; };
+  function flash(now) {
+    const { cells, plain, at } = glitch, t = Math.max(0, now - at) / (plain ? 1800 : 450);
+    if (t >= 1) { glitch = null; return; }
+    const v = calm.matches ? 1 : Math.abs(Math.sin(t * Math.PI * (plain ? 3 : 1)));
+    for (const i of cells) {
+      g.fillStyle = `rgba(107,255,176,${v * (plain ? 0.85 : 0.5)})`; g.fillRect(px(i), py(i), CELL, CELL);
+      g.fillStyle = `rgba(29,20,40,${v * 0.5})`; for (let y = 1; y < CELL; y += 4) g.fillRect(px(i), py(i) + y, CELL, 1);
+    }
   }
   function entangled(i, now) {   // open on all four sides, and two electrons that always face each other
     const x = px(i), y = py(i), long = CELL - 3, at = calm.matches ? long / 2 : now / 40 % (long * 4);
@@ -585,6 +598,7 @@ export function createView(canvas, audio, opts, covered) {
     if (S.mail) trashBin();
     if (S.isdn) channels();
     for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
+    if (glitch) flash(now);
     if (ui.look) {   // Atto points at tiles: dim everything else
       g.fillStyle = 'rgba(29,20,40,.72)';
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
@@ -641,5 +655,5 @@ export function createView(canvas, audio, opts, covered) {
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, hush, hurry, tug, drop, tugAt, grab: (i, e) => { const { x, y } = e ? pointAt(e) : {}; grab(i, x, y); }, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, flicker, hush, hurry, tug, drop, tugAt, grab: (i, e) => { const { x, y } = e ? pointAt(e) : {}; grab(i, x, y); }, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

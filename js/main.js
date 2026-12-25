@@ -21,7 +21,7 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, RAID_TEXT, TILE, HELPER, VR, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
+import { createGuide, RAID_TEXT, TILE, HELPER, VR, ZERODAY, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { fly } from './city.js';
 import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
@@ -293,7 +293,14 @@ function putIn(s, mapped) {   // the cards go into the new level
     say(q ? `Installing ${q.name}: ${q.what}.` : defaultTip(s));
   }).then(() => { busy = false; rest(); greet(s, mapped); });
 }
+// The 0days of a level flicker once, as soon as the board is free. The very first one can hardly be missed.
+let flash;
+function flicker(s, free = 0) {
+  clearTimeout(flash);
+  if (s.zero && S()?.zero === s.zero) flash = setTimeout(() => free > 2 ? view.flicker(s.zero.cells, !earned(HIDDEN, save.awards)) : flicker(s, locked() ? 0 : free + 1), 200);
+}
 function greet(s, mapped) {   // jingle, name of the level and what Atto has to say
+  if (!s.moves) flicker(s);
   if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MODES[CHALLENGE].name); }
   if (save.game.replay?.max && !s.moves) return putOnGlasses(s);
   if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
@@ -530,7 +537,7 @@ function statistics(back) {
   const show = { chain: v => `×${v}`, burst: v => `${num(v)} points`, score: v => `${num(v)} points`, moves: v => `${v} moves` };
   const { tries, won } = eased(CHALLENGE ? mainLog() : save.game.log), help = tries ? `<p>Tired defense: ${num(tries)} ${tries === 1 ? 'crash' : 'crashes'} made the next try easier, ${num(won)} ${won === 1 ? 'level' : 'levels'} won that way</p>` : '';
   const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${minutes(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
-  screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} secrets</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}
+  screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}
     <div class="bar"><button class="go" data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
 }
 // The player's own numbers, as a QR code and as a link. back: what happens on leaving.
@@ -656,7 +663,7 @@ let noticed;
 function notice() {   // one at a time, over the name of the level. A tap opens the list at this entry
   const a = notices[0];
   if (!a) return;
-  $('earned').innerHTML = `<button data-id="${a.id}">${pic(badge[a.id])}<span><b>${a.name}</b><br>${a.secret ? 'Secret found' : 'Achievement earned'}</span></button>`;
+  $('earned').innerHTML = `<button data-id="${a.id}">${pic(badge[a.id])}<span><b>${a.name}</b><br>${a.secret ? '0day found' : 'Achievement earned'}</span></button>`;
   audio.play('award');
   noticed = setTimeout(noticeOver, 3500);
 }
@@ -666,7 +673,7 @@ function readAbout(id) {   // whatever is on the screen comes back afterwards, j
   if (!reading) reading = hidden ? () => { close(); if (S()) rest(); } : () => { o.className = className; o.replaceChildren(...kept); o.onclick = onclick; o.scrollTop = scrollTop; };
   collection(() => { const go = reading; reading = null; go(); }, id);
 }
-// Stores new achievements at once and returns them, so that the notice can wait for the animation. A replay earns only secrets, virtual reality also what is made for it.
+// Stores new achievements at once and returns them, so that the notice can wait for the animation. A replay earns only 0days, virtual reality also what is made for it.
 function earn(s, steps = []) {
   if (GOD || DAILY || BOOK || CHALLENGE) return [];
   if (s?.cheat) return earn();   // nothing on a board with a trainer counts
@@ -684,12 +691,12 @@ function collection(back = title, id) {
   const has = a => save.awards.includes(a.id);
   screen(`<h2>Achievements</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
     <div class="awards">${AWARDS.map(a => `<button class="${has(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${has(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
-    <h3>Secrets: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${has(a) ? a.name : 'Secret, not found'}" aria-pressed="false">${pic(has(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
+    <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${has(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(has(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
     <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
   function about(id) {
     const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-    $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for glowing pixels: one is a cell off. Swap it into place and the picture is finished.` : `<b>${a.name}</b><br>${a.text}`;
+    $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for a flicker when the level starts, and match exactly there. Chain reactions do not count.` : `<b>${a.name}</b><br>${a.text}`;
   }
   if (id) { about(id); $('over').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'center' }); }
 }
@@ -1100,6 +1107,7 @@ async function run(act) {   // act: what the player does, see perform in record.
   if (CHALLENGE === 'duel') return arena.drain();
   const news = changed ? partTour(after) : [];
   if (S() && steps.some(q => q.k === 'armed') && !progress().met.includes('loop')) { news.push(loopHelp()); save.game.log.push({ met: 'loop' }); store(save); }
+  if (got.some(a => a.secret) && earned(HIDDEN, save.awards) === 1) news.push(...ZERODAY);
   if (S() && news.length) guide.show(after, news, () => { rest(); $('board').focus({ preventScroll: true }); });
 }
 function rest() {   // hint at a move after 8 idle seconds, the assistant marks a strong one right away

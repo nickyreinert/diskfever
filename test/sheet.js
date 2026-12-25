@@ -47,9 +47,4 @@ assert(moods.hot && moods.short, 'harder nodes are marked');
   }
   for (const word of ['Warning', 'Log', 'Driver', 'Code', 'Virus', 'Terminator', 'Locked', 'Two', 'On', 'Marked', 'Firewall', 'Vent', 'SCSI', 'Trash', 'Behind', 'Gravity', 'Weak', 'Read', 'Esc', 'Worm', 'Charge']) assert(seen.has(word), word);
 }
-// The help of a glowing pixel: what to do, or that it is too late
-{
-  const S = build(31, 4, []), at = S.grid.flatMap((c, i) => c?.t === 'p' ? [i] : []), help = q => about(q, at[0]).join(' ');
-  assert(/Swap it into place/.test(help(S)) && /cannot be finished/.test(help({ ...S, grid: S.grid.map((c, i) => i === at[1] ? { id: c.id, t: 0 } : c) })));
-}
 console.log(`${cards} level cards, ${moods.hot} marked hot, ${moods.short} shortcuts: ok`);

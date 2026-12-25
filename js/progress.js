@@ -5,6 +5,7 @@ import { SECTOR, TIRED, MAX_TIRED, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
 import { pick, FROM, SERVER, WORLD, NEW } from './engine.js';
 import { AWARDS, HIDDEN } from './awards.js';
+import { PICTURES } from './secrets.js';
 import { shop, inOrder, part, MAX_CODE } from './workshop.js';
 import { stock, allowed, CHEATS } from './trainer.js';
 import { REGIONS, inWorld } from './world.js';
@@ -147,6 +148,6 @@ export function fromCode(text) {   // returns null unless every part is valid
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;
     const [seed, log, level, score, awards = [], results] = JSON.parse(atob(clean.slice(PREFIX.length)));
-    return whole(seed) && Array.isArray(log) && log.every(event) && once(log) && log.every((_, i) => allowed(log, i)) && inOrder(log.flatMap(e => e.build || [])) && whole(level) && whole(score) && Array.isArray(awards) && awards.every(id => [...AWARDS, ...HIDDEN].some(a => a.id === id)) && scores(results, level) ? { game: { seed, log, run: null, ...(results && { results }) }, best: { level, score }, awards } : null;
+    return whole(seed) && Array.isArray(log) && log.every(event) && once(log) && log.every((_, i) => allowed(log, i)) && inOrder(log.flatMap(e => e.build || [])) && whole(level) && whole(score) && Array.isArray(awards) && awards.every(id => [...AWARDS, ...HIDDEN].some(a => a.id === id) || PICTURES.includes(id)) && scores(results, level) ? { game: { seed, log, run: null, ...(results && { results }) }, best: { level, score }, awards } : null;
   } catch { return null; }
 }

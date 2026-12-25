@@ -9,7 +9,7 @@ export const FACTS = [
   { id: 'level', name: 'Level' }, { id: 'score', name: 'Points' }, { id: 'awards', name: 'Achievements', show: n => `${n} of ${AWARDS.length}` },
   { id: 'parts', name: 'Rig', show: n => STAGES[n - 1]?.[0].name || 'None' }, { id: 'cards', name: 'Card ranks' }, { id: 'coins', name: 'Coins mined' },
   { id: 'tiles', name: 'Tiles cleared' }, { id: 'chain', name: 'Longest chain', show: n => `×${n}` }, { id: 'burst', name: 'Best move' },
-  { id: 'moves', name: 'Moves', idle: true }, { id: 'time', name: 'Time played', show: hours, idle: true }, { id: 'crashes', name: 'Crashes', less: true }, { id: 'secrets', name: 'Secrets', show: n => `${n} of ${HIDDEN.length}` },
+  { id: 'moves', name: 'Moves', idle: true }, { id: 'time', name: 'Time played', show: hours, idle: true }, { id: 'crashes', name: 'Crashes', less: true }, { id: 'secrets', name: '0days', show: n => `${n} of ${HIDDEN.length}` },
 ];
 export function cleanName(text) {   // half an emoji is dropped, and an umlaut or emoji takes several letters in the link
   const list = [...String(text).replace(/\p{Cs}/gu, '').replace(/[\s.]+/g, ' ').trim()].slice(0, MAX_NAME);

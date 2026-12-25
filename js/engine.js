@@ -1,7 +1,6 @@
 // Pure game logic: no DOM, no sound. State S is JSON, randomness lives in S.rng.
 // Win, crash and open goals are derived from S, not stored.
 import { MINIS, lostMini } from './minis.js';
-import { shows } from './secrets.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
 export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', OLD_CODE = 'k', PIXEL = 'p', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
 // Some keys are older than the story and stayed: virus is a virus scanner (we are the virus here), mail are log files, trial is the driver CD, isdn is duplex printing, pipe are the vents, tab is the Esc key.
@@ -234,12 +233,17 @@ const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE)
 const lone = c => (!!c.s && c.s !== 'loop') || c.t === CD;
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
 const movable = c => c && !c.lock && c.t !== SCANNER && c.t !== TERM && c.t !== STONE && c.t !== HOLE;
-// A secret picture (secrets.js): its pixels match nothing, a match next to one deletes it. Returns the cells once the picture is finished.
-const sketch = (S, grid = S.grid) => { const cells = S.secret ? grid.flatMap((c, i) => c?.t === PIXEL ? [i] : []) : []; return S.secret && shows(S.secret, cells.map(i => [x(i), Math.floor(i / W)])) ? cells : []; };
+// A 0day (secrets.js) is found by a match of the player's own on its cell. S.zero = { id, cells, open }.
+function hunt(S, turn) {
+  const { id, cells, open } = S.zero || { cells: [] }, hit = cells.filter(i => !open.includes(i) && groups(S.grid, S.quant).some(g => g.cells.includes(i)));
+  if (!hit.length) return;
+  S.zero = { id, cells, open: [...open, ...hit] };
+  snap(S, turn, { k: 'zero', cells: hit, ...(S.zero.open.length === cells.length && { id }) });   // id: that was the last one
+}
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B) || blocked(S, a) || blocked(S, b)) return false;
-  return S.cheat === 'clip' || [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b), S.quant).length > 0 || sketch(S, swapped(S.grid, a, b)).length > 0;
+  return S.cheat === 'clip' || [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b), S.quant).length > 0;
 }
 const alike = (a, b) => ['t', 's', 'hot', 'n', 'full'].every(k => (a[k] || 0) === (b[k] || 0));   // swapping them would change nothing
 // A free swap from a patch cable match: any two neighbours, even without a match.
@@ -262,6 +266,7 @@ export function shift(from, i, axis, n) {   // moves that line by n cells, what 
   S.drags--;
   line.forEach((_, k) => { S.grid[line[(k + n % long + long) % long]] = from.grid[line[k]] && { ...from.grid[line[k]] }; });
   snap(S, turn, { k: 'shift', line, n });
+  hunt(S, turn);
   cascade(S, turn);
   change(S, turn);
   return finish(S, turn);
@@ -404,10 +409,9 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
 
 export function cascade(S, turn, hot = []) {
   const sent = () => S.mail ? tray(S).filter(i => S.grid[i]?.t === LOG) : [];   // log files that have reached the tray
-  for (let found; ((found = groups(S.grid, S.quant)).length || sent().length || sketch(S).length) && turn.chain < 40; hot = []) {
+  for (let found; ((found = groups(S.grid, S.quant)).length || sent().length) && turn.chain < 40; hot = []) {
     turn.chain++;
-    const secret = sketch(S), hits = [...sent(), ...secret], made = [], did = [];
-    if (secret.length) snap(S, turn, { k: 'secret', id: S.secret, cells: secret });
+    const hits = sent(), made = [], did = [];
     for (const g of found) {
       hits.push(...g.cells);
       for (const c of g.cells) if (S.grid[c].t === JOKER && g.t !== JOKER) { S.grid[c].t = g.t; did.push({ t: JOKER, i: c }); }
@@ -584,7 +588,7 @@ export function finish(S, turn) {
 function setOff(S, turn, a, b) {   // a special tile that was swapped but is not part of a match
   const loose = [a, b].filter(i => lone(S.grid[i]) && !groups(S.grid, S.quant).some(g => g.cells.includes(i)));
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
-  else if (S.cheat === 'clip' && !groups(S.grid, S.quant).length && !sketch(S).length) { const cells = area(b, 1); turn.chain = 1; clear(S, turn, cells, [], [{ k: 'bomb', i: b, cells }]); }   // cheat: a swap that fits nowhere goes off
+  else if (S.cheat === 'clip' && !groups(S.grid, S.quant).length) { const cells = area(b, 1); turn.chain = 1; clear(S, turn, cells, [], [{ k: 'bomb', i: b, cells }]); }   // cheat: a swap that fits nowhere goes off
 }
 // The zip bomb: a chain of LOOP_CHAIN of your own leaves a marker on one tile, where the chain ended. Match that tile, and LOOP times the tiles fallen in this move turn out to fit.
 // No new ones after the compiler: long chains are common then, and with a loop on top they hardly end.
@@ -600,7 +604,7 @@ export function move(from, a, b, free = false) {
   turn.twice = lasts(S, 'twice') > 0; turn.still = lasts(S, 'still') > 0;
   S.moves++;
   S.heat += cost;
-  perform(S, turn, a, b);
+  perform(S, turn, a, b, true);
   if (!S.compiled && turn.own >= LOOP_CHAIN && S.level >= FROM.special && !bonus(S) && !S.grid.some(c => c?.s === 'loop')) {
     const free = S.grid.flatMap((c, i) => plain(c) && S.types.includes(c.t) ? [i] : []);
     const end = turn.steps.findLast(q => q.k === 'clear').gone.map(g => g.i), near = free.filter(i => end.includes(i));
@@ -610,11 +614,12 @@ export function move(from, a, b, free = false) {
   answer(S, turn);
   return finish(S, turn);
 }
-export function perform(S, turn, a, b) {   // the swap and everything it sets off
+export function perform(S, turn, a, b, own) {   // the swap and everything it sets off. own: made by the player, not by a program
   const two = combo(S, a, b);
   S.grid = swapped(S.grid, a, b);
   shine(S, [...area(a, 2), ...area(b, 2)]);
   snap(S, turn, { k: 'swap', a, b });
+  if (own) hunt(S, turn);
   if (two) {
     turn.chain = 1;
     // positions refer to the board after the swap

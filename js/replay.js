@@ -34,7 +34,7 @@ export function startReplay(game, n, cheat, k) {   // the running level stays in
 export const canMax = game => !!game.last && game.last.level <= wins(game.log) + 1;   // after falling back to a save point it is too far ahead
 export function startMax(game) {
   if (!canMax(game)) return;
-  const { boss, loop, still, twice, trial, soldered, picked, compiled, upsUsed, mind, ...S } = clone(game.last);
+  const { boss, loop, still, twice, trial, soldered, picked, compiled, upsUsed, mind, zero, ...S } = clone(game.last);
   Object.assign(S, { goals: [{ k: 'max' }], moves: 0, heat: 0 });
   settle(S);   // a level can end on a board without any move
   game.replay = { level: S.level, run: S, max: 1 };
