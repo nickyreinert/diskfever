@@ -5,6 +5,7 @@ import { build } from '../js/levels.js';
 import { derive, fallBack, history, toCode, fromCode, daily } from '../js/progress.js';
 import { begin } from '../js/replay.js';
 import { FULL } from '../js/ai.js';
+import { offers, shuffled, shufflePrice } from '../js/cards.js';
 import { STAGES, SWEEP, TYPICAL, MAX_CODE, part, nextStage, filled, assemble, inOrder, solderText, typical, sealed } from '../js/workshop.js';
 
 const SOLDER = E.TOOLS.find(t => t.id === 'solder'), START = E.FROM.workshop;
@@ -97,6 +98,29 @@ for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15, 15, 15, 15]], [POCKE
   assert.equal(S.code, seen);
 }
 
+// Shuffle: other cards to pick from, paid with coins. It changes no board and does not swallow the pick
+{
+  const log = [...wins(26, 20), { build: 'sand' }], p = derive(log), one = derive([...log, { shuffle: 10 }]), two = derive([...log, { shuffle: 10 }, { shuffle: 20 }]);
+  assert.deepEqual([p.shuffles, one.shuffles, two.shuffles, p.code - one.code, p.code - two.code, two.choosing, two.mined - p.mined], [0, 1, 2, 10, 30, true, 0]);
+  assert.deepEqual([0, 1, 2].map(shufflePrice), [10, 20, 40]);
+  const done = [...log, { shuffle: 10 }, { card: 'fan' }];
+  assert.deepEqual([derive(done).choosing, derive([...done, { win: 5, code: 0 }]).shuffles], [false, 0]);
+  assert.deepEqual(begin(5, done).grid, begin(5, [...log, { card: 'fan' }]).grid);
+  assert.equal(derive(fallBack([...log, { shuffle: 10 }, { crash: 1 }])).code, p.code, 'without the cards the coins are back, too');
+  let pools = 0;
+  for (let n = START; n <= 100; n++) for (let seed = 0; seed < 40; seed++) {
+    const { cards } = derive(history(n, true, seed)), all = offers(n, cards, seed, Infinity), own = c => cards.includes(c.id);
+    for (let k = 0; k < 4; k++) {
+      const now = shuffled(n, cards, seed, k), then = shuffled(n, cards, seed, k + 1), again = then.filter(c => now.includes(c));
+      assert.equal(new Set(then).size, Math.min(3, all.length));
+      assert(!all.some(own) || then.some(own), 'an upgrade is always among them');
+      if (all.length >= 6) { pools++; assert(!again.length || again.length === 1 && own(again[0]) && all.filter(own).every(c => now.includes(c)), `level ${n}, seed ${seed}: ${again.map(c => c.id)}`); }
+      else if (all.length > 3) assert(then.some(c => !now.includes(c)), `level ${n}, seed ${seed}: something new for the money`);
+    }
+  }
+  assert(pools > 1000);
+}
+
 // Average player, late start and daily level
 assert.deepEqual([typical(START - 1), typical(START), typical(200)], [[], ['sand'], MAIN]);
 for (let n = START; n < 150; n++) assert(typical(n).length <= typical(n + 1).length && inOrder(typical(n)));
@@ -111,8 +135,9 @@ assert.deepEqual(derive(daily().log).built, []);
   assert.deepEqual(fromCode(toCode(save)), save);
   assert.equal(derive(ok(wins(40)).game.log).code, (40 - SWEEP + 1) * TYPICAL);
   assert.equal(derive(ok(builds(MAIN)).game.log).code, 0);   // never below zero
+  assert(ok([{ win: 1 }, { shuffle: 10 }]));
   assert(cost(MAIN) > 0);
-  for (const e of [{ code: 5 }, { win: 1, code: -1 }, { win: 1, code: 1.5 }, { win: 1, code: '5' }, { win: 1, code: null }, { win: 1, code: MAX_CODE + 1 }, { crash: 1, code: 5 }, { card: 'fan', code: 5 }, { build: 'silicon' }, { build: 'nope' }, { build: '<img>' }, { build: 1 }, { build: ['sand'] }, { build: 'constructor' }, { lost: 1, code: '<b>' }]) assert.equal(ok([e]), null, JSON.stringify(e));
+  for (const e of [{ code: 5 }, { win: 1, code: -1 }, { win: 1, code: 1.5 }, { win: 1, code: '5' }, { win: 1, code: null }, { win: 1, code: MAX_CODE + 1 }, { crash: 1, code: 5 }, { card: 'fan', code: 5 }, { build: 'silicon' }, { build: 'nope' }, { build: '<img>' }, { build: 1 }, { build: ['sand'] }, { build: 'constructor' }, { lost: 1, code: '<b>' }, { shuffle: 0 }, { shuffle: '5' }, { shuffle: 5, win: 1 }, { shuffle: 5, card: 'fan' }]) assert.equal(ok([e]), null, JSON.stringify(e));
   for (const ids of [['sand', 'sand'], ['silicon', 'sand'], ['sand', 'chip'], ['sand', 'silicon', 'chip', 'board', 'pocket'], [...MAIN, 'mind']]) assert.equal(ok(builds(ids)), null, ids.join());
 }
 console.log('Workshop: code, parts, AGI, falling back and save codes ok');

@@ -62,11 +62,14 @@ export function gifts(S) {
 export const card = id => CARDS.find(c => c.id === id);
 export const levelOf = (cards, id) => cards.filter(c => c === id).length;
 
-// At least one offer is an upgrade of an installed card, as long as there is one.
-export function offers(level, cards, seed, amount = 3) {
+// At least one offer is an upgrade of an installed card, as long as there is one. seen: cards that only come back when nothing else is left.
+export function offers(level, cards, seed, amount = 3, seen = []) {
   const S = { rng: seed }, own = c => cards.includes(c.id);
   const list = CARDS.filter(c => c.from <= level && levelOf(cards, c.id) < c.max)
-    .map(c => ({ c, r: rnd(S) + (cards.includes(c.id) ? 0.15 : cards.includes(comboOf(c.id, cards)?.partner) ? 0.2 : 0) }))
+    .map(c => ({ c, r: rnd(S) + (cards.includes(c.id) ? 0.15 : cards.includes(comboOf(c.id, cards)?.partner) ? 0.2 : 0) - 2 * seen.includes(c) }))
     .sort((a, b) => b.r - a.r).map(o => o.c), top = list.slice(0, amount), up = list.find(own);
   return up && !top.some(own) ? [...top.slice(0, -1), up] : top;
 }
+// Other cards to pick from, for coins. Each time in the same pick costs twice as much.
+export const shufflePrice = times => 10 * 2 ** times;
+export const shuffled = (level, cards, seed, times) => times ? offers(level, cards, seed + times, 3, shuffled(level, cards, seed, times - 1)) : offers(level, cards, seed);

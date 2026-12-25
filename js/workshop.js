@@ -46,7 +46,7 @@ export function shop(log) {
     else if (++level >= SWEEP) mined += (e.code ?? TYPICAL) + mining(level);
   }
   const built = log.flatMap(e => e.build || []).filter(part);   // older games built a robot, too
-  return { built, mined, level: level + 1, code: Math.max(0, mined - built.reduce((s, id) => s + part(id).cost, 0)) };
+  return { built, mined, level: level + 1, code: Math.max(0, mined - built.reduce((s, id) => s + part(id).cost, 0) - log.reduce((s, e) => s + (e.shuffle || 0), 0)) };   // shuffle: coins paid for other cards
 }
 // Finishes every part that has all its code and returns them. Stops at a choice, which only the player can make.
 // The log keeps when a part was finished, so replays know the tools of their time. Before Atto has opened the workshop nothing happens.

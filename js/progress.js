@@ -21,7 +21,7 @@ export const saves = n => n % SAVE_POINT === 0 || n >= SERVER.last;   // in the 
 
 // start: a new game from a later level begins with that many events nobody played.
 export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
-export const aside = e => !!(e.build || e.met || e.find || e.plug || e.mine);   // can happen at any time and changes no board
+export const aside = e => !!(e.build || e.met || e.find || e.plug || e.mine || e.shuffle);   // can happen at any time and changes no board
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
   let nth = 0;
@@ -39,6 +39,7 @@ export function derive(log) {
     score: log.reduce((s, e) => s + (e.win || e.leg || e.side || 0) - (e.buy || 0) - (e.pay || 0), 0),   // pay: a deal with the trader
     price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
     choosing: 'win' in last && picksCard(wins) || cleared(last) && !!last.prize,   // prize: bonus game won, or found in a dead end
+    shuffles: log.slice(lastDone + 1).filter(e => e.shuffle).length,   // how often the cards of this pick were changed for coins
     built, mined, code, ...stock(log),
     met: log.flatMap(e => e.met || []),   // tiles and late tools Atto has explained
     charged: lastDone >= 0 && log.slice(lastDone).some(e => e.charge),   // the current level starts with more energy
@@ -110,10 +111,10 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v) || GONE.includes(v);
-  const kinds = { win: whole, leg: whole, side: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, node: v => whole(v) && v < REGIONS.length, build: v => !!part(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { back: one, prize: one, end: one, fix: one, charge: one, trainer: one, out: known, code: whole, chips: whole };   // chips: what the workshop took before there was code
+  const kinds = { win: whole, leg: whole, side: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, shuffle: v => whole(v) && v > 0, node: v => whole(v) && v < REGIONS.length, build: v => !!part(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v) }, extras = { back: one, prize: one, end: one, fix: one, charge: one, trainer: one, out: known, code: whole, chips: whole };   // chips: what the workshop took before there was code
   const valid = { ...kinds, ...extras };
   const amount = e => e.code === undefined || 'lost' in e || (cleared(e) && e.code <= MAX_CODE) || ('pay' in e && e.code === TRADE);
-  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
+  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('shuffle' in e) || Object.keys(e).length === 1) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
   // Choices on the map: one per level and another after a dead end, none before the traces split. At most one dead end and all but the last leg of a long way next to a number. Whether the node exists is up to route() in map.js, because the map may change with new features.
   const once = log => log.every((e, i) => {
     if (!('node' in e || 'leg' in e || 'side' in e)) return true;

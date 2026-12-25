@@ -103,7 +103,7 @@ Eight tracks, each with a name, generated live. Every level starts its own one. 
 
 ## Workshop
 
-It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins, because there is nothing else to spend them on. Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
+It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins. The only other thing to spend them on is Shuffle where you pick a card: three other cards for 10 coins, twice as much each further time in the same pick (`{ shuffle: coins }` in the log). Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
 
 | Part | Coins | What it does | Typical level |
 | --- | --- | --- | --- |
