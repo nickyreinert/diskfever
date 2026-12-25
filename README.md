@@ -133,7 +133,7 @@ The button on the map goes on with the level won last, in virtual reality: same 
 
 ## Secrets
 
-Ten levels hide a picture made of glowing pixels, one move short of being finished (`js/secrets.js`). Pixels match nothing, a match next to one deletes it. The move that finishes the picture is always allowed: the picture lights up, clears itself and counts as a secret. The list is kept with the achievements in the save, and replays can earn secrets, too. The picture lies where the tiles come to rest. On up to a tenth of the boards of level 86 there is no room for it.
+Ten levels hide a picture made of glowing pixels, one move short of being finished (`js/secrets.js`). Pixels match nothing, a match next to one deletes it. A long press on a pixel says what to do, and the achievements have a hint for each picture. The move that finishes the picture is always allowed: the picture lights up, clears itself and counts as a secret. The list is kept with the achievements in the save, and replays can earn secrets, too. The picture lies where the tiles come to rest. On up to a tenth of the boards of level 86 there is no room for it.
 
 ## Comparing players
 

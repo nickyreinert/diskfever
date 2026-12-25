@@ -29,6 +29,7 @@ for (const s of SECRETS) {
 }
 for (let n = 1; n < 130; n++) if (!secretAt(n)) assert(!build(n, 3, []).secret && !pixels(build(n, 3, [])).length);
 // The picture may move as a whole, but not change
+assert(new Set(SECRETS.map(s => s.hint)).size === SECRETS.length && SECRETS.every(s => s.hint && !s.hint.includes(`level ${s.level}`)), 'every picture has a hint of its own that does not name the level');
 assert(shows('glider', done(SECRETS[1]).map(([x, y]) => [x + 3, y + 2])) && !shows('glider', begun(SECRETS[1])) && !shows('glider', []));
 assert.deepEqual([earned(AWARDS, ['spark', 'pi']), earned(HIDDEN, ['spark', 'pi']), derive([]).level], [1, 1, 1]);
 console.log(`Secrets: ${SECRETS.map(s => `${s.level} ${s.id}`).join(', ')}: ok`);

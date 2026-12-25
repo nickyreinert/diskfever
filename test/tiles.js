@@ -81,6 +81,8 @@ const clear = turn => turn.steps.find(q => q.k === 'clear'), did = (turn, t) => 
   assert.equal(S.free, 1);
   const free = bare({ free: 1 });
   assert(!E.legal(free, ...pair) && E.canSlide(free, ...pair) && !E.canSlide({ ...free, free: 0 }, ...pair) && !E.canSlide(free, 0, 2));
+  const same = s => E.canSlide({ ...free, grid: free.grid.map((c, i) => i < 2 ? { ...c, t: 4, ...(i && { s }) } : c) }, ...pair);
+  assert(!same() && same('loop'), 'no free swap for two equal tiles, but a zip bomb can move');
   const after = E.slide(free, ...pair).S;
   assert.deepEqual([after.free, after.heat, after.moves, after.grid[0].t, after.grid[1].t], [0, 50, free.moves, 1, 0]);
   assert(!E.canSlide(bare({ free: 1 }, { 0: { t: 0, lock: 1 } }), 0, 1) && !E.canSlide(bare({ free: 1, popups: [0] }), 0, 1), 'locked and covered tiles stay');

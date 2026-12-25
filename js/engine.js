@@ -220,8 +220,9 @@ export function legal(S, a, b) {
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B) || blocked(S, a) || blocked(S, b)) return false;
   return S.cheat === 'clip' || [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0 || sketch(S, swapped(S.grid, a, b)).length > 0;
 }
+const alike = (a, b) => ['t', 's', 'hot', 'n', 'full'].every(k => (a[k] || 0) === (b[k] || 0));   // swapping them would change nothing
 // A free swap from a patch cable match: any two neighbours, even without a match.
-export const canSlide = (S, a, b) => S.free > 0 && !bonus(S) && adjacent(a, b) && movable(S.grid[a]) && movable(S.grid[b]) && !blocked(S, a) && !blocked(S, b) && !legal(S, a, b);
+export const canSlide = (S, a, b) => S.free > 0 && !bonus(S) && adjacent(a, b) && movable(S.grid[a]) && movable(S.grid[b]) && !blocked(S, a) && !blocked(S, b) && !alike(S.grid[a], S.grid[b]) && !legal(S, a, b);
 export function slide(from, a, b) {   // costs no move and no heat
   const S = clone(from), turn = newTurn(from);
   S.free--;

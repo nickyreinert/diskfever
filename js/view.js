@@ -49,7 +49,8 @@ export function createView(canvas, audio, opts, covered) {
   let slow = 1, lit = null;   // slow: pace of everything on the board while a zip bomb unpacks. lit: the tiles it turns into another kind, the rest goes dark
   const tempo = () => (prog ? Math.min(100, opts.tempo) : opts.tempo) / 100 * slow;   // the AGI never runs faster: it would flicker
   const snug = () => 1 - lookOf(opts).margin / 400;   // size of a tile in its cell, from the margin in the settings: 75% at the most margin
-  const speed = () => (prog?.pace ?? 1) / tempo();
+  let rushed = false;   // somebody wants to open a menu: the rest of the move is not played out
+  const speed = () => rushed ? 0 : (prog?.pace ?? 1) / tempo();
   let glows = Array(N).fill(1);   // how bright each cell is during a power cut
   let rush = null;   // ends the pause that is running
   const wait = ms => new Promise(r => { rush = r; setTimeout(r, ms * speed()); });
@@ -80,6 +81,8 @@ export function createView(canvas, audio, opts, covered) {
     floats = []; journal = []; slow = 1; rush?.();
     return hid;
   }
+
+  function hurry() { slow = 1; if (prog) prog.skipped = true; else rushed = true; rush?.(); }
 
   function tween(ms, ease, items) {
     return new Promise(done => {
@@ -131,7 +134,7 @@ export function createView(canvas, audio, opts, covered) {
   // Before the first move: what the cards add drops onto the board, one card after the other. A tap or a key puts the rest down at once.
   async function arrive(list, onStep) {
     const spots = list.flatMap(q => q.cells || []), sprite = i => sprites.get(S.grid[i].id);
-    let hurry = false;
+    let hurry = rushed = false;
     const skip = () => { hurry = true; }, events = ['pointerdown', 'keydown'];
     for (const i of spots) sprite(i).z = 0;
     for (const e of events) addEventListener(e, skip);
@@ -403,24 +406,27 @@ export function createView(canvas, audio, opts, covered) {
     if (cool > 0) { float(`−${Math.round(cool)}°`, SIZE / 2, SIZE - 30, '#8df1fb', 30); audio.play('cool'); }
   }
   async function play(steps, onStep) {
-    lines = [0, 0];
+    lines = [0, 0]; rushed = false;
     const skip = () => { if (prog && performance.now() - prog.since > 500) prog.skipped = true; };   // the tap that started it does not count
     if (steps[0].k === 'mind') { prog = { n: 0, damage: 0, cool: 0, since: performance.now() }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, skip); }
     for (const [at, q] of steps.entries()) {
       if (prog && !FAST.includes(q.k)) sumUp();
       if (prog?.skipped) { S = q.S; continue; }
+      if (rushed) { onStep(steps.at(-1)); show(steps.at(-1).S); break; }
       if (prog && q.k === 'surge') prog.pace = 1;
       onStep(q);
       await act[q.k](q, q.S);
       if (prog && q.k === 'surge') prog.pace = pace(steps, at);
       S = q.S;
     }
+    rushed = false;
     for (const e of ['pointerdown', 'keydown']) removeEventListener(e, skip);
     if (S.trial && S.moves === S.trial && steps.some(q => q.k === 'swap')) { audio.play('expire'); say('Trial over', SIZE / 2, SIZE / 2, '#c9d3d8', 22); }
     const alive = new Set(S.grid.map(c => c?.id));
     for (const id of sprites.keys()) if (!alive.has(id)) sprites.delete(id);
   }
   async function refuse(a, b) {
+    rushed = false;
     if (!S.grid[a] || !S.grid[b] || S.grid[a].lock || S.grid[b].lock || S.grid[a].t === STONE || S.grid[b].t === STONE || S.grid[a].t === HOLE || S.grid[b].t === HOLE) { audio.play('nope'); return; }
     audio.play('swap');
     await swapTween(a, b);
@@ -515,9 +521,9 @@ export function createView(canvas, audio, opts, covered) {
         for (let n = 0; n < 4; n++) g.fillRect(px(i) + (S.dir === 'left' ? 11 + n : 14 - n), py(i) + 12 - n, 2, 1 + n * 2);
       }
     }
-    S.back?.forEach((c, i) => {   // back layer: smaller, darker, shifted to the top right
-      g.drawImage(face(c), px(i) + 10, py(i) + 1, 15, 15);
-      g.fillStyle = 'rgba(29,20,40,.45)'; g.fillRect(px(i) + 10, py(i) + 1, 15, 15);
+    const far = 15 * snug();
+    S.back?.forEach((c, i) => {   // back layer: grey, smaller, darker, shifted to the top right. The margin shrinks it like the tiles in front
+      g.globalAlpha = 0.6; g.drawImage(grey[c.t], px(i) + 25 - far, py(i) + 1, far, far); g.globalAlpha = 1;
     });
     const crowded = S.grid.filter(c => c?.s === 'bomb').length > 4;
     for (const flying of [false, true]) { if (flying && lit) {
@@ -623,5 +629,5 @@ export function createView(canvas, audio, opts, covered) {
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, hush, tug, drop, tugAt, grab: (i, e) => { const { x, y } = e ? pointAt(e) : {}; grab(i, x, y); }, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, hush, hurry, tug, drop, tugAt, grab: (i, e) => { const { x, y } = e ? pointAt(e) : {}; grab(i, x, y); }, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

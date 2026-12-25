@@ -1,6 +1,7 @@
 // What is on one cell of the board, in a few words: the tile, its state, and whatever lies above, below or behind it. For the small help next to the finger or the mouse.
 import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, fanCool, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
 import { TILE } from './guide.js';
+import { SECRETS, begun } from './secrets.js';
 
 const EDGE = { up: 'top', left: 'left', right: 'right' };
 const moves = n => `${n} ${n === 1 ? 'move' : 'moves'}`;
@@ -29,6 +30,8 @@ export function about(S, i) {
   return [
     blocked(S, i) && `Warning window: clear next to it to close it. Another one opens every ${POPUP} moves.`,
     KIND[c.t]?.(S) || TILE[c.t],
+    c.t === PIXEL && (S.grid.filter(q => q?.t === PIXEL).length < begun(SECRETS.find(q => q.id === S.secret)).length ? 'Some pixels are gone: the picture cannot be finished in this try. You can replay the level later.' : 'One pixel is a cell off. Swap it into place and you have found a secret.'),
+    c.t === PIXEL && 'A match next to a pixel deletes it. Your goals do not need the picture.',
     n && `Your goal: ${n} more.`,
     S.boss?.weak === c.t && 'Weak spot: triple damage to the boss.',
     SPECIAL[c.s]?.(S),

@@ -60,5 +60,5 @@ export const AWARDS = [
   { id: 'pwned', metal: 2, name: 'Pwned', text: 'Defeat the admin.', test: ({ p }) => p.level > FROM.finale },
 ];
 // The secret pictures count on their own, but are kept in the same list of the save.
-export const HIDDEN = SECRETS.map(({ id, name, text }) => ({ id, name, text, secret: true, test: ({ steps }) => steps.some(q => q.k === 'secret' && q.id === id) }));
+export const HIDDEN = SECRETS.map(({ id, name, text, hint }) => ({ id, name, text, hint, secret: true, test: ({ steps }) => steps.some(q => q.k === 'secret' && q.id === id) }));
 export const earned = (list, awards) => list.filter(a => awards.includes(a.id)).length;

@@ -51,7 +51,7 @@ const CHAIN_MHZ = [16, 25, 33, 40, 50, 66, 80, 100, 133];
 const clock = (chain = 0) => `${Math.round(CHAIN_MHZ[Math.min(chain, 8)] * opts.tempo / 100)} <small>MHz</small>`;   // follows the speed in the settings
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 1 });
 const pic = c => `<img src="${url(c)}" alt="">`;
-let god = null, later, install = null, busy = false, reading = null, tool = null, down = -1, idle, asked, bossPics = {};
+let god = null, later, due, wish, install = null, busy = false, reading = null, tool = null, down = -1, idle, asked, bossPics = {};
 
 // The level on the screen: the running one, or a replay of an earlier one next to it. A replay sees the log of its time.
 const slot = () => save.game.replay || save.game;
@@ -206,7 +206,9 @@ function shopButton(small) {
 
 // ---------- Flow ----------
 // What comes next after a level. It waits while the player reads about an achievement.
-const soon = (fn, ms) => { later = setTimeout(() => { if (reading) reading = fn; else fn(); }, ms); };
+// It never pushes away a screen that the player has opened meanwhile: Continue in the menu goes on with it.
+const soon = (fn, ms) => { due = fn; later = setTimeout(() => { if (reading) reading = ahead; else if ($('over').hidden) ahead(); }, ms); };
+const ahead = () => { const go = due || next; due = undefined; go(); };
 function startLevel(mapped) {
   const p = progress();
   if (!DAILY && sealed(p)) return needAGI();
@@ -263,7 +265,7 @@ function trader() {
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
-  reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null; view.ui.shift = null;
+  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null; view.ui.shift = null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
@@ -314,6 +316,8 @@ function greet(s, mapped) {   // jingle, name of the level and what Atto has to 
 }
 // ---------- Replay ----------
 const pause = () => busy || !$('over').hidden || !S();   // no other screen may open now
+// The buttons around the board work at any time: a move that is still being played out ends at once.
+const meta = fn => () => { clearTimeout(wish); if (!busy || watching()) return fn(); view.hurry(); wish = setTimeout(meta(fn), 40); };
 function openMap() {   // only looking: the level on the screen stays as it is
   if (DAILY || BOOK || CHALLENGE || pause()) return;
   clearTimeout(idle);
@@ -357,7 +361,7 @@ function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
   const keys = key(1, 'map', 'Map', icons.map) + key(1, 'again', 'Start over', signs.restart) + key(1, 'leave', `Back to level ${derive(log).level}`, signs.back);
   menu(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins.</p>` : `<p>${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts.</p>`, 'Continue', keys,
-    { ...ABOUT, go: () => enter(), again: max ? maxx : () => replay(level, S()?.cheat, k), leave: backToGame });
+    { ...ABOUT, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), leave: backToGame });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
@@ -377,8 +381,8 @@ function replayOver(s) {
 function openWorkshop(s) {
   guide.show(s, WORKSHOP, () => { save.game.log.push({ build: STAGES[0][0].id }); finishParts(() => { close(); rest(); }); });
 }
-const resume = () => guide.open ? close() : next();   // Atto is still explaining: go on where he was
-function next() { TAPE ? watching() ? play() : enter() : CHALLENGE ? S() ? enter() : startChallenge() : BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : S() ? enter() : visit(); }
+const resume = () => guide.open ? close() : ahead();   // Atto is still explaining: go on where he was
+function next() { due = undefined; TAPE ? watching() ? play() : enter() : CHALLENGE ? S() ? enter() : startChallenge() : BOOK ? S() ? enter() : openPuzzle(book().next) : DAILY && save.game.result ? dailyResult() : progress().backups <= 0 ? outOfBackups() : progress().ending ? ending() : !save.game.replay && progress().built.length && filled(progress()) ? finishParts(next) : progress().choosing ? choose() : S() ? enter() : visit(); }
 
 // All backups used: pay with points to stay, or go back to the save point. The crashes stay in the log until then.
 function outOfBackups() {
@@ -681,7 +685,7 @@ function collection(back = title, id) {
   function about(id) {
     const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-    $('over').querySelector('.about').innerHTML = veiled ? '<b>?</b><br>There is a level that is not as random as it looks.' : `<b>${a.name}</b><br>${a.text}`;
+    $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for glowing pixels: one is a cell off. Swap it into place and the picture is finished.` : `<b>${a.name}</b><br>${a.text}`;
   }
   if (id) { about(id); $('over').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'center' }); }
 }
@@ -1280,10 +1284,10 @@ $('tracks').addEventListener('beforetoggle', e => {   // right above the player,
   const { top, right, width } = $('player').getBoundingClientRect();
   if (e.newState === 'open') Object.assign($('tracks').style, { bottom: `${innerHeight - top + 4}px`, right: `${document.documentElement.clientWidth - right}px`, width: `${width}px`, maxHeight: `${top - 12}px` });
 });
-$('slots').addEventListener('click', () => { if (!pause()) hand(); });
+$('slots').addEventListener('click', meta(() => { if (!pause()) hand(); }));
 for (const [id, art] of Object.entries(icons)) $(id).insertAdjacentHTML('afterbegin', pic(art));
 if (GOD) document.body.className = 'god';
-$('help').addEventListener('click', () => {
+$('help').addEventListener('click', meta(() => {
   audio.start();
   if (locked()) return;
   if (CHALLENGE) {
@@ -1293,17 +1297,17 @@ $('help').addEventListener('click', () => {
   view.ui.sel = -1;
   if (S().puzzle) return puzzleHelp(1);
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
-});
-$('rig').addEventListener('click', () => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } });
-$('menu').addEventListener('click', () => { if ((!busy || watching()) && $('over').hidden) { roll.paused = true; title(); } });
+}));
+$('rig').addEventListener('click', meta(() => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } }));
+$('menu').addEventListener('click', meta(() => { if ($('over').hidden) { roll.paused = true; title(); } }));
 $('map').hidden = DAILY || BOOK || !!CHALLENGE;
 if (CHALLENGE) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
 $('case').classList.toggle('race', TAPE && !watching());
 setInterval(tick, 1000);
-$('map').addEventListener('click', openMap);
+$('map').addEventListener('click', meta(openMap));
 $('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { noticeOver(); readAbout(b.dataset.id); } });
 $('replay').addEventListener('click', e => { if (e.target.closest('button') && !pause()) backToGame(); });
-addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select') && !$('over').contains(e.target)) openMap(); });
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select') && !$('over').contains(e.target)) meta(openMap)(); });
 
 // ---------- App ----------
 const tapped = on => document.documentElement.classList.toggle('tap', on);
