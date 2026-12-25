@@ -100,7 +100,7 @@ An expansion card from level 12 on. It adds a tool that takes one kind of tile o
 
 ## Score Maxxing
 
-The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`.
+The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. On the way in the board wobbles in 3D for a moment (`putOnGlasses()` in `js/main.js`). As long as nobody has scored in there, Atto explains it.
 
 ## Daily level
 

@@ -140,6 +140,12 @@ const PARTS = [[], [
 export const partTour = S => PARTS[phase(S)];
 export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
+// Shown at the first visit to virtual reality.
+export const VR = [
+  { text: 'Welcome to the Metaverse! Legs are coming soon. You can play on in this level, but nothing here counts for your progress.' },
+  { text: 'It gets hotter every ten moves. A crash only throws you back into reality. See how many points you can get!', point: 'heat' },
+];
+
 // Shown once, in the first level from FROM.workshop on. Players who were already further get it too.
 export const WORKSHOP = [
   { text: 'See the </>? We mine crypto on their PC: their power bill, our rig at home. Every win sends the coins home, and they buy the next part.', look: kind(CODE) },

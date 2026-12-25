@@ -53,6 +53,7 @@ has(got(null, [], [{ node: 0 }, { leg: 1 }, { leg: 1 }, { win: 1 }]), 'scenic');
 has(got(null, [], [{ pay: 5, charge: 1 }, { plug: 'calm' }, ...Array(10).fill({ side: 1 })]), 'deal', 'cheat', 'dead');
 has(got(null, [{ k: 'shift' }, { k: 'loop' }, clear(12, 3, 0, [1, 2, 3])]), 'drag', 'zip', 'flood', 'triple');
 has(got(level(12, { used: 5, moves: 8 })), 'handy', 'fast'); not(got(level(12, { used: 4, moves: 9 })), 'handy', 'fast', 'long'); has(got(level(12, { moves: 80 })), 'long');
+has(got({ goals: [{ k: 'max' }], score: 1e5, heat: 0 }), 'meta'); not(got({ goals: [{ k: 'max' }], score: 99999, heat: 0 }), 'meta'); not(got({ goals: [{ k: 'endless' }], score: 1e6, heat: 0 }), 'meta');
 has(got(null, [], wins(50)), 'uptime', 'half'); not(got(null, [], wins(49)), 'uptime', 'half');
 has(got(null, [], [{ win: 1e6 }]), 'rich'); has(got(null, [], wins(100)), 'pwned'); not(got(null, [], wins(99)), 'pwned');
 

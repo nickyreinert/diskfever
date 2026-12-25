@@ -18,7 +18,7 @@ import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, RAID_TEXT, TILE, HELPER, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
+import { createGuide, RAID_TEXT, TILE, HELPER, VR, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
 import { shot } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
@@ -279,6 +279,7 @@ function putIn(s, mapped) {   // the cards go into the new level
 }
 function greet(s, mapped) {   // jingle, name of the level and what Atto has to say
   if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MODES[CHALLENGE].name); }
+  if (save.game.replay?.max && !s.moves) return putOnGlasses(s);
   if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && s.level % SECTOR === 1 && theme(sectorOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
@@ -310,6 +311,16 @@ function replay(n, cheat, k) {
   clearTimeout(later); guide.close();
   startReplay(save.game, n, cheat, k); store(save); enter();
 }
+// Into virtual reality: the board wobbles in 3D with a red and a blue edge. Atto explains it as long as nobody has scored in there.
+async function putOnGlasses(s) {
+  busy = true; audio.play('phase'); view.announce('Score Maxxing');
+  const far = opts.motion / 100, tilt = [[0, 0, 1], [16, -30, 0.86], [-14, 26, 0.9], [10, -18, 0.94], [-6, 10, 0.97], [0, 0, 1]];
+  if (far && !matchMedia('(prefers-reduced-motion: reduce)').matches) await $('board').animate(tilt.map(([x, y, z]) => ({
+    transform: `perspective(700px) rotateX(${x * far}deg) rotateY(${y * far}deg) scale(${1 - (1 - z) * far})`, filter: `drop-shadow(${y * far / 3}px 0 0 #ff2b4e) drop-shadow(${-y * far / 3}px 0 0 #2be4ff)`, easing: 'ease-in-out',
+  })), 1800).finished;
+  busy = false;
+  if (save.best.max) rest(); else guide.show(s, VR, rest);
+}
 function maxx() {   // on with the level won last, see startMax()
   if (!canMax(save.game)) return;
   clearTimeout(later); guide.close();
@@ -334,12 +345,9 @@ function banner() {   // tells during the whole replay that it is one
 }
 function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
-  if (max) return screen(`<h2>Score Maxxing</h2><p>Level ${level} in virtual reality. Only points, no cards and no coins.</p>
-    <div class="bar"><button class="go" data-do="go">Continue</button><button data-do="again">Start over</button><button data-do="map">Map</button><button data-do="help">How to play</button><button data-do="leave">Back to level ${derive(log).level}</button></div>`,
-  { go: () => enter(), again: maxx, map: () => atlas.open(title), help: () => help(title), leave: backToGame });
-  screen(`<h2>${k === undefined ? 'Replay' : 'Practice'} of level ${level}</h2><p>${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts.</p>
-    <div class="bar"><button class="go" data-do="go">Continue</button><button data-do="again">Start over</button><button data-do="map">Map</button><button data-do="help">How to play</button><button data-do="leave">Back to level ${derive(log).level}</button></div>`,
-  { go: () => enter(), again: () => replay(level, S()?.cheat, k), map: () => atlas.open(title), help: () => help(title), leave: backToGame });
+  const keys = key(1, 'map', 'Map', icons.map) + key(1, 'again', 'Start over', signs.restart) + key(1, 'leave', `Back to level ${derive(log).level}`, signs.skip);
+  menu(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `Level ${level} in virtual reality. Only points, no cards and no coins.` : `${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts.`, 'Continue', keys,
+    { go: () => enter(), again: max ? maxx : () => replay(level, S()?.cheat, k), leave: backToGame });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
@@ -693,6 +701,18 @@ function askRestart() {
     progress().backups <= 0 ? outOfBackups() : startLevel();
   } });
 }
+// The main menu, also of a replay and in virtual reality. Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it.
+const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);
+function menu(head, text, go, keys, also) {
+  let taps = 0;   // nine on the version turn god mode on, or off again
+  screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
+    <p>${text}</p>
+    <div class="title"><button class="go" data-do="go">${go}</button></div>${keys && `<div class="keys">${keys}</div>`}${shopButton()}
+    <div class="meta">${entry(1, 'awards', 'Achievements')}${entry(1, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(1, 'code', 'Save code')}${entry(also.reset, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`, {
+    version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), settings, code: saveCode,
+    install: () => { install.prompt(); install = null; title(); }, ...also,
+  });
+}
 function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   if (BOOK) return bookTitle();
@@ -700,19 +720,13 @@ function title() {
   if (CHALLENGE) return save.game.result ? challengeResult() : challengeTitle();
   if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
-  let taps = 0;   // nine on the version turn god mode on, or off again
-  const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);
   const s = S(), keys = key(going, 'map', 'Map', icons.map) + (s ? key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain) + key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart) : '')
     + key(modes().length, 'modes', 'Game modes', signs.modes) + key(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop', stages.pc);
-  // Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it.
-  screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${going ? `<h2>Level ${p.level}</h2>` : ''}
-    <p>${going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Get in from outside and take over the PC.'}</p>
-    <div class="title"><button class="go" data-do="go">${going ? 'Continue' : 'Dial in'}</button></div>${keys && `<div class="keys">${keys}</div>`}${shopButton()}
-    <div class="meta">${entry(1, 'awards', 'Achievements')}${entry(1, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(1, 'code', 'Save code')}${entry(going, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`,
-  { go: resume, restart: askRestart, version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, explain: () => {
-    const tips = () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); };
-    E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
-  }, help: () => help(title), awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), modes: modeMenu, settings, code: saveCode, install: () => { install.prompt(); install = null; title(); }, reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and chips for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) });
+  menu(going ? `Level ${p.level}` : '', going ? `${sectorName(sectorOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left` : 'Get in from outside and take over the PC.', going ? 'Continue' : 'Dial in', keys, {
+    go: resume, restart: askRestart, explain: () => {
+      const tips = () => { close(); guide.show(S(), levelHelp(S()), () => { rest(); $('board').focus({ preventScroll: true }); }); };
+      E.bonus(s) ? tips() : showCard(s, levelCard(s), 'Back', title, levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : '', { tips });
+    }, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="yes">Delete</button><button class="go" data-do="no">Keep my game</button></div>`, { no: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Moves your game to another device.</p>
@@ -725,7 +739,7 @@ function saveCode() {
       const got = fromCode($('paste').value);
       if (!got) { $('result').textContent = 'That is not a valid save code. Your game is unchanged.'; return; }
       const awards = [...new Set([...save.awards, ...got.awards])];   // achievements only ever add up
-      Object.assign(save, got, { awards }); store(save); show(earn()); next();
+      Object.assign(save, got, { awards }); store(save); banner(); show(earn()); next();
     },
   });
   $('code').value = toCode(save);
