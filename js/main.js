@@ -20,7 +20,8 @@ import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, RAID_TEXT, TILE, HELPER, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { AWARDS } from './awards.js';
-import { nodeAt, stepAt, position, route, visited, label, spoils, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
+import { shot } from './shot.js';
+import { nodeAt, stepAt, position, route, visited, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
@@ -593,9 +594,22 @@ function show(got, wait = 0) {
 }
 function collection(back = title, id) {
   const has = a => save.awards.includes(a.id);
-  screen(`<h2>Achievements</h2><p>${save.awards.length} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''} Best game: level ${save.best.level}, ${num(save.best.score)} points.</p>
-    <ul class="awards">${AWARDS.map(a => `<li class="${has(a) ? '' : 'open'} ${a.id === id ? 'mark' : ''}">${pic(badge[a.id])}<span><b>${a.name}</b>${has(a) ? '' : ' (open)'}<br>${a.text}</span></li>`).join('')}</ul><div class="bar"><button class="go" data-do="back">Back</button></div>`, { back });
-  $('over').querySelector('.mark')?.scrollIntoView({ block: 'center' });
+  screen(`<h2>Achievements</h2><p>${save.awards.length} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
+    <div class="awards">${AWARDS.map(a => `<button class="${has(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${has(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
+    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level)) });
+  function about(id) {
+    const a = AWARDS.find(q => q.id === id);
+    for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
+    $('over').querySelector('.about').innerHTML = `<b>${a.name}</b><br>${a.text}`;
+  }
+  if (id) { about(id); $('over').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'center' }); }
+}
+async function share(canvas) {   // to any app the phone knows, or as a file where that does not work
+  const blob = await new Promise(r => canvas.toBlob(r)), file = new File([blob], 'pwned.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});   // the player changed their mind
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 // ---------- Ending ----------
@@ -744,7 +758,7 @@ function help(back) {
     ${level < E.FROM.twin ? '' : li(lockedArt[E.CHIP][1], 'Two padlocks: this tile needs two matches.')}
     ${level < E.FROM.pipe ? '' : li(rules.pipe, `Vents: open all ${E.PIPE} slats to lose ${E.PIPE_COOL}°.`)}
     ${level < E.FROM.finale ? '' : li(bossArt(7), `The admin has ${E.FINALE.length} parts.`)}
-    ${level < E.FROM.bonus ? '' : li(minis.bonus, 'Solder: connect the power below to the lamp. Win: a card.')}
+    ${level < E.FROM.bonus ? '' : li(minis.bonus, 'Solder: connect the power below to the lamp. Win: a tool charge.')}
     ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with few swaps. Win: a card.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: line up each file in order. Win: a card.')}
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good ones. Numbers count bad neighbours.')}
@@ -758,11 +772,11 @@ function help(back) {
 function select(head, cards, more, done, back = choose, also) {
   let marked;
   const mark = id => {
-    marked = id;
-    for (const b of $('over').querySelectorAll('.cards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-    $('confirm').disabled = false;
+    marked = id === marked ? undefined : id;   // a second tap takes it back
+    for (const b of $('over').querySelectorAll('.cards button')) b.setAttribute('aria-pressed', b.dataset.id === marked);
+    $('confirm').disabled = marked === undefined;
     audio.play('select');
-    also?.chosen?.(id);
+    also?.chosen?.(marked);
   };
   screen(`${head}<div class="cards">${cards}</div><div class="bar"><button id="confirm" class="go" data-do="ok" disabled>Confirm</button>${more}</div>`, { ...also, take: mark, back, shop: () => workshop(back), ok: () => done(marked) });
 }
@@ -838,7 +852,7 @@ function choose() {
       for (const b of $('over').querySelectorAll('.rack button')) b.setAttribute('aria-pressed', false);
       $('over').querySelector('.rack').classList.toggle('pick', swapping);
       about.textContent = swapping ? `Tap the slot that ${card(id).name} replaces.` : 'Tap a slot to see what it does.';
-      $('confirm').disabled = swapping;
+      if (swapping) $('confirm').disabled = true;
       if (swapping) $('over').querySelector('.part').scrollIntoView({ block: 'start' });
     },
     about: id => {   // what is built in; while replacing, this is also the one that goes
@@ -878,12 +892,12 @@ function finish() {
   save.game.run = null; if (!spot?.more) record(save.game, s, dead ? k : undefined);
   if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
     const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.cheat ? 0 : Math.round((100 - s.heat) * 5 * s.level);
-    save.game.log.push(extra ? { win: s.score + bonus, ...(s.code >= 0 && { code: s.code }), ...(E.won(s) && { prize: 1 }) } : spoils(spot, s, bonus, progress()));
+    save.game.log.push(extra ? { win: s.score + bonus, ...(s.code >= 0 && { code: s.code }), ...(E.won(s) && bonusGift(s.level)) } : spoils(spot, s, bonus, progress()));
     const p = progress();
     if (!extra) { const { tape, rewound, cheat, ...last } = s; save.game.last = last; }   // for Score Maxxing
     save.best = { ...save.best, level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
-    say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and a card.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No extra card this time.` : 'Puzzle skipped. No extra card this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && spot.kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
+    say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and ${bonusGift(s.level).fix ? 'a backup' : 'a tool charge'}.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No reward this time.` : 'Puzzle skipped. No reward this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && spot.kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
     const code = p.built.length ? save.game.log.at(-1).code : 0;
     flow(code);
     if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : dead ? 'Dead end cleared' : `Level ${label(s.level, spot)} cleared`);
@@ -970,7 +984,7 @@ function puzzleButton(id) {
     if (n >= book().next) save.game.log.push({ skip: n });
     return openPuzzle(n + 1);
   }
-  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : 'No extra card, no backup lost.'}</p><div class="bar"><button class="go" data-do="no">Keep trying</button><button data-do="yes">Give up</button></div>`, { no: close, yes: () => { close(); finish(); } });
+  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : 'No reward, no backup lost.'}</p><div class="bar"><button class="go" data-do="no">Keep trying</button><button data-do="yes">Give up</button></div>`, { no: close, yes: () => { close(); finish(); } });
   if (S().mini) { mini.button(S().mini, id); if (S()) hud(S()); return; }
   if (!S().puzzle.prev) return;
   slot().run = E[id](S());

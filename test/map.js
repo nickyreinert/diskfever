@@ -106,7 +106,7 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
 // Rewards
 {
   const p = { built: ['sand'] }, all = { built: STAGES.map(q => q[0].id) }, of = (kind, n, q = p) => reward({ kind }, n, q);
-  assert.deepEqual([of('normal', 28).cards, of('short', 28).cards, of('repair', 28).cards, of('normal', 29).cards, of('new', 24).cards, of('bonus', 27).cards], [3, 3, 0, 0, 3, 3]);
+  assert.deepEqual([of('normal', 28).cards, of('short', 28).cards, of('repair', 28).cards, of('normal', 29).cards, of('new', 24).cards, of('bonus', 27).cards], [3, 3, 0, 0, 3, 0]);
   const hot = (gift, q) => reward({ kind: 'hot', gift }, 29, q);
   assert.deepEqual([hot('code', p).extra, hot('code', all).extra, hot('code', all).cards, hot('cards', p).cards], [EXTRA, 0, 3, 3]);
   const S = { score: 100, level: 29, code: 30 }, win = (kind, more) => spoils({ kind, ...more }, S, 1000, p);

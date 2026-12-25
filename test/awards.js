@@ -47,6 +47,15 @@ has(got(level(10)), 'boss', 'hands');
   not(got({ ...old, goals: [] }), 'hands');
 }
 
+// The newer ones
+has(got(null, [], [{ node: 1 }, { crash: 1 }, { node: 1 }, { win: 1 }]), 'dark', 'bsod'); not(got(null, [], [{ node: 0 }, { leg: 1 }, { leg: 1 }, { win: 1 }, { node: 2 }, { side: 1 }, { node: 0 }, { win: 1 }]), 'dark', 'bsod');
+has(got(null, [], [{ node: 0 }, { leg: 1 }, { leg: 1 }, { win: 1 }]), 'scenic');
+has(got(null, [], [{ pay: 5, charge: 1 }, { plug: 'calm' }, ...Array(10).fill({ side: 1 })]), 'deal', 'cheat', 'dead');
+has(got(null, [{ k: 'shift' }, { k: 'loop' }, clear(12, 3, 0, [1, 2, 3])]), 'drag', 'zip', 'flood', 'triple');
+has(got(level(12, { used: 5, moves: 8 })), 'handy', 'fast'); not(got(level(12, { used: 4, moves: 9 })), 'handy', 'fast', 'long'); has(got(level(12, { moves: 80 })), 'long');
+has(got(null, [], wins(50)), 'uptime', 'half'); not(got(null, [], wins(49)), 'uptime', 'half');
+has(got(null, [], [{ win: 1e6 }]), 'rich'); has(got(null, [], wins(100)), 'pwned'); not(got(null, [], wins(99)), 'pwned');
+
 // Progress
 has(got(null, [], wins(10)), 'boss'); not(got(null, [], wins(9)), 'boss');
 has(got(null, [], wins(20)), 'steady'); not(got(null, [], [...wins(10), { crash: 1 }, ...wins(19)]), 'steady');

@@ -283,13 +283,12 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px;
 input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 28px; height: 40px; background: #ddd2b3; border: 3px solid; border-color: var(--lit) var(--shade) var(--shade) var(--lit); border-radius: 4px; }
 input[type=range]:focus-visible { outline: 3px solid var(--focus); }
 
-#over .awards { width: 100%; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
-#over .awards li { line-height: 1.1; font-size: 18px; }
-#over .awards b { font-size: 21px; }
-#over .awards img { width: 48px; height: 48px; }
-#over .awards .open img { filter: grayscale(1) brightness(.8); }
-#over .awards .open span { color: var(--quiet); }
-#over .awards .mark { outline: 3px solid #ffd447; outline-offset: 4px; }
+#over .awards { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+#over .awards button { min-height: 0; padding: 4px; background: none; border: 0; box-shadow: none; }
+#over .awards img { display: block; width: 100%; max-width: 72px; height: auto; margin: auto; }
+#over .awards .open img { filter: grayscale(1) brightness(.4); }
+#over .awards [aria-pressed=true] { outline: 3px solid #ffd447; }
+#over .awards ~ .about { min-height: 3em; }
 #earned { position: fixed; top: 8px; left: 12px; z-index: 5; }   /* as high as the head and on its left: goals, points and buttons stay free */
 #earned button { height: 44px; display: flex; align-items: center; gap: var(--gap); background: var(--dark); color: var(--glow); border-color: #ffc928; padding: 0 10px 0 4px; font-size: var(--small); line-height: 1; text-align: left; white-space: nowrap; animation: drop .25s steps(5); }
 #earned img { width: 32px; height: 32px; }

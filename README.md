@@ -56,6 +56,7 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 | Repair shop | dead end | one backup back, but no code and no cooling bonus |
 | Trader | dead end | one deal for points: card rank, tool charge or code |
 | Mystery | dead end, unknown | cards, code, tool charge, a backup or a trainer module |
+| Bonus game | from level 7 on, every tenth | tool charge, the first one a backup |
 
 The map follows from the seed of the game, the way from the log. The log stores the choices, `leg` for the first two levels of a long way and `side` for a dead end, see `js/log.js`.
 
@@ -199,6 +200,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/trainer.js`, `js/attic.js`: trainer modules, one cheat for one level: rules, and the attic and menu
 - `js/rewind.js`: the tape of the last moves
 - `js/awards.js`: achievements
+- `js/shot.js`: the picture of the achievements to share
 - `js/guide.js`: Atto, the helper
 - `js/themes.js`: colours, border and jingle of each sector
 - `js/view.js`, `js/boom.js`, `js/duel.js`, `js/sprites.js`, `js/audio.js`: board, explosions, pixel art, sound

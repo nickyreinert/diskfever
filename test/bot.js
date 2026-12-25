@@ -9,7 +9,7 @@ import { solve } from '../js/puzzle.js';
 import { MINIS } from '../js/minis.js';
 import { cells as disk } from '../js/defrag.js';
 import { moves as fitting } from '../js/chain.js';
-import { nodeAt, position, stepAt, KINDS, spoils, deals, trading, single, CHARGE } from '../js/map.js';
+import { nodeAt, position, stepAt, KINDS, spoils, bonusGift, deals, trading, single, CHARGE } from '../js/map.js';
 import { nextStage, filled, strong, TYPICAL } from '../js/workshop.js';
 import { ready, mess, program } from '../js/ai.js';
 import { taped, onTape, rewind } from '../js/rewind.js';
@@ -117,7 +117,7 @@ for (let r = FROM; r < FROM + RUNS; r++) {
     let S = { score: 100 * n };
     if (position(r, log).open.length > 1) log.push({ node: choose(r, log) });
     const node = { ...nodeAt(r, log, n), ...(process.env.TILT && !single(n) && { tilt: +process.env.TILT }) };
-    if (ONLY && !ONLY.includes(n)) { log.push(isBonus(n) ? { win: S.score, prize: 1 } : spoils(node, { score: 200 * n, level: n, code: TYPICAL }, 200 * n, derive(log))); install(n); n = derive(log).level - 1; continue; }
+    if (ONLY && !ONLY.includes(n)) { log.push(isBonus(n) ? { win: S.score, ...bonusGift(n) } : spoils(node, { score: 200 * n, level: n, code: TYPICAL }, 200 * n, derive(log))); install(n); n = derive(log).level - 1; continue; }
     for (let t = 0; t < (isBonus(n) ? 1 : 6); t++) {
       const p = derive(log);
       S = build(n, r * 977 + t + log.length * 31, p.cards, p.built, node);
@@ -130,7 +130,7 @@ for (let r = FROM; r < FROM + RUNS; r++) {
       const q = derive(log);
       if (q.backups <= 0) { sums.falls++; log.push({ buy: 1 }); }   // the bot goes on, but it counts
     }
-    log.push(E.bonus(S) ? { win: S.score, code: S.code, ...(E.won(S) && { prize: 1 }) } : spoils(node, S, Math.max(0, 100 - S.heat) * 5 * n, derive(log)));
+    log.push(E.bonus(S) ? { win: S.score, code: S.code, ...(E.won(S) && bonusGift(n)) } : spoils(node, S, Math.max(0, 100 - S.heat) * 5 * n, derive(log)));
     install(n);
     n = derive(log).level - 1;   // legs of a long way and dead ends keep the number
   }

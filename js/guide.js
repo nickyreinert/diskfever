@@ -39,7 +39,7 @@ const TOUR = {
   ],
   [FROM.bonus]: [
     { text: 'Solder: build a trace from the red battery up to the lamp. Drag the parts onto the board.', look: S => S.mini.parts.map((_, p) => S.mini.w * S.mini.h + p) },
-    { text: 'Tap a part to turn it, in the tray or on the board. Win: an extra card.' },
+    { text: 'Tap a part to turn it, in the tray or on the board. Win: a repaired backup.' },
   ],
   [FROM.tools]: [
     { text: 'Batteries charge energy.', look: kind(BAT) },
@@ -58,7 +58,7 @@ const TOUR = {
   ],
   [FROM.lock]: [{ text: 'Write protection: grey tiles are locked. A match opens them.', look: S => cells(S, c => c.lock) }],
   [FROM.puzzle]: [
-    { text: 'Puzzle: clear every tile. Win an extra card.', point: 'goals' },
+    { text: 'Puzzle: clear every tile. Win a tool charge.', point: 'goals' },
     { text: 'Few swaps, each must match. Order matters.', point: 'goals' },
     { text: 'Undo is free. Ask me if stuck.', point: 'tools' },
   ],
@@ -67,7 +67,7 @@ const TOUR = {
   [FROM.depth]: [{ text: 'The next tile waits behind each one.' }],
   [FROM.defrag]: [
     { text: 'Each letter is a file. Line its parts up in order.', look: S => diskCells(S.mini).flatMap((c, i) => c?.f === 0 ? [i] : []) },
-    { text: 'Drag parts to empty spots. Win an extra card.', point: 'goals' },
+    { text: 'Drag parts to empty spots. Win a tool charge.', point: 'goals' },
     { text: 'Undo is free.', point: 'tools' },
   ],
   [FROM.flip]: [{ text: `Gravity turns every ${FLIP} moves.`, point: 'msg' }],

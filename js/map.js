@@ -132,11 +132,13 @@ export function nodeAt(seed, log, n) {
 }
 
 // ---------- Rewards ----------
+// What a bonus game gives. No card: the levels before and after it bring one already. The first one comes before the tools, so it repairs.
+export const bonusGift = n => n < FROM.tools ? { fix: 1 } : { charge: 1 };
 // What a node gives on top of points and code. p is the derived progress. cards: how many to pick from, 0 for none.
 export function reward(node, n, p) {
   const dead = !!KINDS[node.kind]?.dead, due = !dead && !node.more && picksCard(n), open = n >= SWEEP && !!nextStage(p.built), gift = holdsTrainer(node, n) ? 'trainer' : node.gift === 'fix' && p.backups >= BACKUPS ? 'charge' : node.gift !== 'code' || open ? node.gift : node.kind === 'hot' ? 'cards' : 'charge';
   return {
-    cards: gift === 'cards' || node.kind === 'bonus' || due ? 3 : 0,
+    cards: gift === 'cards' || due ? 3 : 0,
     code: node.kind === 'repair' ? 0 : 1,     // share of the mined code that reaches the workshop
     points: node.kind === 'repair' ? 0 : 1,   // share of the cooling bonus
     extra: gift === 'code' ? EXTRA : 0,

@@ -90,7 +90,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
   if (MINIS[bonusKind(n)]) {
     const k = bonusKind(n);
     S.heatStep = 0; S.cards = [];
-    S.mini = MINIS[k].make(() => rnd(S), k === 'bonus' ? Math.floor((n - 1) / 20) : Math.round((n - FROM[k]) / 50));   // one step harder each time it comes back, soldering every twenty levels
+    S.mini = MINIS[k].make(() => rnd(S), k === 'bonus' ? n === FROM.bonus ? 0 : 2 + Math.floor(n / 40) : Math.round((n - FROM[k]) / 50));   // one step harder each time it comes back. Only the first soldering is tiny
     S.goals.push({ k: 'mini' });
     return S;
   }
