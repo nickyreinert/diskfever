@@ -102,6 +102,10 @@ An expansion card from level 12 on. It adds a tool that takes one kind of tile o
 
 The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. On the way in the board wobbles in 3D for a moment (`putOnGlasses()` in `js/main.js`). As long as nobody has scored in there, Atto explains it. 100,000 points in there earn an achievement, the only one with `vr`.
 
+## Secrets
+
+Ten levels hide a picture made of glowing pixels, one move short of being finished (`js/secrets.js`). Pixels match nothing, a match next to one deletes it. The move that finishes the picture is always allowed: the picture lights up, clears itself and counts as a secret. The list is kept with the achievements in the save, and replays can earn secrets, too. The picture lies where the tiles come to rest. On up to a tenth of the boards of level 86 there is no room for it.
+
 ## Comparing players
 
 Statistics, Compare shows a QR code. It holds a link with the player's own numbers (`js/versus.js`), so nothing goes to a server. Whoever opens it sees both players side by side. The shared picture (`js/shot.js`) carries the same code. The home screen app of an iPhone has a storage of its own and links open in the browser instead, so a link can also be pasted there. New numbers go to the end of `FACTS`, then older links keep working. Tiles are counted since V2.22, moves and times since there are statistics. `js/qr.js` writes the code, checked dot by dot against another writer.
@@ -177,6 +181,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/map.js` checks the map: traces, choices, rewards, trader, old saves and save codes.
 
+`node test/secrets.js` checks the secret pictures: where they are, that one move finishes them, and that ordinary moves are left.
+
 `node test/versus.js` checks the comparison: links, who is ahead, QR codes.
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
@@ -216,4 +222,7 @@ Fonts: Jersey 10 and Pixelify Sans, both under the SIL Open Font License (see `f
 
 ## Ideas
 
-- Play on: after a win, go on playing on the same board, without heat and without points or code. Possible name: Virtual Reality Experience.
+- Act two, after level 100: the office is one floor of an office complex, and the next target is its server. No new map of a hundred levels but a short tower: five floors with three levels each, every floor ends at a server. A floor mixes the rules that are there already.
+  - AGI upgrades: once the AGI is built, coins go on into versions of it, each more expensive than the last (say 500, 800, 1,300): charges with fewer coins, two programs per level, and at the end it improves itself: every win makes it a little better. They become further entries of `STAGES`, so the save needs nothing new.
+  - Instead of the present last scene: level 100 ends with the admin's phone ringing, act two ends with an open-plan office where 50 PCs show "You have been pwned" and 50 printers print it at the same time.
+  - Afterwards there is no new start. Virtual reality, races, secrets and the versions of the AGI stay.

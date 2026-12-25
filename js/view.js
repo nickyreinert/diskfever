@@ -354,6 +354,12 @@ export function createView(canvas, audio, opts, covered) {
       say(`Chain ×${chain}: a zip bomb!`, SIZE / 2, i < N / 2 ? SIZE * 0.75 : SIZE * 0.3, '#8df1fb', 16);
       ui.look = [i]; await wait(1100); ui.look = null;
     },
+    async secret({ cells }) {   // the picture lights up, everything else goes dark
+      audio.play('award'); buzz(opts, [30, 50, 30]); ui.look = cells;
+      for (const i of cells) burst(i, S.grid[i].t, 5);
+      say('Secret found!', SIZE / 2, cells.reduce((a, i) => a + py(i), 0) / cells.length < SIZE / 2 ? SIZE * 0.85 : SIZE * 0.15, '#6bffb0', 28);
+      await wait(1500); ui.look = null;
+    },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
     async end() {},
   };

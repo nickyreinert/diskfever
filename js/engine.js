@@ -1,8 +1,9 @@
 // Pure game logic: no DOM, no sound. State S is JSON, randomness lives in S.rng.
 // Win, crash and open goals are derived from S, not stored.
 import { MINIS, lostMini } from './minis.js';
+import { shows } from './secrets.js';
 export const W = 8, N = 64, MAX_ENERGY = 20, STAGGER = 16;
-export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', OLD_CODE = 'k', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
+export const DISK = 0, CHIP = 1, JOY = 2, TAPE = 3, FAN = 4, BAT = 5, SCANNER = 'v', MAGNET = 'm', TERM = 't', LOG = 'l', CD = 'c', OLD_CODE = 'k', PIXEL = 'p', STONE = 'x', OFF = 6, HOLE = 'h';   // bolted block and off switch: only in the puzzle book. Hole: no cell there, see shapes.js
 // Some keys are older than the story and stayed: virus is a virus scanner (we are the virus here), mail are log files, trial is the driver CD, isdn is duplex printing, pipe are the vents, tab is the Esc key.
 // Tiles that join later. Each stands in for an older one (KIN): same family, so cards, workshop and tools count both. The wildcard has no family. OLD_CODE is code from before V2.20, mined by a match next to it: only in running levels and recordings of that time.
 export const PATCH = 7, SPEAKER = 8, TAB = 9, MONITOR = 10, WORM = 11, BUFFER = 12, PAUSE = 13, JOKER = 14, MOUSE = 15, CODE = 16;
@@ -187,10 +188,12 @@ const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE)
 const lone = c => (!!c.s && c.s !== 'loop') || c.t === CD;
 const swapped = (grid, a, b) => { const g = grid.slice(); [g[a], g[b]] = [g[b], g[a]]; return g; };
 const movable = c => c && !c.lock && c.t !== SCANNER && c.t !== TERM && c.t !== STONE && c.t !== HOLE;
+// A secret picture (secrets.js): its pixels match nothing, a match next to one deletes it. Returns the cells once the picture is finished.
+const sketch = (S, grid = S.grid) => { const cells = S.secret ? grid.flatMap((c, i) => c?.t === PIXEL ? [i] : []) : []; return S.secret && shows(S.secret, cells.map(i => [x(i), Math.floor(i / W)])) ? cells : []; };
 export function legal(S, a, b) {
   const A = S.grid[a], B = S.grid[b];
   if (S.puzzle?.left === 0 || !adjacent(a, b) || !movable(A) || !movable(B) || blocked(S, a) || blocked(S, b)) return false;
-  return [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0;
+  return [A, B].some(c => lone(c) || c.t === MAGNET) || groups(swapped(S.grid, a, b)).length > 0 || sketch(S, swapped(S.grid, a, b)).length > 0;
 }
 // A free swap from a patch cable match: any two neighbours, even without a match.
 export const canSlide = (S, a, b) => S.free > 0 && !bonus(S) && adjacent(a, b) && movable(S.grid[a]) && movable(S.grid[b]) && !blocked(S, a) && !blocked(S, b) && !legal(S, a, b);
@@ -353,13 +356,14 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
 
 export function cascade(S, turn, hot = []) {
   const sent = () => S.mail ? tray(S).filter(i => S.grid[i]?.t === LOG) : [];   // log files that have reached the tray
-  for (let found; ((found = groups(S.grid)).length || sent().length) && turn.chain < 40; hot = []) {
+  for (let found; ((found = groups(S.grid)).length || sent().length || sketch(S).length) && turn.chain < 40; hot = []) {
     turn.chain++;
-    const hits = sent(), made = [], did = [];
+    const secret = sketch(S), hits = [...sent(), ...secret], made = [], did = [];
+    if (secret.length) snap(S, turn, { k: 'secret', id: S.secret, cells: secret });
     for (const g of found) {
       hits.push(...g.cells);
       for (const c of g.cells) if (S.grid[c].t === JOKER && g.t !== JOKER) { S.grid[c].t = g.t; did.push({ t: JOKER, i: c }); }
-      for (const c of g.cells) for (const n of neighbours(c)) if ([SCANNER, OLD_CODE].includes(S.grid[n]?.t)) hits.push(n);
+      for (const c of g.cells) for (const n of neighbours(c)) if ([SCANNER, OLD_CODE, PIXEL].includes(S.grid[n]?.t)) hits.push(n);
       const spots = g.cells.filter(c => !S.cable?.includes(c));   // the ends of a cable are for terminators
       const at = spots.find(c => hot.includes(c)) ?? spots[Math.floor(spots.length / 2)];
       if (S.level < FROM.special || bonus(S)) { /* special tiles are not unlocked yet */ }

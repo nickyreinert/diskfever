@@ -1,5 +1,6 @@
 // Level generator: same number + same seed = same level.
-import { CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
+import { secretAt, begun, whole } from './secrets.js';
+import { blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, PIXEL, HOLE, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
@@ -181,6 +182,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     const put = i => S.grid.map((c, j) => i === j ? { id: c.id, t: JOKER } : c), spots = logsFit(S).filter(i => S.grid[i].t !== JOKER && !groups(put(i)).length);
     if (spots.length) S.grid = put(pick(S, spots));
   }
+  if (secretAt(n) && !isBonus(n)) draw(S, secretAt(n));
   aimVirus(S);
   if (S.raid) {   // one move clears both halves, so there is much more to do: measured with a player who takes the best single move
     for (const g of S.goals) if (g.k === 'collect') g.need *= 4;
@@ -188,6 +190,19 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0 
     S.heatStep = Math.round(S.heatStep * 1.5);
   }
   return S;
+}
+
+// An unfinished secret picture. It lies where the tiles come to rest, so that less moves it.
+function draw(S, secret) {
+  const all = whole(secret), wide = Math.max(...all.map(c => c[0])), high = Math.max(...all.map(c => c[1])), far = { up: (x, y) => -y, left: x => -x, right: x => x }[S.dir] || ((x, y) => y);
+  const free = i => { const c = S.grid[i]; return c && typeof c.t === 'number' && !c.s && !S.cable?.includes(i); };
+  const spots = Array.from({ length: N }, (_, i) => [i % W, Math.floor(i / W)]).filter(([x, y]) => x + wide < W && y + high < W && all.every(([u, v]) => free((y + v) * W + x + u)));
+  if (!spots.length) return;
+  const best = Math.max(...spots.map(q => far(...q))), [x, y] = pick(S, spots.filter(q => far(...q) === best));
+  for (const [u, v] of all) { const i = (y + v) * W + x + u, c = S.grid[i]; delete c.lock; delete c.hot; S.popups &&= S.popups.filter(p => !blocked({ popups: [p] }, i)); }   // nothing covers it
+  for (const [u, v] of begun(secret)) { const i = (y + v) * W + x + u; S.grid[i] = { id: S.grid[i].id, t: PIXEL }; }
+  settle(S);   // there is always an ordinary move, too
+  S.secret = secret.id;
 }
 
 export const source = S => S.back ? 'from behind' : { up: 'from below', left: 'from the right', right: 'from the left' }[S.dir] || 'from above';

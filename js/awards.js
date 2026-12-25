@@ -3,6 +3,7 @@
 import { FROM, bonus, SCANNER, MAGNET, PAIRS } from './engine.js';
 import { card, levelOf } from './cards.js';
 import { AGI } from './workshop.js';
+import { SECRETS } from './secrets.js';
 
 const clears = steps => steps.filter(q => q.k === 'clear');
 const chain = steps => Math.max(0, ...clears(steps).map(q => q.chain));
@@ -58,3 +59,6 @@ export const AWARDS = [
   { id: 'hundred', metal: 2, name: 'Three digits', text: 'Reach level 100.', test: ({ p }) => p.level >= 100 },
   { id: 'pwned', metal: 2, name: 'Pwned', text: 'Defeat the admin.', test: ({ p }) => p.level > FROM.finale },
 ];
+// The secret pictures count on their own, but are kept in the same list of the save.
+export const HIDDEN = SECRETS.map(({ id, name, text }) => ({ id, name, text, secret: true, test: ({ steps }) => steps.some(q => q.k === 'secret' && q.id === id) }));
+export const earned = (list, awards) => list.filter(a => awards.includes(a.id)).length;

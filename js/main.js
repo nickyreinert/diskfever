@@ -10,7 +10,7 @@ import { perform, again, begin as beginTape, untouched, note as noteAct, noteSec
 import { coach } from './coach.js';
 import { playScene } from './office.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -19,7 +19,7 @@ import { createView, buzz, canBuzz } from './view.js';
 import { MINI_NAME } from './minis.js';
 import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, RAID_TEXT, TILE, HELPER, VR, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
-import { AWARDS } from './awards.js';
+import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
@@ -478,7 +478,7 @@ function statistics(back) {
   const row = (id, rec, what, value, more = '') => `<li><span><b>${what}</b>${value}<small>${rec.label}${rec.coach ? ', with coach' : ''}</small></span>${canWatch(rec) ? `<button data-do="watch" data-id="${id}">Watch</button>` : ''}${canWatch(rec) && !/chain|burst/.test(id) ? `<button data-do="race" data-id="${id}">Race</button>` : ''}${more}</li>`;
   const show = { chain: v => `×${v}`, burst: v => `${num(v)} points`, score: v => `${num(v)} points`, moves: v => `${v} moves` };
   const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${minutes(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
-  screen(`<h2>Statistics</h2>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}
+  screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} secrets</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}
     <div class="bar"><button class="go" data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
 }
 // The player's own numbers, as a QR code and as a link. back: what happens on leaving.
@@ -600,7 +600,7 @@ let noticed;
 function notice() {   // one at a time, over the name of the level. A tap opens the list at this entry
   const a = notices[0];
   if (!a) return;
-  $('earned').innerHTML = `<button data-id="${a.id}">${pic(badge[a.id])}<span><b>${a.name}</b><br>Achievement earned</span></button>`;
+  $('earned').innerHTML = `<button data-id="${a.id}">${pic(badge[a.id])}<span><b>${a.name}</b><br>${a.secret ? 'Secret found' : 'Achievement earned'}</span></button>`;
   audio.play('award');
   noticed = setTimeout(noticeOver, 3500);
 }
@@ -610,12 +610,12 @@ function readAbout(id) {   // whatever is on the screen comes back afterwards, j
   if (!reading) reading = hidden ? () => { close(); if (S()) rest(); } : () => { o.className = className; o.replaceChildren(...kept); o.onclick = onclick; o.scrollTop = scrollTop; };
   collection(() => { const go = reading; reading = null; go(); }, id);
 }
-// Stores new achievements at once and returns them, so that the notice can wait for the animation.
+// Stores new achievements at once and returns them, so that the notice can wait for the animation. A replay earns only secrets, virtual reality also what is made for it.
 function earn(s, steps = []) {
-  if (GOD || DAILY || BOOK || CHALLENGE || (save.game.replay && !save.game.replay.max)) return [];
+  if (GOD || DAILY || BOOK || CHALLENGE) return [];
   if (s?.cheat) return earn();   // nothing on a board with a trainer counts
-  const { log } = save.game, facts = { s, steps, won: !!s && E.won(s), p: progress(), log: played(log) };
-  const got = AWARDS.filter(a => !!a.vr === !!save.game.replay?.max && !save.awards.includes(a.id) && a.test(facts));
+  const { log, replay: r } = save.game, facts = { s, steps, won: !!s && E.won(s), p: progress(), log: played(log) };
+  const got = [...AWARDS, ...HIDDEN].filter(a => (a.secret || (a.vr ? r?.max : !r)) && !save.awards.includes(a.id) && a.test(facts));
   if (got.length) { save.awards.push(...got.map(a => a.id)); store(save); }
   return got;
 }
@@ -626,13 +626,14 @@ function show(got, wait = 0) {
 }
 function collection(back = title, id) {
   const has = a => save.awards.includes(a.id);
-  screen(`<h2>Achievements</h2><p>${save.awards.length} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
+  screen(`<h2>Achievements</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
     <div class="awards">${AWARDS.map(a => `<button class="${has(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${has(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
+    <h3>Secrets: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${has(a) ? a.name : 'Secret, not found'}" aria-pressed="false">${pic(has(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
     <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button class="go" data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address()))) });
   function about(id) {
-    const a = AWARDS.find(q => q.id === id);
+    const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-    $('over').querySelector('.about').innerHTML = `<b>${a.name}</b><br>${a.text}`;
+    $('over').querySelector('.about').innerHTML = veiled ? '<b>?</b><br>There is a level that is not as random as it looks.' : `<b>${a.name}</b><br>${a.text}`;
   }
   if (id) { about(id); $('over').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'center' }); }
 }
@@ -648,7 +649,7 @@ async function share(canvas, link) {   // to any app the phone knows, or as a fi
 function ending() {
   const p = progress(), ranks = [...new Set(p.cards)].map(id => [id, levelOf(p.cards, id)]).sort((a, b) => b[1] - a[1]), top = ranks[0];
   audio.compose(hash(save.game.seed, FINAL, 9), false, 3); audio.setHeat(0); audio.play('ending');
-  const stats = [['Levels cleared', num(p.level - 1)], ['Points', num(p.score)], ['Crashes', num(p.allCrashes)], ['Favourite card', top ? `${card(top[0]).name}, rank ${top[1]}` : 'None'], ['Achievements', `${save.awards.length} of ${AWARDS.length}`]];
+  const stats = [['Levels cleared', num(p.level - 1)], ['Points', num(p.score)], ['Crashes', num(p.allCrashes)], ['Favourite card', top ? `${card(top[0]).name}, rank ${top[1]}` : 'None'], ['Achievements', `${earned(AWARDS, save.awards)} of ${AWARDS.length}`], ['Secrets', `${earned(HIDDEN, save.awards)} of ${HIDDEN.length}`]];
   const lines = ['One carrier, ten hops, root on the whole box. All their base are belong to us! And listen to that printer.', 'The admin still sits in front of the screen. Our AGI told them that everything is fine. LOL.', 'GG, h4x0r. You did most of it. There are more boxes out there. Stay logged in if you like.'];
   screen(`<canvas class="scene" role="img" aria-label="The office at night. The monitor says: This PC has been pwned. The printer prints the same message again and again."></canvas><h2>Pwned!</h2><div class="talk"></div><div class="bar"><button data-do="printer">Mute printer</button><button class="go" data-do="on">Next</button></div>`, { on: () => lines[++said] ? talk(said) : report(), printer: () => { loud = !loud; $('over').querySelector('[data-do=printer]').textContent = loud ? 'Mute printer' : 'Printer on'; } });
   playScene($('over').querySelector('.scene'), opts.motion === 0, (text, n) => { if (loud) audio.play('needles', { text, n }); });
