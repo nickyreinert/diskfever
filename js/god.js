@@ -39,7 +39,7 @@ export function createGod(box, game) {
     energy: () => game.change(s => { s.energy = MAX_ENERGY; s.code = Math.max(s.code || 0, FULL); s.mind = s.rewound = 0; }),
     cool: () => game.change(s => { s.heat = 0; }),
     hot: () => game.change(s => { s.heat = 90; }),
-    leave: () => { location.hash = ''; },
+    leave: () => location.replace('#'),
   };
   box.addEventListener('click', e => act[e.target.closest('[data-god]')?.dataset.god]?.());
   $('god-level').addEventListener('keydown', e => { if (e.key === 'Enter') act.go(); });

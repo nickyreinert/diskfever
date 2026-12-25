@@ -7,7 +7,7 @@ import { fresh } from './progress.js';
 import { cleanName } from './versus.js';
 import { minutes } from './challenge.js';
 import { drawCode } from './shot.js';
-import { COLOUR, tiles, sector, attackArt, signs, tools } from './sprites.js';
+import { COLOUR, tiles, sector, attackArt, tools } from './sprites.js';
 import { VERSION } from './version.js';
 
 const GONE = 15, PATIENCE = 6;   // seconds: without a line until the duel ends, and to wait for the other result
@@ -27,7 +27,7 @@ const CARD_ART = { row: tiles[MOUSE], bomb: tools.solder, lock: attackArt.lock, 
 const canPush = 'PushManager' in window && 'Notification' in window;
 
 // game: what the page keeps, see main.js. form: the choice of the board, shared with free play.
-export function createArena({ $, screen, menu, key, settings, SETUP, close, opts, storeOpts, num, form, pic, game, leave }) {
+export function createArena({ $, screen, modePage, help, settings, close, opts, storeOpts, num, form, pic, game, leave }) {
   // duel, a race: { rules, until, theirs, mine: set once it is over here, ready: the other side has seen the end, too }. turns: the game in turns, see turns.js. waiting: draws the screen that waits for the other side
   let link = null, code = '', host = false, rival = null, duel = null, turns = null, inbox = [], waiting = null, endpoint = null, seen = null;   // endpoint: where notifications go. seen: seed of the game whose result was shown
   const side = () => host ? 0 : 1, board = () => turns && game.S()?.table ? game.S() : null;
@@ -67,14 +67,15 @@ export function createArena({ $, screen, menu, key, settings, SETUP, close, opts
     const old = { ...RULES, ...game.rules() }, box = (id, text) => `<label><input type="checkbox" id="${id}-on"${old[id] ? ' checked' : ''}> ${text}</label>`;
     const select = (id, list, now) => `<select id="${id}">${list.map(([v, text]) => `<option value="${v}"${v === now ? ' selected' : ''}>${text}</option>`).join('')}</select>`;
     const picked = () => ({ mode: $('mode').value, setup: shape.picked(), limit: +$('limit').value, heat: $('heat-on').checked, junk: $('junk-on').checked, turns: +$('turns').value, cards: $('cards-on').checked });
-    show(`<h2>Duel</h2>
+    waiting = null;
+    modePage('Duel', `
       ${link ? '' : `<label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
       <div class="field join"><label for="their-code">Their code</label><input id="their-code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-do="join">Join</button></div><p id="result" role="status">${problem}</p><h3>Or host one</h3>`}
       <div class="field"><label for="mode">Game</label>${select('mode', Object.entries(MODES), old.mode)}</div><p id="about-mode"></p>
       ${form.html(old.setup)}<div class="field" id="race-rules"><label for="limit">Time</label><div class="rules">${select('limit', TIMES.map(t => [t, minutes(t)]), old.limit)}${box('heat', 'Heat')}${box('junk', 'Attacks')}</div></div>
       <div class="field" id="turn-rules"><label for="turns">Turns each</label><div class="rules">${select('turns', TURNS.map(t => [t, t]), old.turns)}${box('cards', 'Actions')}</div></div><p id="setup-best" role="status"></p>
-      ${SETUP}<div class="bar"><button id="setup-new" class="go" data-do="go">${link ? 'Start' : 'Create code'}</button><button data-do="leave">${link ? 'Leave' : 'Main game'}</button></div>`, {
-      tile: id => shape.tile(id), settings: () => { game.keepRules(picked()); settings(); }, leave: () => { if (!link) return leave(); hang(); lobby(); },
+      `, `<button id="setup-new" class="go" data-do="go">${link ? 'Start' : 'Create code'}</button>`, {
+      tile: id => shape.tile(id), help: () => { game.keepRules(picked()); help(); }, settings: () => { game.keepRules(picked()); settings(); }, back: () => { if (!link) return leave(); hang(); lobby(); },
       join: () => { const to = cleanCode($('their-code').value); if (to) { open(to, false); room(); } else $('result').textContent = 'Type the six characters the other player sees.'; },
       go: () => { game.keepRules(picked()); if (link) return launch(); open(newCode(), true); if (mode() !== 'race') deal(); room(); },
     });
@@ -93,11 +94,12 @@ export function createArena({ $, screen, menu, key, settings, SETUP, close, opts
     shape.paint();
   }
   const address = () => `${location.origin}${location.pathname}#duel=${code}`;
-  function room() {   // both wait here, the host with the code
+  const cancel = () => { hang(); lobby(); };
+  function room() {   // both wait here, the host with the code. Back leaves the table open as long as nobody else is there
     const race = !turns, here = rival && link.here(), other = here && race && rival.v !== VERSION ? `<p>${name()} plays V${plainText(String(rival.v))}, you play V${VERSION}. Load the page again on both sides.</p>` : '';
     const text = here ? host ? `${name()} is here.` : `Connected with ${name()}. The host starts the duel.` : host ? `Waiting for the other player.${race ? '' : ' They have the first turn.'}` : `Looking for the host of ${code}.`;
     show(`<h2>Duel</h2>${host && !here ? `<p>Let the other player scan this, or type the code under Game modes, Duel.</p><canvas class="qr" role="img" aria-label="QR code to join"></canvas><p class="code">${code}</p>` : ''}<p role="status">${text}</p>${other}${here ? '' : bell()}<p id="result" role="status"></p>
-      <div class="bar">${host ? here ? `<button class="go" data-do="go"${other ? ' disabled' : ''}>Start</button>` : '<button class="go" data-do="share">Copy link</button>' : ''}${here ? '' : '<button data-do="leave">Main game</button>'}<button data-do="back">Cancel</button></div>`, { go: launch, share, notify, leave, back: () => { hang(); lobby(); } });
+      <div class="bar"><button data-do="back">Back</button>${here ? '' : '<button data-do="cancel">Cancel duel</button>'}${host ? here ? `<button class="go" data-do="go"${other ? ' disabled' : ''}>Start</button>` : '<button class="go" data-do="share">Copy link</button>' : ''}</div>`, { go: launch, share, notify, cancel, back: here ? cancel : leave });
     if (host && !here) drawCode($('over').querySelector('.qr'), address());
     waiting = room;
   }
@@ -168,7 +170,7 @@ export function createArena({ $, screen, menu, key, settings, SETUP, close, opts
     duel.shown = true;
     const why = !theirs.done ? `No answer from ${name()}. This one does not count.` : mine.out && theirs.out ? 'Both PCs are down, the points decide.' : mine.out ? 'Your PC is down.' : theirs.out ? `The PC of ${name()} is down.` : 'Time is up.';
     show(`<h2>${!theirs.done ? 'Connection lost' : who > 0 ? `You pwned ${name()}` : who < 0 ? 'You got pwned' : 'A tie'}</h2><p>${why}</p><table class="versus duel"><tr><td></td><th>You</th><th>${name()}</th></tr>${line('Points', 'score', who > 0 ? 'best' : '', who < 0 ? 'best' : '')}${line('Moves', 'moves')}</table>
-      ${host || !link.here() ? '' : '<p>The host starts the next duel.</p>'}<div class="bar">${host ? `<button class="go" data-do="again"${duel.ready || !link.here() ? '' : ' disabled'}>Play again</button><button data-do="setup">Change rules</button>` : ''}<button data-do="back">Leave</button></div>`, { again: launch, setup: () => lobby(), back: () => { hang(); lobby(); } });
+      ${host || !link.here() ? '' : '<p>The host starts the next duel.</p>'}<div class="bar"><button data-do="back">Back</button>${host ? `<button data-do="setup">Change rules</button><button class="go" data-do="again"${duel.ready || !link.here() ? '' : ' disabled'}>Play again</button>` : ''}</div>`, { again: launch, setup: () => lobby(), back: cancel });
   }
 
   // ---------- In turns ----------
@@ -198,7 +200,7 @@ export function createArena({ $, screen, menu, key, settings, SETUP, close, opts
     waiting = null;
     game.start(S, turns.seed, side());
   }
-  function broken(why = 'The two boards do not match any more.') { show(`<h2>Duel</h2><p>${why}</p><div class="bar"><button class="go" data-do="back">New duel</button></div>`, { back: () => { link.room({ room: 'clear' }); hang(); lobby(); } }); }
+  function broken(why = 'The two boards do not match any more.') { show(`<h2>Duel</h2><p>${why}</p><div class="bar"><button data-do="back">Back</button></div>`, { back: () => { link.room({ room: 'clear' }); hang(); lobby(); } }); }
   function follow() {   // plays the next act this board has not seen
     const S = board(), what = S && turns.acts[played(S)];
     if (!what) return;
@@ -214,7 +216,7 @@ export function createArena({ $, screen, menu, key, settings, SETUP, close, opts
     const S = board(), who = winner(S), { quit } = S.table, line = [side(), 1 - side()].map(k => `<td class="${who === k ? 'best' : ''}">${num(total(S, k))}</td>`).join('');
     seen = turns.seed;
     show(`<h2>${who === undefined ? 'A tie' : who === side() ? `You pwned ${name()}` : 'You got pwned'}</h2><p>${quit === undefined ? 'All turns are played.' : quit === side() ? 'You gave up.' : `${name()} gave up.`}</p><table class="versus duel"><tr><td></td><th>You</th><th>${name()}</th></tr><tr><th>${S.table.fields ? 'Fields' : 'Points'}</th>${line}</tr></table>
-      ${host ? '' : `<p>The host starts the next duel.</p>${bell()}`}<p id="result" role="status"></p><div class="bar">${host ? '<button class="go" data-do="again">Play again</button><button data-do="setup">Change rules</button>' : ''}<button data-do="back">Leave</button></div>`, { again: launch, setup: () => lobby(), notify, back: () => { hang(); lobby(); } });
+      ${host ? '' : `<p>The host starts the next duel.</p>${bell()}`}<p id="result" role="status"></p><div class="bar"><button data-do="back">Back</button>${host ? '<button data-do="setup">Change rules</button><button class="go" data-do="again">Play again</button>' : ''}</div>`, { again: launch, setup: () => lobby(), notify, back: cancel });
   }
   const tip = S => over(S) ? '' : S.table.side === side() ? 'Your turn. Swap two tiles' + (S.table.hands?.[side()].length ? ', or play an action.' : '.') : `${name()} is thinking. You can close the app${endpoint ? ', a notification calls you' : ' and come back later'}.`;
   const hand = S => S.table.hands ? S.table.hands[side()].map(id => `<button data-tool="${id}" title="${CARDS[id].text}" aria-pressed="${game.armed() === id}" ${mayMove(S) && S.grid.some((_, i) => aims(S, id, i)) ? '' : 'disabled'}>${pic(CARD_ART[id])}<b>${CARDS[id].name}</b></button>`).join('') : '';
@@ -232,11 +234,11 @@ export function createArena({ $, screen, menu, key, settings, SETUP, close, opts
 
   // ---------- The menu button, and the start of the page ----------
   function title() {
-    if (running()) return menu('Duel', '<p>The clock keeps running.</p>', 'Continue', key(1, 'up', 'Give up', signs.flag), { go: close, up: () => { close(); end(true); } });
+    if (running()) return modePage('Duel', '<p>The clock keeps running.</p>', '<button data-do="up">Give up</button>', { back: close, up: () => { close(); end(true); } });
     if (duel) return duel.shown && result();   // over, but the last move is still running
     if (board()) {
       if (over(board())) return score();
-      return menu('Duel', `<p>${MODES[turns.rules.mode]}, against ${name()}. The game stays for two weeks after the last turn.</p>${bell()}<p id="result" role="status"></p>`, 'Continue', key(1, 'up', 'Give up', signs.flag) + key(1, 'leave', 'Main game', signs.back), { go: close, notify, leave, up: () => { close(); game.run(['quit', side()]); } });
+      return modePage('Duel', `<p>${MODES[turns.rules.mode]}, against ${name()}. The game stays for two weeks after the last turn.</p>${bell()}<p id="result" role="status"></p>`, '<button data-do="up">Give up</button><button class="go" data-do="go">Continue</button>', { go: close, notify, up: () => { close(); game.run(['quit', side()]); } });
     }
     const to = cleanCode(location.hash), table = game.table();
     if (!link && (to || table)) {

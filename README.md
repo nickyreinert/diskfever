@@ -66,7 +66,7 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 
 The map follows from the seed of the game, the way from the log. The log stores the choices, `leg` for the first two levels of a long way and `side` for a dead end, see `js/log.js`.
 
-The Map button (or M) opens the map at any time. The level that runs stays as it is, Continue goes on with it. M or Escape closes the map. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
+The Map button (or M) opens the map at any time. The level that runs stays as it is, Continue goes on with it. M or Escape closes the map. From the office and from another area Back first leads back to the area you are in. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
 ## Trainer modules
 
@@ -100,7 +100,11 @@ From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regio
 
 ## The screen
 
-During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. The menu is the same screen in every mode (`menu()` in `js/main.js`): the button to go on, the keys of the mode below it, and under the line what the mode has of statistics, help and settings. Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. So are the margin between the tiles and the color, 75 % each. In front of the first board a small dialog asks for these two once (`chooseLook()` in `js/main.js`). The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
+During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. The start page (`menu()` in `js/main.js`) has the button to go on, the keys of the game below it, and under the line statistics, help, settings and more. Every mode and every replay has one page of the same kind (`modePage()`): what it is, what can be set, links to statistics, help and settings, and the bar.
+
+Back is always at the bottom left and leads one view back: from the board to the menu, from a mode to the list of modes, from a replay to the map. The back gesture of the phone and Escape do the same (`goBack()`). Only on the start page the gesture leaves the game, and where something has to be picked first nothing happens. Chrome reports both through a `CloseWatcher`, other browsers through an entry in the history.
+
+Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. So are the margin between the tiles and the color, 75 % each. In front of the first board a small dialog asks for these two once (`chooseLook()` in `js/main.js`). The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
 
 From the workshop on, the next stage is shown in the menu, on the map and after a win when you pick a card.
 
@@ -156,7 +160,7 @@ The first bonus game, from level 7 on. Put board parts down so that a trace lead
 
 ## Free play
 
-Its own menu entry, next to the challenges: no heat, no goals, no end, no cards or tools. Pick the shape of the board, 4 to 8 columns and rows, and which kinds of tiles are in play (at least 3); each setup keeps its own best score. An order asks for one kind: clear it with a swap within 10 seconds for 200 points, up to five times that for orders in a row. See `js/free.js`, `node test/free.js` checks it.
+One of the game modes, with the choice of the board on its page: no heat, no goals, no end, no cards or tools. Pick the shape of the board, 4 to 8 columns and rows, and which kinds of tiles are in play (at least 3); each setup keeps its own best score. An order asks for one kind: clear it with a swap within 10 seconds for 200 points, up to five times that for orders in a row. See `js/free.js`, `node test/free.js` checks it.
 
 ## Duel
 
@@ -186,7 +190,7 @@ The coach (game modes and races) marks the best swap two moves ahead. It knows t
 
 ## Challenges
 
-`#endless` is one board without goals that gets hotter every 10 moves. `#timed` gives three minutes. Both count points, keep their own saved game and best score, and take the cards and workshop of the main game without writing to it. The title screen offers them after the first boss.
+`#endless` is one board without goals that gets hotter every 10 moves. `#timed` gives three minutes. Both count points, keep their own saved game and best score, and take the cards and workshop of the main game without writing to it. The game modes offer them after the first boss.
 
 ## Puzzle book
 
