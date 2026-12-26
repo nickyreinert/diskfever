@@ -29,7 +29,7 @@ const TOUR = {
   [FROM.heat]: [
     { text: 'Every move adds heat. At 100° somebody pulls the plug.', point: 'heat' },
     { text: 'Fans cool 3° each. Lining them up adds no heat.', look: kind(FAN) },
-    { text: 'Your cards. A new one every second level.', point: 'slots' },
+    { text: 'Your cards. A new one every second level.', point: 'rig' },
   ],
   [FROM.special]: [
     { text: 'Four in a row: a read head. It clears a line.', look: S => cells(S, c => c.s === 'row') },

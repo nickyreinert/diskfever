@@ -101,6 +101,7 @@ const LOOK = { margin: 75, colour: 75 };
 export const lookOf = opts => opts.look || LOOK;
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };   // blocked or broken storage: start over
+export const underway = id => { const { game } = read(`pwned.${id}`) || {}; return !!game?.run && (id !== 'daily' || game.day === daily().day); };   // a mode with a game that is not over yet
 export const mainLog = () => read(MAIN)?.game?.log || [];
 export const mainBest = () => read(MAIN)?.best || { level: 1, score: 0 };
 export function load() {

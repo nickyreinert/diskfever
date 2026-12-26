@@ -217,17 +217,23 @@ export const swaps = sheet(PX, p => {   // two arrows, one each way
 
 // Buttons that are always there: cards, map, menu.
 export const icons = {
-  slots: sheet(PX, p => { for (const [x, y] of [[7, 2], [2, 7]]) { p('#07301f', x, y, 15, 14); p('#1a8a60', x + 1, y + 1, 13, 10); p('#6be39a', x + 1, y + 1, 13, 1); for (let k = 0; k < 5; k++) p('#ffd447', x + 2 + k * 2, y + 11, 1, 3); } p('#07301f', 6, 11, 5, 4); }),
   map: sheet(PX, p => { p('#2a1f1a', 5, 5, 3, 14); p('#2a1f1a', 5, 10, 14, 3); p('#2a1f1a', 16, 5, 3, 8); for (const [x, y, c] of [[2, 1, '#3f6df0'], [13, 1, '#d8361f'], [2, 15, '#1b7065']]) { p('#2a1f1a', x, y, 9, 8); p(c, x + 1, y + 1, 7, 6); } }),
   menu: sheet(PX, p => { for (const y of [4, 10, 16]) { p('#2a1f1a', 3, y, 18, 4); p('#6d624c', 3, y + 3, 18, 1); } }),
 };
 // More buttons in the same look, for the menu and the music player.
 export const signs = {
+  cards: sheet(PX, p => { for (const [x, y] of [[7, 2], [2, 7]]) { p('#07301f', x, y, 15, 14); p('#1a8a60', x + 1, y + 1, 13, 10); p('#6be39a', x + 1, y + 1, 13, 1); for (let k = 0; k < 5; k++) p('#ffd447', x + 2 + k * 2, y + 11, 1, 3); } p('#07301f', 6, 11, 5, 4); }),
   world: sheet(PX, p => { for (const [x, y, w, h] of [[7, 1, 10, 22], [4, 3, 16, 18], [2, 6, 20, 12]]) p('#2a1f1a', x, y, w, h); for (const [x, y, w, h] of [[8, 2, 8, 20], [5, 4, 14, 16], [3, 7, 18, 10]]) p('#23489a', x, y, w, h); for (const [x, y, w, h] of [[6, 4, 6, 5], [5, 7, 4, 3], [9, 11, 4, 7], [10, 17, 2, 3], [14, 5, 5, 6], [15, 11, 4, 5]]) p('#6be39a', x, y, w, h); }),
   office: sheet(PX, p => { p('#2a1f1a', 2, 1, 9, 9); p('#8df1fb', 3, 2, 7, 7); p('#2a1f1a', 6, 2, 1, 7); p('#2a1f1a', 12, 4, 10, 9); p('#3f6df0', 13, 5, 8, 6); p('#8fb0ff', 13, 5, 8, 1); p('#2a1f1a', 15, 13, 4, 2); p('#2a1f1a', 1, 15, 22, 3); p('#b06a35', 2, 15, 20, 2); for (const x of [2, 19]) p('#2a1f1a', x, 18, 3, 5); p('#2a1f1a', 12, 18, 7, 3); p('#b06a35', 13, 18, 5, 2); }),   // a window, a desk and a PC
   explain: sheet(PX, p => { p('#2a1f1a', 3, 1, 18, 22); p('#fff8e6', 4, 2, 16, 20); for (const [y, c] of [[4, '#d8361f'], [10, '#3f6df0'], [16, '#1b7065']]) { p(c, 6, y, 4, 4); p('#6d624c', 12, y + 1, 6, 2); } }),
   restart: sheet(PX, p => { for (const [x, y, w, h] of [[6, 4, 9, 3], [3, 7, 3, 10], [6, 17, 11, 3], [17, 11, 3, 6]]) p('#2a1f1a', x, y, w, h); for (let k = 0; k < 5; k++) p('#d8361f', 14 + k, 1 + k, 1, 9 - k * 2); }),
   modes: sheet(PX, p => { p('#2a1f1a', 1, 6, 22, 13); p('#3f6df0', 2, 7, 20, 11); p('#8fb0ff', 2, 7, 20, 1); p('#fff8e6', 5, 11, 6, 2); p('#fff8e6', 7, 9, 2, 6); p('#ffd447', 14, 12, 3, 3); p('#d8361f', 18, 9, 3, 3); }),
+  stats: sheet(PX, p => { for (const [x, y, w] of [[1, 12, 8], [8, 2, 8], [15, 7, 7]]) p('#2a1f1a', x, y, w, 23 - y); p('#2a1f1a', 1, 21, 22, 2); p('#3f6df0', 2, 13, 5, 8); p('#d8361f', 9, 3, 5, 18); p('#1b7065', 16, 8, 5, 13); }),
+  help: sheet(PX, p => { p('#2a1f1a', 2, 2, 20, 20); p('#fff8e6', 3, 3, 18, 18); for (const [x, y, w, h] of [[8, 5, 8, 3], [7, 6, 3, 3], [13, 8, 3, 4], [10, 10, 3, 5], [13, 10, 2, 3], [10, 17, 3, 3]]) p('#d8361f', x, y, w, h); }),
+  settings: sheet(PX, p => { for (const y of [5, 11, 17]) p('#2a1f1a', 2, y, 20, 3); for (const [x, y, c] of [[5, 2, '#d8361f'], [13, 8, '#3f6df0'], [7, 14, '#1b7065']]) { p('#2a1f1a', x, y, 6, 8); p(c, x + 1, y + 1, 4, 6); } }),
+  // for the upper row, on a dark ground
+  ask: sheet(PX, p => { for (const [x, y, w, h] of [[7, 3, 10, 3], [5, 5, 4, 4], [15, 5, 4, 6], [15, 10, 2, 4], [12, 10, 3, 4], [10, 12, 4, 4], [10, 18, 4, 4]]) p('#fff8e6', x, y, w, h); }),
+  share: sheet(PX, p => { for (const [x, y, w, h] of [[9, 9, 3, 2], [11, 6, 4, 3], [9, 14, 3, 3], [11, 16, 4, 3]]) p('#fff8e6', x, y, w, h); for (const [x, y, c] of [[14, 1, '#d8361f'], [2, 8, '#3f6df0'], [14, 15, '#1b7065']]) { p('#fff8e6', x, y, 8, 8); p(c, x + 1, y + 1, 6, 6); } }),
   on: sheet(PX, p => { p('#2a1f1a', 8, 3, 12, 4); p('#2a1f1a', 8, 3, 3, 15); p('#2a1f1a', 17, 3, 3, 13); p('#2a1f1a', 3, 15, 8, 6); p('#2a1f1a', 12, 13, 8, 6); }),
   off: sheet(PX, p => { p('#8f8367', 8, 3, 12, 4); p('#8f8367', 8, 3, 3, 15); p('#8f8367', 17, 3, 3, 13); p('#8f8367', 3, 15, 8, 6); p('#8f8367', 12, 13, 8, 6); for (let k = 0; k < 19; k++) p('#d8361f', 2 + k, 2 + k, 3, 3); }),
   seen: sheet(PX, p => { for (const [x, y, w, h] of [[7, 6, 10, 2], [4, 8, 3, 2], [17, 8, 3, 2], [2, 10, 2, 4], [20, 10, 2, 4], [4, 14, 3, 2], [17, 14, 3, 2], [7, 16, 10, 2], [10, 9, 4, 6]]) p('#2a1f1a', x, y, w, h); }),

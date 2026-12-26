@@ -1,6 +1,6 @@
 // Offline first: the game always comes out of the cache, also from one mode to the other. The network is only asked for a new version, when the game starts and when the player comes back to it.
 // VERSION is the one of js/version.js: a new one here is what makes the browser fetch all files again, in the background. New files must be added to FILES. test/offline.js checks both.
-const VERSION = '2.89', CACHE = `pwned-${VERSION}`;
+const VERSION = '2.92', CACHE = `pwned-${VERSION}`;
 const FILES = ['./', 'style.css', 'manifest.json',
   ...['main', 'engine', 'levels', 'cards', 'progress', 'sprites', 'audio', 'view', 'boom', 'duel', 'guide', 'god', 'awards', 'shot', 'qr', 'versus', 'secrets', 'city', 'workshop', 'ai', 'rewind', 'trainer', 'attic', 'puzzle', 'book', 'playroom', 'agents', 'trail', 'data', 'themes', 'worlds', 'minis', 'solder', 'defrag', 'scan', 'chain', 'table', 'minigame', 'log', 'map', 'mapart', 'atlas', 'replay', 'challenge', 'free', 'shapes', 'version', 'sheet', 'about', 'record', 'coach', 'office', 'hall', 'world', 'planet', 'net', 'match', 'arena', 'turns', 'news'].map(f => `js/${f}.js`),
   'fonts/jersey-10-latin-400-normal.woff2', 'fonts/pixelify-sans-latin-700-normal.woff2', 'icons/favicon-32.png', 'icons/icon-192.png'];
