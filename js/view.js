@@ -562,6 +562,7 @@ export function createView(canvas, audio, opts, covered) {
       g.restore();
       if (c.id === S.target) bracket(i, Math.floor(now / 600) % 2 ? '#a4e02e' : '#4d7d0c', 0);
     }); }
+    S.floor.forEach((n, i) => { if (n > 1) { const [x, y] = [px(i) + 19, py(i) + 18]; g.fillStyle = '#1d1428'; g.fillRect(x, y, 7, 8); g.fillStyle = '#ffd447'; for (const [a, b, w, h] of [[2, 1, 3, 1], [4, 2, 1, 1], [2, 3, 3, 1], [2, 4, 1, 1], [2, 5, 3, 1]]) g.fillRect(x + a, y + b, w, h); } });   // two layers of the firewall: a 2 in the corner, so the board and the counter say the same
     if (ui.shift?.line) {
       const { line, ghost } = ui.shift, [a, b] = [line[0], line.at(-1)];
       if (ghost) g.drawImage(face(ghost.c), Math.round(ghost.at[0]) + 13 - 12 * snug(), Math.round(ghost.at[1]) + 13 - 12 * snug(), PX_ * snug(), PX_ * snug());
