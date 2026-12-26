@@ -153,39 +153,34 @@ nav { display: flex; justify-content: space-between; gap: 2px; }   /* five butto
 .row { display: flex; gap: var(--gap); flex-wrap: wrap; justify-content: center; }
 .bar { position: sticky; bottom: 0; z-index: 1; width: 100%; margin-top: auto; padding: var(--gap) 0 12px; display: flex; flex-wrap: wrap; gap: var(--gap); background: var(--dark); }
 .bar button { flex: 1 1 140px; min-height: 48px; }
+/* The last row is the same everywhere: Back at the left and nothing else there, going on at the right, or as wide as the bar where there is no way back. Whatever else there is to do lies above it. */
 .bar .go { order: 1; }
-.bar [data-do=back] { order: -1; }   /* always at the bottom left, never wider than half of the bar */
+.bar [data-do=back] { order: -1; }
+.bar:where(:has(.go):has(> :nth-child(3)), :has(.go):not(:has([data-do=back]))) > :not(.go, [data-do=back]) { order: -2; flex-basis: 100%; }
 .bar [data-do=back]:only-child { flex: 0 1 calc(50% - var(--gap) / 2); }
 .bar [data-do=shuffle] img { width: 24px; height: 24px; vertical-align: -5px; }
-.bar:has(> :nth-child(3)) .go { flex-basis: 100%; }
-.bar:where(:has(> :nth-child(3)):has([data-do=back])) .go { order: -2; }
 #over h2 { font-size: var(--title); font-weight: 700; line-height: 1; }
 #over .big { width: clamp(72px, 17dvh, 160px); height: auto; }
 #over ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--gap); text-align: left; }
 #over li { display: flex; gap: 12px; align-items: center; }
 #over li img { width: 36px; height: 36px; }
-#over .title .go { min-height: 56px; font-size: var(--number); }
-.title { width: 100%; margin-top: auto; display: grid; }
 .grid { width: 100%; display: flex; gap: var(--gap); }   /* the buttons of a row share its width evenly */
 .grid button { flex: 1 1 0; min-height: 48px; padding: 4px 2px; line-height: 1; }
 .grid.three button { font-size: var(--small); }
 .modes { width: 100%; max-width: 440px; display: grid; gap: var(--gap); }
 .modes button { display: grid; gap: 2px; min-height: 56px; padding: 6px 10px; line-height: 1; }
 .modes span { font-size: var(--small); }
-.rare { width: 100%; margin-top: auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); font-size: var(--small); }
-.keys { width: 100%; display: flex; gap: 2px; padding: 4px; background: var(--case); color: var(--ink); border-radius: 6px; }   /* like the bar below the board */
-.keys button { flex: 1 1 0; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px; background: none; border-color: transparent; line-height: .95; text-align: left; }
+.base { width: 100%; margin-top: auto; display: grid; gap: 6px; }   /* the lower part of every page of a game, always right above the bar: see base() in js/main.js */
+.base + .bar { margin-top: 0; }
+.keys { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 4px; background: var(--case); color: var(--ink); border-radius: 6px; }   /* like the bar below the board */
+.keys button { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px; background: none; border-color: transparent; line-height: .95; text-align: left; }
 .keys button:active { background: #b9ad8c; }
 .keys img { width: 24px; height: 24px; }
-.keys:has(> :nth-child(4)) button { flex-direction: column; gap: 3px; min-width: 0; font-size: var(--small); text-align: center; }
-@media (max-width: 399px) { .keys button { min-width: 0; gap: 4px; font-size: var(--small); } }
-.meta { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 6px; padding-top: 6px; border-top: 2px solid #3b2b50; font-size: var(--small); }
-.meta:not(:has(> :nth-child(3))) { grid-template-columns: 1fr 1fr; }
+.keys button { flex-direction: column; gap: 3px; font-size: var(--small); text-align: center; }
+.meta { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); font-size: var(--small); }
 .meta button { min-height: 40px; padding: 0; background: none; border-color: transparent; color: var(--quiet); }
 .meta button:active { color: var(--glow); }
-#over > .version { align-self: center; width: auto; padding: 8px 24px; background: none; border: 0; box-shadow: none; text-shadow: none; touch-action: manipulation; user-select: none; color: var(--quiet); font-size: var(--small); }
-.rare + .bar { margin-top: 0; }   /* the links of a mode are always right above the bar */
-.rare button { background: none; border-color: transparent; color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+.meta .version { touch-action: manipulation; user-select: none; }
 
 .note { display: flex; align-items: center; gap: 10px; text-align: left; max-width: 440px; }
 .note .atto { width: 48px; height: 48px; }
@@ -437,8 +432,9 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 .map p.small { color: var(--quiet); }
 .map .bar { padding: 6px 0 8px; }
 .map .bar { flex-wrap: nowrap; }
-.map .bar button, .map .bar .go { flex: 1 1 0; order: 0; min-width: 0; padding: 4px; line-height: .95; }
-.map .bar .small { flex: 0 0 52px; }   /* the office: an icon, always in the corner */
+.map .bar button { flex: 1 1 0; min-width: 0; padding: 4px; line-height: .95; }
+.map .bar > :not(.go, [data-do=back]) { flex: 1 1 0; order: 0; }   /* one row: the map needs the height */
+.map .bar > .small { flex: 0 0 52px; }   /* the office: an icon, always next to going on */
 .map .bar .small img { display: block; width: 32px; height: 32px; margin: auto; }
 .extras { display: flex; flex-wrap: wrap; gap: var(--gap); }
 .extras > * { flex: 1 1 0; }

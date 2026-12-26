@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.77', 'Every pause page has the same lower part now, in the main game and in all game modes: the keys, below them Statistics, How to play and Settings, then Back at the left and Continue at the right. No button changes its place any more.'],
   ['2.76', 'Coins buy ranks for your cards: tap Cards, or Ranks for cards in the workshop. Loot dead ends or replay old levels, and you get stronger.'],
   ['2.75', 'Replays pay: win an earlier level again and its coins go to your workshop. More time in earlier levels, better tools later.'],
   ['2.74', 'The AI and the AGI no longer wait for a level. Instead the AI costs 330 coins, not 220. If you already have it, you keep it and your coins.'],

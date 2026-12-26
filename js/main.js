@@ -367,7 +367,7 @@ function maxOver(s) {
   const { log } = save.game;
   save.game.replay.run = null; store(save); clearTimeout(idle); audio.play('crash');
   const done = () => screen(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>
-    <div class="bar"><button data-do="back">Back</button><button data-do="again">Again</button><button class="go" data-do="go">To level ${derive(log).level}</button></div>`, { back: backToMap, again: maxx, go: backToGame });
+    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">To level ${derive(log).level}</button></div>`, { back: backToMap, again: maxx, go: backToGame });
   soon(done, 1100);
 }
 function endReplay() {
@@ -384,8 +384,8 @@ function banner() {   // tells during the whole replay that it is one
 }
 function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
-  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, '<button data-do="again">Start over</button><button class="go" data-do="go">Continue</button>',
-    { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), back: backToMap });
+  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, '<button class="go" data-do="go">Continue</button>',
+    { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), back: backToMap }, { restart: key(1, 'again', max ? 'Start over' : 'Restart level', signs.restart) });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
@@ -425,12 +425,11 @@ function outOfBackups() {
 const goTo = (hash, view) => { const { history } = window; history.replaceState({ ...history.state, view }, '', hash ? `#${hash}` : address()); location.reload(); };
 const leaveMode = () => goTo('', 'modes');
 // The page of every mode, also of a replay: what it is, its settings, the links, and the bar with the way back on the left. buttons: what else is in the bar.
-function modePage(head, html, buttons, does) {
-  screen(`<h2>${head}</h2>${html}
-    <div class="rare">${entry(does.stats, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}</div><div class="bar"><button data-do="back">Back</button>${buttons}</div>`, { help: () => help(title), settings, back: leaveMode, ...does });
+function modePage(head, html, go, does, keys) {
+  screen(`<h2>${head}</h2>${html}${base(does, keys)}<div class="bar"><button data-do="back">Back</button>${go}</div>`, { help: () => help(title), settings, back: leaveMode, ...does });
 }
 function dailyTitle() {
-  modePage('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `${entry(S(), 'explain', 'Level card')}<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button>`, { go: resume, explain: aboutLevel });
+  modePage('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button>`, { go: resume, explain: aboutLevel }, { explain: key(S(), 'explain', 'Level card', signs.explain) });
 }
 function dailyResult() {
   const { won, moves, heat, score } = save.game.result;
@@ -454,6 +453,9 @@ function startChallenge(setup = S()?.setup) {
   store(save); enter();
 }
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
+// The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in four slots,
+// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, map, more }, the map third as in the bar below the board, a slot stays empty where a game has no use for it. more: what only the main game has.
+const base = (does, keys = {}, more = '') => `<div class="base">${more}${Object.values(keys).some(Boolean) ? `<div class="keys">${['explain', 'restart', 'map', 'more'].map(k => keys[k] || '<i></i>').join('')}</div>` : ''}<div class="meta">${entry(does.stats, 'stats', 'Statistics') || '<i></i>'}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}</div></div>`;
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
   now: old => old.board === SMALL_BOARD ? { ...old, board: 0, cols: 6, rows: 6 } : { ...DEFAULT, ...old },
@@ -476,9 +478,9 @@ const form = {
 };
 function freeTitle() {
   const old = S()?.setup || DEFAULT;
-  modePage(MODES.free.name, `<p>${MODES.free.text}</p>${form.html(old)}<p id="setup-best"></p>`, S() ? '<button id="setup-new" data-do="fresh">New board</button><button class="go" data-do="go">Continue</button>' : '<button id="setup-new" class="go" data-do="fresh">Start</button>', {
+  modePage(MODES.free.name, `<p>${MODES.free.text}</p>${form.html(old)}<p id="setup-best"></p>`, S() ? '<button class="go" data-do="go">Continue</button>' : '<button id="setup-new" class="go" data-do="fresh">Start</button>', {
     go: next, fresh: () => startChallenge(board.picked()), stats: ABOUT.stats, tile: id => board.tile(id),
-  });
+  }, { restart: S() && `<button id="setup-new" data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
   const board = form.wire(old, now => {
     const few = now.tiles.length < FEWEST;
     $('setup-best').textContent = few ? `Pick at least ${FEWEST} kinds.` : freeBest(now) ? `Best with this setup: ${num(freeBest(now))} points.` : '';
@@ -584,7 +586,7 @@ function versus(you, back) {
 function tapeTitle() {
   if (save.game.result) return raceResult();
   const rec = against(), begun = watching() ? roll.n : S()?.moves;
-  modePage(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, `${entry(begun && !watching(), 'end', 'Finish now')}<button class="go" data-do="go">${begun ? 'Continue' : 'Start'}</button>`, { go: resume, end: () => { close(); raceOver(S()); }, back: leaveTape });
+  modePage(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, `<button class="go" data-do="go">${begun ? 'Continue' : 'Start'}</button>`, { go: resume, end: () => { close(); raceOver(S()); }, back: leaveTape }, { more: entry(begun && !watching(), 'end', 'Finish now') });
 }
 function raceOver(s) {
   filed();
@@ -596,10 +598,10 @@ function raceResult() {
   const { rec, result } = save.game, old = against(), line = (name, k, text = num) => `<tr><th>${name}</th><td>${text(rec[k])}</td><td>${text(old[k])}</td></tr>`, kept = stats().kept.some(r => r.id === rec.id);
   modePage(result.won === false ? 'Not cleared this time' : rec.score > old.score ? 'You beat the ghost' : rec.score === old.score ? 'A tie' : 'The ghost wins', `
     <table class="versus"><tr><td></td><th>You</th><th>Ghost</th></tr>${line('Points', 'score')}${line('Time', 't', minutes)}${line('Moves', 'moves')}${line('Longest chain', 'chain', v => `×${v}`)}</table>
-`, `<button data-do="keep" ${kept || !rec.moves ? 'disabled' : ''}>${kept ? 'Kept' : 'Keep this game'}</button><button class="go" data-do="again">Race again</button>`, {
+`, '<button class="go" data-do="again">Race again</button>', {
     again: () => { Object.assign(save.game, { run: JSON.parse(JSON.stringify(old.start)), used: 0, result: null, rec: null }); store(save); enter(); },
     keep: () => { keep(rec); raceResult(); }, back: leaveTape,
-  });
+  }, { more: `<button data-do="keep" ${kept || !rec.moves ? 'disabled' : ''}>${kept ? 'Kept' : 'Keep this game'}</button>` });
 }
 // Playback: the actions of a recording one after the other. n: the next one, to: skip without a picture until there.
 const roll = { n: 0, to: 0, paused: false, on: false, fast: false, tempo: opts.tempo };   // tempo: the one from the settings
@@ -862,14 +864,13 @@ function askRestart() {
     progress().backups <= 0 ? outOfBackups() : startLevel();
   } });
 }
-// The start page. Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it, as far as does has something for it.
+// The start page: a page of a game like all others, see base(), with what only the main game has above the keys, as far as does has something for it.
 const ABOUT = { awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), code: saveCode };   // of the main game
 function menu(head, text, go, keys, does) {
   let taps = 0;   // nine on the version turn god mode on, or off again
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
-    ${text}
-    <div class="title"><button class="go" data-do="go">${go}</button></div>${keys && `<div class="keys">${keys}</div>`}${shopButton()}
-    <div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.stats, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(1, 'news', 'What\'s new')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`, {
+    ${text}${base(does, keys, `<div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(1, 'news', 'What\'s new')}${entry(install, 'install', 'Install app')}<button class="version" data-do="version">V${VERSION}</button></div>${shopButton() || (does.shop ? `<button class="shop" data-do="shop">${pic(stages.pc)}<span>Workshop</span></button>` : '')}`)}
+    <div class="bar"><button class="go" data-do="go">${go}</button></div>`, {
     version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), settings, news: () => whatsNew(NEWS),
     install: () => { install.prompt(); install = null; title(); }, ...does,
   });
@@ -881,10 +882,12 @@ function title() {
   if (CHALLENGE) return save.game.result ? challengeResult() : challengeTitle();
   if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
-  const s = S(), keys = key(going, 'map', 'Map', icons.map) + (s ? key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain) + key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart) : '')
-    + key(modes().length, 'modes', 'Game modes', signs.modes) + key(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop', stages.pc);
+  const s = S(), keys = {
+    map: key(going, 'map', 'Map', icons.map), explain: s && key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain),
+    restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart), more: key(modes().length, 'modes', 'Game modes', signs.modes),
+  };
   menu(going ? `Level ${p.level}` : '', going ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', going ? 'Continue' : 'Dial in', keys, {
-    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button data-do="yes">Delete</button></div>`, { back: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
+    ...ABOUT, shop: p.level >= E.FROM.workshop && ABOUT.shop, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button data-do="yes">Delete</button></div>`, { back: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
 }
 function aboutLevel() {
   const s = S(), tips = () => { close(); guide.show(s, levelHelp(s), () => { rest(); $('board').focus({ preventScroll: true }); }); };
