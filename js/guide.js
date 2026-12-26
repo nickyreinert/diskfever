@@ -123,16 +123,16 @@ const TOUR = {
 };
 // What Atto says about each later tile the first time the player meets it. The same words are in the rules.
 export const TILE = {
-  [PATCH]: 'Patch cable: match three for a free swap, even without a match.',
-  [SPEAKER]: 'Speaker: a match leaves a loud one. Match that again and it blasts.',
-  [TAB]: 'Esc key: a match also clears straight across.',
-  [MONITOR]: 'Monitor: mines coins like code, and your next move counts double.',
+  [PATCH]: 'Patch cable: match three for a free swap of any two neighbours, no match needed.',
+  [SPEAKER]: 'Speaker: match three and one turns loud. Match the loud one and it turns into a short circuit.',
+  [TAB]: 'Esc key: match three to clear the same cells on the other side, too.',
+  [MONITOR]: 'Monitor: match three to mine a coin like code, and your next move counts double.',
   [WORM]: `Worm: swap it to line up three. It copies the tile you swapped with it onto ${COPIES} tiles next to the line.`,
-  [BUFFER]: 'Frame buffer: fills up when neighbours clear. Full ones give lots of energy.',
-  [PAUSE]: 'Pause key: your next move adds no heat, nobody attacks.',
+  [BUFFER]: 'Frame buffer: charges when you clear next to it. Clear it to get the charge as energy.',
+  [PAUSE]: 'Pause key: match three, and your next move adds no heat and nobody attacks.',
   [MOUSE]: 'Mouse: match three to drag a whole row or column. Tap the mouse below the board first.',
   [CODE]: 'Code: line up three to mine a coin. More in a row, more coins.',
-  [JOKER]: 'Wildcard: joins any line.',
+  [JOKER]: 'Wildcard: joins any line, as whatever kind is missing.',
 };
 // New tiles on this board that were not explained yet: at most two at once, the latest first, and none next to another new thing.
 // Tools that join late, explained once.

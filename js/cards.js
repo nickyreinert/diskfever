@@ -1,5 +1,5 @@
 // Expansion cards (perks). from = first level they are offered, max = highest rank, only for cards that have nothing left to give, all others go on, tile = the kind they work with.
-import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, MAX_ENERGY, PAIRS, FROM, DRAG_COOL, COPIES, active, bonus, count, grade, lucky, chill, fanCool, room, MAGNET, JOKER, rnd } from './engine.js';
+import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, MAX_ENERGY, PAIRS, FROM, DRAG_COOL, COPIES, active, bonus, count, grade, lucky, chill, fanCool, room, MAGNET, JOKER, WORM, rnd } from './engine.js';
 import { slotsAt } from './levels.js';
 
 const times = n => n === 2 ? 'twice' : `${n} times`;
@@ -24,7 +24,7 @@ export const CARDS = [
   { id: 'ups', name: 'Backup power', from: 16, max: 2, text: n => `${n === 1 ? 'Once' : 'Twice'} per level: prevents a crash and sets heat to 60°.` },
   { id: 'pad', name: 'Patch panel', from: FROM.patch, text: n => `Every level starts with ${n === 1 ? 'a free swap' : `${n} free swaps`}: any two neighbours, no match needed.` },
   { id: 'himem', name: 'Double scan', from: 36, text: n => n === 1 ? 'The first move of every level counts double.' : `The first ${n} moves of every level count double.` },
-  { id: 'toner', name: 'Worm farm', from: FROM.worm, text: n => `Worms copy onto ${COPIES + n} tiles instead of ${COPIES}.` },
+  { id: 'toner', name: 'Worm farm', from: FROM.worm, tile: WORM, text: n => `Worms copy onto ${COPIES + n} tiles instead of ${COPIES}.` },
   { id: 'tees', name: 'Box of wildcards', from: FROM.joker, text: n => `Every level starts with ${n} ${n === 1 ? 'wildcard' : 'wildcards'}. ${n === 1 ? 'It fits' : 'They fit'} into any line.` },
   { id: 'compiler', name: 'Compiler', from: 12, max: 3, text: n => `New tool, ${n === 1 ? 'once' : times(n)} per level: takes one kind of tile out until the level ends. Costs ${Array.from({ length: n }, (_, k) => COMPILER.cost + k * COMPILE_MORE).join(', then ')} energy. ${FEW_KINDS} kinds always stay.` },
 ];

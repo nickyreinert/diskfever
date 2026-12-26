@@ -133,6 +133,11 @@ const clear = turn => turn.steps.find(q => q.k === 'clear'), did = (turn, t) => 
   const full = ranks => clear(line(BAT, { cards: Array(ranks).fill('akku'), energy: 19.5 + 5 * Math.min(ranks, 3) })).S.energy;
   assert.deepEqual([0, 1, 2, 6].map(full), [20, 25, 30, 35]);
 }
+// The weak spot of a boss: a magnet hurts it three times per tile as well, but a locked tile only opens
+{
+  const hit = lock => { const S = bare({ boss: { ...build(50, 5, []).boss, weak: WORM, hp: 500, max: 500 } }, { 27: E.MAGNET, 28: WORM, 1: { t: WORM, ...(lock && { lock }) }, 14: WORM }); return 500 - clear(E.move(S, 27, 28)).S.boss.hp; };
+  assert.deepEqual([hit(0), hit(1)], [9, 6]);
+}
 // Mouse: a match gives a line drag. The line turns round, what leaves on one side comes back on the other, and whatever fits then is cleared
 {
   assert.equal(clear(line(MOUSE)).S.drags, 1);
