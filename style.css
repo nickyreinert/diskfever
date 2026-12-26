@@ -100,6 +100,7 @@ h1 { display: none; }
 #held > * { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--dark); color: var(--glow); border: 0; font-size: var(--number); line-height: 1; }
 #held [aria-pressed=true] { background: #ffd447; color: var(--ink); }
 #held img { width: 24px; height: 24px; }
+#held small { font-size: var(--small); }
 /* What you have and what you can use it on, in one box. */
 #kit { display: grid; gap: var(--gap); }
 #kit:has(#held:not(:empty), #tools:not([hidden])) { padding: 5px; background: #bcae8a; border-radius: 6px; }

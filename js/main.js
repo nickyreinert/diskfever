@@ -125,7 +125,7 @@ function hud(s, chain = 0) {
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${(id === 'quit' ? BOOK && !skipTo(s.puzzle.n) : !s.puzzle.prev) ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${E.toolCost(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six', 'six seven'][Math.max(0, $('tools').children.length - 4)];
-  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}</b></span>` : '') + held(s).map(([t, n, text, id]) => `<button aria-label="${n}: ${text}" ${id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}"`}>${pic(tiles[t])}<b>${n}</b></button>`).join('');
+  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([t, n, text, id]) => `<button aria-label="${n}: ${text}" ${id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}"`}>${pic(tiles[t])}<b>${n}</b></button>`).join('');
   audio.setHeat(heat);
 }
 // The ghost: how many points the old game had after the same time. Green while the player is ahead.
@@ -401,7 +401,7 @@ function next() { due = undefined; TAPE ? watching() ? play() : enter() : CHALLE
 function outOfBackups() {
   const p = progress(), to = derive(save.game.log.slice(0, p.checkpoint)).level, here = to === p.level, rich = !here && p.score >= p.price;
   screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Out of backups</h2>
-    <p>${here ? 'They pulled the plug for good here. Try another region, or come back later. The others stay ours.' : rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}, or go back to level ${to}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}. You go back to level ${to}.`}${p.built.length ? ' Your workshop stays as it is.' : ''}</p>
+    <p>${here ? 'They pulled the plug for good here. Try another region, or come back later. The others stay ours.' : rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}.`}${here ? '' : ` Back to level ${to} means: the levels, cards and points since then are lost.`}${p.built.length ? ' Your workshop stays as it is.' : ''}</p>
     <div class="bar">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="fall">${here ? 'To the map' : `Back to level ${to}`}</button></div>`, {
     buy: () => { save.game.log.push({ buy: p.price }); audio.play('card'); startLevel(); },
     fall: () => { save.game.log = fallBack(save.game.log); store(save); next(); },

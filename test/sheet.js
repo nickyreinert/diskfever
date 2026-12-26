@@ -1,9 +1,10 @@
 // The level card: always the same four rows, every entry explained, and nothing revealed about a mystery node. Usage: node test/sheet.js
 import assert from 'node:assert/strict';
-import { moves, move, TERM, LINK_HEAT } from '../js/engine.js';
+import { moves, move, TERM, LINK_HEAT, CHIP, SPEAKER, WORM, BUFFER } from '../js/engine.js';
 import { build } from '../js/levels.js';
 import { stepAt, traits, MAP_FROM } from '../js/map.js';
 import { derive, history } from '../js/progress.js';
+import { CARDS } from '../js/cards.js';
 
 // sprites.js draws its pictures when it loads: a stand-in for the canvas is enough here
 const pen = new Proxy({}, { get: () => () => pen, set: () => true });
@@ -38,6 +39,7 @@ assert(moods.hot && moods.short, 'harder nodes are marked');
     for (let m = 0; m < 3; m++) {
       S.grid.forEach((c, i) => {
         const lines = about(S, i);
+        assert(about({ ...S, cards: CARDS.map(q => q.id) }, i).every(q => q.length < 130 && !/undefined|NaN|null/.test(q)), `level ${n}: ${c?.t} with all cards`);
         assert(!c || c.t === 'h' || lines.length > 0 && lines.every(q => q.length < 130 && !/undefined|NaN|null/.test(q)), `level ${n}: ${c?.t} ${lines}`);
         for (const q of lines) seen.add(q.split(/[:. ]/)[0]);
         if (c?.t === TERM) assert(lines.some(q => q.includes(`${LINK_HEAT}°`) || q.includes('dead')), 'the help of a terminator tells what it does');
@@ -46,6 +48,17 @@ assert(moods.hot && moods.short, 'harder nodes are marked');
       S = move({ ...S, heat: 0 }, ...moves(S)[0]).S;
     }
   }
-  for (const word of ['Warning', 'Log', 'Driver', 'Code', 'Virus', 'Terminator', 'Locked', 'Two', 'On', 'Marked', 'Firewall', 'Vent', 'SCSI', 'Trash', 'Behind', 'Gravity', 'Weak', 'Read', 'Esc', 'Worm', 'Charge']) assert(seen.has(word), word);
+  for (const word of ['Warning', 'Log', 'Driver', 'Code', 'Virus', 'Terminator', 'Locked', 'Two', 'On', 'Marked', 'Firewall', 'Vent', 'SCSI', 'Trash', 'Behind', 'Gravity', 'Weak', 'This', 'Esc', 'Worm']) assert(seen.has(word), word);
+  // What a tile has turned into comes right after what the tile is, and says whether it needs a match
+  const S = build(60, 1, []), lines = (c, cards = []) => about({ ...S, cards, boss: null, goals: [], grid: S.grid.map((q, i) => i === 27 ? { id: q.id, ...c } : q) }, 27);
+  for (const s of ['row', 'col', 'bomb']) {
+    const [tile, now, matched] = lines({ t: SPEAKER, s });
+    assert(tile.startsWith('Speaker') && now.startsWith('This one is a') && now.endsWith('no match needed.') && matched.startsWith('In a match'), now);
+  }
+  assert(lines({ t: SPEAKER, full: 1 })[1].startsWith('This one is loud: it needs a match.'));
+  assert(lines({ t: CHIP, s: 'loop' })[1].includes('a swap alone does nothing'));
+  assert.deepEqual([0, 2].map(n => lines({ t: BUFFER, n }, ['akku'])[1]), ['This one is empty: clear next to it to charge it.', 'This one holds 2 of 3: clear it for 2.5 energy.']);
+  assert(lines({ t: CHIP, s: 'row' }, ['gfx'])[1].includes('three rows'));
+  assert(lines({ t: CHIP }, ['cache'])[1].startsWith('Write cache: ') && lines({ t: WORM }, ['toner', 'toner'])[1].includes('5 tiles'));
 }
 console.log(`${cards} level cards, ${moods.hot} marked hot, ${moods.short} shortcuts: ok`);

@@ -1,12 +1,12 @@
 // Expansion cards (perks). from = first level they are offered, max = highest rank, only for cards that have nothing left to give, all others go on, tile = the kind they work with.
-import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, PAIRS, FROM, DRAG_COOL, COPIES, active, bonus, count, grade, lucky, chill, fanCool, MAGNET, JOKER, rnd } from './engine.js';
+import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, MAX_ENERGY, PAIRS, FROM, DRAG_COOL, COPIES, active, bonus, count, grade, lucky, chill, fanCool, room, MAGNET, JOKER, WORM, rnd } from './engine.js';
 import { slotsAt } from './levels.js';
 
 const times = n => n === 2 ? 'twice' : `${n} times`;
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', from: 4, text: n => `Every move heats ${grade(n)}° less.` },
   { id: 'fan', name: 'Second fan', from: 4, text: n => `Each fan cools ${fanCool(n)}° instead of 3°.` },
-  { id: 'akku', name: 'Battery pack', from: 9, tile: BAT, text: n => `Each battery gives ${1 + 0.5 * n} energy instead of 1.` },
+  { id: 'akku', name: 'Battery pack', from: 9, tile: BAT, text: n => `Room for ${room(n)} energy instead of ${MAX_ENERGY}. Each battery gives ${1 + 0.5 * n} instead of 1.` },
   { id: 'packer', name: 'Data packer', from: 1, text: n => { const k = Math.floor(lucky(n)), more = Math.round((lucky(n) - k) * 100); return k ? `Every goal tile counts ${times(k + 1)}.${more ? ` ${more}% chance of ${times(k + 2)}.` : ''}` : `${more}% chance that a goal tile counts twice.`; } },
   { id: 'boot', name: 'Boot floppy', from: 1, text: n => `Every level starts with ${n} special ${n === 1 ? 'tile' : 'tiles'}.` },
   { id: 'cache', name: 'Write cache', from: 6, max: 4, tile: CHIP, text: n => ['Moves that match chips heat only half as much.', 'Moves that match chips heat only a quarter as much.', 'Moves that match chips heat only a tenth as much.', 'Moves that match chips add no heat.'][n - 1] },
@@ -24,7 +24,7 @@ export const CARDS = [
   { id: 'ups', name: 'Backup power', from: 16, max: 2, text: n => `${n === 1 ? 'Once' : 'Twice'} per level: prevents a crash and sets heat to 60°.` },
   { id: 'pad', name: 'Patch panel', from: FROM.patch, text: n => `Every level starts with ${n === 1 ? 'a free swap' : `${n} free swaps`}: any two neighbours, no match needed.` },
   { id: 'himem', name: 'Double scan', from: 36, text: n => n === 1 ? 'The first move of every level counts double.' : `The first ${n} moves of every level count double.` },
-  { id: 'toner', name: 'Worm farm', from: FROM.worm, text: n => `Worms copy onto ${COPIES + n} tiles instead of ${COPIES}.` },
+  { id: 'toner', name: 'Worm farm', from: FROM.worm, tile: WORM, text: n => `Worms copy onto ${COPIES + n} tiles instead of ${COPIES}.` },
   { id: 'tees', name: 'Box of wildcards', from: FROM.joker, text: n => `Every level starts with ${n} ${n === 1 ? 'wildcard' : 'wildcards'}. ${n === 1 ? 'It fits' : 'They fit'} into any line.` },
   { id: 'compiler', name: 'Compiler', from: 12, max: 3, text: n => `New tool, ${n === 1 ? 'once' : times(n)} per level: takes one kind of tile out until the level ends. Costs ${Array.from({ length: n }, (_, k) => COMPILER.cost + k * COMPILE_MORE).join(', then ')} energy. ${FEW_KINDS} kinds always stay.` },
 ];

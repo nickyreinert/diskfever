@@ -82,7 +82,14 @@ for (const ids of Object.values(PAIRS)) {
   assert.deepEqual([derive(log).level, derive(log).backups, derive(log).allCrashes, derive(log).choosing], [6, 3, 3, false]);
   log = fallBack([...log, crash, crash, crash]);
   assert.deepEqual([derive(log).level, derive(log).allCrashes, log.length], [6, 6, 6]);
-  assert.equal(derive(fallBack([...wins(10), { card: 'fan' }, crash])).choosing, true);
+  // The card picked for the level of the save point stays, with the coins paid to shuffle for it. Later ones go
+  const at10 = [...wins(10), { shuffle: 10 }, { met: 7 }, { card: 'fan' }], later = [...at10, { win: 100 }, crash, { win: 100 }, { shuffle: 20 }, { card: 'sink' }, crash, crash];
+  let p = derive(fallBack(later));
+  assert.deepEqual([p.level, p.choosing, p.cards, p.backups], [11, false, ['fan'], 3]);
+  assert.deepEqual(fallBack(later).filter(e => e.shuffle), [{ shuffle: 10 }]);
+  p = derive(fallBack([...fallBack(later), crash, crash, crash]));
+  assert.deepEqual([p.level, p.choosing, p.cards, p.allCrashes], [11, false, ['fan'], 6]);
+  assert.equal(derive(fallBack([...wins(10), { skip: 1 }, crash])).choosing, false);
 }
 
 // Closing scene: after level 100, until it was marked as shown, also after falling back to that save point

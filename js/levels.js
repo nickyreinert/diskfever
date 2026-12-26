@@ -1,6 +1,6 @@
 // Level generator: same number + same seed = same level.
 import { zerodayAt } from './secrets.js';
-import { SERVER, WORLD, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, HOLE, QUBIT, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, MAX_ENERGY, active, logsFit, openPopup, entangle, layPipe } from './engine.js';
+import { SERVER, WORLD, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, HOLE, QUBIT, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, capacity, active, logsFit, openPopup, entangle, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
@@ -180,13 +180,13 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   }
   // The PCs of the world that work for us: a cooler level, more energy, less to do
   const less = (v, k) => Math.round(v * (1 - (bots[k] || 0) * WORTH[k] / 100));
-  S.heatStep = less(S.heatStep, 'cool'); S.energy = Math.min(MAX_ENERGY, S.energy + Math.floor((bots.energy || 0) * WORTH.energy));
+  S.heatStep = less(S.heatStep, 'cool'); S.energy = Math.min(capacity(S), S.energy + Math.floor((bots.energy || 0) * WORTH.energy));
   for (const g of S.goals) if (g.k === 'collect') g.need = less(g.need, 'force');
   if (S.boss) S.boss.hp = S.boss.max = less(S.boss.max, 'force');
   S.free = count(S, 'pad'); S.twice = count(S, 'himem');
   for (const c of S.grid) if (c.t === BUFFER) c.n = Math.floor(rnd(S) * 3);   // some charge to start with
   if (world(n).includes(JOKER)) S.wild = WILD;
-  if (active(cards, 'plant')) S.energy = Math.min(MAX_ENERGY, S.energy + 8);
+  if (active(cards, 'plant')) S.energy = Math.min(capacity(S), S.energy + 8);
   if (active(cards, 'clean')) {
     const bad = S.floor.flatMap((f, i) => f ? [i] : []);
     for (let k = Math.floor(bad.length / 3); k > 0; k--) S.floor[bad.splice(Math.floor(rnd(S) * bad.length), 1)[0]] = 0;

@@ -62,12 +62,13 @@ export function eased(log) {
   }
   return { tries, won };
 }
-// All backups gone: forget everything since the save point, except how often each level crashed, the parts built, their code and what was in the attic.
+// All backups gone: forget everything since the save point, except the card picked for that level, how often each level crashed, the parts built, their code and what was in the attic.
 export function fallBack(log) {
   const { checkpoint, allCrashes, mined } = derive(log), kept = log.slice(0, checkpoint), then = derive(kept);
   let n = then.level;
-  const tries = log.slice(checkpoint).flatMap(e => { n += 'win' in e; return e.crash ? [n] : e.tries || []; });
-  return [...kept, ...log.slice(checkpoint).filter(e => e.build || e.met || e.find || 'tired' in e || inWorld(then.level) && (e.card || e.skip)), { lost: allCrashes - then.allCrashes, tries, code: mined - then.mined }];
+  const since = log.slice(checkpoint), picked = then.choosing ? since.findIndex(e => e.card || e.skip) : -1;   // nothing can come before that pick but what happens aside, like a shuffle
+  const tries = since.flatMap(e => { n += 'win' in e; return e.crash ? [n] : e.tries || []; });
+  return [...kept, ...since.filter((e, i) => i === picked || i < picked && e.shuffle || e.build || e.met || e.find || 'tired' in e || inWorld(then.level) && (e.card || e.skip)), { lost: allCrashes - then.allCrashes, tries, code: mined - then.mined }];
 }
 export const fresh = () => ({ seed: Math.floor(Math.random() * 2 ** 31), log: [], run: null });
 
