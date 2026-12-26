@@ -234,6 +234,8 @@ nav:has(#onward:not([hidden])) > :is(#map, #menu, #note) { visibility: hidden; }
 /* The agents: seen through their camera */
 #over.watched { background: repeating-linear-gradient(#0000 0 3px, #0004 3px 4px), linear-gradient(#ff4b2e 0 0) 14px 14px / 34px 4px, linear-gradient(#ff4b2e 0 0) 14px 14px / 4px 34px, linear-gradient(#ff4b2e 0 0) right 14px top 14px / 34px 4px, linear-gradient(#ff4b2e 0 0) right 14px top 14px / 4px 34px, #0d1b2a; background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat; }
 .rec { margin: 0; color: #ff7a5c; }
+#over.watched .big { width: clamp(96px, 24dvh, 210px); }
+#over .aside { margin: auto 0 0; font-size: var(--small); color: #8fa3b8; }
 .rec::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: #ff4b2e; animation: rec 1s steps(2) infinite; }
 @keyframes rec { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rec::before { animation: none; } }

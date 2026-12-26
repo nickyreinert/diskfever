@@ -1,6 +1,7 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
-  ['2.81', 'Play for half an hour without a break, and somebody gets curious.'],
+  ['2.82', 'Screen time reminder: Menu, Settings sets after how many minutes without a break it comes, or turns it off. It starts at 30.'],
+  ['2.81', 'A reminder to take a break after half an hour.'],
   ['2.80', 'New under Game modes: the mini-games on their own, in the size you like. Sector scan has three upgrades to try there: Auto-open, Probe and Error log.'],
   ['2.79', 'A won level no longer keeps you waiting: while a chain or a zip bomb still goes on, Continue at the bottom right takes you on at once. Everything that was still to come counts. In Sector scan a tap marks a sector and holding it opens it.'],
   ['2.78', 'Hidden 0days get easier to spot: every time you win their level, the flicker is longer and brighter. After 7 wins the spot stays marked until you find it. Replays count. In the installed app the back gesture no longer closes the game on the start page.'],

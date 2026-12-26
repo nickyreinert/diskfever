@@ -14,7 +14,7 @@ import { playHall } from './hall.js';
 import { playWorld } from './planet.js';
 import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, unknown, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, agents as agentsArt, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -32,7 +32,8 @@ import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon } from './replay.js';
 import { STAYS } from './secrets.js';
-import { touch, due as agentsDue, visit as agentsVisit, says } from './agents.js';
+import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
+import { trail as trailArt } from './trail.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
@@ -841,13 +842,15 @@ function settings() {
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : [])], main = !DAILY && !BOOK && !CHALLENGE;
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button data-do="back">Back</button></div>`, {
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button data-do="back">Back</button></div>`, {
     back: title,
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show); wireLook(); if (main) wireTired();
   $('tempo').addEventListener('input', e => { roll.tempo = opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
   $('motion').addEventListener('input', e => { opts.motion = +e.target.value; $('much').textContent = `${opts.motion}%`; storeOpts(save); });
+  const alarm = () => { $('after').textContent = opts.alarm ? `${opts.alarm} min` : 'Off'; };
+  $('alarm').addEventListener('input', e => { opts.alarm = +e.target.value; storeOpts(save); alarm(); }); alarm();
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on
@@ -1409,18 +1412,22 @@ $('map').hidden = DAILY || BOOK || !!CHALLENGE;
 if (CHALLENGE && !MINI) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
 $('case').classList.toggle('race', TAPE && !watching());
 setInterval(tick, 1000);
-// ---------- Agents ----------
+// ---------- Screen time ----------
 // The shift is kept for this window only, so it goes on through the game modes, which load the page again.
 const shift = { get: () => JSON.parse(sessionStorage.getItem('pwned.shift')), set: q => sessionStorage.setItem('pwned.shift', JSON.stringify(q)) };
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => shift.set(touch(shift.get(), Date.now())), true);
 setInterval(() => {
   const q = shift.get(), now = Date.now();
-  if (locked() || document.hidden || CHALLENGE === 'duel' || !agentsDue(q, now)) return;   // a duel does not wait
-  const { visits } = agentsVisit(q, now), [head, text] = says(visits);
-  shift.set(agentsVisit(q, now)); clearTimeout(idle); audio.play('phase'); buzz(opts, [60, 80, 60]);
-  screen(`<p class="rec">Rec ${minutes(Math.floor((now - q.since) / 1000))}</p><img class="big" src="${url(agentsArt)}" alt="Two agents with sunglasses"><h2>${head}</h2><p>Agents Muller and Scaly, Bureau of Suspicious Swapping. You have been in there for ${visits * 30} minutes.</p><p>${text}</p>
-    <div class="bar"><button data-do="back">Take a break</button><button class="go" data-do="go">Deny everything</button></div>`, { back: title, go: () => { close(); rest(); } }, 'watched');
+  if (locked() || document.hidden || CHALLENGE === 'duel' || !agentsDue(q, now, opts.alarm * 60e3)) return;   // a duel does not wait
+  const met = agentsVisit(q, now), { head, text, art } = hunter(met);
+  shift.set(met); clearTimeout(idle); audio.play('phase'); buzz(opts, [60, 80, 60]);
+  screen(`<p class="rec">Tracing ${minutes(Math.floor((now - q.since) / 1000))}</p><img class="big" src="${url(trailArt(art))}" alt=""><h2>${head}</h2><p>${text}</p><p>Go underground until it has cooled down? Or stay on the line?</p><p class="aside">Only a reminder that there is a real life out there. Put the phone down for a bit, touch some grass.</p>
+    <div class="bar"><button data-do="back">Go underground</button><button class="go" data-do="go">Risk it</button></div>`, { back: hangUp, go: () => { close(); rest(); } }, 'watched');
 }, 1000);
+function hangUp() {   // closes the game. Only the installed app may do that, a browser keeps the page: then the line is dead until the player comes back
+  store(save); shift.set(null); audio.sleep(); window.close();
+  screen('<h2>Underground</h2><p>The line is dead, and nobody finds you here. Everything is saved, so you can close this window.</p><p>First some grass has to grow over it. Go and see how it is doing.</p><div class="bar"><button class="go" data-do="go">Dial in again</button></div>', { go: title }, 'watched');
+}
 $('map').addEventListener('click', meta(openMap));
 $('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.id === UPDATE.id) location.reload(); else if (b) { noticeOver(); readAbout(b.dataset.id); } });
 $('replay').addEventListener('click', e => { if (e.target.closest('button') && !pause()) backToGame(); });

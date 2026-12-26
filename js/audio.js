@@ -285,6 +285,7 @@ export function createAudio(opts) {
     get tracks() { return TRACKS.map(({ name }, n) => ({ name, on: now?.n === n, hidden: silent(n), last: !silent(n) && heard().length === 1 })); },
     play(name, arg = {}) { if (ctx?.state === 'running' && song && opts.sfx) FX[name](arg); },
     setHeat(v) { heat = v; if (ctx) fan.gain.setTargetAtTime(0.03 + v / 100 * 0.16, ctx.currentTime, 0.3); },
+    sleep() { ctx?.suspend(); },   // until start()
     stopFan() { if (ctx) fan.gain.setTargetAtTime(0, ctx.currentTime, 0.3); },
   };
 }

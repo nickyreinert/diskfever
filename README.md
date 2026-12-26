@@ -106,7 +106,7 @@ As soon as a level is won, Continue lies at the bottom right (`#onward`), also w
 
 In Sector scan a tap marks a sector and holding it opens it (`dig()` in `js/main.js`). Open and Mark swap the two, the right mouse button does the same as holding.
 
-Every half hour without a break of five minutes, two agents of an invented agency look in (`js/agents.js`). They wait for a quiet moment on the board, a clock stands still meanwhile, and they stay out of duels.
+Screen time reminder (`js/agents.js`): a slider in the settings says after how many minutes without a break of five minutes it comes, 5 to 120, or never. The default is 30. It looks different each time. Its left button closes the game, as far as the browser allows it: the installed app closes, a tab shows a last page. It waits for a quiet moment on the board, a clock stands still meanwhile, and it stays out of duels.
 
 `#minis` plays the mini-games on their own, under Game modes from level 7 on. Each one is there once the main game has shown it. Sector scan takes 5 to 10 columns and rows, three amounts of bad sectors, 1 to 5 tries, and upgrades that the main game does not have (`UPGRADES` in `js/scan.js`), to try them out. The other three offer the five sizes of the main game. Nothing goes back to the main game.
 
@@ -235,7 +235,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/sheet.js` checks the level card: always four rows, every rule of the board on it, every entry explained.
 `node test/fans.js` checks that lining up fans always cools the PC, and that the later ranks of the three cooling cards add less than the first.
 
-`node test/agents.js` checks when the agents turn up.
+`node test/agents.js` checks when the screen time reminder comes.
 
 `node test/loop.js` checks the zip bomb and the compiler.
 
@@ -272,7 +272,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/worlds.js`: the worlds: name of the place, its tiles, and which ones are new there. `js/themes.js` passes this table on.
 - `js/solder.js`, `js/defrag.js`, `js/scan.js`, `js/chain.js`: rules, generators and solvers of the mini-games Solder, Defrag, Sector scan and Daisy Chain, collected in `js/minis.js`. `js/table.js` draws them, `js/minigame.js` handles input.
 - `js/puzzle.js`: builds and solves the boards of the puzzle bonus game and the puzzle book
-- `js/agents.js`: who turns up after half an hour without a break, and what they say
+- `js/agents.js`, `js/trail.js`: the screen time reminder, when it comes, its texts and its pictures
 - `js/playroom.js`: the mini-games as a game mode: which sizes and settings there are
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)
