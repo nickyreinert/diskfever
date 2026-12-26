@@ -14,7 +14,7 @@ import { playHall } from './hall.js';
 import { playWorld } from './planet.js';
 import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, boltArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -34,6 +34,7 @@ import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, rec
 import { STAYS } from './secrets.js';
 import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
 import { trail as trailArt } from './trail.js';
+import { data, keepData, tally, won as wonMini, clock as clockIn, streak, span, dayOf } from './data.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
@@ -133,7 +134,7 @@ function hud(s, chain = 0) {
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${(id === 'quit' ? BOOK && !skipTo(s.puzzle.n) : !s.puzzle.prev) ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${t === SWITCH ? E.owns(s, t.id) : tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${price(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id] || stages[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + price(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six', 'six seven'][Math.max(0, $('tools').children.length - 4)];
-  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([img, n, text, id]) => `<button aria-label="${n}: ${text}" ${id === DRAG.id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}" ${id ? 'data-loop' : ''}`}>${pic(img)}<b>${n}</b></button>`).join('');
+  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([img, n, text, id]) => `<button aria-label="${n && `${n}: `}${text}" ${id === DRAG.id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}" ${id ? 'data-loop' : ''}`}>${pic(img)}${n && `<b>${n}</b>`}</button>`).join('');
   audio.setHeat(heat);
 }
 // The ghost: how many points the old game had after the same time. Green while the player is ahead.
@@ -203,7 +204,7 @@ const loops = s => s.grid.flatMap((c, i) => c?.s === 'loop' ? [i] : []);
 const held = s => [
   s.free > 0 && [tiles[E.PATCH], s.free, 'Free swap: swap any two neighbours, even without a match.'],
   s.drags > 0 && [tiles[E.MOUSE], s.drags, DRAG.text, DRAG.id],
-  loops(s).length > 0 && [zip, loops(s).length, LOOP_TEXT, 'loop'],
+  loops(s).length > 0 && [zip, '', LOOP_TEXT, 'loop'],   // never more than one
   E.lasts(s, 'twice') && [tiles[E.MONITOR], '×2', 'Your next move counts double.'],
   E.lasts(s, 'still') && [tiles[E.PAUSE], '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
 ].filter(Boolean);
@@ -559,10 +560,17 @@ function challengeOver(s) {
   soon(challengeResult, 1100);
 }
 // The clock of a challenge counts while the board is in front. It is kept outside the run, so a rewind gives no time back.
+let playing = 0;   // seconds with an open board since the last move
+function remember(count) {   // big data, see data.js. Who only looks at the board for longer than two minutes does not play
+  if (GOD || watching()) return;
+  const d = data(), now = Date.now();
+  count(d); clockIn(d, Math.min(120, playing), now, shift.get()?.since ?? now); playing = 0; keepData(d);
+}
 function tick() {
-  if (CHALLENGE === 'duel') return arena.tick();   // a duel never pauses
+  if (CHALLENGE === 'duel') { playing += !document.hidden; return arena.tick(); }   // a duel never pauses
   const s = S();
   if (!s || watching() || document.hidden || guide.open || !$('over').hidden || !(s.moves || s.score)) return;
+  playing++;
   const { rec } = slot();
   if (TAPE && ((mode() === 'free' && rec.t >= against().t) || timeUp())) { if (!busy) { audio.stopFan(); raceOver(s); } return; }   // free play has no end, so the race takes as long as the old game
   if (rec && !timeUp()) rec.t++;
@@ -591,9 +599,35 @@ function statistics(back) {
   const row = (id, rec, what, value, more = '') => `<li><span><b>${what}</b>${value}<small>${rec.label}${rec.coach ? ', with coach' : ''}</small></span>${canWatch(rec) ? `<button data-do="watch" data-id="${id}">Watch</button>` : ''}${canWatch(rec) && !/chain|burst/.test(id) ? `<button data-do="race" data-id="${id}">Race</button>` : ''}${more}</li>`;
   const show = { chain: v => `×${v}`, burst: v => `${num(v)} points`, score: v => `${num(v)} points`, moves: v => `${v} moves` };
   const { tries, won } = eased(CHALLENGE ? mainLog() : save.game.log), help = tries ? `<p>Tired defense: ${num(tries)} ${tries === 1 ? 'crash' : 'crashes'} made the next try easier, ${num(won)} ${won === 1 ? 'level' : 'levels'} won that way</p>` : '';
-  const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${minutes(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
-  screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}
+  const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${span(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
+  screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}${bigData()}
     <div class="bar"><button data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
+  for (const type of ['pointerover', 'click']) for (const q of $('over').querySelectorAll('.hours, .weeks')) q.addEventListener(type, e => { const { tip } = e.target.closest('[data-tip]')?.dataset || {}; if (tip) $('picked').textContent = tip; });
+}
+// You like big data? Totals from the statistics and the log, which go back to the first game, then what data.js counts.
+const OTHER = { [E.SCANNER]: 'Scanners', [E.LOG]: 'Log files', [E.TERM]: 'Terminators', [E.CD]: 'Driver CDs', [E.OLD_CODE]: 'Old code' };
+function bigData() {
+  const d = data(), modes = Object.values(stats().modes), { log } = CHALLENGE ? { log: mainLog() } : save.game, p = derive(log), all = k => modes.reduce((a, m) => a + (m[k] || 0), 0);
+  const short = n => n.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 }), date = day => new Date(`${day}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const facts = list => `<ul class="facts">${list.filter(([n]) => n).map(([n, what]) => `<li><b>${typeof n === 'number' ? num(n) : n}</b>${what}</li>`).join('')}</ul>`;
+  const floppies = d.tiles[E.DISK] || 0, tapes = d.tiles[E.TAPE] || 0, haul = Object.entries({ ...NAME, ...OTHER }).map(([t, name]) => [t, name, d.tiles[t] || 0]).filter(q => q[2]).sort((a, b) => b[2] - a[2]), most = haul[0]?.[2];
+  const special = [[headArt, 'Read heads', ['row', 'col']], [boltArt, 'Short circuits', ['bomb']], [tiles[E.MAGNET], 'Magnets', ['magnet']], [zip, 'Zip bombs', ['loop']]].map(([img, name, ks]) => [img, name, ...[d.made, d.fired].map(of => ks.reduce((a, k) => a + (of[k] || 0), 0))]);
+  const chains = [2, 3, 4, 5, 6, 7, 8].map(n => [n, Object.entries(d.chains).reduce((a, [k, v]) => a + (+k === n || n === 8 && k > 8 ? v : 0), 0)]), columns = (list, top, name = '') => `<div class="columns ${name}">${list.map(([n, label, tip]) => `<span ${tip ? `data-tip="${tip}"` : ''} ${n === top ? 'class="top"' : ''}>${label}<i style="height:${n / top * 100}%"></i></span>`).join('')}</div>`;
+  const odds = [[d.broken.floor, 'firewall layers broken'], [d.broken.lock, 'locks opened'], [d.acts.pair, 'pairs of specials'], [d.acts.slide, 'free swaps'], [d.acts.shift, 'lines dragged'], [d.acts.pick, 'tweezers'], [d.acts.solder, 'solder irons'], [d.acts.spray, 'ice sprays'], [d.acts.rewind, 'rewinds'], [Object.values(d.minis).reduce((a, b) => a + b, 0), 'mini-games won']];
+  const days = Object.keys(d.days).sort(), peak = d.hours.indexOf(Math.max(...d.hours)), when = `Mostly between ${peak}:00 and ${peak + 1}:00. ${peak < 5 || peak > 21 ? 'A night owl.' : peak < 9 ? 'An early bird.' : peak < 17 ? 'Does the boss know?' : 'The evening shift.'}`;
+  const today = new Date(), first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7 - 77, 12), busiest = Math.max(...Object.values(d.days));   // twelve weeks, from a Monday on
+  const cells = Array.from({ length: 84 }, (_, k) => { const day = new Date(first); day.setDate(day.getDate() + k); const key = dayOf(day), s = d.days[key]; return `<i ${s ? `class="d${Math.ceil(s / busiest * 4)}"` : day > today && key !== dayOf(today) ? 'class="next"' : ''} data-tip="${date(key)}: ${s ? span(s) : 'not a single tile'}"></i>`; });
+  return `<h2>Big data</h2><p>You like big data? We have big data for you.</p>
+    ${facts([[all('tiles'), 'tiles'], [all('moves'), 'moves'], [all('time') && span(all('time')), 'played'], [p.level - 1, 'levels won'], [p.allCrashes, p.allCrashes === 1 ? 'crash' : 'crashes'], [p.mined, 'coins mined']])}
+    ${days.length ? `<p class="aside">Everything below has been counted since ${date(days[0])}.</p>` : `<p>From now on every tile, every zip bomb and every hour counts. Come back after a level.</p>`}
+    ${haul.length ? `<h3>The haul</h3><ul class="bars">${haul.map(([t, name, n]) => `<li>${pic(tiles[t])}<span>${name}</span><i><i style="width:${n / most * 100}%"></i></i><b>${num(n)}</b></li>`).join('')}</ul>${floppies >= 100 && tapes >= 48 ? `<p class="aside">Your floppies hold ${floppies < 700 ? `${num(Math.round(floppies * 1.44))} MB` : `${num(floppies * 1.44 / 1000)} GB`} and make a stack of ${num(floppies * .0033)} m. Your tapes play for ${num(Math.floor(tapes / 24))} days, at 60 minutes each.</p>` : ''}
+    <h3>Specials</h3><table class="versus"><tr><td></td><th>Made</th><th>Set off</th></tr>${special.map(([img, name, made, fired]) => `<tr><th>${pic(img)}${name}</th><td>${num(made)}</td><td>${num(fired)}</td></tr>`).join('')}</table>` : ''}
+    ${chains.some(q => q[1]) ? `<h3>Chains</h3>${columns(chains.map(([n, v]) => [v, `<b>${short(v)}</b>`]), Math.max(...chains.map(q => q[1])))}<div class="axis even">${chains.map(([n]) => `<span>×${n}${n === 8 ? '+' : ''}</span>`).join('')}</div>` : ''}
+    ${days.length ? `<h3>When you play</h3><p id="picked" role="status">${when}</p>${columns(d.hours.map((s, h) => [s, '', `${h}:00 to ${h + 1}:00: ${s ? span(s) : 'never'}`]), d.hours[peak], 'hours')}<div class="axis"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+    <div class="weeks" role="img" aria-label="The last twelve weeks, day by day">${cells.join('')}</div><div class="axis"><span>12 weeks ago</span><span>this week</span></div>
+    ${facts([[days.length, days.length === 1 ? 'day' : 'days'], [streak(d.days), 'in a row'], [d.longest.day && span(d.longest.s), 'longest sitting']])}` : ''}
+    ${odds.some(q => q[0]) ? `<h3>Odds and ends</h3>${facts(odds)}` : ''}
+    <p class="aside">All of this stays on this device.</p>`;
 }
 // The player's own numbers, as a QR code and as a link. back: what happens on leaving.
 const real = () => derive(CHALLENGE ? mainLog() : save.game.log);   // the main game as it is now, also from a mode or a replay
@@ -1164,6 +1198,7 @@ async function run(act) {   // act: what the player does, see perform in record.
   if (CHALLENGE === 'free' && after.score > freeBest(after.setup)) (save.best.free ||= {})[setupKey(after.setup)] = after.score;
   if (rec) { noteAct(rec, from, after, steps, act); noteMove(rec, from, after, steps, act); }
   slot().run = after; store(save);   // save at once, reloading does not undo a move
+  remember(d => tally(d, from, steps, act));
   if (CHALLENGE === 'duel') arena.moved(steps);
   const got = earn(after, steps[0].k === 'mind' ? [] : steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
@@ -1197,6 +1232,7 @@ function coached() {
 // ---------- Input ----------
 const mini = createMini(view, audio, say, after => {
   slot().run = { ...S(), mini: after, moves: S().moves + 1 }; store(save);
+  remember(d => { if (E.won(S())) wonMini(d, after.k); });
   view.show(S()); hud(S()); say(defaultTip(S()));
   if (E.bonusOver(S())) finish();
 });

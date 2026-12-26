@@ -219,6 +219,33 @@ nav:has(#onward:not([hidden])) > :is(#map, #menu, #note) { visibility: hidden; }
 .records b { font-weight: 400; color: #ffd447; }
 .records small { font-size: 16px; color: var(--quiet); }
 .records button { flex: none; padding: 4px 10px; font-size: var(--small); }
+/* Big data: one colour for amounts, the largest one is bright */
+#over .facts { width: 100%; max-width: 440px; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#over .facts li { display: block; padding: 8px 4px; background: #2f2242; border-radius: 4px; text-align: center; font-size: var(--small); line-height: 1; color: var(--quiet); }
+.facts b { display: block; margin-bottom: 4px; white-space: nowrap; font-size: 24px; font-weight: 400; color: var(--glow); }
+#over .bars { width: 100%; max-width: 440px; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+#over .bars li { display: grid; grid-template-columns: 24px 104px 1fr 62px; align-items: center; gap: 8px; text-align: left; font-size: var(--small); line-height: 1; }
+#over .bars img { width: 24px; height: 24px; }
+.bars li > i { height: 14px; }
+.bars i i { display: block; height: 100%; min-width: 2px; background: #ffd447; }
+.bars b { font-weight: 400; text-align: right; }
+#over .versus th img { width: 24px; height: 24px; margin-right: 8px; vertical-align: middle; }
+.columns { width: 100%; max-width: 440px; height: 110px; display: flex; align-items: flex-end; gap: 6px; border-bottom: 2px solid #6d5590; }
+.columns span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
+.columns b { font-size: var(--small); font-weight: 400; line-height: 1.2; }
+.columns i { flex: 0 1 auto; min-height: 2px; background: #9a7fb8; }
+.columns .top i { background: #ffd447; }
+.columns.hours { height: 72px; gap: 2px; }
+.axis { width: 100%; max-width: 440px; margin-top: calc(-1 * var(--gap)); display: flex; justify-content: space-between; color: var(--quiet); font-size: 16px; line-height: 1; }
+.axis.even { gap: 6px; }
+.axis.even span { flex: 1; text-align: center; }
+.weeks { width: 100%; max-width: 440px; display: grid; grid: repeat(7, 14px) / auto-flow 1fr; gap: 2px; }
+.weeks i { background: #2f2242; }
+.weeks .next { background: none; }
+.weeks .d1 { background: #66551f; }
+.weeks .d2 { background: #997f2b; }
+.weeks .d3 { background: #ccaa39; }
+.weeks .d4 { background: #ffd447; }
 .versus { border-spacing: 18px 6px; text-align: right; }
 .versus th { font-weight: 400; color: var(--quiet); }
 .versus tr > :first-child { text-align: left; }

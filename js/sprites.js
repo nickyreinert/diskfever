@@ -163,6 +163,7 @@ export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM,
   for (const x of n > 1 ? [5, 14] : [14]) { p('#1d1428', x, 13, 9, 11); p('#c9d0d4', x + 2, 14, 5, 1); p('#c9d0d4', x + 2, 14, 1, 4); p('#c9d0d4', x + 6, 14, 1, 4); p('#f4f7f8', x + 1, 17, 7, 6); p('#1d1428', x + 4, 19, 1, 2); }
 }))]));
 export const headArt = sheet(PX, (p, g) => { g.drawImage(tiles[CHIP], 0, 0); p('#fff8e6', 0, 7, 24, 2); p('#fff8e6', 0, 14, 24, 2); });   // tile with a read head, for the rules
+export const boltArt = sheet(PX, (p, g) => { g.drawImage(tiles[CHIP], 0, 0); p('#1d1428', 7, 6, 11, 13); p('#ffd447', 12, 7, 3, 4); p('#ffd447', 9, 11, 7, 2); p('#ffd447', 10, 13, 3, 5); });   // tile with a short circuit
 export const tiltArt = sheet(PX, p => { for (const x of [3, 9, 15]) for (let k = 0; k < 7; k++) p(x > 9 ? '#fff8e6' : '#8f7aa8', x + k, 5 + k, 1, 14 - k * 2); });   // tiles slide sideways
 export const sector = [1, 2].map(n => sheet(26, p => {   // firewall: bricks, two layers have a bright edge
   p(n === 2 ? '#c07a3a' : '#8a3a2c', 0, 0, 26, 26); p('#431219', 1, 1, 24, 24);

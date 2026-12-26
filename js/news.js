@@ -1,7 +1,8 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.85', 'Big data at the end of the statistics: every tile, special tile and zip bomb you clear is counted from now on, and also when and how long you play. All of it stays on this device.'],
   ['2.84', 'Firewall cells with two layers carry a small 2: match there twice. The counter at the top counts layers, not cells.'],
-  ['2.83', 'A zip bomb on the board is a counter next to the energy now. Tap it, and the board shows where it is. Tips that are too long for that row make room again, the paper clip brings them back.'],
+  ['2.83', 'A zip bomb on the board shows an icon next to the energy now. Tap it, and the board shows where it is. Tips that are too long for that row make room again, the paper clip brings them back.'],
   ['2.82', 'Screen time reminder: Menu, Settings sets after how many minutes without a break it comes, or turns it off. It starts at 30.'],
   ['2.81', 'A reminder to take a break after half an hour.'],
   ['2.80', 'New under Game modes: the mini-games on their own, in the size you like. Sector scan has three upgrades to try there: Auto-open, Probe and Error log.'],

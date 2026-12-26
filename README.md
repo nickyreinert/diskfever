@@ -144,7 +144,7 @@ The log keeps `{ build: id }` for each finished part. The ids are older than the
 
 ## Zip bomb
 
-A chain of 5 leaves a zip bomb on a tile where the chain ended. The bomb unpacks only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times. While one lies on the board, a counter next to the energy says so, and a tap on it points at the tile.
+A chain of 5 leaves a zip bomb on a tile where the chain ended. The bomb unpacks only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times. While one lies on the board, an icon next to the energy says so, and a tap on it points at the tile.
 
 ## Compiler
 
@@ -197,6 +197,8 @@ From level 14 on every third level has another outline, see `js/shapes.js`. Leve
 ## Statistics, playback, ghost and coach
 
 Every game except bonus games, puzzles and the daily level is recorded: the board at the start and every action, about 13 bytes each. The state brings its own random numbers, so that is enough to play it again exactly. Statistics (in the menu) keeps the longest chain, the best single move, the most points and the longest game for each mode. All can be watched, whole games can also be played again as a race: the same board, and the clock shows how many points the ghost, the old game, had after the same time. In free play a race takes as long as the old game. A race can be kept, up to 20 games. If a later version changes the rules, playback notices it, because the points no longer match, and stops.
+
+Big data, the second half of the statistics, shows what the player has cleared, made and set off, and when they play: tiles by kind, special tiles, chains, hours of the day, the last twelve weeks and the longest sitting (five minutes without a touch end it). `js/data.js` counts every move from its steps since V2.85, in every mode, and keeps it in a place of its own in the storage of this device. It goes into no save code and no link. Time counts only with an open board, and two minutes per move at most. `node test/data.js` checks the counting.
 
 The coach (game modes and races) marks the best swap two moves ahead. It knows the board and how tiles fall, but not which new ones come: they count as unknown tiles that match nothing. See `js/record.js` and `js/coach.js`, `node test/record.js` checks both.
 
@@ -279,6 +281,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/progress.js`: saved game and save codes
 - `js/about.js`: the small help for one cell of the board
 - `js/sheet.js`: the level card with goal, heat, rules and reward, small on the map and large before a level
+- `js/data.js`: big data, what is counted and when somebody played
 - `js/record.js`, `js/coach.js`: recordings with records and playback, and the best move
 - `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.
 - `js/news.js`: what is new, one line per version. Opens once after an update with the lines the player has missed, and from the menu.
