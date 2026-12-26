@@ -11,7 +11,7 @@ export const CARDS = [
   { id: 'boot', name: 'Boot floppy', from: 1, text: n => `Every level starts with ${n} special ${n === 1 ? 'tile' : 'tiles'}.` },
   { id: 'cache', name: 'Write cache', from: 6, max: 4, tile: CHIP, text: n => ['Moves that match chips heat only half as much.', 'Moves that match chips heat only a quarter as much.', 'Moves that match chips heat only a tenth as much.', 'Moves that match chips add no heat.'][n - 1] },
   { id: 'sound', name: 'Sound card', from: 6, text: n => `From the 3rd chain reaction on, each one cools ${chill(n)}°.` },
-  { id: 'joy', name: 'Autofire', from: 1, tile: JOY, text: n => `Joystick matches also shoot ${n} random ${n === 1 ? 'tile' : 'tiles'}.` },
+  { id: 'joy', name: 'Autofire', from: 1, tile: JOY, text: n => `Your joystick matches also shoot ${n} random ${n === 1 ? 'tile' : 'tiles'}. Chain reactions do not.` },
   { id: 'tape', name: 'Tape drive', from: 9, tile: TAPE, text: n => `Tape matches give ${n} energy.` },
   { id: 'turbo', name: 'Turbo module', from: 9, text: n => `Matches of 4 or more give ${n} energy.` },
   { id: 'scan', name: 'Rootkit', from: FROM.virus, max: 5, text: n => `Deletes a scanner every ${n < 5 ? `${6 - n} moves` : 'move'}.` },
@@ -30,7 +30,7 @@ export const CARDS = [
 ];
 export const COMBOS = {
   water: { name: 'Water cooling', text: 'Every 5th move adds no heat.' },
-  volley: { name: 'Volley', text: 'Joystick matches shoot 3 more random tiles.' },
+  volley: { name: 'Volley', text: 'Autofire shoots 3 more random tiles.' },
   plant: { name: 'Power plant', text: 'Every level starts with 8 more energy.' },
   quarantine: { name: 'Blackout', text: 'When you delete a scanner, a second one goes with it.' },
   overkill: { name: 'Overkill', text: 'Every level starts with a magnet.' },

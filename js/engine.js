@@ -447,7 +447,7 @@ export function cascade(S, turn, hot = []) {
       if (kin(g.t) === DISK && g.cells.length >= 4) S.heat = Math.max(0, S.heat - 6 * count(S, 'box'));
       if (g.cells.length >= 5 && active(S.cards, 'drive')) S.heat = Math.max(0, S.heat - 12);
       if (kin(g.t) === CHIP) turn.chip = true;
-      if (kin(g.t) === JOY) for (let n = count(S, 'joy') + (active(S.cards, 'volley') ? 3 : 0); n > 0; n--) hits.push(Math.floor(rnd(S) * N));
+      if (turn.chain === 1 && kin(g.t) === JOY) for (let n = count(S, 'joy') + (active(S.cards, 'volley') ? 3 : 0); n > 0; n--) hits.push(Math.floor(rnd(S) * N));
     }
     for (const d of did.filter(q => q.g)) print(S, d, hot, hits);
     clear(S, turn, hits, made, [], did);

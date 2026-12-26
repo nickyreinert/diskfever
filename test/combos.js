@@ -37,6 +37,21 @@ assert(total(E.FROM.virus, E.PAIRS.quarantine, viruses) < total(E.FROM.virus, ['
   assert.deepEqual([[], E.PAIRS.drag].map(cards => E.slide({ ...S, cards }, ...swap).S.heat), [50, 50 - E.DRAG_COOL], 'drag');
   assert.deepEqual([['ups'], E.PAIRS.bypass].map(cards => E.slide({ ...S, cards, heat: 120 }, ...swap).S.heat), [60, 30], 'bypass');
 }
+// Autofire: only the match of the player shoots. In a chain reaction nothing goes that is not part of a line.
+{
+  let first = 0, later = 0;
+  for (let r = 0; r < 40; r++) for (const m of E.moves(board(12))) {
+    const B = { ...build(12, r, []), cards: Array(6).fill('joy') };
+    if (!E.moves(B).some(q => `${q}` === `${m}`)) continue;
+    let before = B;
+    for (const q of E.move(B, ...m).steps) {
+      const lines = new Set(E.groups(before.grid).flatMap(g => g.cells));
+      if (q.k === 'clear' && !q.blasts.length) { const shot = q.gone.filter(g => !lines.has(g.i)).length; if (q.chain === 1) first += shot; else { assert.equal(shot, 0, `chain ${q.chain}`); later++; } }
+      before = q.S;
+    }
+  }
+  assert(first > 0 && later > 0, 'autofire');
+}
 // What the cards add to a new level is shown before the first move, and only then
 {
   const all = ['boot', 'boot', 'defrag', 'tees', 'pad', 'himem', 'gfx', 'board', 'akku', 'psu'], names = S => gifts(S).map(q => q.name);

@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.87', 'Autofire only shoots on your own joystick matches, no longer in chain reactions. Late levels are played by you again, not by the board.'],
   ['2.86', 'Daisy Chain is easier and explains itself: cards that fit are bright, and the line below names the next one. More spare cards, friendlier deals, and a finish worth watching. The world map has real levels only, no mini-games, and you infiltrate regions there.'],
   ['2.85', 'Big data at the end of the statistics: every tile, special tile and zip bomb you clear is counted from now on, and also when and how long you play. All of it stays on this device.'],
   ['2.84', 'Firewall cells with two layers carry a small 2: match there twice. The counter at the top counts layers, not cells.'],
