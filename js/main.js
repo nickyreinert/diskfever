@@ -1,7 +1,7 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_SLOTS, MAX_TIRED } from './levels.js';
-import { card, offers, shuffled, shufflePrice, rankPrice, levelOf, topped, comboOf, gifts } from './cards.js';
+import { card, offers, shuffled, shufflePrice, rankPrice, RANK_STEP, levelOf, topped, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
 import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, underway, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
@@ -113,9 +113,9 @@ function hud(s, chain = 0) {
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : MINI ? `<b>${minutes(save.game.used)}</b>time` : `<b>${num(s.table ? arena.total(s) : CHALLENGE ? s.score : p.score + s.score)}</b>${s.table?.fields ? 'fields' : 'points'}`;
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
-  const next = nextStage(p.built, p.level), home = !DAILY && !BOOK && !CHALLENGE && !r && p.level >= E.FROM.workshop && next;
-  $('rig').hidden = !home;
-  if (home) $('rig').innerHTML = `${pic(stages[next[0].id])}<i class="life"><i style="width:${Math.min(1, p.code / next[0].cost) * 100}%"></i></i>`;
+  const goods = stock();
+  $('rig').hidden = !goods; $('map').hidden = !mapped();
+  if (goods) { $('rig').title = $('rig').ariaLabel = goods.name; $('rig').innerHTML = pic(goods.art) + (goods.stage ? `<i class="life"><i style="width:${goods.full * 100}%"></i></i>` : ''); }
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s) && !watching() && !s.table?.hands;
@@ -171,25 +171,6 @@ function challengeGoals(s) {
   const list = [limit ? [minutes(Math.max(0, limit - used)), 'Time left'] : [minutes(used), 'Time'], [s.moves, 'Moves'], [num(top), 'Best']];
   return list.map(([n, label]) => `<div><span><b>${n}</b><br>${label}</span></div>`).join('');
 }
-const slots = () => { $('slots').hidden = TAPE || MINI || CHALLENGE === 'duel' || progress().level <= E.FROM.cards; };
-const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
-function hand(back = () => { close(); rest(); }) {   // the installed cards. Coins buy them ranks once the workshop is open, only in the main game
-  const { cards, slots: room, level, built: parts, code } = progress(), have = [...new Set(cards)], sells = parts.length && have.length && !DAILY && !BOOK && !CHALLENGE && !save.game.replay;
-  const buy = id => { if (!sells || topped(cards, id)) return ''; const cost = rankPrice(cards, id), n = levelOf(cards, id) + 1; return `<button class="rank" data-do="rank" data-id="${id}" aria-label="${card(id).name}: rank ${n} for ${cost} coins" ${cost > code ? 'disabled' : ''}><b>Rank ${n}<i>${pic(coin)}${cost}</i></b><span>${card(id).text(n)}</span></button>`; };
-  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}${buy(id)}</li>`; };
-  screen(`<h2>Your cards</h2><p>${have.length} of ${room} slots used.${room < MAX_SLOTS ? ` Boss ${sectorOf(level) * SECTOR} adds one more.` : ''}</p>${sells ? `<p class="purse">${pic(coin)} ${num(code)} coins, for ranks or for the workshop.${S()?.moves ? ' A rank counts from the next board on.' : ''}</p>` : ''}<ul class="cards">${have.map(li).join('')}</ul>
-    <div class="bar"><button data-do="back">Back</button></div>`, { back, rank: id => {
-    const top = $('over').scrollTop, s = S();
-    save.game.log.push({ card: id, coins: rankPrice(cards, id) });
-    if (s && untouched(s) && !E.bonus(s)) {   // nothing has happened on this board yet: the same one again, with the new rank
-      const next = save.game.run = begin(save.game.seed, save.game.log);
-      if (save.game.rec) save.game.rec = beginTape(next, mode(), labelOf(next), save.coach);
-      view.show(next); hud(next);
-    }
-    store(save); audio.play('card'); show(earn(), 900); hand(back);
-    $('over').scrollTop = top;
-  } });
-}
 // Cards for a tile also work with the later ones of its family. Named once the player knows them.
 const cardText = (id, n) => {
   const also = Object.keys(E.NEW).filter(k => card(id).tile !== undefined && E.KIN[E.NEW[k]] === card(id).tile && progress().level >= E.FROM[k]).map(k => NAME[E.NEW[k]].toLowerCase());
@@ -244,6 +225,7 @@ const close = () => { $('over').hidden = true; $('board').focus({ preventScroll:
 // Every button is where the thumb expects it. Above: the workshop, one action of the page, the map. Below: Back and going on. A place without use stays empty.
 // A page without Back only leads on, so it has no upper row, except where it brings its own .head. What a page puts in there comes after the workshop: its action, and what it has in place of the map.
 const inMain = () => mode() === 'main' && !DAILY && !BOOK;   // also in its replays
+const mapped = () => inMain() && derive(save.game.log).level >= MAP_FROM;
 const corner = (id, name, art) => `<button class="tool" data-do="${id}">${pic(art)}${name}</button>`;
 function going() {   // what goes on at the bottom right. Empty while a mode has no game
   const { replay: r, log } = save.game, { level } = progress();
@@ -255,7 +237,7 @@ function frame(o) {
   if (!bar || o.className === 'watched') return;
   if (back && going() && !bar.querySelector('.go, .quiet')) bar.insertAdjacentHTML('beforeend', `<button class="go" data-do="on">${going()}</button>`);
   if (!own && !(inMain() && (back || o.querySelector('.logo')))) return;
-  const head = own || document.createElement('div'), [act = empty, place = inMain() && progress().level >= MAP_FROM ? corner('map', 'Map', icons.map) : empty] = [...head.children].map(b => b.outerHTML);
+  const head = own || document.createElement('div'), [act = empty, place = mapped() ? corner('map', 'Map', icons.map) : empty] = [...head.children].map(b => b.outerHTML);
   head.className = 'head'; head.innerHTML = `${shopButton() || empty}${act}${place}`;
   if (!own) o.prepend(head);
 }
@@ -267,13 +249,20 @@ function tell(id, at, text) {
   b.classList.add('new'); b.insertAdjacentHTML('beforeend', `<span class="bubble">${text}</span>`);
   setTimeout(() => { b.classList.remove('new'); b.querySelector('.bubble')?.remove(); }, 9000);
 }
-// The part in the works and how much code it has, as a button that opens the workshop. Empty before it opens and in a replay.
+// Coins buy something only in the main game itself.
+const trades = () => inMain() && !save.game.replay && progress().level >= E.FROM.workshop;
+// What the button to the workshop shows: the part in the works and how much of it is paid. Before the workshop opens it leads to the cards, and there is none without any.
+function stock() {
+  const p = progress(), stage = trades() && p.built.length ? nextStage(p.built, p.level) : undefined, parts = p.level >= E.FROM.workshop;
+  if (TAPE || MINI || CHALLENGE === 'duel' || p.level <= E.FROM.cards) return;
+  return { name: parts ? 'Workshop' : 'Cards', art: stage ? stages[stage[0].id] : parts ? stages.pc : signs.cards, stage, code: p.code, full: stage && Math.min(1, p.code / stage[0].cost) };
+}
 function shopButton() {
-  const p = progress(), stage = nextStage(p.built, p.level);
-  if (!inMain() || save.game.replay || p.level < E.FROM.workshop) return '';
-  if (!p.built.length || !stage) return `<button class="shop" data-do="shop">${pic(stages.pc)}<span>Workshop</span></button>`;
-  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), has = `${num(Math.min(cost, p.code))}\u00a0of\u00a0${cost}`;
-  return `<button class="shop" data-do="shop" aria-label="Workshop. ${name}: ${has} coins">${pic(stages[stage[0].id])}<span>Workshop: ${stage[0].name} ${has}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
+  const { name, art, stage, code, full } = stock() || {};
+  if (!name || !inMain()) return '';
+  if (!stage) return `<button class="shop" data-do="shop">${pic(art)}<span>${name}${trades() ? `: ${num(code)} coins` : ''}</span></button>`;
+  const { cost } = stage[0], has = `${num(Math.min(cost, code))}\u00a0of\u00a0${cost}`;
+  return `<button class="shop" data-do="shop" aria-label="Workshop. ${stage.map(q => q.name).join(' or ')}: ${has} coins">${pic(art)}<span>Workshop: ${stage[0].name} ${has}</span><i class="life"><i style="width:${full * 100}%"></i></i></button>`;
 }
 
 // ---------- Flow ----------
@@ -333,7 +322,7 @@ function trader() {
   select(`<h2>Trader</h2><p>${quip(trading(seed, log))}</p><p>One deal. You have ${num(p.score)} points.</p>`, list.map(d => `<button data-do="take" data-id="${d.id}" ${d.pay > p.score ? 'disabled' : ''}>${pic(d.card ? cardArt[d.card] : d.code ? coin : tiles[E.BAT])}<b>${d.name}</b><span>${d.text}</span><em>${num(d.pay)} points</em></button>`).join(''), '<button data-do="pass">No deal</button>', id => {
     const { pay, card, code, charge } = list.find(d => d.id === id);
     log.push({ pay, ...(card && { card }), ...(code && { code }), ...(charge && { charge }) });
-    store(save); slots(); show(earn(), 900); audio.play('card');
+    store(save); show(earn(), 900); audio.play('card');
     next();
   }, undefined, { pass: onward });
 }
@@ -342,7 +331,7 @@ function enter(mapped) {   // show the current level, new or loaded
   due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = true; view.ui.best = null; view.ui.drag = null; view.ui.shift = null; view.ui.spots = trail(s) >= STAYS ? s.zero.cells : null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || MINI || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
-  view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
+  view.show(s); hud(s); say(defaultTip(s)); guide.close(); close(); rest();
   banner();
   if (!opts.look && !CHALLENGE) return chooseLook(() => enter(mapped));   // not in the challenges: some run against the clock
   if ((mapped || (DAILY && !s.moves)) && !E.bonus(s) && !tour(s).length) {   // only on the way in, and not where Atto explains the level anyway
@@ -431,16 +420,11 @@ function maxOver(s) {
 }
 function endReplay() {
   clearTimeout(later); guide.close();
-  delete save.game.replay; store(save); banner(); slots();
+  delete save.game.replay; store(save); banner();
 }
 function backToGame() { endReplay(); next(); }
 function backToMap() { endReplay(); atlas.open(title); }   // where every replay starts
-function banner() {   // tells during the whole replay that it is one
-  const { replay: r, log } = save.game;
-  $('replay').hidden = !r;
-  $('case').classList.toggle('again', !!r);
-  if (r) $('replay').innerHTML = `<button>To level ${derive(log).level}</button>`;
-}
+const banner = () => $('case').classList.toggle('again', !!save.game.replay);   // tells during the whole replay that it is one
 function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
   modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, `<button class="go" data-do="go">${going()}</button>`,
@@ -473,7 +457,7 @@ function outOfBackups() {
   const p = progress(), to = derive(save.game.log.slice(0, p.checkpoint)).level, here = to === p.level, rich = !here && p.score >= p.price;
   screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Out of backups</h2>
     <p>${here ? 'They pulled the plug for good here. Try another region, or come back later. The others stay ours.' : rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}.`}${here ? '' : ` Back to level ${to} means: the levels, cards and points since then are lost.`}${p.built.length ? ' Your workshop stays as it is.' : ''}</p>
-    <div class="bar">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="fall">${here ? 'To the map' : `Back to level ${to}`}</button></div>`, {
+    <div class="bar">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button ${rich ? '' : 'class="go" '}data-do="fall">${here ? 'To the map' : `Back to level ${to}`}</button></div>`, {
     buy: () => { save.game.log.push({ buy: p.price }); audio.play('card'); startLevel(); },
     fall: () => { save.game.log = fallBack(save.game.log); store(save); next(); },
   });
@@ -1069,7 +1053,7 @@ function help(back) {
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: line up each file in order. Win: a card.')}
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good ones. Numbers count bad neighbours.')}
     ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: the next card needs the same symbol, or a number exactly one higher or lower.')}
-    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.${level > E.FROM.workshop ? ' Coins buy ranks, tap Cards.' : ''}`)}
+    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.${level > E.FROM.workshop ? ' Coins buy ranks in the workshop.' : ''}`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special, and a crash there costs no backup.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map, Escape to go back.</p><div class="bar"><button data-do="back">Back</button></div>`, { back });
@@ -1108,16 +1092,32 @@ function pickPart(then) {
   const { built: own, level } = progress(), list = nextStage(own, level);
   select(`<h2>Your next part</h2>${ladder(own)}<p>You have the ${list[0].cost} coins. Which one do you buy? You cannot change it later.</p>`, list.map(q => `<button data-do="take" data-id="${q.id}">${pic(stages[q.id])}<b>${q.name}</b><span>${q.from}</span><em>${effect(q, own)}</em></button>`).join(''), '', id => { save.game.log.push({ build: id }); finishParts(then, [id]); });
 }
-// The workshop itself: only to look at. back: what happens on leaving.
+const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
+// The workshop: the cards, which coins buy ranks for, and the parts. In a replay and on the daily level only to look at. back: what happens on leaving.
 function workshop(back) {
-  const { log } = save.game;
-  if (!derive(log).built.length) log.push({ build: STAGES[0][0].id });   // opened from the menu before Atto explained it
-  if (filled(derive(log))) return finishParts(() => workshop(back));
-  const p = progress(), stage = nextStage(p.built, p.level), solder = p.built.findLast(id => part(id).solder);
+  const { log } = save.game, open = trades();
+  if (open && !derive(log).built.length) log.push({ build: STAGES[0][0].id });   // opened from the menu before Atto explained it
+  if (open && filled(derive(log))) return finishParts(() => workshop(back));
+  const p = progress(), own = built(p), stage = open && nextStage(p.built, p.level), solder = own.findLast(id => part(id).solder), have = [...new Set(p.cards)];
   store(save);
-  screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${p.code / stage[0].cost * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins</div></div>
-    <p>${p.level <= E.FROM.workshop + 2 ? 'Code mines coins. Every win sends them home, and they buy the next part.' : stage.length > 1 ? 'You will pick one of the two.' : stage[0].from}</p>` : `<p>You own everything, from a microcontroller to an ${part(p.built.at(-1)).name}!</p>`}${ladder(p.built)}
-    <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button>${p.cards.length ? '<button data-do="cards">Ranks for cards</button>' : ''}</div>`, { back, cards: () => hand(() => workshop(back)) });
+  const buy = id => { if (!open || topped(p.cards, id)) return ''; const cost = rankPrice(p.cards, id), n = levelOf(p.cards, id) + 1; return `<button class="rank" data-do="rank" data-id="${id}" aria-label="${card(id).name}: rank ${n} for ${cost} coins" ${cost > p.code ? 'disabled' : ''}><b>Rank ${n}<i>${pic(coin)}${cost}</i></b><span>${card(id).text(n)}</span></button>`; };
+  const li = id => { const c = comboOf(id, p.cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(p.cards, id)}</b><span>${cardText(id, levelOf(p.cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}${buy(id)}</li>`; };
+  screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? '<p>As it was back then. A replay sells nothing.</p>' : ''}
+    <h3>${own.length ? 'Cards, ' : ''}${have.length} of ${p.slots} slots used</h3><ul class="cards">${have.map(li).join('')}</ul>${own.length ? `<h3>Parts</h3>${ladder(own)}
+    <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), own)}</span></li>`).join('')}</ul>` : ''}
+    <div id="about" popover>${open ? `<p>${stage ? `Coins buy the next part on their own.${stage.length > 1 ? ' You will pick one of the two.' : ''}` : 'You own every part there is.'}</p><p>${stage ? 'Or you spend them' : 'Spend your coins'} on ranks for your cards. A rank costs ${RANK_STEP} coins times its number and counts from the next board on.</p>` : '<p>A card comes every second level. The same card again ranks it up.</p>'}${p.slots < MAX_SLOTS ? `<p>Boss ${sectorOf(p.level) * SECTOR} adds one more slot.</p>` : ''}<button popovertarget="about" popovertargetaction="hide">Got it</button></div>
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover(), rank: id => {
+    const top = $('over').scrollTop, s = S();
+    save.game.log.push({ card: id, coins: rankPrice(p.cards, id) });
+    if (s && untouched(s) && !E.bonus(s)) {   // nothing has happened on this board yet: the same one again, with the new rank
+      const next = save.game.run = begin(save.game.seed, save.game.log);
+      if (save.game.rec) save.game.rec = beginTape(next, mode(), labelOf(next), save.coach);
+      view.show(next); hud(next);
+    }
+    store(save); audio.play('card'); show(earn(), 900); workshop(back);
+    $('over').scrollTop = top;
+  } });
+  $('over').querySelector('.head .shop')?.setAttribute('aria-current', 'page');
 }
 // After a win: the coins fly from the board to the part they are for, and its bar fills.
 function flow(code) {   // in the window after a win it stays
@@ -1147,7 +1147,6 @@ function choose() {
   const btn = (id, n) => `<button data-do="take" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}${tag(id, n)}</b><span>${cardText(id, n)}</span>${pairing(id)}</button>`;
   // Every slot with what is in it, so the choice can be made with the whole set in sight.
   const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li><button data-do="about" data-id="${have[i]}" aria-pressed="false">${pic(cardArt[have[i]])}<span>${card(have[i]).name}, ${rankOf(p.cards, have[i])}</span></button></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>${have.length ? '<p class="about" role="status">Tap a slot to see what it does.</p>' : ''}`;
-  slots();
   select(`<div class="head"></div><h2>${side ? 'Dead end cleared' : isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${!side && saves(p.level - 1) ? '<p>Backups refilled.</p>' : ''}
     <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
     ${p.cards.length ? '' : note('Take one! The same card again ranks it up.')}<h3 class="part">Install one</h3>`,
@@ -1487,7 +1486,6 @@ $('tracks').addEventListener('beforetoggle', e => {   // right above the player,
   const { top, right, width } = $('player').getBoundingClientRect();
   if (e.newState === 'open') Object.assign($('tracks').style, { bottom: `${innerHeight - top + 4}px`, right: `${document.documentElement.clientWidth - right}px`, width: `${width}px`, maxHeight: `${top - 12}px` });
 });
-$('slots').addEventListener('click', meta(() => { if (!pause()) hand(); }));
 for (const [id, art] of Object.entries(icons)) $(id).insertAdjacentHTML('afterbegin', pic(art));
 if (GOD) document.body.className = 'god';
 $('help').addEventListener('click', meta(() => {
@@ -1507,7 +1505,6 @@ $('stay').addEventListener('click', meta(maxx));
 $('never').addEventListener('change', e => { opts.asks = !e.target.checked; storeOpts(save); });
 $('rig').addEventListener('click', meta(() => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } }));
 $('menu').addEventListener('click', meta(() => { if ($('over').hidden) { roll.paused = true; title(); } }));
-$('map').hidden = DAILY || BOOK || !!CHALLENGE;
 if (CHALLENGE && !MINI) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
 $('case').classList.toggle('race', TAPE && !watching());
 setInterval(tick, 1000);
@@ -1529,7 +1526,6 @@ function hangUp() {   // closes the game. Only the installed app may do that, a 
 }
 $('map').addEventListener('click', meta(openMap));
 $('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.id === UPDATE.id) location.reload(); else if (b) { noticeOver(); readAbout(b.dataset.id); } });
-$('replay').addEventListener('click', e => { if (e.target.closest('button') && !pause()) backToGame(); });
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select') && !$('over').contains(e.target)) meta(openMap)(); });
 
 // ---------- App ----------
@@ -1588,7 +1584,7 @@ else {
   if (CHALLENGE === 'duel') save.game.run = null;   // the other player is gone after a reload
   if (BOOK && !allOpen && S()?.puzzle.n > book().last) save.game.run = null;   // from before the next ten puzzles had to be opened
   const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, running(derive(mainLog()))) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
-  slots(); view.show(s); hud(s); say(defaultTip(s));
+  view.show(s); hud(s); say(defaultTip(s));
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   const rival = fromLink(location.hash), first = { modes: modeMenu, stats: () => statistics(title) }[window.history.state?.view];   // rival: somebody's code was scanned. first: see goTo()
   window.history.replaceState({ ...window.history.state, view: undefined }, '');

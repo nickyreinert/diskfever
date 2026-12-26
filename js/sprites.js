@@ -217,12 +217,12 @@ export const swaps = sheet(PX, p => {   // two arrows, one each way
 
 // Buttons that are always there: cards, map, menu.
 export const icons = {
-  slots: sheet(PX, p => { for (const [x, y] of [[7, 2], [2, 7]]) { p('#07301f', x, y, 15, 14); p('#1a8a60', x + 1, y + 1, 13, 10); p('#6be39a', x + 1, y + 1, 13, 1); for (let k = 0; k < 5; k++) p('#ffd447', x + 2 + k * 2, y + 11, 1, 3); } p('#07301f', 6, 11, 5, 4); }),
   map: sheet(PX, p => { p('#2a1f1a', 5, 5, 3, 14); p('#2a1f1a', 5, 10, 14, 3); p('#2a1f1a', 16, 5, 3, 8); for (const [x, y, c] of [[2, 1, '#3f6df0'], [13, 1, '#d8361f'], [2, 15, '#1b7065']]) { p('#2a1f1a', x, y, 9, 8); p(c, x + 1, y + 1, 7, 6); } }),
   menu: sheet(PX, p => { for (const y of [4, 10, 16]) { p('#2a1f1a', 3, y, 18, 4); p('#6d624c', 3, y + 3, 18, 1); } }),
 };
 // More buttons in the same look, for the menu and the music player.
 export const signs = {
+  cards: sheet(PX, p => { for (const [x, y] of [[7, 2], [2, 7]]) { p('#07301f', x, y, 15, 14); p('#1a8a60', x + 1, y + 1, 13, 10); p('#6be39a', x + 1, y + 1, 13, 1); for (let k = 0; k < 5; k++) p('#ffd447', x + 2 + k * 2, y + 11, 1, 3); } p('#07301f', 6, 11, 5, 4); }),
   world: sheet(PX, p => { for (const [x, y, w, h] of [[7, 1, 10, 22], [4, 3, 16, 18], [2, 6, 20, 12]]) p('#2a1f1a', x, y, w, h); for (const [x, y, w, h] of [[8, 2, 8, 20], [5, 4, 14, 16], [3, 7, 18, 10]]) p('#23489a', x, y, w, h); for (const [x, y, w, h] of [[6, 4, 6, 5], [5, 7, 4, 3], [9, 11, 4, 7], [10, 17, 2, 3], [14, 5, 5, 6], [15, 11, 4, 5]]) p('#6be39a', x, y, w, h); }),
   office: sheet(PX, p => { p('#2a1f1a', 2, 1, 9, 9); p('#8df1fb', 3, 2, 7, 7); p('#2a1f1a', 6, 2, 1, 7); p('#2a1f1a', 12, 4, 10, 9); p('#3f6df0', 13, 5, 8, 6); p('#8fb0ff', 13, 5, 8, 1); p('#2a1f1a', 15, 13, 4, 2); p('#2a1f1a', 1, 15, 22, 3); p('#b06a35', 2, 15, 20, 2); for (const x of [2, 19]) p('#2a1f1a', x, 18, 3, 5); p('#2a1f1a', 12, 18, 7, 3); p('#b06a35', 13, 18, 5, 2); }),   // a window, a desk and a PC
   explain: sheet(PX, p => { p('#2a1f1a', 3, 1, 18, 22); p('#fff8e6', 4, 2, 16, 20); for (const [y, c] of [[4, '#d8361f'], [10, '#3f6df0'], [16, '#1b7065']]) { p(c, 6, y, 4, 4); p('#6d624c', 12, y + 1, 6, 2); } }),
