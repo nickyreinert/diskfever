@@ -89,8 +89,18 @@ const ATTACK = {
   drain: ['Energy drain', n => `Takes ${n} energy from your tools.`], turn: ['Gravity turn', () => 'Tiles then come from another side.'], fire: ['Fire', n => `Sets ${many(n)} on fire.`],
   mail: ['Log files', n => `Writes up to ${n} log files.`], popup: ['Warnings', n => `Opens up to ${n} warning windows.`],
 };
+// After a win in the main game: a window over the tools asks where to go on. The chains go on behind it. It is there for every level Score Maxxing is possible with, and not before the map is.
+const asks = s => E.won(s) && (opts.asks || !$('won').hidden) && mode() === 'main' && !DAILY && !BOOK && !save.game.replay && !E.bonus(s) && s.level >= MAP_FROM && node(progress())?.kind !== 'mystery';
+function ask(s) {
+  if ($('won').hidden) { $('won').querySelector('.gain').textContent = ''; $('never').checked = false; }
+  $('won').hidden = false;
+  $('won').querySelector('h2').textContent = s.boss ? 'Boss defeated' : `Level ${label(s.level, node(progress()))} cleared`;
+  $('won').querySelector('p').textContent = `${num(s.score)} points`;
+}
 function hud(s, chain = 0) {
-  $('onward').hidden = !E.won(s) || watching() || CHALLENGE === 'duel';   // won, but chains and zip bombs can still go on: watch them, or go on at once
+  const asking = asks(s);
+  if (asking) ask(s); else $('won').hidden = true;
+  $('onward').hidden = !E.won(s) || asking || watching() || CHALLENGE === 'duel';   // won, but chains and zip bombs can still go on: watch them, or go on at once
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
   const face = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
   if ($('face').src !== face) for (const icon of document.querySelectorAll('link[rel=icon]')) icon.href = face;   // the browser tab shows how hot it is
@@ -886,8 +896,8 @@ function settings() {
   if (roll.fast) { roll.fast = false; opts.tempo = roll.tempo; }   // a playback at double speed is no setting
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
-  const ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : [])], main = !DAILY && !BOOK && !CHALLENGE;
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button data-do="back">Back</button></div>`, {
+  const main = !DAILY && !BOOK && !CHALLENGE, ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : []), ...(main ? ['asks'] : [])];
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button data-do="back">Back</button></div>`, {
     back: title,
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
@@ -1080,15 +1090,16 @@ function workshop(back) {
     <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button>${p.cards.length ? '<button data-do="cards">Ranks for cards</button>' : ''}</div>`, { back, cards: () => hand(() => workshop(back)) });
 }
 // After a win: the coins fly from the board to the part they are for, and its bar fills.
-function flow(code) {
+function flow(code) {   // in the window after a win it stays
   const p = progress(), stage = nextStage(p.built, p.level);
   if (!code || !p.built.length || !stage) return;
   const { id, cost } = stage[0], box = document.createElement('div'), to = Math.min(1, p.code / cost);
   box.className = `flow${to === 1 ? ' full' : ''}`;
   box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.max(0, p.code - code) / cost * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
-  $('screen').append(box);
+  const stays = !$('won').hidden;
+  (stays ? $('won').querySelector('.gain') : $('screen')).append(box);
   setTimeout(() => { box.querySelector('.life i').style.width = `${to * 100}%`; audio.play('tick', { size: 8 }); }, 450);
-  setTimeout(() => box.remove(), 2200);
+  if (!stays) setTimeout(() => box.remove(), 2200);
 }
 function choose() {
   const p = progress(), have = [...new Set(p.cards)], full = have.length >= p.slots;
@@ -1165,6 +1176,8 @@ function finish() {
   const spot = node(progress()), dead = !!KINDS[spot?.kind]?.dead, k = position(save.game.seed, save.game.log).k;
   save.game.run = null; if (!spot?.more) record(save.game, s, dead ? k : undefined);
   if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
+    const asking = asks(s);
+    if (asking) ask(s);
     const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.cheat ? 0 : Math.round((100 - s.heat) * 5 * s.level);
     save.game.log.push(extra ? { win: s.score + bonus, ...(s.code >= 0 && { code: s.code }), ...(E.won(s) && bonusGift(s.level)) } : spoils(spot, s, bonus, progress()));
     const p = progress();
@@ -1173,9 +1186,11 @@ function finish() {
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
     say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and ${bonusGift(s.level).fix ? 'a backup' : 'a tool charge'}.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No reward this time.` : 'Puzzle skipped. No reward this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && spot.kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
     const code = p.built.length ? (save.game.log.at(-1).code || 0) + ('win' in save.game.log.at(-1) && mining(s.level)) : 0;
+    if (asking) { const { win, leg, side } = save.game.log.at(-1); $('won').querySelector('p').textContent = `${num(win ?? leg ?? side)} points`; }
     flow(code);
-    if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : dead ? 'Dead end cleared' : `Level ${label(s.level, spot)} cleared`);
+    if (!p.choosing && !asking) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : dead ? 'Dead end cleared' : `Level ${label(s.level, spot)} cleared`);
     const gain = save.game.log.findLast(cleared);
+    if (asking) { due = next; $('on').focus({ preventScroll: true }); return; }
     soon(spot?.kind === 'mystery' ? () => surprise(gain) : next, view.party(s) || (code ? 1900 : p.choosing ? 1100 : 1700));
     return;
   }
@@ -1457,6 +1472,9 @@ $('help').addEventListener('click', meta(() => {
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
 }));
 $('onward').addEventListener('click', meta(() => { clearTimeout(later); ahead(); }));
+$('on').addEventListener('click', meta(ahead));
+$('stay').addEventListener('click', meta(maxx));
+$('never').addEventListener('change', e => { opts.asks = !e.target.checked; storeOpts(save); });
 $('rig').addEventListener('click', meta(() => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } }));
 $('menu').addEventListener('click', meta(() => { if ($('over').hidden) { roll.paused = true; title(); } }));
 $('map').hidden = DAILY || BOOK || !!CHALLENGE;

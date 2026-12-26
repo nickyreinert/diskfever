@@ -111,7 +111,7 @@ export function load() {
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
   if (KEY !== MAIN && !GOD) save.awards = read(MAIN)?.awards || [];   // earned only there, shown everywhere
   const { margin, colour, ...opts } = save.opts;   // from before there was a look. Whoever changed one of them keeps both
-  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, motion: 100, alarm: 30, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
+  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, motion: 100, alarm: 30, asks: true, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
   for (const k of ['run', 'last']) if (save.game[k]?.grid?.some(c => c?.t === PIXEL)) save.game[k] = null;   // a picture of glowing pixels, from before the 0days: the level starts again with a new board
   return save;

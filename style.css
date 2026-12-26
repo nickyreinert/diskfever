@@ -145,6 +145,15 @@ nav .atto { width: 32px; height: 32px; }
 nav { display: flex; justify-content: space-between; gap: 2px; position: relative; }   /* five buttons, each as wide as its name */
 #onward { position: absolute; right: 0; bottom: 0; width: calc(50% - var(--gap) / 2); height: var(--bar); }   /* where going on is on every page */
 #onward[hidden] { display: none; }
+#won { position: fixed; inset: auto 0 0; z-index: 3; margin: 0 auto; max-width: 440px; padding: 14px 12px 12px; display: grid; gap: 10px; text-align: center; background: var(--dark); color: var(--glow); border-top: 4px solid #8f7aa8; border-radius: 6px 6px 0 0; box-shadow: 0 -4px 0 #0d081c59; }   /* after a win, over the tools */
+#won[hidden], #won .gain:empty { display: none; }
+.god #won { bottom: 46px; }
+#won :is(h2, p) { margin: 0; }
+#won label { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 32px; font-size: var(--small); }
+#won input { width: 24px; height: 24px; margin: 0; accent-color: #1b7065; }
+#won .bar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+#won .bar button { min-height: var(--bar); }
+#won .flow { position: relative; inset: auto; }
 nav:has(#onward:not([hidden])) > :is(#map, #menu, #note) { visibility: hidden; }   /* it lies on top of them */
 @media (max-width: 359px) { nav button { gap: 3px; font-size: var(--small); } nav .atto { width: 24px; height: 24px; } #note { min-width: 32px; } }
 
@@ -589,6 +598,7 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   #tools:is(.five, .six) { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
   #note { display: none; }
   #player { display: flex; align-items: center; gap: 6px; position: static; grid-row: 7; align-self: end; width: auto; border: 0; }   /* room enough, so always open, at the bottom */
+  #won, .god #won { position: absolute; inset: auto 22px 12px 0; margin: 0; max-width: none; border-radius: 6px; }   /* in the right column, over the tools */
   #screen { grid-area: 1 / 1 / 8 / 2; margin: 0 0 0 -10px; align-self: start; }
   body:has(#over[hidden]) #earned { inset: auto 24px 84px auto; }   /* the free corner above the player, not the board */
 }

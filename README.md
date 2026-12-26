@@ -104,6 +104,8 @@ From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regio
 
 As soon as a level is won, Continue lies at the bottom right (`#onward`), also while a chain or a zip bomb still plays out. It ends the animation and goes on at once. The move is worked out before it is shown, so nothing is lost.
 
+In the main game a window lies there instead (`#won`): the points, the coins on their way to the workshop, and two buttons, Score Maxxing on the left and Go on on the right. It comes with every level Score Maxxing is possible with, so not before the map and not after a bonus game or a mystery. Never ask again turns it off, After a win in the settings turns it on again.
+
 In Sector scan a tap marks a sector and holding it opens it (`dig()` in `js/main.js`). Open and Mark swap the two, the right mouse button does the same as holding.
 
 Screen time reminder (`js/agents.js`): a slider in the settings says after how many minutes without a break of five minutes it comes, 5 to 120, or never. The default is 30. It looks different each time. Its left button closes the game, as far as the browser allows it: the installed app closes, a tab shows a last page. It waits for a quiet moment on the board, a clock stands still meanwhile, and it stays out of duels.
