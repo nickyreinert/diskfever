@@ -661,14 +661,14 @@ async function playOut() {
 }
 
 // ---------- Achievements ----------
-const notices = [];
+const notices = [], UPDATE = { id: 'update', name: 'New version', text: 'Tap to load it', art: tiles[E.DISK] };
 let noticed;
-function notice() {   // one at a time, over the name of the level. A tap opens the list at this entry
+function notice() {   // one at a time, over the name of the level. A tap opens the list at this entry, or loads the new version
   const a = notices[0];
   if (!a) return;
-  $('earned').innerHTML = `<button data-id="${a.id}">${pic(badge[a.id])}<span><b>${a.name}</b><br>${a.secret ? '0day found' : 'Achievement earned'}</span></button>`;
-  audio.play('award');
-  noticed = setTimeout(noticeOver, 3500);
+  $('earned').innerHTML = `<button data-id="${a.id}">${pic(a.art || badge[a.id])}<span><b>${a.name}</b><br>${a === UPDATE ? a.text : a.secret ? '0day found' : 'Achievement earned'}</span></button>`;
+  if (a !== UPDATE) audio.play('award');
+  noticed = setTimeout(noticeOver, a === UPDATE ? 10000 : 3500);
 }
 function noticeOver() { clearTimeout(noticed); $('earned').innerHTML = ''; notices.shift(); setTimeout(notice, 300); }
 function readAbout(id) {   // whatever is on the screen comes back afterwards, just as it was
@@ -1338,7 +1338,7 @@ if (CHALLENGE) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help'
 $('case').classList.toggle('race', TAPE && !watching());
 setInterval(tick, 1000);
 $('map').addEventListener('click', meta(openMap));
-$('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { noticeOver(); readAbout(b.dataset.id); } });
+$('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.id === UPDATE.id) location.reload(); else if (b) { noticeOver(); readAbout(b.dataset.id); } });
 $('replay').addEventListener('click', e => { if (e.target.closest('button') && !pause()) backToGame(); });
 addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, textarea, select') && !$('over').contains(e.target)) meta(openMap)(); });
 
@@ -1360,8 +1360,8 @@ addEventListener('keydown', () => tapped(false), true);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });
 if (self === top && 'serviceWorker' in navigator) {
   const { serviceWorker } = navigator;
-  if (serviceWorker.controller) serviceWorker.addEventListener('controllerchange', () => { if (!navigator.userActivation?.hasBeenActive) location.reload(); });   // a new version is there and nobody has touched anything yet. Otherwise it waits for the next start
-  serviceWorker.register('sw.js').catch(() => { /* works without offline mode */ });
+  if (serviceWorker.controller) serviceWorker.addEventListener('controllerchange', () => { if (navigator.userActivation?.hasBeenActive) show([UPDATE]); else location.reload(); });   // a new version is there. It shows at once if nobody has touched anything yet, otherwise with a tap on the note or at the next start
+  serviceWorker.register('sw.js').then(reg => document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => { /* no network */ }); })).catch(() => { /* works without offline mode */ });
 }
 
 // ---------- God mode ----------
