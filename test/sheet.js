@@ -1,6 +1,6 @@
 // The level card: always the same four rows, every entry explained, and nothing revealed about a mystery node. Usage: node test/sheet.js
 import assert from 'node:assert/strict';
-import { moves, move } from '../js/engine.js';
+import { moves, move, TERM, LINK_COOL, LINK_HEAT } from '../js/engine.js';
 import { build } from '../js/levels.js';
 import { stepAt, traits, MAP_FROM } from '../js/map.js';
 import { derive, history } from '../js/progress.js';
@@ -40,6 +40,7 @@ assert(moods.hot && moods.short, 'harder nodes are marked');
         const lines = about(S, i);
         assert(!c || c.t === 'h' || lines.length > 0 && lines.every(q => q.length < 130 && !/undefined|NaN|null/.test(q)), `level ${n}: ${c?.t} ${lines}`);
         for (const q of lines) seen.add(q.split(/[:. ]/)[0]);
+        if (c?.t === TERM) for (const heat of [LINK_COOL, LINK_HEAT]) assert(lines.some(q => q.includes(`${heat}°`)), 'the help of a terminator tells what it does');
       });
       if (S.puzzle || !moves(S).length) break;
       S = move({ ...S, heat: 0 }, ...moves(S)[0]).S;

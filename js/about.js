@@ -30,6 +30,8 @@ export function about(S, i) {
   return [
     blocked(S, i) && `Warning window: clear next to it to close it. Another one opens every ${POPUP} moves.`,
     KIND[c.t]?.(S) || TILE[c.t],
+    c.t === TERM && `With both in place, every tile cleared on the cable cools ${LINK_COOL}°.`,
+    c.t === TERM && `With one missing: ${LINK_HEAT}° more every move, until you clear the tile on the open end.`,
     n && `Your goal: ${n} more.`,
     S.boss?.weak === c.t && 'Weak spot: triple damage to the boss.',
     SPECIAL[c.s]?.(S),
