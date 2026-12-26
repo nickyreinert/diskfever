@@ -60,7 +60,7 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 | --- | --- | --- |
 | Normal | as usual | card on even levels, points, coins |
 | Shortcut | clearly hotter and more to do, instead of three | like the last level of the long way |
-| Overclocked | dead end, clearly harder | pick from 3 cards or extra coins |
+| Overclocked | dead end, a bit harder | pick from 3 cards or extra coins |
 | Repair shop | dead end | one backup back, but no coins and no cooling bonus |
 | Trader | dead end | one deal for points: card rank, tool charge or coins |
 | Mystery | dead end, unknown | cards, coins, tool charge, a backup or a trainer module |
