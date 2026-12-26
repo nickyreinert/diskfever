@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.71', 'The AI now comes at level 70 and the AGI at level 90, no matter how many coins you mine before. If you already have one, you keep it.'],
   ['2.70', 'Dead ends are safe: a crash there costs no backup and only leads back to where the dead end branches off.'],
   ['2.69', 'The AI has a button of its own: turn it off if you want to find the moves yourself. While it is on, it takes 0.5 energy per move.'],
   ['2.68', 'The blue line between two tiles is the move your AI suggests. Hold a finger on one of them to read it.'],

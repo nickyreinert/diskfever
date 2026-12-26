@@ -10,7 +10,7 @@ export const MAX_CODE = 50;    // the most a single level can give. Mirrored scr
 // The solder iron makes short circuits. They go off when matched, neighbouring ones together. r: how far one reaches, 1 is 3×3.
 const side = r => 2 * r + 1;
 
-// In building order. A stage with two entries is a choice: the player gets one of them. cost: code it takes. from: how it grows out of the part before. solder: changes the solder iron. act: only from the level of the second act on.
+// In building order. A stage with two entries is a choice: the player gets one of them. cost: code it takes. from: how it grows out of the part before. solder: changes the solder iron. act: only from the level of the second act on. at: not finished before that level, however many coins there are.
 export const AGI = 'mind';
 // The ids are older than the names. They are in the logs of all players, so they stay.
 export const STAGES = [
@@ -20,8 +20,8 @@ export const STAGES = [
   [{ id: 'board', name: 'Server rack', cost: 90, solder: true, from: 'Full of graphics cards. The heating stays off this winter.', text: (built, r = 1) => `First use per level: a row of short circuits. Match one for an 8×${side(r)} blast.` },
     { id: 'pocket', name: 'Mini server', cost: 90, solder: true, from: 'Small, quiet, and it hardly needs any power.', text: (built, r = 1) => `Every use costs ${POCKET_COST} energy instead of 9. The first one still blasts ${side(r) + 1}×${side(r) + 1}.` }],
   [{ id: 'pc', name: 'Data centre', cost: 110, solder: true, from: 'Rows and rows of racks. The neighbours think it is a sauna.', text: (built, r = 1) => built.includes('pocket') ? `First use per level: a row of short circuits, an 8×${side(r)} blast. Every use still costs ${POCKET_COST} energy.` : 'First use per level: short circuits across a row and a column. Match one to blow them all.' }],
-  [{ id: 'ai', name: 'AI', cost: 220, from: 'It lives in the data centre, reads along and has opinions.', text: () => `Marks a strong move for you with a blue line between two tiles. Takes ${THINK} energy per move, and you can turn it off.` }],
-  [{ id: AGI, name: 'AGI', cost: 415, from: 'The AI has read the whole internet. Twice. Now it writes its own code.', text: () => 'Runs one of three programs for you, once per level. The coins you mine in a level charge it. And only the AGI can outsmart the admin in level 100.' }],
+  [{ id: 'ai', name: 'AI', cost: 220, at: 70, from: 'It lives in the data centre, reads along and has opinions.', text: () => `Marks a strong move for you with a blue line between two tiles. Takes ${THINK} energy per move, and you can turn it off.` }],
+  [{ id: AGI, name: 'AGI', cost: 415, at: 90, from: 'The AI has read the whole internet. Twice. Now it writes its own code.', text: () => 'Runs one of three programs for you, once per level. The coins you mine in a level charge it. And only the AGI can outsmart the admin in level 100.' }],
   [{ id: 'mind2', name: 'AGI 95', cost: 420, act: SERVER.first, from: 'Now with a Start button.', text: () => 'Runs twice per level. Every run needs a charge of its own.' }],
   [{ id: 'mind3', name: 'AGI 2000', cost: 520, act: SERVER.first, from: 'The millennium bug was afraid of it.', text: () => 'Starts every level with a full charge.' }],
   [{ id: 'mind4', name: 'AGI XP', cost: 650, act: SERVER.first, from: 'Green hills, blue sky, total control.', text: () => `Runs as often as you charge it. Every run also cools the PC by ${CHILL}°.` }],
@@ -33,7 +33,8 @@ export const inOrder = built => built.every((id, i) => STAGES[i]?.some(p => p.id
 export const sealed = p => p.level === FROM.finale && !p.built.includes(AGI);
 // level: the current one, because the last stages belong to the second act.
 export const nextStage = (built, level = Infinity) => STAGES[built.length]?.[0].act > level ? undefined : STAGES[built.length];
-export const filled = ({ built, code, level }) => code >= (nextStage(built, level)?.[0].cost ?? Infinity);
+export const early = ({ built, level }) => nextStage(built, level)?.[0].at > level;   // the next part waits for its level
+export const filled = p => p.code >= (nextStage(p.built, p.level)?.[0].cost ?? Infinity) && !early(p);
 export const solderText = ({ built = [], cards = [], soldered }) => part(!soldered && built.findLast(id => part(id)?.solder) || 'sand').text(built, 1 + cards.filter(c => c === 'board').length);
 
 // What the CPUs of the server mine when a level is won: every one that was taken over before.

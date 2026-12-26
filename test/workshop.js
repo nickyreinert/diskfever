@@ -40,7 +40,18 @@ assert.equal(filled({ built: ['sand'], code: part('silicon').cost }), true);
   assert.deepEqual(go([...before, ...wins(1, 50)]), [['silicon'], 40, 1]);
   assert.deepEqual(go([...before.filter(e => !e.build), ...wins(9, 100)]), [[], need - 10 + 900, 0], 'closed');
   assert.deepEqual(go([...before, ...wins(10, 100)]), [['silicon', 'chip'], need - 10 + 1000 - cost(['silicon', 'chip']), 2], 'it stops at the choice');
-  const rich = [...before, ...wins(30, 100)];
+  const early = [...before, ...wins(30, 100)];   // coins alone do not bring the AI and the AGI early
+  assemble(early); early.push({ build: 'pocket' });
+  assert.deepEqual([assemble(early), nextStage(derive(early).built, derive(early).level)[0].id, filled(derive(early))], [['pc'], 'ai', false]);
+  const { code } = derive(early);
+  for (const [id, at] of [['ai', 70], ['mind', 90]]) {
+    early.push(...wins(at - 1 - derive(early).level, 0)); assert.deepEqual([derive(early).level, assemble(early)], [at - 1, []]);
+    early.push(...wins(1, 0)); assert.deepEqual([derive(early).level, assemble(early)], [at, [id]]);
+  }
+  assert.equal(derive(early).code, code - cost(['ai', 'mind']), 'what came in while waiting is kept');
+  assert.deepEqual([69, 70, 89, 90].map(n => typical(n).at(-1)), ['pc', 'ai', 'ai', 'mind']);
+  assert(derive([...wins(50), ...builds(['sand', 'silicon', 'chip', 'board', 'pc', 'ai'])]).built.includes('ai'), 'who has it keeps it');
+  const rich = [...before, ...wins(80, 100)];
   assemble(rich); rich.push({ build: 'pocket' });
   assert.deepEqual([assemble(rich), derive(rich).built, assemble(rich)], [['pc', 'ai', 'mind'], POCKET.filter(id => !part(id).act), []]);
   assert.equal(derive([...wins(24), ...builds(['sand', 'silicon']), { skip: 1 }]).choosing, false);
