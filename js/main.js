@@ -14,7 +14,7 @@ import { playHall } from './hall.js';
 import { playWorld } from './planet.js';
 import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, unknown, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -133,7 +133,7 @@ function hud(s, chain = 0) {
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${(id === 'quit' ? BOOK && !skipTo(s.puzzle.n) : !s.puzzle.prev) ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${t === SWITCH ? E.owns(s, t.id) : tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${price(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id] || stages[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + price(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six', 'six seven'][Math.max(0, $('tools').children.length - 4)];
-  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([t, n, text, id]) => `<button aria-label="${n}: ${text}" ${id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}"`}>${pic(tiles[t])}<b>${n}</b></button>`).join('');
+  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([img, n, text, id]) => `<button aria-label="${n}: ${text}" ${id === DRAG.id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}" ${id ? 'data-loop' : ''}`}>${pic(img)}<b>${n}</b></button>`).join('');
   audio.setHeat(heat);
 }
 // The ghost: how many points the old game had after the same time. Green while the player is ahead.
@@ -184,17 +184,28 @@ const cardText = (id, n) => {
   const also = Object.keys(E.NEW).filter(k => card(id).tile !== undefined && E.KIN[E.NEW[k]] === card(id).tile && progress().level >= E.FROM[k]).map(k => NAME[E.NEW[k]].toLowerCase());
   return card(id).text(n) + (also.length ? ` Also for ${also.join(' and ')}.` : '');
 };
-const say = text => { $('msg').textContent = text; };
+// Two lines next to the counters. A text that does not fit there covers them for a moment, then a button brings it back.
+let covering;
+function say(text, asked) {
+  const row = $('support'), was = row.className, bare = t => t.replace(/\d+/g, ''), same = !asked && was && bare(text) === bare($('msg').textContent);   // after every move the same tip comes with another number
+  row.className = ''; $('msg').textContent = text;
+  if (!same) clearTimeout(covering);
+  if ($('msg').offsetHeight <= row.offsetHeight) return clearTimeout(covering);
+  row.className = same ? was : 'long';
+  if (!same) covering = setTimeout(() => { row.className = 'short'; }, 4000);
+}
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
 const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. ${['left', 'right'].includes(s.dir) ? `Tiles slide to the ${s.dir}.` : 'Each swap must line up three.'}` : 'Dead end: it cannot be solved from here. Undo your last swap.';
 // A line drag is armed like a tool, but it comes from the mice.
 const DRAG = { id: 'shift', text: 'Drag a whole row or column. It wraps around.' };
-// Abilities waiting to be used: picture, amount, what they do, and the id of the one that has to be armed.
+const loops = s => s.grid.flatMap((c, i) => c?.s === 'loop' ? [i] : []);
+// Abilities waiting to be used and zip bombs on the board: picture, amount, what they do, and the id of the one that has to be armed or shown.
 const held = s => [
-  s.free > 0 && [E.PATCH, s.free, 'Free swap: swap any two neighbours, even without a match.'],
-  s.drags > 0 && [E.MOUSE, s.drags, DRAG.text, DRAG.id],
-  E.lasts(s, 'twice') && [E.MONITOR, '×2', 'Your next move counts double.'],
-  E.lasts(s, 'still') && [E.PAUSE, '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
+  s.free > 0 && [tiles[E.PATCH], s.free, 'Free swap: swap any two neighbours, even without a match.'],
+  s.drags > 0 && [tiles[E.MOUSE], s.drags, DRAG.text, DRAG.id],
+  loops(s).length > 0 && [zip, loops(s).length, LOOP_TEXT, 'loop'],
+  E.lasts(s, 'twice') && [tiles[E.MONITOR], '×2', 'Your next move counts double.'],
+  E.lasts(s, 'still') && [tiles[E.PAUSE], '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
 ].filter(Boolean);
 const inMoves = (every, s) => { const n = every - s.moves % every; return `${n} ${n === 1 ? 'move' : 'moves'}`; };
 const virusTip = s => s.grid.some(c => c?.t === E.SCANNER) && !s.boss ? `Match next to a scanner to delete it. ${s.target ? `The marked tile becomes a scanner ${E.untilSpread(s) > 1 ? `in ${E.untilSpread(s)} moves` : 'after this move'}.` : ''}` : '';
@@ -206,7 +217,7 @@ const lateTip = s => E.trialLeft(s) ? `Driver CD: matches leave a read head for 
   : s.pipe ? `Vents: ${s.pipe.open.length} of ${E.PIPE} open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move: duplex.` : s.grid.some(c => c?.t === E.QUBIT) ? 'Lines can jump over a quantum block.' : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -879,8 +890,8 @@ function modes() {
 function modeMenu() {
   screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
 }
-const LOOP_TEXT = `Zip bomb: line it up with two of its kind. It unpacks ${E.LOOP} times, and the falling tiles fit together.`;
-const loopHelp = () => ({ text: `A chain of ${E.LOOP_CHAIN}! ${LOOP_TEXT}`, look: s => s.grid.flatMap((c, i) => c?.s === 'loop' ? [i] : []) });
+const LOOP_TEXT = `Zip bomb: match it, and the falling tiles fit together ${E.LOOP} times.`;
+const loopHelp = () => ({ text: `A chain of ${E.LOOP_CHAIN}! ${LOOP_TEXT}`, look: loops });
 // What Atto told about the level on the screen, to hear it again from the menu.
 function levelHelp(s) {
   const hello = isEntry(s.level) && theme(areaOf(s.level)).hello;
@@ -1196,7 +1207,7 @@ async function trySwap(a, b) {
   if (E.canSlide(S(), a, b)) return run(['slide', a, b]);
   busy = true; view.ui.sel = -1;
   await view.refuse(a, b);
-  if ([a, b].some(i => S().grid[i]?.s === 'loop')) say(LOOP_TEXT);
+  if ([a, b].some(i => S().grid[i]?.s === 'loop')) say('A swap alone does not set off a zip bomb.');
   if (S().puzzle) say(S().puzzle.left ? whyNot(S().grid[a], S().grid[b]) : defaultTip(S()));
   busy = false;
 }
@@ -1210,7 +1221,7 @@ function tap(i) {
   const { sel } = view.ui;
   if (sel < 0 && S().grid[i].t === E.STONE) { audio.play('nope'); return say(whyNot(S().grid[i])); }
   if (sel >= 0 && E.adjacent(sel, i)) trySwap(sel, i);
-  else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); if (S().grid[i].s === 'loop') say(LOOP_TEXT); }
+  else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
 }
 function showPuzzle() {   // after undo or restart
   store(save);
@@ -1356,9 +1367,12 @@ $('board').addEventListener('keydown', e => {
 });
 $('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { audio.start(); arm(b.dataset.tool); } });
 function explain(text) {   // what is it? tap it, and the answer goes away again
-  audio.start(); audio.play('select'); say(text);
+  audio.start(); audio.play('select'); say(text, true);
   clearTimeout(asked);
   asked = setTimeout(() => { if (S() && !busy) say(defaultTip(S())); }, 4000);
+}
+function point(cells) {   // here it is: everything else goes dark for a moment
+  view.ui.look = cells; setTimeout(() => { if (view.ui.look === cells) view.ui.look = null; }, 1500);
 }
 function armDrag() {
   if (locked() || !S().drags) return;
@@ -1372,7 +1386,8 @@ function letGo() {   // the line drops into its new place
   if (d) run(['shift', d.i, d.axis, d.n]);
 }
 const stuck = () => { audio.play('nope'); say('Something in that line is stuck.'); };
-$('held').addEventListener('click', e => { if (e.target.closest('[data-arm]')) return armDrag(); const b = e.target.closest('[data-about]'); if (b) explain(b.dataset.about); });
+$('held').addEventListener('click', e => { if (e.target.closest('[data-arm]')) return armDrag(); const b = e.target.closest('[data-about]'); if (!b) return; explain(b.dataset.about); if ('loop' in b.dataset && !locked()) point(loops(S())); });
+$('more').addEventListener('click', () => explain($('msg').textContent));
 $('goals').addEventListener('click', e => { if (e.target.closest('.boss') && S()?.boss && !locked()) explain(attackTip(S())); });
 $('note').innerHTML = pic(signs.on); $('skip').innerHTML = pic(signs.skip);
 $('player').addEventListener('click', e => {

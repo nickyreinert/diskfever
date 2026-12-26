@@ -207,6 +207,9 @@ export const programs = {
   clean: sheet(PX, p => { for (let k = 0; k < 11; k++) p('#c8702f', 20 - k, 1 + k, 3, 2); p('#e5432d', 7, 11, 6, 3); for (let k = 0; k < 7; k++) { p('#7a4a05', 5 - k * 0.6 | 0, 14 + k, 11, 1); p('#ffd447', 6 - k * 0.6 | 0, 14 + k, 9, 1); } for (const x of [5, 8, 11]) p('#a87828', x, 16, 1, 5); for (const [x, y] of [[17, 17], [20, 14], [19, 20]]) p('#c9f6fb', x, y, 2, 2); }),
   build: sheet(PX, p => { p('#1d1428', 9, 9, 14, 14); p('#ffd447', 10, 10, 12, 12); p('#1d1428', 12, 12, 8, 8); p('#ffd447', 16, 13, 2, 2); p('#ffd447', 14, 15, 4, 1); p('#ffd447', 14, 16, 2, 3); for (let k = 0; k < 9; k++) p('#e6ecee', 3 + k, 3 + k, 4, 3); p('#e6ecee', 0, 1, 3, 5); p('#e6ecee', 2, 0, 5, 3); p('#8d9aa0', 6, 8, 5, 1); }),
 };
+export const zip = sheet(PX, p => {   // the zip bomb as a counter: the arrow that runs round on its tile
+  for (const [x, y, w, h] of [[6, 3, 13, 3], [17, 5, 3, 14], [6, 17, 13, 3], [4, 11, 3, 7]]) p('#8df1fb', x, y, w, h); p('#ffd447', 17, 5, 3, 6); p('#8df1fb', 1, 11, 9, 1); p('#8df1fb', 2, 10, 7, 1); p('#8df1fb', 3, 9, 5, 1); p('#8df1fb', 4, 8, 3, 1); p('#8df1fb', 5, 7); p('#fff8e6', 6, 3, 13, 1);
+});
 export const swaps = sheet(PX, p => {   // two arrows, one each way
   for (const [c, d] of [['#8f7aa8', 1], ['#fff8e6', 0]]) { p(c, 3 + d, 7 + d, 13, 3); p(c, 8 + d, 15 + d, 13, 3); for (let k = 0; k < 5; k++) { p(c, 16 + k + d, 4 + k + d, 1, 9 - k * 2); p(c, 7 - k + d, 12 + k + d, 1, 9 - k * 2); } }
 });

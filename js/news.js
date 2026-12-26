@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.83', 'A zip bomb on the board is a counter next to the energy now. Tap it, and the board shows where it is. Tips that are too long for that row make room again, the paper clip brings them back.'],
   ['2.82', 'Screen time reminder: Menu, Settings sets after how many minutes without a break it comes, or turns it off. It starts at 30.'],
   ['2.81', 'A reminder to take a break after half an hour.'],
   ['2.80', 'New under Game modes: the mini-games on their own, in the size you like. Sector scan has three upgrades to try there: Auto-open, Probe and Error log.'],

@@ -96,8 +96,9 @@ h1 { display: none; }
 #msg, #over:not(.map) > p { text-wrap: balance; }
 #msg { flex: 1; }
 #held { flex: none; display: flex; gap: 4px; }
-#held:empty { display: none; }
-#held > * { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--dark); color: var(--glow); border: 0; font-size: var(--number); line-height: 1; }
+#held:empty, #more, #support.long #held, #support.short #msg { display: none; }
+#held > *, #support.short #more { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 6px; background: var(--dark); color: var(--glow); border: 0; font-size: var(--number); line-height: 1; }
+#more .atto { width: 24px; height: 24px; }
 #held [aria-pressed=true] { background: #ffd447; color: var(--ink); }
 #held img { width: 24px; height: 24px; }
 #held small { font-size: var(--small); }
