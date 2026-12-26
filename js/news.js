@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.88', 'Levels from 71 on have more to do and heat up a little slower, so they are no longer over after a few moves. Bosses and the server stay as they were.'],
   ['2.87', 'Autofire only shoots on your own joystick matches, no longer in chain reactions. Late levels are played by you again, not by the board.'],
   ['2.86', 'Daisy Chain is easier and explains itself: cards that fit are bright, and the line below names the next one. More spare cards, friendlier deals, and a finish worth watching. The world map has real levels only, no mini-games, and you infiltrate regions there.'],
   ['2.85', 'Big data at the end of the statistics: every tile, special tile and zip bomb you clear is counted from now on, and also when and how long you play. All of it stays on this device.'],

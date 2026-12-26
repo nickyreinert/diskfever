@@ -30,6 +30,8 @@ const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.
 const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : full(n) ? 0.35 : 0.2);
 // How much longer a level lasts: more to do and as much less heat per move. Level 1 stays short, from level 9 on it is the full length.
 const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   // the last boss stays as it was
+// In late levels one move does a lot, as cards and tiles pile up. So from level 71 on there is more to do, or they are over after a few moves. Bosses and the server last long enough. Measured with test/human.js.
+const more = n => isBoss(n) || inServer(n) ? 0 : Math.max(0, Math.min(n - 70, 30)) / 30 * 0.8;
 // Line drags do a lot, so levels with mice want more and run warmer. Measured with test/human.js, with and without drags.
 const mice = n => kinds(n).includes(MOUSE), MORE = 1.35, WARMER = 1.12;
 export const inServer = n => n >= SERVER.first && n <= SERVER.last;
@@ -89,7 +91,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, code: 0, score: 0, goals: [], boss: null, target: 0,
-    heatStep: n < FROM.heat ? 0 : Math.round((HEAT * (mice(n) ? WARMER : 1) * hotter(n) * (n >= SERVER.first ? RANKED : 1) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * climb(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5)) };
+    heatStep: n < FROM.heat ? 0 : Math.round((HEAT * (mice(n) ? WARMER : 1) * hotter(n) * (n >= SERVER.first ? RANKED : 1) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * climb(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5) / (1 + more(n) / 8)) };
   if (isPuzzle(n)) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
@@ -168,11 +170,11 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
       if (kind === 'collect') {
         const t = colours.includes(newTileAt(n)) ? newTileAt(n) : pick(D, colours);   // a new tile is wanted in its first level
         colours.splice(colours.indexOf(t), 1);
-        S.goals.push({ k: 'collect', t, have: 0, need: Math.round(long(n) * (mice(n) ? MORE : 1) * extra(n) * Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1) * goalTilt(n, tilt)) });
+        S.goals.push({ k: 'collect', t, have: 0, need: Math.round((long(n) + more(n)) * (mice(n) ? MORE : 1) * extra(n) * Math.min(95, 12 + Math.min(n, 12) * 1.1 + block(n) * 4 + wave(n) * (n < FROM.mail ? 2 : 6) + (n > FROM.trial && !calm ? 10 : 0)) / (want > 1 ? 1.25 : 1) * goalTilt(n, tilt)) });
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
         const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i) && ![HOLE, QUBIT].includes(S.grid[i].t));
-        for (let a = Math.min(48, Math.round(long(n) * (6 + block(n) * 3 + wave(n) * 2))); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < (n < FROM.mail ? 0.35 : 0.5) ? 2 : 1;
+        for (let a = Math.min(48, Math.round((long(n) + more(n)) * (6 + block(n) * 3 + wave(n) * 2))); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < (n < FROM.mail ? 0.35 : 0.5) ? 2 : 1;
       }
       if (kind === 'virus') place(Math.min(9, n > CALM_SCANNER ? 1 + block(n) : block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: SCANNER }; });
     }
