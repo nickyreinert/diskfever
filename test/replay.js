@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { won, crashed, bonus, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
-import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome } from '../js/replay.js';
+import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
 import { build } from '../js/levels.js';
 import { MAX_CODE } from '../js/workshop.js';
 
@@ -64,7 +64,7 @@ for (let seed = 1; seed <= 12; seed++) {
       assert.deepEqual([run.level, game.replay.k, !!m || !!bonus(run)], [n, k, true]);
       if (m) move(run, ...m);
       record(game, { ...run, goals: [], moves: 9, heat: 20 });
-      assert.deepEqual(game.results, { [`${n}.${k}`]: [9, 20] });
+      assert.deepEqual(game.results, { [`${n}.${k}`]: [9, 20, 1] });
       delete game.replay; delete game.results; tried++;
       assert.deepEqual(copy(game), was);
     });
@@ -97,10 +97,12 @@ for (let seed = 1; seed <= 12; seed++) {
 // Best results: each value on its own, only for wins
 {
   const game = {}, done = (level, moves, heat, more) => ({ level, moves, heat, goals: [], ...more });
-  record(game, done(8, 12, 40.7)); assert.deepEqual(game.results, { 8: [12, 40] });
-  record(game, done(8, 15, 20)); assert.deepEqual(game.results, { 8: [12, 20] });
-  record(game, done(8, 9, 90)); assert.deepEqual(game.results, { 8: [9, 20] });
-  record(game, { ...done(9, 3, 100), goals: [{ k: 'collect', have: 0, need: 5 }] }); assert.deepEqual(game.results, { 8: [9, 20] });
+  record(game, done(8, 12, 40.7)); assert.deepEqual(game.results, { 8: [12, 40, 1] });
+  record(game, done(8, 15, 20)); assert.deepEqual(game.results, { 8: [12, 20, 2] });
+  record(game, done(8, 9, 90)); assert.deepEqual(game.results, { 8: [9, 20, 3] });
+  record(game, { ...done(9, 3, 100), goals: [{ k: 'collect', have: 0, need: 5 }] }); assert.deepEqual(game.results, { 8: [9, 20, 3] });
+  record(game, done(8, 9, 90), 1); game.results[7] = [5, 5];   // a node beside the way counts on its own, and a result from before the wins were counted is one
+  assert.deepEqual([timesWon(game, 8), timesWon(game, 8, 1), timesWon(game, 7), timesWon(game, 9), timesWon({}, 8)], [3, 1, 1, 0, 0]);
   assert.deepEqual([clean(undefined), clean([5, CLEAN]), clean([5, CLEAN - 1])], [false, false, true]);
   assert.deepEqual([resultText([1, 5]), resultText([4, 0], { heatStep: 0 })], ['1 move, 5°', '4 moves']);
 }
@@ -108,11 +110,11 @@ for (let seed = 1; seed <= 12; seed++) {
 // Save codes: results travel along, older codes have none, wrong ones are refused
 {
   const code = v => 'PWNED1.' + btoa(JSON.stringify(v)), log = history(9, true, 5);
-  const save = { game: { seed: 7, log, run: null, results: { 1: [9, 0], 8: [12, 33] } }, best: { level: 9, score: 5 }, awards: [] };
+  const save = { game: { seed: 7, log, run: null, results: { 1: [9, 0], 8: [12, 33, 7] } }, best: { level: 9, score: 5 }, awards: [] };
   assert.deepEqual(fromCode(toCode({ ...save, game: { ...save.game, replay: { level: 3, run: {} } } })), save, 'the replay itself stays here');
   assert(!('results' in fromCode(code([7, log, 9, 5, []])).game));
   assert(!('results' in fromCode(code([7, log, 9, 5])).game));
-  for (const bad of [null, 5, 'x', [], [[1, 2]], { 0: [1, 2] }, { 9: [1, 2] }, { x: [1, 2] }, { '01': [1, 2] }, { 1: [1] }, { 1: [1, 2, 3] }, { 1: ['1', 2] }, { 1: [1, 100] }, { 1: [-1, 2] }, { 1: [1.5, 2] }, { 1: '<b>' }, { 1: null }]) assert.equal(fromCode(code([7, log, 9, 5, [], bad])), null, JSON.stringify(bad));
+  for (const bad of [null, 5, 'x', [], [[1, 2]], { 0: [1, 2] }, { 9: [1, 2] }, { x: [1, 2] }, { '01': [1, 2] }, { 1: [1] }, { 1: [1, 2, 0] }, { 1: [1, 2, 1.5] }, { 1: [1, 2, 3, 4] }, { 1: ['1', 2] }, { 1: [1, 100] }, { 1: [-1, 2] }, { 1: [1.5, 2] }, { 1: '<b>' }, { 1: null }]) assert.equal(fromCode(code([7, log, 9, 5, [], bad])), null, JSON.stringify(bad));
 }
 // Results of nodes that were not taken travel too, for levels that were won and only where traces split
 {

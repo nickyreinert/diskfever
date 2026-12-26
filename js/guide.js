@@ -155,7 +155,7 @@ export const partTour = S => PARTS[phase(S)];
 export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
 // After the very first 0day, see secrets.js.
-export const ZERODAY = [{ text: 'A 0day! A hole that nobody knew about. There are more, but from now on they only flicker for a blink when a level starts. Remember the spot.' }];
+export const ZERODAY = [{ text: 'A 0day! A hole that nobody knew about. There are more, but from now on they only flicker for a blink when a level starts. Remember the spot. Win the level again, and the flicker gets stronger.' }];
 
 // Shown at the first visit to virtual reality.
 export const VR = [

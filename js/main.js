@@ -28,7 +28,8 @@ import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome } from './replay.js';
+import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon } from './replay.js';
+import { STAYS } from './secrets.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
@@ -281,7 +282,7 @@ function trader() {
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
-  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null; view.ui.shift = null;
+  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null; view.ui.shift = null; view.ui.spots = trail(s) >= STAYS ? s.zero.cells : null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
@@ -308,14 +309,15 @@ function putIn(s, mapped) {   // the cards go into the new level
     say(q ? `Installing ${q.name}: ${q.what}.` : defaultTip(s));
   }).then(() => { busy = false; rest(); greet(s, mapped); });
 }
-// The 0days of a level flicker once, as soon as the board is free. The very first one can hardly be missed.
+// The 0days of a level flicker once, as soon as the board is free. The very first one can hardly be missed. trail: the wins that make them easier to see, as long as they are not found.
+const trail = s => s.zero && !save.awards.includes(s.zero.id) ? timesWon(save.game, s.level, save.game.replay?.k) : 0;
 let flash;
 function flicker(s, free = 0) {
   clearTimeout(flash);
-  if (s.zero && S()?.zero === s.zero) flash = setTimeout(() => free > 2 ? view.flicker(s.zero.cells, !earned(HIDDEN, save.awards)) : flicker(s, locked() ? 0 : free + 1), 200);
+  if (s.zero && S()?.zero === s.zero) flash = setTimeout(() => free > 2 ? view.flicker(s.zero.cells, !earned(HIDDEN, save.awards), trail(s)) : flicker(s, locked() ? 0 : free + 1), 200);
 }
 function greet(s, mapped) {   // jingle, name of the level and what Atto has to say
-  if (!s.moves) flicker(s);
+  if (!s.moves && !view.ui.spots) flicker(s);
   if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MODES[CHALLENGE].name); }
   if (save.game.replay?.max && !s.moves) return putOnGlasses(s);
   if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
@@ -714,7 +716,7 @@ function collection(back = title, id) {
   function about(id) {
     const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-    $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for a flicker when the level starts, and match exactly there. Chain reactions do not count.` : `<b>${a.name}</b><br>${a.text}`;
+    $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for a flicker when the level starts, and match exactly there. Chain reactions do not count. Every win of the level makes it stronger, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}`;
   }
   if (id) { about(id); $('over').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'center' }); }
 }
@@ -1442,22 +1444,22 @@ else {
 }
 
 // ---------- The way back ----------
-// The back gesture of the phone, Escape and the Back button do the same: one view back. Atto is skipped, and from the board it goes to the menu. Only on the start page the gesture leaves the game. Where something has to be picked first, nothing happens.
+// The back gesture of the phone, Escape and the Back button do the same: one view back. Atto is skipped, and from the board it goes to the menu. Only on the start page in a browser the gesture leaves the game. The installed app stays open: a swipe from the edge happens by accident, and coming back showed an empty screen. Where something has to be picked first, nothing happens.
 function goBack() {
   const o = $('over');
   (!o.hidden ? o.querySelector('[data-do=back]') : guide.open ? $('guide').querySelector('[data-go=skip]') || $('guide').querySelector('[data-go=next]') : $('menu'))?.click();
 }
-const atStart = () => !$('over').hidden && !!$('over').querySelector('.version');
+const leaves = () => matchMedia('(display-mode: browser)').matches && !$('over').hidden && !!$('over').querySelector('.version');
 if ('CloseWatcher' in self) {   // Chrome: hears both, the gesture and Escape. One use each
   let watcher;
   const listen = () => {
-    if (atStart()) { watcher?.destroy(); watcher = undefined; }
+    if (leaves()) { watcher?.destroy(); watcher = undefined; }
     else if (!watcher) { watcher = new CloseWatcher(); watcher.onclose = () => { watcher = undefined; goBack(); listen(); }; }
   };
   new MutationObserver(listen).observe($('over'), { childList: true, attributes: true }); listen();
 } else {   // the gesture uses up an entry in the history. Browsers count an entry only after a tap, so each tap puts it back
   const here = location.href, guard = () => { if (self === top && !window.history.state?.guard) window.history.pushState({ guard: true }, '', here); };
   for (const type of ['pointerup', 'keydown']) addEventListener(type, guard, true);
-  addEventListener('popstate', e => { if (e.state?.guard || self !== top) return; if (atStart()) return window.history.back(); guard(); goBack(); });
+  addEventListener('popstate', e => { if (e.state?.guard || self !== top) return; if (leaves()) return window.history.back(); guard(); goBack(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') goBack(); });
 }

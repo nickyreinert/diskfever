@@ -14,4 +14,5 @@ export const ZERODAYS = [
   { id: 'goto', level: 98, cells: 3, name: 'Goto fail', text: 'One line too many. It was the same line.', hint: 'The last ones before the admin.', art: ['#..#...', '.#..#..', '..#..#.', '.#..#..', '#..#...'] },
 ];
 export const PICTURES = ['spot', 'glider', 'pi', 'answer', 'pnp', 'lambda', 'loop8', 'pong', 'invader', 'power'];   // the secrets before the 0days. Saves and save codes can still hold them
+export const STAYS = 7;   // every win of a level makes its flicker longer and brighter, and after that many it stays until the 0day is found
 export const zerodayAt = level => ZERODAYS.find(s => s.level === level);

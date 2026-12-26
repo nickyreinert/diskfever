@@ -146,8 +146,8 @@ export function fromCode(text) {   // returns null unless every part is valid
     return Object.keys(e).length === 1 && (e.node < MAX_NODES || inWorld(before.filter(q => 'win' in q).length + 1)) && !current.slice(current.findLastIndex(q => 'side' in q || q.back) + 1).some(q => 'node' in q);
   });
   const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v)) && amount(e) && deal(e);
-  // Best results: { level: [moves, heat] }, only for levels below the highest one reached. 'level.k' is a node beside the way, which can also lie next to the current level.
-  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?$/.test(n) && (n.includes('.') ? Math.floor(n) <= top && n >= FORK_FROM : n < top) && Array.isArray(q) && q.length === 2 && q.every(whole) && q[0] < 1e5 && q[1] < 100));
+  // Best results: { level: [moves, heat, wins] }, only for levels below the highest one reached. 'level.k' is a node beside the way, which can also lie next to the current level.
+  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?$/.test(n) && (n.includes('.') ? Math.floor(n) <= top && n >= FORK_FROM : n < top) && Array.isArray(q) && (q.length === 2 || q.length === 3 && q[2] > 0 && q[2] < 1e5) && q.every(whole) && q[0] < 1e5 && q[1] < 100));   // codes from before V2.78 have no wins
   try {
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;

@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.78', 'Hidden 0days get easier to spot: every time you win their level, the flicker is longer and brighter. After 7 wins the spot stays marked until you find it. Replays count. In the installed app the back gesture no longer closes the game on the start page.'],
   ['2.77', 'Every pause page has the same lower part now, in the main game and in all game modes: the keys, below them Statistics, How to play and Settings, then Back at the left and Continue at the right. No button changes its place any more.'],
   ['2.76', 'Coins buy ranks for your cards: tap Cards, or Ranks for cards in the workshop. Loot dead ends or replay old levels, and you get stronger.'],
   ['2.75', 'Replays pay: win an earlier level again and its coins go to your workshop. More time in earlier levels, better tools later.'],

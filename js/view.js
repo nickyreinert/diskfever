@@ -26,7 +26,7 @@ export function createView(canvas, audio, opts, covered) {
   const g = canvas.getContext('2d');
   const sprites = new Map();   // tile id -> display position
   let S = null, parts = [], floats = [], beams = [], shake = 0, k = 1, last = 0, lens = { n: W, x: 0, y: 0 }, lines = [0, 0];   // lines: tiles cleared on each ISDN channel in the last move
-  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, turns: {}, best: null, mark: false, drag: null, shift: null };   // mark, drag: mini-games
+  const ui = { sel: -1, cursor: -1, hint: null, aim: false, look: null, turns: {}, best: null, mark: false, drag: null, shift: null, spots: null };   // mark, drag: mini-games. spots: 0days that stay visible
   // How much moves besides the tiles, from the settings: 1 is everything, 0 is the same as a system that asks for reduced motion.
   const calm = { get level() { return still.matches ? 0 : (opts.motion ?? 100) / 100; }, get matches() { return this.level === 0; } };
   const table = createTable(g, ui, calm), booms = createBooms(g, CELL, W, calm);
@@ -475,14 +475,14 @@ export function createView(canvas, audio, opts, covered) {
       for (const [j, a, b, w, h] of [[i - W, 0, 0, CELL, 2], [i + W, 0, CELL - 2, CELL, 2], [i - 1, 0, 0, 2, CELL], [i + 1, CELL - 2, 0, 2, CELL]]) if (!joined.includes(j)) g.fillRect(x + a, y + b, w, h);
     });
   }
-  // A 0day shows itself once: plain ones three times and bright, all others for less than half a second. At most two flashes a second.
-  const flicker = (cells, plain) => { glitch = { cells, plain, at: performance.now() }; };
+  // A 0day shows itself once: plain ones three times and bright, all others for less than half a second, longer and brighter with every win of the level. At most two flashes a second.
+  const flicker = (cells, plain, wins) => { glitch = { cells, plain, wins, at: performance.now() }; };
   function flash(now) {
-    const { cells, plain, at } = glitch, t = Math.max(0, now - at) / (plain ? 1800 : 450);
+    const { cells, plain, wins, at } = glitch, t = Math.max(0, now - at) / (plain ? 1800 : 450 + wins * 350);
     if (t >= 1) { glitch = null; return; }
     const v = calm.matches ? 1 : Math.abs(Math.sin(t * Math.PI * (plain ? 3 : 1)));
     for (const i of cells) {
-      g.fillStyle = `rgba(107,255,176,${v * (plain ? 0.85 : 0.5)})`; g.fillRect(px(i), py(i), CELL, CELL);
+      g.fillStyle = `rgba(107,255,176,${v * (plain ? 0.85 : 0.5 + wins * 0.06)})`; g.fillRect(px(i), py(i), CELL, CELL);
       g.fillStyle = `rgba(29,20,40,${v * 0.5})`; for (let y = 1; y < CELL; y += 4) g.fillRect(px(i), py(i) + y, CELL, 1);
     }
   }
@@ -585,6 +585,10 @@ export function createView(canvas, audio, opts, covered) {
     if (S.isdn) channels();
     for (const i of S.popups || []) g.drawImage(popup, px(i), py(i));
     if (glitch) flash(now);
+    for (const i of ui.spots || []) if (!S.zero.open.includes(i)) {   // won so often that the 0days stay visible. A frame that does not blink, the tile in it can be read
+      g.fillStyle = 'rgba(107,255,176,.28)'; g.fillRect(px(i), py(i), CELL, CELL);
+      g.strokeStyle = '#6bffb0'; g.lineWidth = 2; g.strokeRect(px(i) + 1, py(i) + 1, CELL - 2, CELL - 2);
+    }
     if (ui.look) {   // Atto points at tiles: dim everything else
       g.fillStyle = 'rgba(29,20,40,.72)';
       for (let i = 0; i < N; i++) if (!ui.look.includes(i)) g.fillRect(px(i), py(i), CELL, CELL);
