@@ -513,8 +513,8 @@ function startChallenge(setup = S()?.setup) {
 }
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
 // The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in three slots,
-// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, more }, a slot stays empty where a game has no use for it. more: what only the main game has.
-const base = (does, keys = {}, more = '') => `<div class="base">${more}<div class="keys">${Object.values(keys).some(Boolean) ? ['explain', 'restart', 'more'].map(k => keys[k] || '<i></i>').join('') : ''}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
+// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, more }, a slot stays empty where a game has no use for it.
+const base = (does, keys = {}) => `<div class="base"><div class="keys">${Object.values(keys).some(Boolean) ? ['explain', 'restart', 'more'].map(k => keys[k] || '<i></i>').join('') : ''}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
   now: old => old.board === SMALL_BOARD ? { ...old, board: 0, cols: 6, rows: 6 } : { ...DEFAULT, ...old },
@@ -632,16 +632,17 @@ const filed = () => { const { rec } = slot(); if (rec && !watching()) { file(rec
 const openTape = (rec, watch) => { loadTape(rec, watch, location.hash.slice(1), mainLog()); goTo('tape'); };
 const leaveTape = () => goTo(save.game.back, 'stats');
 const found = id => { const [where, k] = id.split('.'), all = stats(); return where === 'kept' ? all.kept.find(r => r.id === +k) : all.modes[where].tops[k]; };
-function statistics(back) {
+function statistics(back, id) {   // id: an achievement to show
   filed();
   const { modes: list, kept } = stats(), names = { main: 'Main game', free: MODES.free.name, endless: MODES.endless.name, timed: MODES.timed.name };
   const row = (id, rec, what, value, more = '') => `<li><span><b>${what}</b>${value}<small>${rec.label}${rec.coach ? ', with coach' : ''}</small></span>${canWatch(rec) ? `<button data-do="watch" data-id="${id}">Watch</button>` : ''}${canWatch(rec) && !/chain|burst/.test(id) ? `<button data-do="race" data-id="${id}">Race</button>` : ''}${more}</li>`;
   const show = { chain: v => `×${v}`, burst: v => `${num(v)} points`, score: v => `${num(v)} points`, moves: v => `${v} moves` };
   const { tries, won } = eased(CHALLENGE ? mainLog() : save.game.log), help = tries ? `<p>Tired defense: ${num(tries)} ${tries === 1 ? 'crash' : 'crashes'} made the next try easier, ${num(won)} ${won === 1 ? 'level' : 'levels'} won that way</p>` : '';
   const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${span(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
-  screen(`<div class="head">${corner('versus', 'Compare', signs.share)}</div><h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}${bigData()}
-    <div class="bar"><button data-do="back">Back</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
-  tell('compare', '[data-do=versus]', 'Compare yourself with a friend: they scan your code.');
+  screen(`<div class="head">${corner('versus', 'Compare', signs.share)}</div><h2>Statistics</h2>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}${badges()}${bigData()}
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); }, about: showBadge, ...(id && { on: back }) });
+  if (id) { showBadge(id); $('over').querySelector('.awards [aria-pressed=true]').scrollIntoView({ block: 'center' }); }
+  else tell('compare', '[data-do=versus]', 'Compare yourself with a friend: they scan your code.');
   for (const type of ['pointerover', 'click']) for (const q of $('over').querySelectorAll('.hours, .weeks')) q.addEventListener(type, e => { const { tip } = e.target.closest('[data-tip]')?.dataset || {}; if (tip) $('picked').textContent = tip; });
 }
 // You like big data? Totals from the statistics and the log, which go back to the first game, then what data.js counts.
@@ -800,7 +801,7 @@ function noticeOver() { clearTimeout(noticed); $('earned').innerHTML = ''; notic
 function readAbout(id) {   // whatever is on the screen comes back afterwards, just as it was
   const o = $('over'), { hidden, className, onclick, scrollTop } = o, kept = [...o.childNodes];
   if (!reading) reading = hidden ? () => { close(); if (S()) rest(); } : () => { o.className = className; o.replaceChildren(...kept); o.onclick = onclick; o.scrollTop = scrollTop; };
-  collection(() => { const go = reading; reading = null; go(); }, id);
+  statistics(() => { const go = reading; reading = null; go(); }, id);
 }
 // Stores new achievements at once and returns them, so that the notice can wait for the animation. A replay earns only 0days, virtual reality also what is made for it.
 function earn(s, steps = []) {
@@ -816,18 +817,16 @@ function show(got, wait = 0) {
   notices.push(...got);
   if (notices.length === got.length) setTimeout(notice, wait);
 }
-function collection(back = title, id) {
-  const has = a => save.awards.includes(a.id);
-  screen(`<div class="head">${corner('share', 'Share', signs.share)}</div><h2>Achievements</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
-    <div class="awards">${AWARDS.map(a => `<button class="${has(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${has(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
-    <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${has(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(has(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
-    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button data-do="back">Back</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
-  function about(id) {
-    const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
-    for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-    $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for a flicker when the level starts, and match exactly there. Chain reactions do not count. Every win of the level makes it stronger, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}`;
-  }
-  if (id) { about(id); $('over').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'center' }); }
+// The achievements, as a part of the statistics
+const awarded = a => save.awards.includes(a.id);
+const badges = () => `<section class="badges"><h3>Achievements</h3><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
+    <div class="awards">${AWARDS.map(a => `<button class="${awarded(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${awarded(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
+    <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${awarded(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(awarded(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
+    <p class="about" role="status">Tap one to see what it is for.</p></section>`;
+function showBadge(id) {
+  const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !awarded(a);
+  for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
+  $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for a flicker when the level starts, and match exactly there. Chain reactions do not count. Every win of the level makes it stronger, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}`;
 }
 async function share(canvas, link) {   // to any app the phone knows, or as a file where that does not work
   const blob = await new Promise(r => canvas.toBlob(r)), file = new File([blob], 'pwned.png', { type: 'image/png' });
@@ -898,7 +897,7 @@ const dye = () => { const { colour } = lookOf(opts); document.documentElement.st
 dye();
 function lookRows() {   // margin and color with two rows of tiles, in the settings and before the first level
   const { margin, colour } = lookOf(opts);
-  return `<label for="margin">Margin</label><input id="margin" type="range" min="0" max="100" step="5" value="${margin}" aria-label="Margin: space between the tiles"><output class="clock" id="space" for="margin">${margin}%</output><label for="colour">Color</label><input id="colour" type="range" min="20" max="100" step="5" value="${colour}" aria-label="Color: less is easier on the eye"><output class="clock" id="tint" for="colour">${colour}%</output><div class="sample" aria-hidden="true">${[0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 1, 0, 2, 4, 3, 1].map(t => `<i>${pic(tiles[t])}</i>`).join('')}</div>`;
+  return `<label for="colour">Color</label><input id="colour" type="range" min="20" max="100" step="5" value="${colour}" aria-label="Color: less is easier on the eye"><output class="clock" id="tint" for="colour">${colour}%</output><label for="margin">Margin</label><input id="margin" type="range" min="0" max="100" step="5" value="${margin}" aria-label="Margin: space between the tiles"><output class="clock" id="space" for="margin">${margin}%</output><div class="sample" aria-hidden="true">${[0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 1, 0, 2, 4, 3, 1].map(t => `<i>${pic(tiles[t])}</i>`).join('')}</div>`;
 }
 function wireLook() {
   const fit = () => $('over').querySelector('.sample').style.setProperty('--snug', 1 - lookOf(opts).margin / 400);   // the same size as on the board, see snug in view.js
@@ -923,12 +922,16 @@ function wireTired() {
   show();
 }
 function settings() {
+  let taps = 0;   // nine on the version turn god mode on, or off again
   if (roll.fast) { roll.fast = false; opts.tempo = roll.tempo; }   // a playback at double speed is no setting
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const main = !DAILY && !BOOK && !CHALLENGE, ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : []), ...(main ? ['asks'] : [])];
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button data-do="back">Back</button></div>`, {
-    back: title,
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div>${main && !save.game.replay ? `<h3><button class="version" data-do="version">Pwned V${VERSION}</button></h3>
+    <div class="grid three"><button data-do="code">Save code</button>${entry(save.game.log.length || S(), 'reset', 'New game')}<button data-do="news">What's new</button>${entry(install, 'install', 'Install app')}</div>` : ''}<div class="bar"><button data-do="back">Back</button></div>`, {
+    back: title, code: saveCode, reset: askReset, news: () => whatsNew(NEWS, settings),
+    version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } },
+    install: () => { install.prompt(); install = null; settings(); },
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show); wireLook(); if (main) wireTired();
@@ -971,6 +974,7 @@ function levelHelp(s) {
   const hello = isEntry(s.level) && theme(areaOf(s.level)).hello;
   return [...(hello ? [{ text: hello }] : []), ...tour(s), ...(s.raid && s.level !== E.FROM.raid ? [{ text: RAID_TEXT }] : []), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet), ...(s.grid.some(c => c?.s === 'loop') ? [loopHelp()] : [])];
 }
+const askReset = () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Delete</button></div>`, { back: settings, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } });
 function askRestart() {
   const dead = !!KINDS[node(progress())?.kind]?.dead, { k } = position(save.game.seed, save.game.log);
   screen(`<h2>Restart level?</h2><p>A new board. It costs ${dead ? 'no' : 'one'} backup.</p><div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Restart level ${label(S().level, node(progress()))}</button></div>`, { back: title, yes: () => {
@@ -979,15 +983,11 @@ function askRestart() {
   } });
 }
 // The start page: a page of a game like all others, see base(), with what only the main game has above the keys, as far as does has something for it.
-const ABOUT = { awards: () => collection(), stats: () => statistics(title), code: saveCode };   // of the main game
+const ABOUT = { stats: () => statistics(title) };   // of the main game
 function menu(head, text, keys, does) {
-  let taps = 0;   // nine on the version turn god mode on, or off again
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
-    ${text}${base(does, keys, `<div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(1, 'news', 'What\'s new')}${entry(install, 'install', 'Install app')}<button class="version" data-do="version">V${VERSION}</button></div>`)}
-    <div class="bar"><button class="go" data-do="go">${going()}</button></div>`, {
-    version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), settings, news: () => whatsNew(NEWS),
-    install: () => { install.prompt(); install = null; title(); }, ...does,
-  });
+    ${text}${base(does, keys)}
+    <div class="bar"><button class="go" data-do="go">${going()}</button></div>`, { help: () => help(title), settings, ...does });
 }
 function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
@@ -1002,7 +1002,7 @@ function title() {
     restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart), more: key(modes().length, 'modes', 'Game modes', signs.modes),
   };
   menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, {
-    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(begun && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Delete</button></div>`, { back: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
+    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu });
 }
 function aboutLevel() {
   const s = S(), tips = () => { close(); guide.show(s, levelHelp(s), () => { rest(); $('board').focus({ preventScroll: true }); }); };
@@ -1013,7 +1013,7 @@ function saveCode() {
     <textarea id="code" readonly aria-label="Your save code"></textarea><button data-do="copy">Copy code</button>
     <p id="result" role="status">Pasting a code replaces this game.</p>
     <textarea id="paste" aria-label="Paste a save code" spellcheck="false"></textarea><button data-do="load">Load code</button><div class="bar"><button data-do="back">Back</button></div>`, {
-    back: title,
+    back: settings,
     copy,
     load: () => {
       const got = fromCode($('paste').value);
@@ -1026,9 +1026,9 @@ function saveCode() {
 }
 // The versions since the one the player saw last. opts.seen is missing until the first list was open.
 const unread = () => { const at = NEWS.findIndex(([v]) => v === opts.seen); return at < 0 ? NEWS : NEWS.slice(0, at); };
-function whatsNew(list) {
+function whatsNew(list, back = title) {
   opts.seen = VERSION; storeOpts(save);
-  screen(`<h2>What's new</h2><ul class="records">${list.map(([v, text]) => `<li><span><b>V${v}</b>${text}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button></div>`, { back: title });
+  screen(`<h2>What's new</h2><ul class="records">${list.map(([v, text]) => `<li><span><b>V${v}</b>${text}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button></div>`, { back });
 }
 function help(back) {
   const { level } = progress(), soon = upcoming(level);
@@ -1547,7 +1547,7 @@ $('over').addEventListener('pointerdown', e => {
 $('over').addEventListener('contextmenu', e => { if (e.target.closest('[data-help]')) e.preventDefault(); });
 addEventListener('pointerdown', () => tapped(true), true);
 addEventListener('keydown', () => tapped(false), true);
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) title(); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) settings(); });
 if (self === top && 'serviceWorker' in navigator) {
   const { serviceWorker } = navigator;
   if (serviceWorker.controller) serviceWorker.addEventListener('controllerchange', () => { if (navigator.userActivation?.hasBeenActive) show([UPDATE]); else location.reload(); });   // a new version is there. It shows at once if nobody has touched anything yet, otherwise with a tap on the note or at the next start
