@@ -141,7 +141,10 @@ nav button { display: flex; align-items: center; justify-content: center; gap: 6
 nav button:active { background: #b9ad8c; }
 nav img { width: 24px; height: 24px; }
 nav .atto { width: 32px; height: 32px; }
-nav { display: flex; justify-content: space-between; gap: 2px; }   /* five buttons, each as wide as its name */
+nav { display: flex; justify-content: space-between; gap: 2px; position: relative; }   /* five buttons, each as wide as its name */
+#onward { position: absolute; right: 0; bottom: 0; width: calc(50% - var(--gap) / 2); height: var(--bar); }   /* where going on is on every page */
+#onward[hidden] { display: none; }
+nav:has(#onward:not([hidden])) > :is(#map, #menu, #note) { visibility: hidden; }   /* it lies on top of them */
 @media (max-width: 359px) { nav button { gap: 3px; font-size: var(--small); } nav .atto { width: 24px; height: 24px; } #note { min-width: 32px; } }
 
 /* Everything that is not play: one full screen, texts centred, the main action at the bottom right. */

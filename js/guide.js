@@ -78,7 +78,7 @@ const TOUR = {
   [FROM.scan]: [
     { text: 'Open all good sectors. The first tap is safe.', point: 'goals' },
     { text: 'A number counts the bad neighbours. No guessing needed.' },
-    { text: 'Mark bad ones. A wrong open costs a try.', point: 'tools' },
+    { text: 'Tap to mark a bad one, hold to open a good one. A wrong open costs a try.', point: 'tools' },
   ],
   [FROM.hot]: [{ text: 'Each burning tile adds 1° a move. Clear it.', look: S => cells(S, c => c.hot) }],
   [FROM.chain]: [

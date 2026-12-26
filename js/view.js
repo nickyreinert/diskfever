@@ -89,7 +89,7 @@ export function createView(canvas, audio, opts, covered) {
     return new Promise(done => {
       const from = items.map(({ sp }) => ({ ...sp })), t0 = performance.now(), len = Math.max(1, ms * speed());
       const frame = now => {
-        const t = Math.min(1, Math.max(0, (now - t0) / len));
+        const t = rushed ? 1 : Math.min(1, Math.max(0, (now - t0) / len));
         items.forEach(({ sp, to }, n) => { for (const key in to) sp[key] = from[n][key] + (to[key] - from[n][key]) * ease(t); });
         t < 1 ? requestAnimationFrame(frame) : done();
       };

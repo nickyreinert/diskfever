@@ -23,7 +23,7 @@ export function createMini(view, audio, say, commit) {
   let grip = null;   // Solder: the part under the finger { p, i: spot it was taken at, x, y: where the finger went down }
   const tip = m => {
     if (m.k === 'bonus') return ui.sel >= 0 ? 'Space on the board puts it down, on the part turns it.' : trace(m).done ? '' : placed(m).size < m.parts.length ? 'Drag parts onto the board. Tap a part to turn it.' : 'The trace is broken. Tap to turn, drag to move.';
-    if (m.k === 'scan') return ui.mark ? 'Tap a sector to put a label on it or take it off.' : 'Tap a sector to open it.';
+    if (m.k === 'scan') return !m.bad ? 'Tap any sector to start.' : ui.mark ? 'Tap to mark a bad sector. Hold to open a good one.' : 'Tap to open a good sector. Hold to mark a bad one.';
     if (m.k === 'defrag') return movesLeft(m) ? m.disk.some(c => c?.fix) ? 'Drag parts to empty spots. Grey blocks are bolted down.' : 'Drag a part to an empty spot, or tap both.' : 'No moves left. Undo or restart.';
     const free = moves(m);
     return !free.length ? 'Nothing fits. Undo or restart.' : free[0] < 0 ? 'Nothing fits. Take a spare card.' : 'Take a card: same symbol, or one number up or down.';
@@ -31,7 +31,7 @@ export function createMini(view, audio, say, commit) {
   const no = text => { audio.play('nope'); say(text); };
   function step(m, move, hold = -1) {   // hold: part that stays selected
     const after = MINIS[m.k].play(m, move);
-    if (!after) return no({ bonus: 'It does not fit there.', defrag: tip(m), scan: 'There is a label on it. Switch to Mark to take it off.', chain: move < 0 ? 'No spare cards left.' : 'That does not fit. Same symbol, or one number up or down.' }[m.k]);
+    if (!after) return no({ bonus: 'It does not fit there.', defrag: tip(m), scan: 'There is a label on it. Take it off first.', chain: move < 0 ? 'No spare cards left.' : 'That does not fit. Same symbol, or one number up or down.' }[m.k]);
     ui.sel = hold;
     commit(after);
     if (m.k === 'bonus') audio.play(trace(after).done ? 'made' : 'swap');
@@ -89,7 +89,7 @@ export function createMini(view, audio, say, commit) {
   function tap(m, i, mark = ui.mark) {
     if (m.k === 'bonus') return grab(m, i);
     if (m.k === 'chain') return step(m, i >= m.table.length ? -1 : i);
-    if (m.k === 'scan') return m.open.includes(i) ? undefined : step(m, mark ? { mark: i } : { open: i });
+    if (m.k === 'scan') return m.open.includes(i) ? undefined : step(m, mark && m.bad ? { mark: i } : { open: i });   // nothing to mark before the first one is open
     const c = cells(m)[i];
     again = false;
     if (!c) return ui.sel >= 0 ? step(m, [ui.sel, i]) : undefined;

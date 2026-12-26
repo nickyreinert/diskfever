@@ -102,6 +102,10 @@ From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regio
 
 ## The screen
 
+As soon as a level is won, Continue lies at the bottom right (`#onward`), also while a chain or a zip bomb still plays out. It ends the animation and goes on at once. The move is worked out before it is shown, so nothing is lost.
+
+In Sector scan a tap marks a sector and holding it opens it (`dig()` in `js/main.js`). Open and Mark swap the two, the right mouse button does the same as holding.
+
 During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. The start page (`menu()` in `js/main.js`) and the page of every mode and every replay (`modePage()`) are of the same kind: what it is and what can be set on top, and the same lower part (`base()`) in which every button has its place. Four keys: level card, start again, map, and one more (game modes, give up). Below them statistics, help, settings. Then the bar. A place stays empty where a mode has no use for it. Only the start page has more, above the keys: achievements, save code, new game, news, version, workshop.
 
 In the bar going on is always at the bottom right, or as wide as the bar where there is no way back, and anything else lies above these two. Back is always at the bottom left and leads one view back: from the board to the menu, from a mode to the list of modes, from a replay to the map. The back gesture of the phone and Escape do the same (`goBack()`). Only on the start page in a browser the gesture leaves the game, the installed app stays open. Where something has to be picked first nothing happens. Chrome reports both through a `CloseWatcher`, other browsers through an entry in the history.

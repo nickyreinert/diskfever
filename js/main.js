@@ -84,6 +84,7 @@ const ATTACK = {
   mail: ['Log files', n => `Writes up to ${n} log files.`], popup: ['Warnings', n => `Opens up to ${n} warning windows.`],
 };
 function hud(s, chain = 0) {
+  $('onward').hidden = !E.won(s) || watching() || CHALLENGE === 'duel';   // won, but chains and zip bombs can still go on: watch them, or go on at once
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
   const face = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
   if ($('face').src !== face) for (const icon of document.querySelectorAll('link[rel=icon]')) icon.href = face;   // the browser tab shows how hot it is
@@ -282,7 +283,7 @@ function trader() {
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
-  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null; view.ui.shift = null; view.ui.spots = trail(s) >= STAYS ? s.zero.cells : null;
+  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = true; view.ui.best = null; view.ui.drag = null; view.ui.shift = null; view.ui.spots = trail(s) >= STAYS ? s.zero.cells : null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
@@ -1259,6 +1260,12 @@ function showTip(e, i) {
 addEventListener('pointerdown', hideTip, true);
 addEventListener('keydown', hideTip, true);
 $('board').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
+// Sector scan: a tap marks and holding opens, or the other way round after a tap on Open. The right mouse button does the same as holding.
+function dig(held) {
+  const i = down;
+  clearTimeout(asking); down = -1;
+  if (i >= 0 && !locked()) mini.tap(S().mini, i, view.ui.mark !== held);
+}
 $('board').addEventListener('pointerdown', e => {
   audio.start();
   if (view.hush(view.cellAt(e)) || locked()) return;
@@ -1270,7 +1277,8 @@ $('board').addEventListener('pointerdown', e => {
   rest(); view.ui.hint = null; view.ui.cursor = -1;
   down = view.cellAt(e);
   $('board').setPointerCapture(e.pointerId);
-  if (S().mini) { if (down >= 0) mini.tap(S().mini, down, view.ui.mark || e.button === 2); return; }
+  if (S().mini?.k === 'scan') { if (e.button === 2 || e.ctrlKey) dig(true); else asking = setTimeout(() => { buzz(opts, [20]); dig(true); }, 350); return; }
+  if (S().mini) { if (down >= 0) mini.tap(S().mini, down); return; }
   if (tool === DRAG) { if (down >= 0) view.grab(down, e); return; }
   if (down >= 0) tap(down);
 });
@@ -1281,17 +1289,19 @@ $('board').addEventListener('pointermove', e => {
   }
   if (view.ui.shift && down >= 0 && !locked()) { if (!view.tugAt(e)) { down = -1; stuck(); } return; }
   if (down < 0 || locked() || tool) return;
-  if (S().mini) return mini.drag(S().mini, down, e);
   const i = view.cellAt(e);
+  if (S().mini?.k === 'scan') { if (i !== down) { clearTimeout(asking); down = -1; } return; }
+  if (S().mini) return mini.drag(S().mini, down, e);
   if (i >= 0 && i !== down && E.adjacent(down, i)) { const a = down; down = -1; trySwap(a, i); }
 });
 for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, e => {
-  if (down >= 0 && !locked() && S().mini) mini.drop(S().mini, e);
+  if (S()?.mini?.k === 'scan') { if (e.type === 'pointerup') dig(false); }
+  else if (down >= 0 && !locked() && S().mini) mini.drop(S().mini, e);
   if (view.ui.shift && down >= 0 && !locked()) letGo();
   if (down >= 0) clearTimeout(asking);
   down = -1;
 });
-$('board').addEventListener('contextmenu', e => {   // right button: put a label on a sector, or what is this?
+$('board').addEventListener('contextmenu', e => {   // right button: what is this?
   e.preventDefault();
   if (S() && !S().mini && e.pointerType !== 'touch') { clearTimeout(asking); showTip(e, view.cellAt(e)); }
 });
@@ -1367,6 +1377,7 @@ $('help').addEventListener('click', meta(() => {
   if (S().puzzle) return puzzleHelp(1);
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
 }));
+$('onward').addEventListener('click', meta(() => { clearTimeout(later); ahead(); }));
 $('rig').addEventListener('click', meta(() => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } }));
 $('menu').addEventListener('click', meta(() => { if ($('over').hidden) { roll.paused = true; title(); } }));
 $('map').hidden = DAILY || BOOK || !!CHALLENGE;
