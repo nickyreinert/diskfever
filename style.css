@@ -258,6 +258,11 @@ nav button[aria-pressed=true] { background: #ffd447; border-color: transparent; 
 #over .cards li { padding: 8px 12px; border-radius: 4px; }
 .cards button, #over .cards li { display: grid; grid-template-columns: 48px 1fr; gap: 2px 12px; text-align: left; align-items: center; background: #0f5c40; color: #fff; border-color: #35a076 #07301f #07301f #35a076; line-height: 1.15; }
 .cards button img, #over .cards li img { width: 48px; height: 48px; grid-row: 1 / 4; }
+#over .cards .rank { grid-column: 1 / 3; display: block; margin-top: 6px; background: #ddd2b3; color: var(--ink); border-color: var(--lit) var(--shade) var(--shade) var(--lit); }
+#over .purse img { width: 22px; height: 22px; vertical-align: middle; }
+#over .cards .rank b { display: flex; justify-content: space-between; }
+#over .cards .rank i { font-style: normal; }
+#over .cards .rank img { width: 22px; height: 22px; margin-right: 6px; vertical-align: middle; }
 .cards em { grid-column: 2; font-style: normal; font-size: 18px; color: #b9e6d0; }
 .cards em.hit { color: #ffd447; }
 .cards b { font-size: 23px; }

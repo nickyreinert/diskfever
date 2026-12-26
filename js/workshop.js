@@ -40,10 +40,10 @@ export const solderText = ({ built = [], cards = [], soldered }) => part(!solder
 export const mining = n => CPU * Math.max(0, Math.min(n, SERVER.last + 1) - SERVER.first);
 // Chips in the current part and the finished parts, from the log. An event without a count (older saves, given levels) is worth a typical level.
 export function shop(log) {
-  let level = 0, mined = 0, paid = 0;   // paid: for parts, and for other cards (shuffle)
+  let level = 0, mined = 0, paid = 0;   // paid: for parts, for other cards (shuffle) and for ranks (coins)
   for (const e of log) {
     if ('win' in e) paid = Math.min(paid, mined);   // a price can have gone up since a part was bought: nobody paid more than there was
-    paid += (part(e.build)?.cost || 0) + (e.shuffle || 0);
+    paid += (part(e.build)?.cost || 0) + (e.shuffle || 0) + (e.coins || 0);
     if (!('win' in e)) mined += e.code || e.mine || 0;   // code kept after a fall back to the save point, or mined in a replay
     else if (++level >= SWEEP) mined += (e.code ?? TYPICAL) + mining(level);
   }

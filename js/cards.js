@@ -75,4 +75,5 @@ export function offers(level, cards, seed, amount = 3, seen = []) {
 }
 // Other cards to pick from, for coins. Each time in the same pick costs twice as much.
 export const shufflePrice = times => 10 * 2 ** times;
+export const RANK_STEP = 15, rankPrice = (cards, id) => RANK_STEP * (levelOf(cards, id) + 1);   // coins for one more rank, more for each. Measured with test/human.js: 600 coins win about one level in ten more, and ranks in one card never win more than spread ones
 export const shuffled = (level, cards, seed, times) => times ? offers(level, cards, seed + times, 3, shuffled(level, cards, seed, times - 1)) : offers(level, cards, seed);

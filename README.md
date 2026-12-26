@@ -76,7 +76,7 @@ A module turns on one cheat for one level (`CHEATS` in `js/trainer.js`): IDDQD (
 
 IDCLIP is about as strong as the free tools and weaker than no heat, measured with `test/human.js`. A blast around both tiles was too much against bosses.
 
-From level 101 on there are no more cards. The bosses still leave their modules, and the PC runs a tenth hotter for all the ranks in it.
+From level 101 on there are no more cards to pick, only ranks to buy. The bosses still leave their modules, and the PC runs a tenth hotter for all the ranks in it.
 
 ## Act two: the server
 
@@ -116,7 +116,7 @@ Eight tracks, each with a name, generated live. Every level starts its own one. 
 
 ## Workshop
 
-It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins. The only other thing to spend them on is Shuffle where you pick a card: three other cards for 10 coins, twice as much each further time in the same pick (`{ shuffle: coins }` in the log). Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
+It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins. There are two other things to spend them on. In Cards they buy one more rank for a card that is in, for 15 coins times the new rank (`rankPrice()` in `js/cards.js`, `{ card: id, coins: n }` in the log): whoever loots or replays gets strong, at the price of a later AI and AGI. And Shuffle where you pick a card: three other cards for 10 coins, twice as much each further time in the same pick (`{ shuffle: coins }` in the log). Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
 
 | Part | Coins | What it does | Typical level |
 | --- | --- | --- | --- |

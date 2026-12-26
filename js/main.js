@@ -1,7 +1,7 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_SLOTS, MAX_TIRED } from './levels.js';
-import { card, offers, shuffled, shufflePrice, levelOf, topped, comboOf, gifts } from './cards.js';
+import { card, offers, shuffled, shufflePrice, rankPrice, levelOf, topped, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
 import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
@@ -155,11 +155,22 @@ function challengeGoals(s) {
 }
 const slots = () => { $('slots').hidden = TAPE || CHALLENGE === 'duel' || progress().level <= E.FROM.cards; };
 const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
-function hand() {   // the installed cards, only to read
-  const { cards, slots: room, level } = progress(), have = [...new Set(cards)];
-  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}</li>`; };
-  screen(`<h2>Your cards</h2><p>${have.length} of ${room} slots used.${room < MAX_SLOTS ? ` Boss ${sectorOf(level) * SECTOR} adds one more.` : ''}</p><ul class="cards">${have.map(li).join('')}</ul>
-    <div class="bar"><button data-do="back">Back</button></div>`, { back: () => { close(); rest(); } });
+function hand(back = () => { close(); rest(); }) {   // the installed cards. Coins buy them ranks once the workshop is open, only in the main game
+  const { cards, slots: room, level, built: parts, code } = progress(), have = [...new Set(cards)], sells = parts.length && have.length && !DAILY && !BOOK && !CHALLENGE && !save.game.replay;
+  const buy = id => { if (!sells || topped(cards, id)) return ''; const cost = rankPrice(cards, id), n = levelOf(cards, id) + 1; return `<button class="rank" data-do="rank" data-id="${id}" aria-label="${card(id).name}: rank ${n} for ${cost} coins" ${cost > code ? 'disabled' : ''}><b>Rank ${n}<i>${pic(coin)}${cost}</i></b><span>${card(id).text(n)}</span></button>`; };
+  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}${buy(id)}</li>`; };
+  screen(`<h2>Your cards</h2><p>${have.length} of ${room} slots used.${room < MAX_SLOTS ? ` Boss ${sectorOf(level) * SECTOR} adds one more.` : ''}</p>${sells ? `<p class="purse">${pic(coin)} ${num(code)} coins, for ranks or for the workshop.${S()?.moves ? ' A rank counts from the next board on.' : ''}</p>` : ''}<ul class="cards">${have.map(li).join('')}</ul>
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, rank: id => {
+    const top = $('over').scrollTop, s = S();
+    save.game.log.push({ card: id, coins: rankPrice(cards, id) });
+    if (s && untouched(s) && !E.bonus(s)) {   // nothing has happened on this board yet: the same one again, with the new rank
+      const next = save.game.run = begin(save.game.seed, save.game.log);
+      if (save.game.rec) save.game.rec = beginTape(next, mode(), labelOf(next), save.coach);
+      view.show(next); hud(next);
+    }
+    store(save); audio.play('card'); show(earn(), 900); hand(back);
+    $('over').scrollTop = top;
+  } });
 }
 // Cards for a tile also work with the later ones of its family. Named once the player knows them.
 const cardText = (id, n) => {
@@ -940,7 +951,7 @@ function help(back) {
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: line up each file in order. Win: a card.')}
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good ones. Numbers count bad neighbours.')}
     ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: same symbol, or one number up or down.')}
-    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.`)}
+    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.${level > E.FROM.workshop ? ' Coins buy ranks, tap Cards.' : ''}`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special, and a crash there costs no backup.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map, Escape to go back.</p><div class="bar"><button data-do="back">Back</button></div>`, { back });
@@ -988,7 +999,7 @@ function workshop(back) {
   store(save);
   screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${p.code / stage[0].cost * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins</div></div>
     <p>${p.level <= E.FROM.workshop + 2 ? 'Code mines coins. Every win sends them home, and they buy the next part.' : stage.length > 1 ? 'You will pick one of the two.' : stage[0].from}</p>` : `<p>You own everything, from a microcontroller to an ${part(p.built.at(-1)).name}!</p>`}${ladder(p.built)}
-    <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button></div>`, { back });
+    <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button>${p.cards.length ? '<button data-do="cards">Ranks for cards</button>' : ''}</div>`, { back, cards: () => hand(() => workshop(back)) });
 }
 // After a win: the coins fly from the board to the part they are for, and its bar fills.
 function flow(code) {
