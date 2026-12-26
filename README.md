@@ -233,7 +233,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, nodes that were not taken, best results.
 
-`node test/offline.js` checks that `sw.js` has the version of the game and lists every file.
+`node test/offline.js` checks that `sw.js` has the version of the game and lists every file, and that `js/news.js` has a line for this version.
 
 `node test/old.js` loads saves from before the workshop and the pace of news changed.
 
@@ -265,6 +265,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/sheet.js`: the level card with goal, heat, rules and reward, small on the map and large before a level
 - `js/record.js`, `js/coach.js`: recordings with records and playback, and the best move
 - `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.
+- `js/news.js`: what is new, one line per version. Opens once after an update with the lines the player has missed, and from the menu.
 - `js/log.js`: which events of the log end a level
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/office.js`: the office as a picture: the map of the whole way, and the closing scene

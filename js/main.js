@@ -5,6 +5,7 @@ import { card, offers, shuffled, shufflePrice, levelOf, topped, comboOf, gifts }
 import { cleared } from './log.js';
 import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
+import { NEWS } from './news.js';
 import { MODES, board, minutes } from './challenge.js';
 import { perform, again, begin as beginTape, untouched, note as noteAct, noteSecond, noteMove, file, stats, keep, drop, scoreAt, canWatch, load as loadTape, TOPS } from './record.js';
 import { coach } from './coach.js';
@@ -855,8 +856,8 @@ function menu(head, text, go, keys, does) {
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
     ${text}
     <div class="title"><button class="go" data-do="go">${go}</button></div>${keys && `<div class="keys">${keys}</div>`}${shopButton()}
-    <div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.stats, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`, {
-    version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), settings,
+    <div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.stats, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(1, 'news', 'What\'s new')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`, {
+    version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), settings, news: () => whatsNew(NEWS),
     install: () => { install.prompt(); install = null; title(); }, ...does,
   });
 }
@@ -891,6 +892,12 @@ function saveCode() {
     },
   });
   $('code').value = toCode(save);
+}
+// The versions since the one the player saw last. opts.seen is missing until the first list was open.
+const unread = () => { const at = NEWS.findIndex(([v]) => v === opts.seen); return at < 0 ? NEWS : NEWS.slice(0, at); };
+function whatsNew(list) {
+  opts.seen = VERSION; storeOpts(save);
+  screen(`<h2>What's new</h2><ul class="records">${list.map(([v, text]) => `<li><span><b>V${v}</b>${text}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button></div>`, { back: title });
 }
 function help(back) {
   const { level } = progress(), soon = upcoming(level);
@@ -1402,7 +1409,9 @@ else {
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   const rival = fromLink(location.hash), first = { modes: modeMenu, stats: () => statistics(title) }[window.history.state?.view];   // rival: somebody's code was scanned. first: see goTo()
   window.history.replaceState({ ...window.history.state, view: undefined }, '');
-  banner(); rival ? versus(rival, () => { window.history.replaceState(null, '', address()); title(); }) : (first || title)(); show(earn(), 900);
+  if (!save.game.log.length && !S()) opts.seen = VERSION;   // a new player has missed nothing
+  const missed = GOD || DAILY || BOOK || CHALLENGE ? [] : unread();
+  banner(); rival ? versus(rival, () => { window.history.replaceState(null, '', address()); title(); }) : missed.length ? whatsNew(missed) : (first || title)(); show(earn(), 900);
 }
 
 // ---------- The way back ----------
