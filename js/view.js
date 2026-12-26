@@ -1,5 +1,5 @@
 // Board canvas: tiles, animations, particles. Logical resolution 208×208.
-import { area, bright, untilBay, LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, CODE, W, N, SCANNER, MAGNET, TERM, LOG, CD, FAN, STONE, HOLE, QUBIT, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
+import { area, bright, untilBay, LOOP, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, CODE, W, N, SCANNER, MAGNET, LOG, CD, FAN, STONE, HOLE, QUBIT, CHANNEL, BUNDLE_COOL, PIPE_COOL, FINALE, track, force, lanes, linkUp, cableCells, tray, blocked, trialLeft } from './engine.js';
 import { createTable } from './table.js';
 import { createBooms } from './boom.js';
 import { createDuel } from './duel.js';
@@ -198,9 +198,8 @@ export function createView(canvas, audio, opts, covered) {
       audio.play('match', { chain: q.chain, size: q.gone.length });
       if (q.made.length) audio.play('made');
       if (S.cable && linkUp(S) !== linkUp(next)) {
-        const up = linkUp(next);
-        audio.play(up ? 'plug' : 'unplug');
-        say(up ? 'Network up!' : 'Network down!', SIZE / 2, SIZE / 2 + 30, up ? '#a5f0c5' : '#ff6b75', 22);
+        audio.play('unplug');
+        say('Cable dead!', SIZE / 2, SIZE / 2 + 30, '#a5f0c5', 22);
       }
       if (prog) prog.cool += q.cool; else if (q.cool > 0) audio.play('cool');
       if (q.gone.some(({ i, t }) => t === LOG && tray(S).includes(i))) audio.play('mail');
@@ -220,7 +219,7 @@ export function createView(canvas, audio, opts, covered) {
         const m = q.gone[Math.floor(q.gone.length / 2)].i;
         float(`+${q.pts}`, px(m) + 13, py(m) + 10);
         if (q.chain > 1) say(`Chain ×${q.chain}`, SIZE / 2, 60 + (q.chain % 3) * 14, '#ffd447', 14 + Math.min(12, q.chain * 2));
-        if (q.cool > 0) float(`−${q.cool}°`, px(m) + 13, py(m) + 26, '#8df1fb');
+        if (q.cool) float(`${q.cool > 0 ? '−' : '+'}${Math.abs(q.cool)}°`, px(m) + 13, py(m) + 26, q.cool > 0 ? '#8df1fb' : '#ff6b75');
       }
       if (q.chain > 2) nudge(3);
       const dying = q.gone.flatMap(({ i, t }) => t === 'lock' || !S.grid[i] ? [] : [{ sp: sprites.get(S.grid[i].id), to: { z: 0 } }]).filter(d => d.sp);
@@ -459,16 +458,15 @@ export function createView(canvas, audio, opts, covered) {
       g.fillStyle = '#ffd447'; g.fillRect(x + 12, y + 7, 3, 4); g.fillRect(x + 9, y + 11, 7, 2); g.fillRect(x + 10, y + 13, 3, 5);
     }
   }
-  function cable(now) {   // jacket on both sides of the line, with data packets running along it while the network is up
+  function cable(now) {   // jacket on both sides of the line, with data packets running along it while it is live
     const up = linkUp(S), flat = S.cable[1] - S.cable[0] < W, x = px(S.cable[0]), y = py(S.cable[0]);
     const bar = (at, side, len, wide) => flat ? g.fillRect(at, y + side, len, wide) : g.fillRect(x + side, at, wide, len);
     for (const side of [0, CELL - 3]) {
       g.fillStyle = '#0c0812'; bar(0, side, SIZE, 3);
-      g.fillStyle = up ? '#36b9cd' : '#6a5a78';
+      g.fillStyle = up ? '#ff4b2e' : '#6a5a78';
       for (let at = 0; at < SIZE; at += up ? SIZE : 8) bar(at, side + 1, up ? SIZE : 4, 1);
-      if (up) { g.fillStyle = '#c9f6fb'; for (let n = 0; n < 4; n++) bar(Math.floor(((calm.matches ? 0 : now / 14) + n * SIZE / 4) % SIZE), side, 6, 3); }
+      if (up) { g.fillStyle = '#ffd447'; for (let n = 0; n < 4; n++) bar(Math.floor(((calm.matches ? 0 : now / 14) + n * SIZE / 4) % SIZE), side, 6, 3); }
     }
-    for (const i of S.cable) if (S.grid[i]?.t !== TERM) bracket(i, Math.floor(now / 600) % 2 ? '#ff6b75' : '#ffd447', 0);
   }
   function heatPipe({ cells, open }) {   // walls along the tube: grey while clogged, bright where a piece is open
     cells.forEach((i, n) => {

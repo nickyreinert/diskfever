@@ -65,7 +65,7 @@ const virusTurn = n => (n - FROM.virus) % 3 === 0;   // scanners only every thir
 const isFirst = n => Object.values(FROM).includes(n);   // something is new here
 
 // Later features of a level. A new one comes alone. From the mouse world on there are at most two hazards and one helper, those of the same world more often.
-const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup', 'dark', 'bay', 'quant'], HELPERS = ['cable', 'trial', 'isdn', 'pipe'];
+const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup', 'dark', 'bay', 'quant', 'cable'], HELPERS = ['trial', 'isdn', 'pipe'];
 const some = (S, n, list, amount) => list.filter(k => FROM[k] <= n && (k !== 'virus' || virusTurn(n))).map(k => ({ k, r: rnd(S) + (block(FROM[k]) === block(n) ? 0.5 : 0) })).sort((a, b) => b.r - a.r).slice(0, amount).map(q => q.k);
 function mix(S, n) {
   if (newTileAt(n)) return [];
@@ -73,7 +73,7 @@ function mix(S, n) {
   const odds = { flip: 0.35, hot: 0.5, cable: isBoss(n) || isFirst(n) ? 0 : 0.33 };
   if (n < FROM.mail) return Object.keys(odds).filter(k => n === FROM[k] || (n > FROM[k] && rnd(S) < odds[k]));
   if (isFirst(n)) return n === FROM.twin ? ['lock'] : Object.keys(FROM).filter(k => FROM[k] === n);
-  return [...some(S, n, isBoss(n) ? ['flip', 'hot'] : HAZARDS, isBoss(n) || wave(n) < 1 ? 1 : 2), ...some(S, n, isBoss(n) ? HELPERS.slice(1) : HELPERS, rnd(S) < 0.6 && !isRaid(n) ? 1 : 0)];   // the mirror is already help enough
+  return [...some(S, n, isBoss(n) ? ['flip', 'hot'] : HAZARDS, isBoss(n) || wave(n) < 1 ? 1 : 2), ...some(S, n, HELPERS, rnd(S) < 0.6 && !isRaid(n) ? 1 : 0)];   // the mirror is already help enough
 }
 
 // node: from the map, see map.js. Its seed decides what the level is about (goals, hazards, direction, boss), so the map can show it in advance.

@@ -99,8 +99,8 @@ function hud(s, chain = 0) {
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s) && !watching() && !s.table?.hands;
-  const wave = s.boss?.plan.act === 'heat' && s.boss.plan.in === 1 && s.cheat !== 'calm' ? E.force(s, 'heat') : 0;
-  $('heat').className = [heat >= 70 && 'hot', heat + add + wave >= 100 && 'crit'].filter(Boolean).join(' ');   // crit: the next move can crash the PC
+  const wave = s.boss?.plan.act === 'heat' && s.boss.plan.in === 1 && s.cheat !== 'calm' ? E.force(s, 'heat') : 0, live = add && s.cable && E.linkUp(s) ? 3 * E.LINK_HEAT : 0;   // live: a match on the cable
+  $('heat').className = [heat >= 70 && 'hot', heat + add + wave + live >= 100 && 'crit'].filter(Boolean).join(' ');   // crit: the next move can crash the PC
   $('heat').title = `+${add}° per move, crash at 100°`;
   $('heat').innerHTML = `<ol aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<li class="${heat > i * 5 ? 'on' : heat + add > i * 5 ? 'next' : ''}" style="--c:${i < 8 ? '#4fc98a' : i < 14 ? '#ffc928' : '#ff4b2e'}"></li>`).join('')}</ol><b>${heat}°</b><span aria-label="plus ${add} degrees per move">+${add}°</span>`;
   $('case').classList.toggle('boss', !!s.boss);
@@ -186,7 +186,7 @@ const lateTip = s => E.trialLeft(s) ? `Driver CD: matches leave a read head for 
   : s.pipe ? `Vents: ${s.pipe.open.length} of ${E.PIPE} open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move: duplex.` : s.grid.some(c => c?.t === E.QUBIT) ? 'Lines can jump over a quantum block.' : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.cable && !E.linkUp(s) ? 'A terminator is missing! Clear the tile on the marked end of the cable.' : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -912,7 +912,7 @@ function help(back) {
     ${level < E.FROM.raid ? '' : li(tiles[E.DISK], RAID_TEXT)}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'New tiles can come from any side, or from behind.')}
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
-    ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `SCSI cable: with both terminators, each tile cleared on it cools ${E.LINK_COOL}°. Without: +${E.LINK_HEAT}° a move.`)}
+    ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `SCSI cable: each tile cleared on it adds ${E.LINK_HEAT}°. Blast a terminator off to stop that.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
     ${level < E.FROM.special ? '' : li(swaps, `Make a chain of ${E.LOOP_CHAIN} for a zip bomb. ${LOOP_TEXT}`)}
     ${level < E.FROM.mail ? '' : li(tiles[E.LOG], `Log files: drop them into the trash (${E.LOG_COOL}° cooler). One copies itself every ${E.COPY} moves.`)}

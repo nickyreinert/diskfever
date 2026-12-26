@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { SERVER, WORLD, BAY, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_COOL, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { SERVER, WORLD, BAY, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -72,8 +72,8 @@ const TOUR = {
   ],
   [FROM.flip]: [{ text: `Gravity turns every ${FLIP} moves.`, point: 'msg' }],
   [FROM.cable]: [
-    { text: `SCSI cable: with a terminator on both ends, each tile cleared on it cools ${LINK_COOL}°.`, look: cableCells },
-    { text: `A blast unplugs it: +${LINK_HEAT}° a move until you clear the open end.`, look: kind(TERM) },
+    { text: `SCSI cable: each tile cleared on it adds ${LINK_HEAT}°.`, look: cableCells },
+    { text: 'Blast a terminator off, and the cable is dead.', look: kind(TERM) },
   ],
   [FROM.scan]: [
     { text: 'Open all good sectors. The first tap is safe.', point: 'goals' },

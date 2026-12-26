@@ -1,5 +1,5 @@
 // What is on one cell of the board, in a few words: the tile, its state, and whatever lies above, below or behind it. For the small help next to the finger or the mouse.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, QUBIT, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_COOL, LINK_HEAT, blocked, cableCells, count, fanCool, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, QUBIT, SPEAKER, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_HEAT, blocked, cableCells, count, fanCool, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
 import { TILE } from './guide.js';
 
 const EDGE = { up: 'top', left: 'left', right: 'right' };
@@ -10,7 +10,7 @@ const KIND = {
   [BAT]: () => 'Battery: charges the energy for your tools.',
   [SCANNER]: () => 'Virus scanner: match next to it to delete it. It spreads.',
   [MAGNET]: () => 'Magnet: swap it with a tile to take that whole kind.',
-  [TERM]: () => 'Terminator: holds the end of the SCSI cable. Only a blast knocks it off.',
+  [TERM]: S => linkUp(S) ? 'Terminator: holds the end of the SCSI cable. Blast it off, and the cable is dead.' : 'Terminator: its cable is dead.',
   [LOG]: S => `Log file: bring it to the ${EDGE[S.dir] || 'bottom'} edge, into the trash. ${LOG_COOL}° cooler${S.boss ? `, and ${RETURN} damage` : ''}. One copies itself every ${COPY} moves.`,
   [CD]: () => `Driver CD: swap it with any neighbour. For ${TRIAL} moves your matches leave read heads.`,
   [PIXEL]: () => 'A glowing pixel. A match next to it deletes it.',
@@ -30,8 +30,6 @@ export function about(S, i) {
   return [
     blocked(S, i) && `Warning window: clear next to it to close it. Another one opens every ${POPUP} moves.`,
     KIND[c.t]?.(S) || TILE[c.t],
-    c.t === TERM && `With both in place, every tile cleared on the cable cools ${LINK_COOL}°.`,
-    c.t === TERM && `With one missing: ${LINK_HEAT}° more every move, until you clear the tile on the open end.`,
     n && `Your goal: ${n} more.`,
     S.boss?.weak === c.t && 'Weak spot: triple damage to the boss.',
     SPECIAL[c.s]?.(S),
@@ -42,7 +40,7 @@ export function about(S, i) {
     S.target === c.id && `Marked: becomes a scanner in ${moves(untilSpread(S))}.`,
     S.floor[i] && `Firewall below: match here${S.floor[i] > 1 ? ' twice' : ''} to break it.`,
     S.pipe?.cells.includes(i) && `Vent: ${S.pipe.open.includes(i) ? 'open already' : 'clear a tile here to open it'}. All ${PIPE} open: ${PIPE_COOL}° cooler.`,
-    cableCells(S).includes(i) && c.t !== TERM && (linkUp(S) ? `SCSI cable: every tile cleared on it cools ${LINK_COOL}°.` : S.cable.includes(i) ? 'Terminator missing: clear this tile to put it back.' : `SCSI cable is down: ${LINK_HEAT}° more every move.`),
+    cableCells(S).includes(i) && linkUp(S) && `SCSI cable: every tile cleared on it adds ${LINK_HEAT}°.${c.t === TERM ? '' : ' Blast a terminator at its end to stop that.'}`,
     S.mail && c.t !== LOG && tray(S).includes(i) && 'Trash: log files go in at this edge.',
     S.back && 'Behind it waits the next tile.',
     S.bay === Math.floor(i / 8) && typeof c.t === 'number' && `Hot swap: this row is replaced in ${moves(untilBay(S))}.`,

@@ -19,7 +19,7 @@ export const WORLD = { area: SERVER.area + 1, first: SERVER.last + 1, last: SERV
 export const mirror = i => i - x(i) + W - 1 - x(i);   // RAID 1: the same spot on the other half
 export const CALM_SCANNER = 60, SLOW = 2;   // up to this level scanners need that many moves to spread, later only one
 export const FLIP = 4;   // gravity turns every so many moves
-export const LINK_COOL = 2, LINK_HEAT = 3;   // SCSI cable: cooling per cleared tile while up, extra heat per move while down
+export const LINK_HEAT = 5;   // SCSI cable: heat per tile cleared on it, until a blast cuts it
 export const COPY = 5, LOG_COOL = 6, MAX_LOGS = 8;   // chain log files: one copies itself every so many moves; cooling for each delivered one
 export const TRIAL = 5;   // moves a driver CD lasts
 export const POPUP = 4, MAX_POPUPS = 4;   // an open warning window opens another one every so many moves
@@ -67,11 +67,10 @@ export const row = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(y(i) 
 export const col = (i, r = 0) => [...Array(N).keys()].filter(j => Math.abs(x(i) - x(j)) <= r);
 export const plain = c => c && typeof c.t === 'number' && !c.s && !c.lock;
 
-// SCSI cable: S.cable holds its two end cells. The chain is up while a terminator sits on both.
-// Terminators never move. A blast knocks them off; clearing the tile on an open end screws a new one on.
+// SCSI cable: S.cable holds its two end cells. It is live, and heats, while a terminator sits on both.
+// Terminators never move. A blast knocks them off, and then the cable is dead for the rest of the level.
 export const linkUp = S => S.cable.every(i => S.grid[i]?.t === TERM);
 export const cableCells = S => S.cable ? (S.cable[1] - S.cable[0] < W ? row : col)(S.cable[0]) : [];
-const linkDown = S => !!S.cable && !linkUp(S);
 
 // Chain log files are delivered at the edge where tiles come to rest.
 export const tray = S => lanes(S).map(lane => lane[0]);
@@ -158,7 +157,7 @@ const sinkCool = S => inTurns(grade(count(S, 'sink')), S.moves), cached = S => [
 const step = S => inTurns(S.heatStep, S.moves);
 // Heat of the next move. Water cooling: every 5th move is free.
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || lasts(S, 'still') > 0;
-export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, step(S) - sinkCool(S) + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length + (linkDown(S) ? LINK_HEAT : 0);
+export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, step(S) - sinkCool(S) + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length;
 export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : tool.id === 'compiler' ? COMPILE_MORE * (S.compiled || []).length : 0)) - 2 * count(S, 'psu'));
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
@@ -358,7 +357,7 @@ export function snap(S, turn, step) { turn.steps.push({ ...step, S: clone(S) });
 // Removes hits (including chained special tiles) and places new special tiles.
 export function clear(S, turn, hits, made = [], start = [], did = []) {   // did: abilities of the tiles matched, for the display
   const queue = [...hits], done = new Set(), gone = [], blasts = [...start];
-  const wait = waiting(S.grid), heat = S.heat, score = S.score, cable = S.cable && linkUp(S) ? cableCells(S) : [];
+  const wait = waiting(S.grid), heat = S.heat, score = S.score, cable = turn.cold ? [] : cableCells(S);
   for (let i; (i = queue.shift()) !== undefined;) {
     const c = S.grid[i];
     if (!c || done.has(i) || c.t === HOLE) continue;
@@ -380,11 +379,11 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
       }
     }
     removeTile(S, turn, i, c);
-    if (cable.includes(i) && c.t !== TERM) S.heat = Math.max(0, S.heat - LINK_COOL);
-    S.grid[i] = S.cable?.includes(i) && c.t !== TERM ? { id: S.next++, t: TERM } : null;
+    S.grid[i] = null;
   }
   for (const m of made) if (!S.grid[m.i]) S.grid[m.i] = { id: S.next++, t: m.t, ...(m.s && { s: m.s }), ...(m.full && { full: 1 }) };
   const hit = gone.filter(g => g.t !== 'lock').map(g => g.i);
+  if (cable.length && linkUp(S)) S.heat += LINK_HEAT * hit.filter(i => cable.includes(i)).length;   // not when this very blast has cut it
   for (const i of new Set(hit.flatMap(neighbours))) if (S.grid[i]?.t === BUFFER) S.grid[i].n = Math.min(MAX_CHARGE, (S.grid[i].n || 0) + 1);
   for (const i of hit) turn.lines[channel(i)]++;
   if (S.popups) S.popups = S.popups.filter(p => !hit.some(i => covered(p).some(c => c === i || adjacent(c, i))));
@@ -419,8 +418,7 @@ export function cascade(S, turn, hot = []) {
       hits.push(...g.cells);
       for (const c of g.cells) if (S.grid[c].t === JOKER && g.t !== JOKER) { S.grid[c].t = g.t; did.push({ t: JOKER, i: c }); }
       for (const c of g.cells) for (const n of neighbours(c)) if ([SCANNER, OLD_CODE, PIXEL].includes(S.grid[n]?.t)) hits.push(n);
-      const spots = g.cells.filter(c => !S.cable?.includes(c));   // the ends of a cable are for terminators
-      const at = spots.find(c => hot.includes(c)) ?? spots[Math.floor(spots.length / 2)];
+      const at = g.cells.find(c => hot.includes(c)) ?? g.cells[Math.floor(g.cells.length / 2)];
       if (S.level < FROM.special || bonus(S)) { /* special tiles are not unlocked yet */ }
       else if (g.long >= 5) made.push({ i: at, t: MAGNET });
       else if (g.cells.some(c => S.grid[c].full)) made.push({ i: at, t: g.t, s: 'bomb' });
@@ -606,7 +604,7 @@ export function move(from, a, b, free = false) {
   const cost = free || linesFans(S, a, b) ? 0 : heatPerMove(S);
   turn.twice = lasts(S, 'twice') > 0; turn.still = lasts(S, 'still') > 0;
   S.moves++;
-  S.heat += cost;
+  S.heat += cost; turn.cold = !cost;   // cold: a move without heat gets none from the cable either
   perform(S, turn, a, b, true);
   if (!S.compiled && turn.own >= LOOP_CHAIN && S.level >= FROM.special && !bonus(S) && !S.grid.some(c => c?.s === 'loop')) {
     const free = S.grid.flatMap((c, i) => plain(c) && S.types.includes(c.t) ? [i] : []);

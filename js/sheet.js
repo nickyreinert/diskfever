@@ -1,5 +1,5 @@
 // The level card: what a level wants, how hot it is, which rules it has and what it pays. Always the same four rows in the same order, on the map and before a level starts.
-import { SERVER, WORLD, BAY, FROM, BAT, CHIP, DISK, TERM, CD, QUBIT, SCANNER, LOG, FLIP, POPUP, LINK_COOL, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
+import { SERVER, WORLD, BAY, FROM, BAT, CHIP, DISK, TERM, CD, QUBIT, SCANNER, LOG, FLIP, POPUP, LINK_HEAT, TRIAL, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, PIPE, PIPE_COOL, COPY, LOG_COOL, SLOW, CALM_SCANNER, force, heatPerMove, left } from './engine.js';
 import { SECTOR, build, bonusKind, picksCard, inServer, source } from './levels.js';
 import { reward, bonusGift, traits, KINDS } from './map.js';
 import { nodes as nodeArt, layers, cartridge } from './mapart.js';
@@ -16,13 +16,13 @@ export const FEATURE = {
   lock: ['Locked tiles', attackArt.lock, 'Grey tiles are locked. A match opens them.'], twin: ['Double locks', locked[CHIP][1], 'Two padlocks: the tile needs two matches.'], depth: ['Two layers', layers, 'The next tile waits behind each one.'],
   flip: ['Turning gravity', attackArt.turn, `Every ${FLIP} moves the tiles come from another side.`], hot: ['Burning tiles', attackArt.fire, 'Each burning tile adds 1° to every move until you clear it.'],
   mail: ['Log files', tiles[LOG], `They record us. Bring them to the trash, ${LOG_COOL}° cooler each. One copies itself every ${COPY} moves.`], popup: ['Warnings', popup, `Clear next to a window to close it. Every ${POPUP} moves another one opens.`],
-  cable: ['SCSI cable', tiles[TERM], `Plugged: each tile cleared on it cools ${LINK_COOL}°. Unplugged: ${LINK_HEAT}° more per move.`], trial: ['Driver CDs', tiles[CD], `Swap one: for ${TRIAL} moves every match leaves a read head.`],
+  cable: ['SCSI cable', tiles[TERM], `Each tile cleared on it adds ${LINK_HEAT}°. Blast a terminator off to stop that.`], trial: ['Driver CDs', tiles[CD], `Swap one: for ${TRIAL} moves every match leaves a read head.`],
   isdn: ['Duplex', rules.isdn, `Both sides of the sheet: clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy.`], pipe: ['Vents', rules.pipe, `Clear a tile on all ${PIPE} slats to lose ${PIPE_COOL}°.`],
   dark: ['Power cut', rules.dark, 'You only see what is close to your last moves. Tap a tile to look around there.'], bay: ['Hot swap', rules.bay, `Every ${BAY} moves the marked row slides out and comes back with new tiles.`],
   quant: ['Quantum computer', tiles[QUBIT], 'Its blocks stand in the way and nothing breaks them. But a line can jump over one.'],
   raid: ['Mirrored screen', swaps, RAID_TEXT.replace('Mirrored screen: the', 'The')],
 };
-const GOOD = ['cable', 'trial', 'isdn', 'pipe', 'raid'];
+const GOOD = ['trial', 'isdn', 'pipe', 'raid'];
 export const nameOf = (node, n) => node.region !== undefined ? REGIONS[node.region].name + (node.kind === 'region' ? '' : `, ${nameOf({ kind: node.kind }, n).toLowerCase()}`) : inServer(n) && node.kind === 'normal' ? `CPU ${n - SERVER.first + 1}` : node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];
 
 // An entry: art, name, text (what it means), mood: 'bad', 'good' or nothing, brief: the name says it all.
