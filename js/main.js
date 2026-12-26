@@ -20,7 +20,9 @@ import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
 import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
-import { MINI_NAME } from './minis.js';
+import { MINIS, MINI_NAME } from './minis.js';
+import { UPGRADES } from './scan.js';
+import { SIDES, SHARES, TRIES, FIRST } from './playroom.js';
 import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, RAID_TEXT, TILE, HELPER, VR, ZERODAY, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { fly } from './city.js';
@@ -65,6 +67,7 @@ const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(hasSwit
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
 const node = p => DAILY || BOOK || CHALLENGE ? undefined : save.game.replay?.k !== undefined ? stepAt(save.game.seed, p.level).nodes[save.game.replay.k] : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const TAPE = CHALLENGE === 'tape', against = () => save.game.against, watching = () => TAPE && !!save.game.watch;   // against: the recording to watch, or the ghost to play against
+const MINI = CHALLENGE === 'minis';   // the mini-games on their own, see playroom.js
 const mode = () => TAPE ? against()?.mode : CHALLENGE || 'main';
 const timeUp = () => S() && mode() === 'timed' && save.game.used >= MODES.timed.limit;
 const locked = () => busy || watching() || guide.open || !$('over').hidden || !S() || timeUp() || (CHALLENGE === 'duel' && !arena.mayMove(S()));
@@ -93,9 +96,9 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
-  const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, s.level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, s.level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
-  $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(s.table ? arena.total(s) : CHALLENGE ? s.score : p.score + s.score)}</b>${s.table?.fields ? 'fields' : 'points'}`;
+  $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : MINI ? `<b>${minutes(save.game.used)}</b>time` : `<b>${num(s.table ? arena.total(s) : CHALLENGE ? s.score : p.score + s.score)}</b>${s.table?.fields ? 'fields' : 'points'}`;
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
   const next = nextStage(p.built, p.level), home = !DAILY && !BOOK && !CHALLENGE && !r && p.level >= E.FROM.workshop && next;
   $('rig').hidden = !home;
@@ -108,7 +111,7 @@ function hud(s, chain = 0) {
   $('heat').title = `+${add}° per move, crash at 100°`;
   $('heat').innerHTML = `<ol aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<li class="${heat > i * 5 ? 'on' : heat + add > i * 5 ? 'next' : ''}" style="--c:${i < 8 ? '#4fc98a' : i < 14 ? '#ffc928' : '#ff4b2e'}"></li>`).join('')}</ol><b>${heat}°</b><span aria-label="plus ${add} degrees per move">+${add}°</span>`;
   $('case').classList.toggle('boss', !!s.boss);
-  $('goals').innerHTML = r?.max ? [[num(s.score), 'Points'], [s.moves, 'Moves'], [num(maxBest(s)), 'Best']].map(([n, what]) => `<div><span><b>${n}</b><br>${what}</span></div>`).join('') : CHALLENGE && mode() !== 'main' ? challengeGoals(s) : s.mini ? facts(s.mini).map(([img, n, label], k) => `<div class="${!k && E.won(s) ? 'done' : ''}">${pic(img)}<span><b>${!k && E.won(s) ? 'Done' : n}</b><br>${label}</span></div>`).join('') : s.goals.map(g => {
+  $('goals').innerHTML = r?.max ? [[num(s.score), 'Points'], [s.moves, 'Moves'], [num(maxBest(s)), 'Best']].map(([n, what]) => `<div><span><b>${n}</b><br>${what}</span></div>`).join('') : CHALLENGE && mode() !== 'main' && !MINI ? challengeGoals(s) : s.mini ? facts(s.mini).map(([img, n, label], k) => `<div class="${!k && E.won(s) ? 'done' : ''}">${pic(img)}<span><b>${!k && E.won(s) ? 'Done' : n}</b><br>${label}</span></div>`).join('') : s.goals.map(g => {
     const n = E.left(s, g), done = n === 0 ? 'done' : '';
     if (g.k === 'boss') {
       const b = s.boss;
@@ -124,7 +127,7 @@ function hud(s, chain = 0) {
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
   if (watching()) $('tools').innerHTML = [['pause', roll.paused ? 'Play' : 'Pause'], ['speed', `Speed ×${roll.fast ? 2 : 1}`], ['skip', 'Skip ahead'], ['stop', 'Stop']].map(([id, name]) => `<button data-tool="${id}"><b>${name}</b></button>`).join('');
   else if (s.table) $('tools').innerHTML = arena.hand(s);
-  else if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
+  else if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === ({ open: false, mark: true }[id] ?? id)}"` : ''} ${(s.mini.log?.length === 0 && id !== 'quit') || (id === 'probe' && !(s.mini.probes && s.mini.bad)) ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${(id === 'quit' ? BOOK && !skipTo(s.puzzle.n) : !s.puzzle.prev) ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${t === SWITCH ? E.owns(s, t.id) : tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${price(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id] || stages[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + price(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six', 'six seven'][Math.max(0, $('tools').children.length - 4)];
@@ -155,7 +158,7 @@ function challengeGoals(s) {
   const list = [limit ? [minutes(Math.max(0, limit - used)), 'Time left'] : [minutes(used), 'Time'], [s.moves, 'Moves'], [num(top), 'Best']];
   return list.map(([n, label]) => `<div><span><b>${n}</b><br>${label}</span></div>`).join('');
 }
-const slots = () => { $('slots').hidden = TAPE || CHALLENGE === 'duel' || progress().level <= E.FROM.cards; };
+const slots = () => { $('slots').hidden = TAPE || MINI || CHALLENGE === 'duel' || progress().level <= E.FROM.cards; };
 const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
 function hand(back = () => { close(); rest(); }) {   // the installed cards. Coins buy them ranks once the workshop is open, only in the main game
   const { cards, slots: room, level, built: parts, code } = progress(), have = [...new Set(cards)], sells = parts.length && have.length && !DAILY && !BOOK && !CHALLENGE && !save.game.replay;
@@ -285,7 +288,7 @@ function enter(mapped) {   // show the current level, new or loaded
   const s = S();
   due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = true; view.ui.best = null; view.ui.drag = null; view.ui.shift = null; view.ui.spots = trail(s) >= STAYS ? s.zero.cells : null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
-  if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
+  if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || MINI || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
   banner();
   if (!opts.look && !CHALLENGE) return chooseLook(() => enter(mapped));   // not in the challenges: some run against the clock
@@ -319,7 +322,7 @@ function flicker(s, free = 0) {
 }
 function greet(s, mapped) {   // jingle, name of the level and what Atto has to say
   if (!s.moves && !view.ui.spots) flicker(s);
-  if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MODES[CHALLENGE].name); }
+  if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MINI ? MINI_NAME[s.mini.k] : MODES[CHALLENGE].name); }
   if (save.game.replay?.max && !s.moves) return putOnGlasses(s);
   if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && isEntry(s.level) && theme(areaOf(s.level));   // first level of a sector
@@ -491,6 +494,23 @@ function freeTitle() {
   });
   board.paint();
 }
+// ---------- Mini-games ----------
+function miniTitle(old = S()?.setup || save.game.result?.setup || FIRST) {   // also shows how the last one went
+  const { result } = save.game, games = Object.keys(MINIS).filter(k => mainBest().level >= E.FROM[k]), k = games.includes(old.k) ? old.k : games[0];
+  const list = (id, label, options, now) => `<div class="field"><label for="mini-${id}">${label}</label><select id="mini-${id}">${options.map(([v, name]) => `<option value="${v}" ${v === now ? 'selected' : ''}>${name}</option>`).join('')}</select></div>`, count = n => [n, n], at = (q, i) => [i, q];
+  const picked = () => k === 'scan' ? { ...old, k, w: +$('mini-w').value, h: +$('mini-h').value, share: +$('mini-share').value, tries: +$('mini-tries').value, ups: Object.keys(UPGRADES).filter(id => $(`mini-${id}`).checked) } : { ...old, k, step: +$('mini-step').value };
+  modePage(MODES.minis.name, `<p>${result ? `${result.won ? 'Solved' : 'Not solved'}: ${MINI_NAME[result.setup.k]}, ${result.moves} moves, ${minutes(result.used)}.` : MODES.minis.text}</p>${list('game', 'Game', games.map(id => [id, MINI_NAME[id]]), k)}${k === 'scan' ? `
+    ${list('w', 'Columns', SIDES.map(count), old.w)}${list('h', 'Rows', SIDES.map(count), old.h)}${list('share', 'Bad ones', SHARES.map(([name]) => name).map(at), old.share)}${list('tries', 'Tries', TRIES.map(count), old.tries)}<h3>Upgrades</h3>
+    <div class="ups">${Object.entries(UPGRADES).map(([id, [name, text]]) => `<label><input type="checkbox" id="mini-${id}" ${old.ups.includes(id) ? 'checked' : ''}><span><b>${name}</b>${text}</span></label>`).join('')}</div>` : list('step', 'Size', MINIS[k].sizes.map(at), old.step)}`,
+  S() ? '<button class="go" data-do="go">Continue</button>' : '<button class="go" data-do="fresh">Start</button>', { go: next, fresh: () => startChallenge(picked()) }, { restart: S() && `<button data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
+  $('mini-game').onchange = e => { miniTitle({ ...picked(), k: e.target.value }); $('mini-game').focus(); };
+}
+function miniOver(s) {
+  const won = E.won(s);
+  save.game.result = { setup: s.setup, won, moves: s.moves, used: save.game.used };
+  save.game.run = null; store(save); clearTimeout(idle); audio.play(won ? 'win' : 'nope'); view.announce(won ? 'Solved!' : 'Not solved');
+  soon(miniTitle, 1700);
+}
 // ---------- Duel ----------
 const arena = createArena({
   $, screen, modePage, help: () => help(title), settings, close, opts, num, form, pic, storeOpts: () => storeOpts(save), leave: leaveMode,
@@ -535,6 +555,7 @@ function tick() {
   if (rec && !timeUp()) rec.t++;
   if (TAPE) ghost(s);
   if (mode() === 'main') return;
+  if (MINI) { save.game.used++; store(save); return hud(s); }
   if (mode() === 'free') {   // the order waits while a move is played out
     if (busy) return;
     const { t } = s.order;
@@ -846,6 +867,7 @@ function modes() {
     level > SECTOR && ['endless', MODES.endless.name, 'It gets hotter until the crash.'],
     level > SECTOR && ['timed', MODES.timed.name, 'As many points as you can in three minutes.'],
     level > SECTOR && ['free', MODES.free.name, 'No heat, no end, timed orders.'],
+    mainBest().level >= E.FROM.bonus && ['minis', MODES.minis.name, MODES.minis.text],
     level > SECTOR && SERVER && ['duel', MODES.duel.name, MODES.duel.text],
     Math.max(level, save.best.level) >= E.FROM.puzzle && [GOD ? 'god-puzzles' : 'puzzles', 'Puzzle book', 'Clear the board with a few swaps.'],
   ].filter(Boolean);
@@ -882,6 +904,7 @@ function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   if (BOOK) return bookTitle();
   if (TAPE) return tapeTitle();
+  if (MINI) return miniTitle();
   if (CHALLENGE) return save.game.result ? challengeResult() : challengeTitle();
   if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
@@ -1088,6 +1111,7 @@ function finish() {
   if (save.game.replay) return save.game.replay.max ? maxOver(s) : replayOver(s);
   if (TAPE) return raceOver(s);
   if (CHALLENGE === 'duel') return arena.end();
+  if (MINI) return miniOver(s);
   if (CHALLENGE) return challengeOver(s);
   const spot = node(progress()), dead = !!KINDS[spot?.kind]?.dead, k = position(save.game.seed, save.game.log).k;
   save.game.run = null; if (!spot?.more) record(save.game, s, dead ? k : undefined);
@@ -1198,7 +1222,7 @@ function puzzleButton(id) {
     if (to < n) say(`Solve ${book().last - CHAPTER + 1} to ${book().last} to open the next ten.`);
     return;
   }
-  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : 'No reward, no backup lost.'}</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Give up</button></div>`, { back: close, yes: () => { close(); finish(); } });
+  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : MINI ? 'This board is gone then.' : 'No reward, no backup lost.'}</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Give up</button></div>`, { back: close, yes: () => { close(); finish(); } });
   if (S().mini) { mini.button(S().mini, id); if (S()) hud(S()); return; }
   if (!S().puzzle.prev) return;
   slot().run = E[id](S());
@@ -1264,7 +1288,7 @@ $('board').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse'
 function dig(held) {
   const i = down;
   clearTimeout(asking); down = -1;
-  if (i >= 0 && !locked()) mini.tap(S().mini, i, view.ui.mark !== held);
+  if (i >= 0 && !locked()) mini.tap(S().mini, i, view.ui.mark === 'probe' ? 'probe' : view.ui.mark !== held);
 }
 $('board').addEventListener('pointerdown', e => {
   audio.start();
@@ -1369,7 +1393,7 @@ if (GOD) document.body.className = 'god';
 $('help').addEventListener('click', meta(() => {
   audio.start();
   if (locked()) return;
-  if (CHALLENGE) {
+  if (CHALLENGE && !MINI) {
     save.coach = !save.coach; $('help').setAttribute('aria-pressed', save.coach); if (save.coach && slot().rec) slot().rec.coach = 1;
     store(save); view.ui.best = null; say(defaultTip(S())); return rest();
   }
@@ -1381,7 +1405,7 @@ $('onward').addEventListener('click', meta(() => { clearTimeout(later); ahead();
 $('rig').addEventListener('click', meta(() => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } }));
 $('menu').addEventListener('click', meta(() => { if ($('over').hidden) { roll.paused = true; title(); } }));
 $('map').hidden = DAILY || BOOK || !!CHALLENGE;
-if (CHALLENGE) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
+if (CHALLENGE && !MINI) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
 $('case').classList.toggle('race', TAPE && !watching());
 setInterval(tick, 1000);
 $('map').addEventListener('click', meta(openMap));

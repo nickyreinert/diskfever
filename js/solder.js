@@ -98,6 +98,7 @@ export const hint = m => solve(m)?.[0];
 // Walks a random trace first, cuts it into parts and only then places the capacitors, so there is always a way.
 // Shortcuts with fewer parts get a capacitor too; a trace that has one which cannot be blocked is thrown away.
 const PLAN = [{ w: 4, h: 4, len: 6, block: 3, spare: 0 }, { w: 4, h: 5, len: 8, block: 4, spare: 0 }, { w: 5, h: 5, len: 11, block: 5, spare: 1 }, { w: 5, h: 6, len: 12, block: 6, spare: 1 }, { w: 6, h: 6, len: 14, block: 8, spare: 2 }];
+export const sizes = PLAN.map(q => `${q.w} × ${q.h}`);   // by step
 export function make(rand, step) {
   for (;;) {
     const m = deal(rand, PLAN[Math.min(step, PLAN.length - 1)]);

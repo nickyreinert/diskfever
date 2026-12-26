@@ -44,6 +44,7 @@ export const hint = m => solve(m)?.[0];
 // Deals along a finished chain, so there is always a way. luck: how often careless play may win.
 const PLAN = [{ rows: 3, top: 7, spare: 4, luck: 0.5 }, { rows: 4, top: 8, spare: 4, luck: 0.3 }, { rows: 4, top: 9, spare: 3, luck: 0.2 }, { rows: 5, top: 9, spare: 3, luck: 0.12 }, { rows: 5, top: 9, spare: 2, luck: 0.07 }];
 const COLS = 6;
+export const sizes = PLAN.map(q => `${COLS} × ${q.rows} cards, ${q.spare} spare`);   // by step
 export function make(rand, step) {
   const { rows, top, spare, luck } = PLAN[Math.min(step, PLAN.length - 1)];
   const any = list => list[Math.floor(rand() * list.length)];

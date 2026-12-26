@@ -1,6 +1,6 @@
 // Draws the mini-games on the board canvas and tells which spot was hit. A spot is a cell, a column of Daisy Chain (COLS and up: spare cards) or, past the cells of Solder, a part in its tray.
 import { cells as diskCells, isDone, files } from './defrag.js';
-import { number, lost } from './scan.js';
+import { number, lost, has } from './scan.js';
 import { state } from './chain.js';
 import { shape, placed, layout, trace, land, spots } from './solder.js';
 import { tiles, sector, COLOUR } from './sprites.js';
@@ -96,7 +96,8 @@ export function createTable(g, ui, calm) {
       if (m.open.includes(i) || (over && bad)) {
         box('#251a35', x, y, c, c); box('#3a2c50', x, y + c - 1, c, 1); box('#3a2c50', x + c - 1, y, 1, c);
         if (bad) g.drawImage(sector[m.open.includes(i) ? 1 : 0], x + 1, y + 1, c - 2, c - 2);
-        else { const n = number(m, i); if (n) text(n, x + c / 2, y + c / 2 + 8, 26, DIGIT[n], null); }
+        const n = !bad || (has(m, 'read') && m.open.includes(i)) ? number(m, i) : 0, size = Math.min(26, c + 2);
+        if (n) text(n, x + c / 2, y + c / 2 + Math.round(size * 0.31), size, DIGIT[n], bad ? INK : null);
         continue;
       }
       box('#0b3a38', x, y, c, c); box('#1f7f73', x + 1, y + 1, c - 2, c - 3); box('#4cb8a6', x + 1, y + 1, c - 2, 1); box('#4cb8a6', x + 1, y + 1, 1, c - 3);

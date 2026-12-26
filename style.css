@@ -231,6 +231,10 @@ nav:has(#onward:not([hidden])) > :is(#map, #menu, #note) { visibility: hidden; }
 #over .field input { font: inherit; min-width: 0; min-height: 44px; padding: 4px 8px; background: #2f2242; color: var(--glow); border: 3px solid #5d4a78; border-radius: 4px; }
 /* A duel. */
 #over .join { grid-template-columns: 90px 1fr auto; }
+#over .ups { display: grid; gap: 4px; width: 100%; max-width: 440px; text-align: left; }
+#over .ups label { display: grid; grid-template-columns: 24px 1fr; align-items: center; gap: 12px; min-height: 44px; }
+#over .ups input { width: 24px; height: 24px; margin: 0; accent-color: #6be39a; }
+#over .ups b { display: block; color: #ffd447; }
 #over .rules { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
 #over .rules label { display: flex; align-items: center; gap: 6px; min-height: 44px; }
 #over .rules input { width: 24px; height: 24px; margin: 0; accent-color: #6be39a; }
