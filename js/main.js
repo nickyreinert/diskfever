@@ -28,12 +28,12 @@ import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText } from './replay.js';
+import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome } from './replay.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
 import { loot, sheet, page, remarkable, nameOf } from './sheet.js';
-import { STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI, MAX_CODE } from './workshop.js';
+import { STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, spent, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
@@ -91,7 +91,7 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
-  const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : sealed(derive(save.game.log)) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, s.level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
   $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(s.table ? arena.total(s) : CHALLENGE ? s.score : p.score + s.score)}</b>${s.table?.fields ? 'fields' : 'points'}`;
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
@@ -219,7 +219,7 @@ function startLevel(mapped) {
   store(save);
   enter(mapped === true);
 }
-// Level 100 without the AGI: until it is finished, every replay sends the code home, too. So nobody is stuck here.
+// Level 100 without the AGI: replays send their coins home, so nobody is stuck here.
 function needAGI() {
   const { log } = save.game;
   if (!derive(log).built.length) log.push({ build: STAGES[0][0].id });
@@ -228,7 +228,7 @@ function needAGI() {
   if (!sealed(p)) return startLevel();
   store(save);
   screen(`<h2>Not yet, h4x0r!</h2><div class="ready">${pic(stages[AGI])}</div><p>The admin sits right in front of the PC. Only an AGI can outsmart them, and ours is not finished.</p>${shopButton()}
-    ${note('Replay any level. For now, the coins you mine there go home, too.')}
+    ${note('Replay any level: the coins you mine there go home, too.')}
     <div class="bar"><button data-do="back">Back</button><button data-do="map">Map</button><button class="go" data-do="mine">Mine in level ${p.level - 1}</button></div>`,
   { mine: () => replay(p.level - 1), map: () => atlas.open(needAGI), back: title, shop: () => workshop(needAGI) });
 }
@@ -373,13 +373,13 @@ function banner() {   // tells during the whole replay that it is one
 }
 function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
-  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, '<button data-do="again">Start over</button><button class="go" data-do="go">Continue</button>',
+  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, '<button data-do="again">Start over</button><button class="go" data-do="go">Continue</button>',
     { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), back: backToMap });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
   record(save.game, s); r.run = null;
-  const code = won && !s.cheat && sealed(derive(log)) ? Math.min(MAX_CODE, s.code || 0) : 0;   // see needAGI
+  const code = sentHome(log, s);
   if (code) log.push({ mine: code });
   store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash'); flow(code);
   const best = save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);

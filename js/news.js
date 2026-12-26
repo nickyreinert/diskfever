@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.75', 'Replays pay: win an earlier level again and its coins go to your workshop. More time in earlier levels, better tools later.'],
   ['2.74', 'The AI costs 330 coins instead of 220, so it and the AGI come later. If you already have it, you keep it and your coins.'],
   ['2.73', 'The Battery pack says from rank 4 on what still grows: energy per battery. The room for energy ends at 35.'],
   ['2.72', 'Overclocked nodes are milder: less extra heat and fewer extra tiles to clear, for the same reward.'],

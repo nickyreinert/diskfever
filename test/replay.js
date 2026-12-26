@@ -1,9 +1,11 @@
-// Replays: same board as back then, the real game untouched, nothing to farm, best results and save codes. Usage: node test/replay.js
+// Replays: same board as back then, the real game untouched, only coins to farm, best results and save codes. Usage: node test/replay.js
 import assert from 'node:assert/strict';
 import { won, crashed, bonus, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
-import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN } from '../js/replay.js';
+import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome } from '../js/replay.js';
+import { build } from '../js/levels.js';
+import { MAX_CODE } from '../js/workshop.js';
 
 const copy = v => JSON.parse(JSON.stringify(v));
 // A long game with everything that writes to the log: routes, crashes, bought backups, deals, stages built and tiles explained during a level.
@@ -71,7 +73,15 @@ for (let seed = 1; seed <= 12; seed++) {
   assert(tried > 100, `${tried} nodes`);
 }
 
-// Nothing to farm: play the same level again and again, only the best result stays
+// The coins of a won replay go home, once the workshop is open: never with a cheat, never from a level before coins, never more than a level can give
+{
+  const open = [...Array.from({ length: 40 }, () => ({ win: 1 })), { build: 'sand' }], S = { ...build(30, 1, [], []), goals: [], code: 16 }, had = derive(open).code;
+  assert(won(S) && !won({ ...S, goals: build(30, 1, [], []).goals }));
+  assert.deepEqual([S, { ...S, code: 999 }, { ...S, cheat: 'cool' }, { ...S, level: 12 }, { ...S, goals: build(30, 1, [], []).goals }].map(s => sentHome(open, s)), [16, MAX_CODE, 0, 0, 0]);
+  assert.equal(sentHome(open.slice(0, -1), S), 0, 'closed workshop');
+  assert.deepEqual([derive([...open, { mine: 16 }]).code, derive([...open, { mine: 16 }]).score, derive([...open, { mine: 16 }]).level], [had + 16, derive(open).score, 41]);
+}
+// No points and no cards to farm: play the same level again and again, only the best result stays
 {
   const game = { ...fresh(), seed: 5, log: history(9, true, 5) }, was = copy(derive(game.log));
   let tries = 0;
@@ -123,4 +133,4 @@ for (let seed = 1; seed <= 12; seed++) {
     assert(!canMax({ ...game, log: log.slice(0, 4) }) && !canMax({ seed: 4, log }));
   }
 }
-console.log('Replays: same boards, safe return, no farming, best results and save codes: ok');
+console.log('Replays: same boards, safe return, only coins to farm, best results and save codes: ok');

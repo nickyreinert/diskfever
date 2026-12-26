@@ -68,7 +68,7 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 
 The map follows from the seed of the game, the way from the log. The log stores the choices, `leg` for the first two levels of a long way and `side` for a dead end, see `js/log.js`.
 
-The Map button (or M) opens the map at any time. The level that runs stays as it is, Continue goes on with it. M or Escape closes the map. From the office and from another area Back first leads back to the area you are in. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
+The Map button (or M) opens the map at any time. The level that runs stays as it is, Continue goes on with it. M or Escape closes the map. From the office and from another area Back first leads back to the area you are in. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay costs no backup and gives no points, cards or achievements. But the coins of a won replay go home once the workshop is open, so time spent in earlier levels makes the player stronger (`sentHome()` in `js/replay.js`). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
 ## Trainer modules
 
@@ -128,7 +128,7 @@ It opens at level 19. From then on code (`</>`) takes the place of the chips: a 
 | AI | 330 | marks a strong move for 0.5 energy per move, can be turned off | 66 |
 | AGI | 415 | three programs, charged by the coins of the level | 95 |
 
-Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Until it is finished, replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
+Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
 
 The AI has a switch among the tools. Its position is in the log (`{ ai: 0 }` or `{ ai: 1 }`), and a level knows it by its parts: `ai off` in `built` keeps the place of an AI that is off (`flipAI()` in `js/workshop.js`). Without energy it marks nothing.
 
@@ -235,7 +235,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/helpers.js` checks the late helpers: rewind and the three programs of the AGI. `node test/trainer.js` checks the trainer modules.
 
-`node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, nodes that were not taken, best results.
+`node test/replay.js` checks replays: same boards, safe return to the running level, only coins to farm, nodes that were not taken, best results.
 
 `node test/offline.js` checks that `sw.js` has the version of the game and lists every file, and that `js/news.js` has a line for this version.
 
