@@ -23,7 +23,7 @@ for (let n = 1; n <= 140; n++) for (let seed = 0; seed < 30; seed++) {
   if (S.pipe) assert(new Set(S.pipe.cells).size === E.PIPE && S.pipe.cells.every((c, i, l) => S.grid[c].t !== E.QUBIT && (!i || E.adjacent(c, l[i - 1]))), 'pipe is one tube');
   if (!isBonus(n)) assert(E.moves(S).length && !E.won(S) && !E.groups(S.grid).length, 'playable');
 }
-assert.deepEqual([7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127].map(bonusKind), ['bonus', 'bonus', 'puzzle', 'defrag', 'bonus', 'scan', 'chain', 'bonus', 'puzzle', 'defrag', 'scan', 'chain', 'bonus']);
+assert.deepEqual([7, 17, 27, 37, 47, 57, 67, 77, 87, 97, 107, 117, 127].map(bonusKind), ['bonus', 'bonus', 'puzzle', 'defrag', 'bonus', 'scan', 'chain', 'bonus', 'puzzle', 'defrag', 'scan', null, null]);
 
 // Chain letters
 {

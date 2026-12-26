@@ -64,7 +64,7 @@ for (const { id } of CHEATS) for (const n of [60, 80, 90, 100]) for (let seed = 
   startReplay(game, 53, 'energy'); assert.equal(game.replay.run.cheat, 'energy');
   const done = { ...game.replay.run, goals: [], heat: 0, moves: 3 };
   record(game, done); assert.equal(game.results, undefined);
-  record(game, { ...done, cheat: undefined }); assert.deepEqual(game.results, { 53: [3, 0] });
+  record(game, { ...done, cheat: undefined }); assert.deepEqual(game.results, { 53: [3, 0, 1] });
   assert.deepEqual(json(game.log), before);
 }
 

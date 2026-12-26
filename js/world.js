@@ -40,7 +40,7 @@ const amount = (k, points) => Math.floor(points * WORTH[k]);
 export const gift = (k, points) => ({ cool: `${amount(k, points)}% less heat`, energy: `+${points * WORTH.energy} energy`, force: `${amount(k, points)}% less to do` })[k];
 // What the PCs of all these regions do together.
 export const bots = taken => Object.keys(WORTH).reduce((all, k) => ({ ...all, [k]: [...new Set(taken)].reduce((s, i) => s + (REGIONS[i].gives === k ? REGIONS[i].guard : 0), 0) }), {});
-export const inWorld = n => n >= WORLD.first;   // it has no end: when everything is taken, every region can be attacked again
+export const inWorld = n => n >= WORLD.first;   // it has no end: when everything is taken, every region can be infiltrated again
 
 // A to Z, a to d: the regions in the order above. A number repeats the letter or the dot after it.
 const ROWS = `24.2B2.3B.6B2.18C13.2K30.T28.

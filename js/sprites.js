@@ -163,6 +163,7 @@ export const locked = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, TERM,
   for (const x of n > 1 ? [5, 14] : [14]) { p('#1d1428', x, 13, 9, 11); p('#c9d0d4', x + 2, 14, 5, 1); p('#c9d0d4', x + 2, 14, 1, 4); p('#c9d0d4', x + 6, 14, 1, 4); p('#f4f7f8', x + 1, 17, 7, 6); p('#1d1428', x + 4, 19, 1, 2); }
 }))]));
 export const headArt = sheet(PX, (p, g) => { g.drawImage(tiles[CHIP], 0, 0); p('#fff8e6', 0, 7, 24, 2); p('#fff8e6', 0, 14, 24, 2); });   // tile with a read head, for the rules
+export const boltArt = sheet(PX, (p, g) => { g.drawImage(tiles[CHIP], 0, 0); p('#1d1428', 7, 6, 11, 13); p('#ffd447', 12, 7, 3, 4); p('#ffd447', 9, 11, 7, 2); p('#ffd447', 10, 13, 3, 5); });   // tile with a short circuit
 export const tiltArt = sheet(PX, p => { for (const x of [3, 9, 15]) for (let k = 0; k < 7; k++) p(x > 9 ? '#fff8e6' : '#8f7aa8', x + k, 5 + k, 1, 14 - k * 2); });   // tiles slide sideways
 export const sector = [1, 2].map(n => sheet(26, p => {   // firewall: bricks, two layers have a bright edge
   p(n === 2 ? '#c07a3a' : '#8a3a2c', 0, 0, 26, 26); p('#431219', 1, 1, 24, 24);
@@ -207,6 +208,9 @@ export const programs = {
   clean: sheet(PX, p => { for (let k = 0; k < 11; k++) p('#c8702f', 20 - k, 1 + k, 3, 2); p('#e5432d', 7, 11, 6, 3); for (let k = 0; k < 7; k++) { p('#7a4a05', 5 - k * 0.6 | 0, 14 + k, 11, 1); p('#ffd447', 6 - k * 0.6 | 0, 14 + k, 9, 1); } for (const x of [5, 8, 11]) p('#a87828', x, 16, 1, 5); for (const [x, y] of [[17, 17], [20, 14], [19, 20]]) p('#c9f6fb', x, y, 2, 2); }),
   build: sheet(PX, p => { p('#1d1428', 9, 9, 14, 14); p('#ffd447', 10, 10, 12, 12); p('#1d1428', 12, 12, 8, 8); p('#ffd447', 16, 13, 2, 2); p('#ffd447', 14, 15, 4, 1); p('#ffd447', 14, 16, 2, 3); for (let k = 0; k < 9; k++) p('#e6ecee', 3 + k, 3 + k, 4, 3); p('#e6ecee', 0, 1, 3, 5); p('#e6ecee', 2, 0, 5, 3); p('#8d9aa0', 6, 8, 5, 1); }),
 };
+export const zip = sheet(PX, p => {   // the zip bomb as a counter: the arrow that runs round on its tile
+  for (const [x, y, w, h] of [[6, 3, 13, 3], [17, 5, 3, 14], [6, 17, 13, 3], [4, 11, 3, 7]]) p('#8df1fb', x, y, w, h); p('#ffd447', 17, 5, 3, 6); p('#8df1fb', 1, 11, 9, 1); p('#8df1fb', 2, 10, 7, 1); p('#8df1fb', 3, 9, 5, 1); p('#8df1fb', 4, 8, 3, 1); p('#8df1fb', 5, 7); p('#fff8e6', 6, 3, 13, 1);
+});
 export const swaps = sheet(PX, p => {   // two arrows, one each way
   for (const [c, d] of [['#8f7aa8', 1], ['#fff8e6', 0]]) { p(c, 3 + d, 7 + d, 13, 3); p(c, 8 + d, 15 + d, 13, 3); for (let k = 0; k < 5; k++) { p(c, 16 + k + d, 4 + k + d, 1, 9 - k * 2); p(c, 7 - k + d, 12 + k + d, 1, 9 - k * 2); } }
 });

@@ -234,11 +234,11 @@ export function createArena({ $, screen, modePage, help, settings, close, opts, 
 
   // ---------- The menu button, and the start of the page ----------
   function title() {
-    if (running()) return modePage('Duel', '<p>The clock keeps running.</p>', '<button data-do="up">Give up</button>', { back: close, up: () => { close(); end(true); } });
+    if (running()) return modePage('Duel', '<p>The clock keeps running.</p>', '<button class="go" data-do="go">Continue</button>', { go: close, back: close, up: () => { close(); end(true); } }, { more: '<button data-do="up">Give up</button>' });
     if (duel) return duel.shown && result();   // over, but the last move is still running
     if (board()) {
       if (over(board())) return score();
-      return modePage('Duel', `<p>${MODES[turns.rules.mode]}, against ${name()}. The game stays for two weeks after the last turn.</p>${bell()}<p id="result" role="status"></p>`, '<button data-do="up">Give up</button><button class="go" data-do="go">Continue</button>', { go: close, notify, up: () => { close(); game.run(['quit', side()]); } });
+      return modePage('Duel', `<p>${MODES[turns.rules.mode]}, against ${name()}. The game stays for two weeks after the last turn.</p>${bell()}<p id="result" role="status"></p>`, '<button class="go" data-do="go">Continue</button>', { go: close, notify, up: () => { close(); game.run(['quit', side()]); } }, { more: '<button data-do="up">Give up</button>' });
     }
     const to = cleanCode(location.hash), table = game.table();
     if (!link && (to || table)) {

@@ -1,14 +1,17 @@
 // Replays: any level that was won can be played again for fun, on the same board, with the cards, tools and node of that time.
 // The nodes on the way that were not taken can be played too, as practice under the same rules. Then the replay also has k, the index of that node.
 // Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run, k },
-// and never writes to the log: no points, cards, code, backups or achievements. The one exception is needAGI() in main.js. It only records the best result per level, separately for a node that was not taken.
+// and never writes to the log: no points, cards, backups or achievements. The one exception are the coins, see sentHome(). It only records the best result per level, separately for a node that was not taken.
 import { bonus, capacity, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';
 import { nodeAt, stepAt, route, CHARGE } from './map.js';
-import { running } from './workshop.js';
+import { running, SWEEP, MAX_CODE } from './workshop.js';
 
 export const CLEAN = 30;   // a clean win: the PC stayed below that many degrees at the end
+// Time spent in earlier levels makes the player stronger: the coins of a won replay go home, once the workshop is open. pays: does that level bring any?
+export const pays = (log, level) => level >= SWEEP && derive(log).built.length > 0;
+export const sentHome = (log, S) => won(S) && !S.cheat && pays(log, S.level) ? Math.min(MAX_CODE, S.code || 0) : 0;
 export const wins = log => log.filter(e => 'win' in e).length;
 // The log as it was while level n was played.
 export function before(log, n) {
@@ -40,12 +43,16 @@ export function startMax(game) {
   settle(S);   // a level can end on a board without any move
   game.replay = { level: S.level, run: S, max: 1 };
 }
-// Best result per level: [fewest moves, lowest final heat], each on its own. Lost bonus games and wins with a trainer do not count.
+// Best result per level: [fewest moves, lowest final heat, how often it was won], each on its own. Lost bonus games and wins with a trainer do not count.
 export const resultKey = (level, k) => k === undefined ? level : `${level}.${k}`;   // k: a node that was not taken
 export function record(game, S, k = game.replay?.k) {
   if (!won(S) || S.cheat) return;
   const key = resultKey(S.level, k), [moves, heat] = (game.results ||= {})[key] || [Infinity, Infinity];
-  game.results[key] = [Math.min(moves, S.moves), Math.min(heat, bonus(S) ? 0 : Math.max(0, Math.floor(S.heat)))];
+  game.results[key] = [Math.min(moves, S.moves), Math.min(heat, bonus(S) ? 0 : Math.max(0, Math.floor(S.heat))), timesWon(game, S.level, k) + 1];
+}
+export function timesWon({ results = {} }, level, k) {   // counted since V2.78, a result from before is one win
+  const result = results[resultKey(level, k)];
+  return result ? result[2] ?? 1 : 0;
 }
 export const clean = result => !!result && result[1] < CLEAN;
 export const resultText = ([moves, heat], S) => `${moves} ${moves === 1 ? 'move' : 'moves'}${S && !S.heatStep ? '' : `, ${heat}°`}`;

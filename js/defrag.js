@@ -69,6 +69,7 @@ const PLAN = [
   { w: 6, h: 6, gaps: 5, fix: 2, mess: 11, spare: 2 },
   { w: 6, h: 6, gaps: 4, fix: 3, mess: 12, spare: 1 },
 ];
+export const sizes = PLAN.map(q => `${q.w} × ${q.h}, ${q.mess} parts out of place`);   // by step
 export function make(rand, step) {
   const { w, h, gaps, fix, mess, spare } = PLAN[Math.min(step, PLAN.length - 1)];
   const any = list => list[Math.floor(rand() * list.length)];

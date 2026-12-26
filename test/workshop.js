@@ -5,7 +5,7 @@ import { slotsAt, build } from '../js/levels.js';
 import { derive, fallBack, history, toCode, fromCode, daily } from '../js/progress.js';
 import { begin } from '../js/replay.js';
 import { FULL } from '../js/ai.js';
-import { offers, shuffled, shufflePrice } from '../js/cards.js';
+import { offers, shuffled, shufflePrice, rankPrice, RANK_STEP } from '../js/cards.js';
 import { STAGES, SWEEP, TYPICAL, MAX_CODE, part, nextStage, filled, assemble, inOrder, solderText, typical, sealed, running, flipAI, hasSwitch } from '../js/workshop.js';
 import { onTape, rewind } from '../js/rewind.js';
 
@@ -23,6 +23,23 @@ assert.equal(derive([...wins(SWEEP - 1), ...wins(1, 0)]).code, 0);
 assert.equal(derive(wins(59)).code, (59 - SWEEP + 1) * TYPICAL);
 assert.equal(derive([...wins(59), ...builds(['sand', 'silicon'])]).code, (59 - SWEEP + 1) * TYPICAL - part('silicon').cost);
 
+{   // a part paid for at a lower price: the coins since then stay, and nobody owes anything. Coins kept in a fall back come after the parts in the log
+  const now = part('ai').cost, all = ['sand', 'silicon', 'chip', 'board', 'pc'], paid = [...wins(SWEEP - 1), ...wins(1, cost(all)), ...builds(all), ...wins(1, now - 100), ...builds(['ai'])];
+  assert.deepEqual([[], wins(1, 30), wins(3, 30)].map(w => derive([...paid, ...w]).code), [0, 30, 90]);
+  assert.equal(derive([...wins(SWEEP - 1), ...builds(all), { lost: 1, tries: [19], code: cost(all) + 20 }, ...wins(1, 30)]).code, 50);
+  assert.equal(derive([...wins(SWEEP - 1), ...wins(1, cost(all) + now + 40), ...builds([...all, 'ai']), { shuffle: 10 }, ...wins(1, 5)]).code, 35);
+}
+{   // Coins buy ranks for cards that are in: aside from the way, paid from the same coins, and they stay after a fall back as long as the card does
+  const rank = (card, coins) => ({ card, coins }), base = [...wins(3, 0), { win: 1 }, { card: 'sink' }, ...wins(20, 20), ...builds(['sand'])], p = derive(base), log = [...base, rank('sink', rankPrice(p.cards, 'sink'))], q = derive(log);
+  assert.deepEqual([[], ['sink'], ['sink', 'fan', 'sink']].map(c => rankPrice(c, 'sink')), [1, 2, 3].map(n => n * RANK_STEP));
+  assert.deepEqual([q.cards, p.code - q.code, q.level, q.choosing], [['sink', 'sink'], 2 * RANK_STEP, p.level, p.choosing]);
+  assert.equal(derive([...wins(24, 20), ...builds(['sand']), { card: 'sink', coins: 15 }]).choosing, true, 'no pick is lost');
+  assert.deepEqual(begin(5, log).grid, begin(5, base).grid, 'the same board');
+  const at25 = [...base, ...wins(1, 20), { skip: 1 }], after = [rank('sink', 30), ...wins(1, 20), { card: 'fan' }, rank('fan', 30), { crash: 1 }, { crash: 1 }, { crash: 1 }], back = derive(fallBack([...at25, ...after]));
+  assert.deepEqual([back.level, back.cards, back.code], [26, ['sink', 'sink'], derive([...at25, ...after]).code + 30], 'a rank for a card that is gone is paid back');
+  const load = l => fromCode(toCode({ game: { seed: 5, log: l, run: null }, best: { level: 30, score: 9 }, awards: [] }));
+  assert(load(log) && [{ coins: 30 }, { card: 'sink', coins: 0 }, { card: 'sink', coins: '30' }, { card: 'sink', coins: 30, out: 'fan' }, { win: 1, coins: 3 }].every(e => !load([...base, e])));
+}
 // Stages: one more each time, the first is free, prices rise, both boards cost the same
 assert.equal(part('sand').cost, 0);
 assert.deepEqual(STAGES.filter(q => q.length > 1).map(q => q.map(p => p.id)), [['board', 'pocket']]);
@@ -40,18 +57,7 @@ assert.equal(filled({ built: ['sand'], code: part('silicon').cost }), true);
   assert.deepEqual(go([...before, ...wins(1, 50)]), [['silicon'], 40, 1]);
   assert.deepEqual(go([...before.filter(e => !e.build), ...wins(9, 100)]), [[], need - 10 + 900, 0], 'closed');
   assert.deepEqual(go([...before, ...wins(10, 100)]), [['silicon', 'chip'], need - 10 + 1000 - cost(['silicon', 'chip']), 2], 'it stops at the choice');
-  const early = [...before, ...wins(30, 100)];   // coins alone do not bring the AI and the AGI early
-  assemble(early); early.push({ build: 'pocket' });
-  assert.deepEqual([assemble(early), nextStage(derive(early).built, derive(early).level)[0].id, filled(derive(early))], [['pc'], 'ai', false]);
-  const { code } = derive(early);
-  for (const [id, at] of [['ai', 70], ['mind', 90]]) {
-    early.push(...wins(at - 1 - derive(early).level, 0)); assert.deepEqual([derive(early).level, assemble(early)], [at - 1, []]);
-    early.push(...wins(1, 0)); assert.deepEqual([derive(early).level, assemble(early)], [at, [id]]);
-  }
-  assert.equal(derive(early).code, code - cost(['ai', 'mind']), 'what came in while waiting is kept');
-  assert.deepEqual([69, 70, 89, 90].map(n => typical(n).at(-1)), ['pc', 'ai', 'ai', 'mind']);
-  assert(derive([...wins(50), ...builds(['sand', 'silicon', 'chip', 'board', 'pc', 'ai'])]).built.includes('ai'), 'who has it keeps it');
-  const rich = [...before, ...wins(80, 100)];
+  const rich = [...before, ...wins(30, 100)];
   assemble(rich); rich.push({ build: 'pocket' });
   assert.deepEqual([assemble(rich), derive(rich).built, assemble(rich)], [['pc', 'ai', 'mind'], POCKET.filter(id => !part(id).act), []]);
   assert.equal(derive([...wins(24), ...builds(['sand', 'silicon']), { skip: 1 }]).choosing, false);

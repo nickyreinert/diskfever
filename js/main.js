@@ -1,7 +1,7 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_SLOTS, MAX_TIRED } from './levels.js';
-import { card, offers, shuffled, shufflePrice, levelOf, topped, comboOf, gifts } from './cards.js';
+import { card, offers, shuffled, shufflePrice, rankPrice, levelOf, topped, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
 import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
@@ -14,13 +14,15 @@ import { playHall } from './hall.js';
 import { playWorld } from './planet.js';
 import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, unknown, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, boltArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
 import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
-import { MINI_NAME } from './minis.js';
+import { MINIS, MINI_NAME, MINI_RULE } from './minis.js';
+import { UPGRADES } from './scan.js';
+import { SIDES, SHARES, TRIES, FIRST } from './playroom.js';
 import { createMini, facts, buttons } from './minigame.js';
 import { createGuide, RAID_TEXT, TILE, HELPER, VR, ZERODAY, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { fly } from './city.js';
@@ -28,12 +30,16 @@ import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText } from './replay.js';
+import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon } from './replay.js';
+import { STAYS } from './secrets.js';
+import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
+import { trail as trailArt } from './trail.js';
+import { data, keepData, tally, won as wonMini, clock as clockIn, streak, span, dayOf } from './data.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
 import { loot, sheet, page, remarkable, nameOf } from './sheet.js';
-import { STAGES, mining, part, nextStage, early, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI, MAX_CODE } from './workshop.js';
+import { STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, spent, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
@@ -64,6 +70,7 @@ const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(hasSwit
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
 const node = p => DAILY || BOOK || CHALLENGE ? undefined : save.game.replay?.k !== undefined ? stepAt(save.game.seed, p.level).nodes[save.game.replay.k] : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const TAPE = CHALLENGE === 'tape', against = () => save.game.against, watching = () => TAPE && !!save.game.watch;   // against: the recording to watch, or the ghost to play against
+const MINI = CHALLENGE === 'minis';   // the mini-games on their own, see playroom.js
 const mode = () => TAPE ? against()?.mode : CHALLENGE || 'main';
 const timeUp = () => S() && mode() === 'timed' && save.game.used >= MODES.timed.limit;
 const locked = () => busy || watching() || guide.open || !$('over').hidden || !S() || timeUp() || (CHALLENGE === 'duel' && !arena.mayMove(S()));
@@ -82,7 +89,18 @@ const ATTACK = {
   drain: ['Energy drain', n => `Takes ${n} energy from your tools.`], turn: ['Gravity turn', () => 'Tiles then come from another side.'], fire: ['Fire', n => `Sets ${many(n)} on fire.`],
   mail: ['Log files', n => `Writes up to ${n} log files.`], popup: ['Warnings', n => `Opens up to ${n} warning windows.`],
 };
+// After a win in the main game: a window over the tools asks where to go on. The chains go on behind it. It is there for every level Score Maxxing is possible with, and not before the map is.
+const asks = s => E.won(s) && (opts.asks || !$('won').hidden) && mode() === 'main' && !DAILY && !BOOK && !save.game.replay && !E.bonus(s) && s.level >= MAP_FROM && node(progress())?.kind !== 'mystery';
+function ask(s) {
+  if ($('won').hidden) { $('won').querySelector('.gain').textContent = ''; $('never').checked = false; }
+  $('won').hidden = false;
+  $('won').querySelector('h2').textContent = s.boss ? 'Boss defeated' : `Level ${label(s.level, node(progress()))} cleared`;
+  $('won').querySelector('p').textContent = `${num(s.score)} points`;
+}
 function hud(s, chain = 0) {
+  const asking = asks(s);
+  if (asking) ask(s); else $('won').hidden = true;
+  $('onward').hidden = !E.won(s) || asking || watching() || CHALLENGE === 'duel';   // won, but chains and zip bombs can still go on: watch them, or go on at once
   const heat = Math.min(100, Math.round(s.heat)), p = progress();
   const face = url(faces[[0, 20, 40, 55, 70, 90].findLastIndex(v => heat >= v)]);
   if ($('face').src !== face) for (const icon of document.querySelectorAll('link[rel=icon]')) icon.href = face;   // the browser tab shows how hot it is
@@ -91,9 +109,9 @@ function hud(s, chain = 0) {
   $('screen').style.backgroundImage = `url(${look.frame})`;
   const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(s.level));
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
-  const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : sealed(derive(save.game.log)) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, s.level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
-  $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : `<b>${num(s.table ? arena.total(s) : CHALLENGE ? s.score : p.score + s.score)}</b>${s.table?.fields ? 'fields' : 'points'}`;
+  $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : MINI ? `<b>${minutes(save.game.used)}</b>time` : `<b>${num(s.table ? arena.total(s) : CHALLENGE ? s.score : p.score + s.score)}</b>${s.table?.fields ? 'fields' : 'points'}`;
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
   const next = nextStage(p.built, p.level), home = !DAILY && !BOOK && !CHALLENGE && !r && p.level >= E.FROM.workshop && next;
   $('rig').hidden = !home;
@@ -106,7 +124,7 @@ function hud(s, chain = 0) {
   $('heat').title = `+${add}° per move, crash at 100°`;
   $('heat').innerHTML = `<ol aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<li class="${heat > i * 5 ? 'on' : heat + add > i * 5 ? 'next' : ''}" style="--c:${i < 8 ? '#4fc98a' : i < 14 ? '#ffc928' : '#ff4b2e'}"></li>`).join('')}</ol><b>${heat}°</b><span aria-label="plus ${add} degrees per move">+${add}°</span>`;
   $('case').classList.toggle('boss', !!s.boss);
-  $('goals').innerHTML = r?.max ? [[num(s.score), 'Points'], [s.moves, 'Moves'], [num(maxBest(s)), 'Best']].map(([n, what]) => `<div><span><b>${n}</b><br>${what}</span></div>`).join('') : CHALLENGE && mode() !== 'main' ? challengeGoals(s) : s.mini ? facts(s.mini).map(([img, n, label], k) => `<div class="${!k && E.won(s) ? 'done' : ''}">${pic(img)}<span><b>${!k && E.won(s) ? 'Done' : n}</b><br>${label}</span></div>`).join('') : s.goals.map(g => {
+  $('goals').innerHTML = r?.max ? [[num(s.score), 'Points'], [s.moves, 'Moves'], [num(maxBest(s)), 'Best']].map(([n, what]) => `<div><span><b>${n}</b><br>${what}</span></div>`).join('') : CHALLENGE && mode() !== 'main' && !MINI ? challengeGoals(s) : s.mini ? facts(s.mini).map(([img, n, label], k) => `<div class="${!k && E.won(s) ? 'done' : ''}">${pic(img)}<span><b>${!k && E.won(s) ? 'Done' : n}</b><br>${label}</span></div>`).join('') : s.goals.map(g => {
     const n = E.left(s, g), done = n === 0 ? 'done' : '';
     if (g.k === 'boss') {
       const b = s.boss;
@@ -122,11 +140,11 @@ function hud(s, chain = 0) {
   }).join('') + (s.puzzle ? `<div>${pic(swaps)}<span><b>${s.puzzle.left}</b><br>${s.puzzle.left === 1 ? 'Swap' : 'Swaps'} left</span></div>` : '');
   if (watching()) $('tools').innerHTML = [['pause', roll.paused ? 'Play' : 'Pause'], ['speed', `Speed ×${roll.fast ? 2 : 1}`], ['skip', 'Skip ahead'], ['stop', 'Stop']].map(([id, name]) => `<button data-tool="${id}"><b>${name}</b></button>`).join('');
   else if (s.table) $('tools').innerHTML = arena.hand(s);
-  else if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
+  else if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === ({ open: false, mark: true }[id] ?? id)}"` : ''} ${(s.mini.log?.length === 0 && id !== 'quit') || (id === 'probe' && !(s.mini.probes && s.mini.bad)) ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${(id === 'quit' ? BOOK && !skipTo(s.puzzle.n) : !s.puzzle.prev) ? 'disabled' : ''}><b>${name}</b></button>`).join('');
   else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${t === SWITCH ? E.owns(s, t.id) : tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${price(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id] || stages[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + price(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six', 'six seven'][Math.max(0, $('tools').children.length - 4)];
-  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([t, n, text, id]) => `<button aria-label="${n}: ${text}" ${id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}"`}>${pic(tiles[t])}<b>${n}</b></button>`).join('');
+  $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([img, n, text, id]) => `<button aria-label="${n && `${n}: `}${text}" ${id === DRAG.id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}" ${id ? 'data-loop' : ''}`}>${pic(img)}${n && `<b>${n}</b>`}</button>`).join('');
   audio.setHeat(heat);
 }
 // The ghost: how many points the old game had after the same time. Green while the player is ahead.
@@ -153,30 +171,52 @@ function challengeGoals(s) {
   const list = [limit ? [minutes(Math.max(0, limit - used)), 'Time left'] : [minutes(used), 'Time'], [s.moves, 'Moves'], [num(top), 'Best']];
   return list.map(([n, label]) => `<div><span><b>${n}</b><br>${label}</span></div>`).join('');
 }
-const slots = () => { $('slots').hidden = TAPE || CHALLENGE === 'duel' || progress().level <= E.FROM.cards; };
+const slots = () => { $('slots').hidden = TAPE || MINI || CHALLENGE === 'duel' || progress().level <= E.FROM.cards; };
 const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
-function hand() {   // the installed cards, only to read
-  const { cards, slots: room, level } = progress(), have = [...new Set(cards)];
-  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}</li>`; };
-  screen(`<h2>Your cards</h2><p>${have.length} of ${room} slots used.${room < MAX_SLOTS ? ` Boss ${sectorOf(level) * SECTOR} adds one more.` : ''}</p><ul class="cards">${have.map(li).join('')}</ul>
-    <div class="bar"><button data-do="back">Back</button></div>`, { back: () => { close(); rest(); } });
+function hand(back = () => { close(); rest(); }) {   // the installed cards. Coins buy them ranks once the workshop is open, only in the main game
+  const { cards, slots: room, level, built: parts, code } = progress(), have = [...new Set(cards)], sells = parts.length && have.length && !DAILY && !BOOK && !CHALLENGE && !save.game.replay;
+  const buy = id => { if (!sells || topped(cards, id)) return ''; const cost = rankPrice(cards, id), n = levelOf(cards, id) + 1; return `<button class="rank" data-do="rank" data-id="${id}" aria-label="${card(id).name}: rank ${n} for ${cost} coins" ${cost > code ? 'disabled' : ''}><b>Rank ${n}<i>${pic(coin)}${cost}</i></b><span>${card(id).text(n)}</span></button>`; };
+  const li = id => { const c = comboOf(id, cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(cards, id)}</b><span>${cardText(id, levelOf(cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}${buy(id)}</li>`; };
+  screen(`<h2>Your cards</h2><p>${have.length} of ${room} slots used.${room < MAX_SLOTS ? ` Boss ${sectorOf(level) * SECTOR} adds one more.` : ''}</p>${sells ? `<p class="purse">${pic(coin)} ${num(code)} coins, for ranks or for the workshop.${S()?.moves ? ' A rank counts from the next board on.' : ''}</p>` : ''}<ul class="cards">${have.map(li).join('')}</ul>
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, rank: id => {
+    const top = $('over').scrollTop, s = S();
+    save.game.log.push({ card: id, coins: rankPrice(cards, id) });
+    if (s && untouched(s) && !E.bonus(s)) {   // nothing has happened on this board yet: the same one again, with the new rank
+      const next = save.game.run = begin(save.game.seed, save.game.log);
+      if (save.game.rec) save.game.rec = beginTape(next, mode(), labelOf(next), save.coach);
+      view.show(next); hud(next);
+    }
+    store(save); audio.play('card'); show(earn(), 900); hand(back);
+    $('over').scrollTop = top;
+  } });
 }
 // Cards for a tile also work with the later ones of its family. Named once the player knows them.
 const cardText = (id, n) => {
   const also = Object.keys(E.NEW).filter(k => card(id).tile !== undefined && E.KIN[E.NEW[k]] === card(id).tile && progress().level >= E.FROM[k]).map(k => NAME[E.NEW[k]].toLowerCase());
   return card(id).text(n) + (also.length ? ` Also for ${also.join(' and ')}.` : '');
 };
-const say = text => { $('msg').textContent = text; };
+// Two lines next to the counters. A text that does not fit there covers them for a moment, then a button brings it back.
+let covering;
+function say(text, asked) {
+  const row = $('support'), was = row.className, bare = t => t.replace(/\d+/g, ''), same = !asked && was && bare(text) === bare($('msg').textContent);   // after every move the same tip comes with another number
+  row.className = ''; $('msg').textContent = text;
+  if (!same) clearTimeout(covering);
+  if ($('msg').offsetHeight <= row.offsetHeight) return clearTimeout(covering);
+  row.className = same ? was : 'long';
+  if (!same) covering = setTimeout(() => { row.className = 'short'; }, 4000);
+}
 const note = text => `<div class="note"><i class="atto"></i><p>${text}</p></div>`;
 const puzzleTip = s => E.won(s) ? 'Solved!' : s.puzzle.left === 0 ? 'No swaps left. Undo or restart.' : solve(s.grid, s.puzzle.left, s.dir) ? s.puzzle.prev ? 'Good, it can still be solved from here.' : `Clear every tile in ${s.puzzle.left} swaps. ${['left', 'right'].includes(s.dir) ? `Tiles slide to the ${s.dir}.` : 'Each swap must line up three.'}` : 'Dead end: it cannot be solved from here. Undo your last swap.';
 // A line drag is armed like a tool, but it comes from the mice.
 const DRAG = { id: 'shift', text: 'Drag a whole row or column. It wraps around.' };
-// Abilities waiting to be used: picture, amount, what they do, and the id of the one that has to be armed.
+const loops = s => s.grid.flatMap((c, i) => c?.s === 'loop' ? [i] : []);
+// Abilities waiting to be used and zip bombs on the board: picture, amount, what they do, and the id of the one that has to be armed or shown.
 const held = s => [
-  s.free > 0 && [E.PATCH, s.free, 'Free swap: swap any two neighbours, even without a match.'],
-  s.drags > 0 && [E.MOUSE, s.drags, DRAG.text, DRAG.id],
-  E.lasts(s, 'twice') && [E.MONITOR, '×2', 'Your next move counts double.'],
-  E.lasts(s, 'still') && [E.PAUSE, '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
+  s.free > 0 && [tiles[E.PATCH], s.free, 'Free swap: swap any two neighbours, even without a match.'],
+  s.drags > 0 && [tiles[E.MOUSE], s.drags, DRAG.text, DRAG.id],
+  loops(s).length > 0 && [zip, '', LOOP_TEXT, 'loop'],   // never more than one
+  E.lasts(s, 'twice') && [tiles[E.MONITOR], '×2', 'Your next move counts double.'],
+  E.lasts(s, 'still') && [tiles[E.PAUSE], '0°', E.lasts(s, 'still') > 1 ? `Time stands still: your next ${E.lasts(s, 'still')} moves add no heat and nobody attacks.` : 'Time stands still: your next move adds no heat and nobody attacks.'],
 ].filter(Boolean);
 const inMoves = (every, s) => { const n = every - s.moves % every; return `${n} ${n === 1 ? 'move' : 'moves'}`; };
 const virusTip = s => s.grid.some(c => c?.t === E.SCANNER) && !s.boss ? `Match next to a scanner to delete it. ${s.target ? `The marked tile becomes a scanner ${E.untilSpread(s) > 1 ? `in ${E.untilSpread(s)} moves` : 'after this move'}.` : ''}` : '';
@@ -188,7 +228,7 @@ const lateTip = s => E.trialLeft(s) ? `Driver CD: matches leave a read head for 
   : s.pipe ? `Vents: ${s.pipe.open.length} of ${E.PIPE} open.` : s.isdn ? `Clear ${E.CHANNEL} tiles on both sides in one move: duplex.` : s.grid.some(c => c?.t === E.QUBIT) ? 'Lines can jump over a quantum block.' : '';
 const attackTip = s => `${ATTACK[s.boss.plan.act][1](E.force(s, s.boss.plan.act))} ${E.STAGGER} damage in one move holds it off.`;
 // Empty when there is nothing new to say.
-const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.grid.some(c => c?.s === 'loop') ? LOOP_TEXT : '') || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
+const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.order.t]}. Clear it with your next swap for a bonus.` : s.mini ? mini.tip(s.mini) : s.puzzle ? puzzleTip(s) : s.flip ? `New tiles come ${source(s)}. Gravity turns in ${E.FLIP - s.moves % E.FLIP} ${E.FLIP - s.moves % E.FLIP === 1 ? 'move' : 'moves'}.` : lateTip(s) || virusTip(s) || (s.level < E.FROM.special ? 'Line up three of a kind.' : source(s) === 'from above' ? '' : `New tiles come ${source(s)}.`);
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
@@ -203,8 +243,8 @@ const close = () => { $('over').hidden = true; $('board').focus({ preventScroll:
 function shopButton(small) {
   const p = progress(), stage = nextStage(p.built, p.level);
   if (DAILY || BOOK || CHALLENGE || save.game.replay || !p.built.length || !stage) return '';
-  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), waiting = early(p) && p.code >= cost, has = waiting ? `from level ${stage[0].at} on` : `${num(Math.min(cost, p.code))} of ${cost}${small ? '' : ' coins'}`;
-  return `<button class="shop" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${has}${waiting ? '' : ' coins'}"` : ''}>${pic(stages[stage[0].id])}<span>${small ? `${stage[0].name}<br>${has}` : `Workshop. ${name}: ${has}`}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
+  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), has = `${num(Math.min(cost, p.code))} of ${cost}`;
+  return `<button class="shop" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${has} coins"` : ''}>${pic(stages[stage[0].id])}<span>${small ? `${stage[0].name}<br>${has}` : `Workshop. ${name}: ${has} coins`}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
 }
 
 // ---------- Flow ----------
@@ -219,7 +259,7 @@ function startLevel(mapped) {
   store(save);
   enter(mapped === true);
 }
-// Level 100 without the AGI: until it is finished, every replay sends the code home, too. So nobody is stuck here.
+// Level 100 without the AGI: replays send their coins home, so nobody is stuck here.
 function needAGI() {
   const { log } = save.game;
   if (!derive(log).built.length) log.push({ build: STAGES[0][0].id });
@@ -228,7 +268,7 @@ function needAGI() {
   if (!sealed(p)) return startLevel();
   store(save);
   screen(`<h2>Not yet, h4x0r!</h2><div class="ready">${pic(stages[AGI])}</div><p>The admin sits right in front of the PC. Only an AGI can outsmart them, and ours is not finished.</p>${shopButton()}
-    ${note('Replay any level. For now, the coins you mine there go home, too.')}
+    ${note('Replay any level: the coins you mine there go home, too.')}
     <div class="bar"><button data-do="back">Back</button><button data-do="map">Map</button><button class="go" data-do="mine">Mine in level ${p.level - 1}</button></div>`,
   { mine: () => replay(p.level - 1), map: () => atlas.open(needAGI), back: title, shop: () => workshop(needAGI) });
 }
@@ -270,9 +310,9 @@ function trader() {
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
-  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = false; view.ui.best = null; view.ui.drag = null; view.ui.shift = null;
+  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = true; view.ui.best = null; view.ui.drag = null; view.ui.shift = null; view.ui.spots = trail(s) >= STAYS ? s.zero.cells : null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
-  if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
+  if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || MINI || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); slots(); say(defaultTip(s)); guide.close(); close(); rest();
   banner();
   if (!opts.look && !CHALLENGE) return chooseLook(() => enter(mapped));   // not in the challenges: some run against the clock
@@ -297,15 +337,16 @@ function putIn(s, mapped) {   // the cards go into the new level
     say(q ? `Installing ${q.name}: ${q.what}.` : defaultTip(s));
   }).then(() => { busy = false; rest(); greet(s, mapped); });
 }
-// The 0days of a level flicker once, as soon as the board is free. The very first one can hardly be missed.
+// The 0days of a level flicker once, as soon as the board is free. The very first one can hardly be missed. trail: the wins that make them easier to see, as long as they are not found.
+const trail = s => s.zero && !save.awards.includes(s.zero.id) ? timesWon(save.game, s.level, save.game.replay?.k) : 0;
 let flash;
 function flicker(s, free = 0) {
   clearTimeout(flash);
-  if (s.zero && S()?.zero === s.zero) flash = setTimeout(() => free > 2 ? view.flicker(s.zero.cells, !earned(HIDDEN, save.awards)) : flicker(s, locked() ? 0 : free + 1), 200);
+  if (s.zero && S()?.zero === s.zero) flash = setTimeout(() => free > 2 ? view.flicker(s.zero.cells, !earned(HIDDEN, save.awards), trail(s)) : flicker(s, locked() ? 0 : free + 1), 200);
 }
 function greet(s, mapped) {   // jingle, name of the level and what Atto has to say
-  if (!s.moves) flicker(s);
-  if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MODES[CHALLENGE].name); }
+  if (!s.moves && !view.ui.spots) flicker(s);
+  if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MINI ? MINI_NAME[s.mini.k] : MODES[CHALLENGE].name); }
   if (save.game.replay?.max && !s.moves) return putOnGlasses(s);
   if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && isEntry(s.level) && theme(areaOf(s.level));   // first level of a sector
@@ -356,7 +397,7 @@ function maxOver(s) {
   const { log } = save.game;
   save.game.replay.run = null; store(save); clearTimeout(idle); audio.play('crash');
   const done = () => screen(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>
-    <div class="bar"><button data-do="back">Back</button><button data-do="again">Again</button><button class="go" data-do="go">To level ${derive(log).level}</button></div>`, { back: backToMap, again: maxx, go: backToGame });
+    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">To level ${derive(log).level}</button></div>`, { back: backToMap, again: maxx, go: backToGame });
   soon(done, 1100);
 }
 function endReplay() {
@@ -373,13 +414,13 @@ function banner() {   // tells during the whole replay that it is one
 }
 function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
-  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${sealed(derive(log)) ? 'The coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, '<button data-do="again">Start over</button><button class="go" data-do="go">Continue</button>',
-    { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), back: backToMap });
+  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, '<button class="go" data-do="go">Continue</button>',
+    { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), back: backToMap }, { restart: key(1, 'again', max ? 'Start over' : 'Restart level', signs.restart) });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
   record(save.game, s); r.run = null;
-  const code = won && !s.cheat && sealed(derive(log)) ? Math.min(MAX_CODE, s.code || 0) : 0;   // see needAGI
+  const code = sentHome(log, s);
   if (code) log.push({ mine: code });
   store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash'); flow(code);
   const best = save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
@@ -414,12 +455,11 @@ function outOfBackups() {
 const goTo = (hash, view) => { const { history } = window; history.replaceState({ ...history.state, view }, '', hash ? `#${hash}` : address()); location.reload(); };
 const leaveMode = () => goTo('', 'modes');
 // The page of every mode, also of a replay: what it is, its settings, the links, and the bar with the way back on the left. buttons: what else is in the bar.
-function modePage(head, html, buttons, does) {
-  screen(`<h2>${head}</h2>${html}
-    <div class="rare">${entry(does.stats, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}</div><div class="bar"><button data-do="back">Back</button>${buttons}</div>`, { help: () => help(title), settings, back: leaveMode, ...does });
+function modePage(head, html, go, does, keys) {
+  screen(`<h2>${head}</h2>${html}${base(does, keys)}<div class="bar"><button data-do="back">Back</button>${go}</div>`, { help: () => help(title), settings, back: leaveMode, ...does });
 }
 function dailyTitle() {
-  modePage('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `${entry(S(), 'explain', 'Level card')}<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button>`, { go: resume, explain: aboutLevel });
+  modePage('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button>`, { go: resume, explain: aboutLevel }, { explain: key(S(), 'explain', 'Level card', signs.explain) });
 }
 function dailyResult() {
   const { won, moves, heat, score } = save.game.result;
@@ -443,6 +483,9 @@ function startChallenge(setup = S()?.setup) {
   store(save); enter();
 }
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
+// The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in four slots,
+// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, map, more }, the map third as in the bar below the board, a slot stays empty where a game has no use for it. more: what only the main game has.
+const base = (does, keys = {}, more = '') => `<div class="base">${more}${Object.values(keys).some(Boolean) ? `<div class="keys">${['explain', 'restart', 'map', 'more'].map(k => keys[k] || '<i></i>').join('')}</div>` : ''}<div class="meta">${entry(does.stats, 'stats', 'Statistics') || '<i></i>'}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}</div></div>`;
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
   now: old => old.board === SMALL_BOARD ? { ...old, board: 0, cols: 6, rows: 6 } : { ...DEFAULT, ...old },
@@ -465,15 +508,32 @@ const form = {
 };
 function freeTitle() {
   const old = S()?.setup || DEFAULT;
-  modePage(MODES.free.name, `<p>${MODES.free.text}</p>${form.html(old)}<p id="setup-best"></p>`, S() ? '<button id="setup-new" data-do="fresh">New board</button><button class="go" data-do="go">Continue</button>' : '<button id="setup-new" class="go" data-do="fresh">Start</button>', {
+  modePage(MODES.free.name, `<p>${MODES.free.text}</p>${form.html(old)}<p id="setup-best"></p>`, S() ? '<button class="go" data-do="go">Continue</button>' : '<button id="setup-new" class="go" data-do="fresh">Start</button>', {
     go: next, fresh: () => startChallenge(board.picked()), stats: ABOUT.stats, tile: id => board.tile(id),
-  });
+  }, { restart: S() && `<button id="setup-new" data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
   const board = form.wire(old, now => {
     const few = now.tiles.length < FEWEST;
     $('setup-best').textContent = few ? `Pick at least ${FEWEST} kinds.` : freeBest(now) ? `Best with this setup: ${num(freeBest(now))} points.` : '';
     $('setup-new').disabled = few;
   });
   board.paint();
+}
+// ---------- Mini-games ----------
+function miniTitle(old = S()?.setup || save.game.result?.setup || FIRST) {   // also shows how the last one went
+  const { result } = save.game, games = Object.keys(MINIS).filter(k => mainBest().level >= E.FROM[k]), k = games.includes(old.k) ? old.k : games[0];
+  const list = (id, label, options, now) => `<div class="field"><label for="mini-${id}">${label}</label><select id="mini-${id}">${options.map(([v, name]) => `<option value="${v}" ${v === now ? 'selected' : ''}>${name}</option>`).join('')}</select></div>`, count = n => [n, n], at = (q, i) => [i, q];
+  const picked = () => k === 'scan' ? { ...old, k, w: +$('mini-w').value, h: +$('mini-h').value, share: +$('mini-share').value, tries: +$('mini-tries').value, ups: Object.keys(UPGRADES).filter(id => $(`mini-${id}`).checked) } : { ...old, k, step: +$('mini-step').value };
+  modePage(MODES.minis.name, `<p>${result ? `${result.won ? 'Solved' : 'Not solved'}: ${MINI_NAME[result.setup.k]}, ${result.moves} moves, ${minutes(result.used)}.` : MODES.minis.text}</p>${list('game', 'Game', games.map(id => [id, MINI_NAME[id]]), k)}<p>${MINI_RULE[k]}</p>${k === 'scan' ? `
+    ${list('w', 'Columns', SIDES.map(count), old.w)}${list('h', 'Rows', SIDES.map(count), old.h)}${list('share', 'Bad ones', SHARES.map(([name]) => name).map(at), old.share)}${list('tries', 'Tries', TRIES.map(count), old.tries)}<h3>Upgrades</h3>
+    <div class="ups">${Object.entries(UPGRADES).map(([id, [name, text]]) => `<label><input type="checkbox" id="mini-${id}" ${old.ups.includes(id) ? 'checked' : ''}><span><b>${name}</b>${text}</span></label>`).join('')}</div>` : list('step', 'Size', MINIS[k].sizes.map(at), old.step)}`,
+  S() ? '<button class="go" data-do="go">Continue</button>' : '<button class="go" data-do="fresh">Start</button>', { go: next, fresh: () => startChallenge(picked()) }, { restart: S() && `<button data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
+  $('mini-game').onchange = e => { miniTitle({ ...picked(), k: e.target.value }); $('mini-game').focus(); };
+}
+function miniOver(s) {
+  const won = E.won(s);
+  save.game.result = { setup: s.setup, won, moves: s.moves, used: save.game.used };
+  save.game.run = null; store(save); clearTimeout(idle); audio.play(won ? 'win' : 'nope'); view.announce(won ? 'Solved!' : 'Not solved');
+  soon(miniTitle, view.party(s) || 1700);
 }
 // ---------- Duel ----------
 const arena = createArena({
@@ -510,15 +570,23 @@ function challengeOver(s) {
   soon(challengeResult, 1100);
 }
 // The clock of a challenge counts while the board is in front. It is kept outside the run, so a rewind gives no time back.
+let playing = 0;   // seconds with an open board since the last move
+function remember(count) {   // big data, see data.js. Who only looks at the board for longer than two minutes does not play
+  if (GOD || watching()) return;
+  const d = data(), now = Date.now();
+  count(d); clockIn(d, Math.min(120, playing), now, shift.get()?.since ?? now); playing = 0; keepData(d);
+}
 function tick() {
-  if (CHALLENGE === 'duel') return arena.tick();   // a duel never pauses
+  if (CHALLENGE === 'duel') { playing += !document.hidden; return arena.tick(); }   // a duel never pauses
   const s = S();
   if (!s || watching() || document.hidden || guide.open || !$('over').hidden || !(s.moves || s.score)) return;
+  playing++;
   const { rec } = slot();
   if (TAPE && ((mode() === 'free' && rec.t >= against().t) || timeUp())) { if (!busy) { audio.stopFan(); raceOver(s); } return; }   // free play has no end, so the race takes as long as the old game
   if (rec && !timeUp()) rec.t++;
   if (TAPE) ghost(s);
   if (mode() === 'main') return;
+  if (MINI) { save.game.used++; store(save); return hud(s); }
   if (mode() === 'free') {   // the order waits while a move is played out
     if (busy) return;
     const { t } = s.order;
@@ -541,9 +609,35 @@ function statistics(back) {
   const row = (id, rec, what, value, more = '') => `<li><span><b>${what}</b>${value}<small>${rec.label}${rec.coach ? ', with coach' : ''}</small></span>${canWatch(rec) ? `<button data-do="watch" data-id="${id}">Watch</button>` : ''}${canWatch(rec) && !/chain|burst/.test(id) ? `<button data-do="race" data-id="${id}">Race</button>` : ''}${more}</li>`;
   const show = { chain: v => `×${v}`, burst: v => `${num(v)} points`, score: v => `${num(v)} points`, moves: v => `${v} moves` };
   const { tries, won } = eased(CHALLENGE ? mainLog() : save.game.log), help = tries ? `<p>Tired defense: ${num(tries)} ${tries === 1 ? 'crash' : 'crashes'} made the next try easier, ${num(won)} ${won === 1 ? 'level' : 'levels'} won that way</p>` : '';
-  const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${minutes(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
-  screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}
+  const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${span(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
+  screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}${bigData()}
     <div class="bar"><button data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
+  for (const type of ['pointerover', 'click']) for (const q of $('over').querySelectorAll('.hours, .weeks')) q.addEventListener(type, e => { const { tip } = e.target.closest('[data-tip]')?.dataset || {}; if (tip) $('picked').textContent = tip; });
+}
+// You like big data? Totals from the statistics and the log, which go back to the first game, then what data.js counts.
+const OTHER = { [E.SCANNER]: 'Scanners', [E.LOG]: 'Log files', [E.TERM]: 'Terminators', [E.CD]: 'Driver CDs', [E.OLD_CODE]: 'Old code' };
+function bigData() {
+  const d = data(), modes = Object.values(stats().modes), { log } = CHALLENGE ? { log: mainLog() } : save.game, p = derive(log), all = k => modes.reduce((a, m) => a + (m[k] || 0), 0);
+  const short = n => n.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 }), date = day => new Date(`${day}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const facts = list => `<ul class="facts">${list.filter(([n]) => n).map(([n, what]) => `<li><b>${typeof n === 'number' ? num(n) : n}</b>${what}</li>`).join('')}</ul>`;
+  const floppies = d.tiles[E.DISK] || 0, tapes = d.tiles[E.TAPE] || 0, haul = Object.entries({ ...NAME, ...OTHER }).map(([t, name]) => [t, name, d.tiles[t] || 0]).filter(q => q[2]).sort((a, b) => b[2] - a[2]), most = haul[0]?.[2];
+  const special = [[headArt, 'Read heads', ['row', 'col']], [boltArt, 'Short circuits', ['bomb']], [tiles[E.MAGNET], 'Magnets', ['magnet']], [zip, 'Zip bombs', ['loop']]].map(([img, name, ks]) => [img, name, ...[d.made, d.fired].map(of => ks.reduce((a, k) => a + (of[k] || 0), 0))]);
+  const chains = [2, 3, 4, 5, 6, 7, 8].map(n => [n, Object.entries(d.chains).reduce((a, [k, v]) => a + (+k === n || n === 8 && k > 8 ? v : 0), 0)]), columns = (list, top, name = '') => `<div class="columns ${name}">${list.map(([n, label, tip]) => `<span ${tip ? `data-tip="${tip}"` : ''} ${n === top ? 'class="top"' : ''}>${label}<i style="height:${n / top * 100}%"></i></span>`).join('')}</div>`;
+  const odds = [[d.broken.floor, 'firewall layers broken'], [d.broken.lock, 'locks opened'], [d.acts.pair, 'pairs of specials'], [d.acts.slide, 'free swaps'], [d.acts.shift, 'lines dragged'], [d.acts.pick, 'tweezers'], [d.acts.solder, 'solder irons'], [d.acts.spray, 'ice sprays'], [d.acts.rewind, 'rewinds'], [Object.values(d.minis).reduce((a, b) => a + b, 0), 'mini-games won']];
+  const days = Object.keys(d.days).sort(), peak = d.hours.indexOf(Math.max(...d.hours)), when = `Mostly between ${peak}:00 and ${peak + 1}:00. ${peak < 5 || peak > 21 ? 'A night owl.' : peak < 9 ? 'An early bird.' : peak < 17 ? 'Does the boss know?' : 'The evening shift.'}`;
+  const today = new Date(), first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7 - 77, 12), busiest = Math.max(...Object.values(d.days));   // twelve weeks, from a Monday on
+  const cells = Array.from({ length: 84 }, (_, k) => { const day = new Date(first); day.setDate(day.getDate() + k); const key = dayOf(day), s = d.days[key]; return `<i ${s ? `class="d${Math.ceil(s / busiest * 4)}"` : day > today && key !== dayOf(today) ? 'class="next"' : ''} data-tip="${date(key)}: ${s ? span(s) : 'not a single tile'}"></i>`; });
+  return `<h2>Big data</h2><p>You like big data? We have big data for you.</p>
+    ${facts([[all('tiles'), 'tiles'], [all('moves'), 'moves'], [all('time') && span(all('time')), 'played'], [p.level - 1, 'levels won'], [p.allCrashes, p.allCrashes === 1 ? 'crash' : 'crashes'], [p.mined, 'coins mined']])}
+    ${days.length ? `<p class="aside">Everything below has been counted since ${date(days[0])}.</p>` : `<p>From now on every tile, every zip bomb and every hour counts. Come back after a level.</p>`}
+    ${haul.length ? `<h3>The haul</h3><ul class="bars">${haul.map(([t, name, n]) => `<li>${pic(tiles[t])}<span>${name}</span><i><i style="width:${n / most * 100}%"></i></i><b>${num(n)}</b></li>`).join('')}</ul>${floppies >= 100 && tapes >= 48 ? `<p class="aside">Your floppies hold ${floppies < 700 ? `${num(Math.round(floppies * 1.44))} MB` : `${num(floppies * 1.44 / 1000)} GB`} and make a stack of ${num(floppies * .0033)} m. Your tapes play for ${num(Math.floor(tapes / 24))} days, at 60 minutes each.</p>` : ''}
+    <h3>Specials</h3><table class="versus"><tr><td></td><th>Made</th><th>Set off</th></tr>${special.map(([img, name, made, fired]) => `<tr><th>${pic(img)}${name}</th><td>${num(made)}</td><td>${num(fired)}</td></tr>`).join('')}</table>` : ''}
+    ${chains.some(q => q[1]) ? `<h3>Chains</h3>${columns(chains.map(([n, v]) => [v, `<b>${short(v)}</b>`]), Math.max(...chains.map(q => q[1])))}<div class="axis even">${chains.map(([n]) => `<span>×${n}${n === 8 ? '+' : ''}</span>`).join('')}</div>` : ''}
+    ${days.length ? `<h3>When you play</h3><p id="picked" role="status">${when}</p>${columns(d.hours.map((s, h) => [s, '', `${h}:00 to ${h + 1}:00: ${s ? span(s) : 'never'}`]), d.hours[peak], 'hours')}<div class="axis"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+    <div class="weeks" role="img" aria-label="The last twelve weeks, day by day">${cells.join('')}</div><div class="axis"><span>12 weeks ago</span><span>this week</span></div>
+    ${facts([[days.length, days.length === 1 ? 'day' : 'days'], [streak(d.days), 'in a row'], [d.longest.day && span(d.longest.s), 'longest sitting']])}` : ''}
+    ${odds.some(q => q[0]) ? `<h3>Odds and ends</h3>${facts(odds)}` : ''}
+    <p class="aside">All of this stays on this device.</p>`;
 }
 // The player's own numbers, as a QR code and as a link. back: what happens on leaving.
 const real = () => derive(CHALLENGE ? mainLog() : save.game.log);   // the main game as it is now, also from a mode or a replay
@@ -573,7 +667,7 @@ function versus(you, back) {
 function tapeTitle() {
   if (save.game.result) return raceResult();
   const rec = against(), begun = watching() ? roll.n : S()?.moves;
-  modePage(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, `${entry(begun && !watching(), 'end', 'Finish now')}<button class="go" data-do="go">${begun ? 'Continue' : 'Start'}</button>`, { go: resume, end: () => { close(); raceOver(S()); }, back: leaveTape });
+  modePage(watching() ? 'Playback' : 'Race the ghost', `<p>${rec.label}: ${num(rec.score)} points${rec.moves > 1 ? ` in ${rec.moves} moves and ${minutes(rec.t)}` : ''}.</p>${watching() ? '' : '<p>The same board as then. The ghost shows how many points you had after the same time.</p>'}`, `<button class="go" data-do="go">${begun ? 'Continue' : 'Start'}</button>`, { go: resume, end: () => { close(); raceOver(S()); }, back: leaveTape }, { more: entry(begun && !watching(), 'end', 'Finish now') });
 }
 function raceOver(s) {
   filed();
@@ -585,10 +679,10 @@ function raceResult() {
   const { rec, result } = save.game, old = against(), line = (name, k, text = num) => `<tr><th>${name}</th><td>${text(rec[k])}</td><td>${text(old[k])}</td></tr>`, kept = stats().kept.some(r => r.id === rec.id);
   modePage(result.won === false ? 'Not cleared this time' : rec.score > old.score ? 'You beat the ghost' : rec.score === old.score ? 'A tie' : 'The ghost wins', `
     <table class="versus"><tr><td></td><th>You</th><th>Ghost</th></tr>${line('Points', 'score')}${line('Time', 't', minutes)}${line('Moves', 'moves')}${line('Longest chain', 'chain', v => `×${v}`)}</table>
-`, `<button data-do="keep" ${kept || !rec.moves ? 'disabled' : ''}>${kept ? 'Kept' : 'Keep this game'}</button><button class="go" data-do="again">Race again</button>`, {
+`, '<button class="go" data-do="again">Race again</button>', {
     again: () => { Object.assign(save.game, { run: JSON.parse(JSON.stringify(old.start)), used: 0, result: null, rec: null }); store(save); enter(); },
     keep: () => { keep(rec); raceResult(); }, back: leaveTape,
-  });
+  }, { more: `<button data-do="keep" ${kept || !rec.moves ? 'disabled' : ''}>${kept ? 'Kept' : 'Keep this game'}</button>` });
 }
 // Playback: the actions of a recording one after the other. n: the next one, to: skip without a picture until there.
 const roll = { n: 0, to: 0, paused: false, on: false, fast: false, tempo: opts.tempo };   // tempo: the one from the settings
@@ -701,7 +795,7 @@ function collection(back = title, id) {
   function about(id) {
     const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-    $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for a flicker when the level starts, and match exactly there. Chain reactions do not count.` : `<b>${a.name}</b><br>${a.text}`;
+    $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for a flicker when the level starts, and match exactly there. Chain reactions do not count. Every win of the level makes it stronger, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}`;
   }
   if (id) { about(id); $('over').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'center' }); }
 }
@@ -737,7 +831,7 @@ function ending() {
 // Act three is over: the globe, and all regions fall once more in the order they were taken.
 function worldEnding() {
   let said = 0;
-  const lines = ['30 regions, one botnet. The WOPR says it was a strange game. We say GG.', 'And somewhere out there, one person still has a backup on a floppy disk. Respect.', 'All your planet are belong to us! You can attack every region again, as often as you like.'];
+  const lines = ['30 regions, one botnet. The WOPR says it was a strange game. We say GG.', 'And somewhere out there, one person still has a backup on a floppy disk. Respect.', 'All your planet are belong to us! You can infiltrate every region again, as often as you like.'];
   audio.compose(hash(save.game.seed, E.WORLD.last, 9), false, 3); audio.setHeat(0); audio.play('ending');
   screen(`<canvas class="scene" role="img" aria-label="The globe turns. One region after the other lights up in green. Then it says: Hello, world!"></canvas><h2>World domination!</h2><div class="talk"></div><div class="bar"><button class="go" data-do="on">Next</button></div>`, {
     on: () => { if (lines[++said]) return talk(); save.game.log.findLast(e => 'win' in e).end = 1; store(save); next(); },
@@ -802,14 +896,16 @@ function settings() {
   if (roll.fast) { roll.fast = false; opts.tempo = roll.tempo; }   // a playback at double speed is no setting
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
-  const ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : [])], main = !DAILY && !BOOK && !CHALLENGE;
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button data-do="back">Back</button></div>`, {
+  const main = !DAILY && !BOOK && !CHALLENGE, ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : []), ...(main ? ['asks'] : [])];
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div><div class="bar"><button data-do="back">Back</button></div>`, {
     back: title,
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
   ids.forEach(show); wireLook(); if (main) wireTired();
   $('tempo').addEventListener('input', e => { roll.tempo = opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
   $('motion').addEventListener('input', e => { opts.motion = +e.target.value; $('much').textContent = `${opts.motion}%`; storeOpts(save); });
+  const alarm = () => { $('after').textContent = opts.alarm ? `${opts.alarm} min` : 'Off'; };
+  $('alarm').addEventListener('input', e => { opts.alarm = +e.target.value; storeOpts(save); alarm(); }); alarm();
   for (const id of ['music', 'sfx']) {
     const el = $(`${id}Vol`);
     el.addEventListener('input', () => {   // moving a slider also turns its sound on
@@ -830,6 +926,7 @@ function modes() {
     level > SECTOR && ['endless', MODES.endless.name, 'It gets hotter until the crash.'],
     level > SECTOR && ['timed', MODES.timed.name, 'As many points as you can in three minutes.'],
     level > SECTOR && ['free', MODES.free.name, 'No heat, no end, timed orders.'],
+    mainBest().level >= E.FROM.bonus && ['minis', MODES.minis.name, MODES.minis.text],
     level > SECTOR && SERVER && ['duel', MODES.duel.name, MODES.duel.text],
     Math.max(level, save.best.level) >= E.FROM.puzzle && [GOD ? 'god-puzzles' : 'puzzles', 'Puzzle book', 'Clear the board with a few swaps.'],
   ].filter(Boolean);
@@ -837,8 +934,8 @@ function modes() {
 function modeMenu() {
   screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
 }
-const LOOP_TEXT = `Zip bomb: line it up with two of its kind. It unpacks ${E.LOOP} times, and the falling tiles fit together.`;
-const loopHelp = () => ({ text: `A chain of ${E.LOOP_CHAIN}! ${LOOP_TEXT}`, look: s => s.grid.flatMap((c, i) => c?.s === 'loop' ? [i] : []) });
+const LOOP_TEXT = `Zip bomb: match it, and the falling tiles fit together ${E.LOOP} times.`;
+const loopHelp = () => ({ text: `A chain of ${E.LOOP_CHAIN}! ${LOOP_TEXT}`, look: loops });
 // What Atto told about the level on the screen, to hear it again from the menu.
 function levelHelp(s) {
   const hello = isEntry(s.level) && theme(areaOf(s.level)).hello;
@@ -851,14 +948,13 @@ function askRestart() {
     progress().backups <= 0 ? outOfBackups() : startLevel();
   } });
 }
-// The start page. Above: what belongs to the game, in the look of the bar below the board. Under the line: everything about it, as far as does has something for it.
+// The start page: a page of a game like all others, see base(), with what only the main game has above the keys, as far as does has something for it.
 const ABOUT = { awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), code: saveCode };   // of the main game
 function menu(head, text, go, keys, does) {
   let taps = 0;   // nine on the version turn god mode on, or off again
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
-    ${text}
-    <div class="title"><button class="go" data-do="go">${go}</button></div>${keys && `<div class="keys">${keys}</div>`}${shopButton()}
-    <div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.stats, 'stats', 'Statistics')}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(1, 'news', 'What\'s new')}${entry(install, 'install', 'Install app')}</div><button class="version" data-do="version">V${VERSION}</button>`, {
+    ${text}${base(does, keys, `<div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(1, 'news', 'What\'s new')}${entry(install, 'install', 'Install app')}<button class="version" data-do="version">V${VERSION}</button></div>${shopButton() || (does.shop ? `<button class="shop" data-do="shop">${pic(stages.pc)}<span>Workshop</span></button>` : '')}`)}
+    <div class="bar"><button class="go" data-do="go">${go}</button></div>`, {
     version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), settings, news: () => whatsNew(NEWS),
     install: () => { install.prompt(); install = null; title(); }, ...does,
   });
@@ -867,13 +963,16 @@ function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
   if (BOOK) return bookTitle();
   if (TAPE) return tapeTitle();
+  if (MINI) return miniTitle();
   if (CHALLENGE) return save.game.result ? challengeResult() : challengeTitle();
   if (save.game.replay) return replayMenu();
   const p = progress(), going = save.game.log.length || S();
-  const s = S(), keys = key(going, 'map', 'Map', icons.map) + (s ? key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain) + key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart) : '')
-    + key(modes().length, 'modes', 'Game modes', signs.modes) + key(p.level >= E.FROM.workshop && !shopButton(), 'shop', 'Workshop', stages.pc);
+  const s = S(), keys = {
+    map: key(going, 'map', 'Map', icons.map), explain: s && key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain),
+    restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart), more: key(modes().length, 'modes', 'Game modes', signs.modes),
+  };
   menu(going ? `Level ${p.level}` : '', going ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', going ? 'Continue' : 'Dial in', keys, {
-    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button data-do="yes">Delete</button></div>`, { back: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
+    ...ABOUT, shop: p.level >= E.FROM.workshop && ABOUT.shop, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button data-do="yes">Delete</button></div>`, { back: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
 }
 function aboutLevel() {
   const s = S(), tips = () => { close(); guide.show(s, levelHelp(s), () => { rest(); $('board').focus({ preventScroll: true }); }); };
@@ -939,8 +1038,8 @@ function help(back) {
     ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with few swaps. Win: a card.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: line up each file in order. Win: a card.')}
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good ones. Numbers count bad neighbours.')}
-    ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: same symbol, or one number up or down.')}
-    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.`)}
+    ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: the next card needs the same symbol, or a number exactly one higher or lower.')}
+    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.${level > E.FROM.workshop ? ' Coins buy ranks, tap Cards.' : ''}`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special, and a crash there costs no backup.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map, Escape to go back.</p><div class="bar"><button data-do="back">Back</button></div>`, { back });
@@ -986,20 +1085,21 @@ function workshop(back) {
   if (filled(derive(log))) return finishParts(() => workshop(back));
   const p = progress(), stage = nextStage(p.built, p.level), solder = p.built.findLast(id => part(id).solder);
   store(save);
-  screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${Math.min(1, p.code / stage[0].cost) * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins${early(p) ? `, from level ${stage[0].at} on` : ''}</div></div>
+  screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${p.code / stage[0].cost * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins</div></div>
     <p>${p.level <= E.FROM.workshop + 2 ? 'Code mines coins. Every win sends them home, and they buy the next part.' : stage.length > 1 ? 'You will pick one of the two.' : stage[0].from}</p>` : `<p>You own everything, from a microcontroller to an ${part(p.built.at(-1)).name}!</p>`}${ladder(p.built)}
-    <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button></div>`, { back });
+    <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button>${p.cards.length ? '<button data-do="cards">Ranks for cards</button>' : ''}</div>`, { back, cards: () => hand(() => workshop(back)) });
 }
 // After a win: the coins fly from the board to the part they are for, and its bar fills.
-function flow(code) {
+function flow(code) {   // in the window after a win it stays
   const p = progress(), stage = nextStage(p.built, p.level);
   if (!code || !p.built.length || !stage) return;
   const { id, cost } = stage[0], box = document.createElement('div'), to = Math.min(1, p.code / cost);
   box.className = `flow${to === 1 ? ' full' : ''}`;
-  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.min(1, Math.max(0, p.code - code) / cost) * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
-  $('screen').append(box);
+  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.max(0, p.code - code) / cost * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
+  const stays = !$('won').hidden;
+  (stays ? $('won').querySelector('.gain') : $('screen')).append(box);
   setTimeout(() => { box.querySelector('.life i').style.width = `${to * 100}%`; audio.play('tick', { size: 8 }); }, 450);
-  setTimeout(() => box.remove(), 2200);
+  if (!stays) setTimeout(() => box.remove(), 2200);
 }
 function choose() {
   const p = progress(), have = [...new Set(p.cards)], full = have.length >= p.slots;
@@ -1071,10 +1171,13 @@ function finish() {
   if (save.game.replay) return save.game.replay.max ? maxOver(s) : replayOver(s);
   if (TAPE) return raceOver(s);
   if (CHALLENGE === 'duel') return arena.end();
+  if (MINI) return miniOver(s);
   if (CHALLENGE) return challengeOver(s);
   const spot = node(progress()), dead = !!KINDS[spot?.kind]?.dead, k = position(save.game.seed, save.game.log).k;
   save.game.run = null; if (!spot?.more) record(save.game, s, dead ? k : undefined);
   if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
+    const asking = asks(s);
+    if (asking) ask(s);
     const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.cheat ? 0 : Math.round((100 - s.heat) * 5 * s.level);
     save.game.log.push(extra ? { win: s.score + bonus, ...(s.code >= 0 && { code: s.code }), ...(E.won(s) && bonusGift(s.level)) } : spoils(spot, s, bonus, progress()));
     const p = progress();
@@ -1083,10 +1186,12 @@ function finish() {
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
     say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and ${bonusGift(s.level).fix ? 'a backup' : 'a tool charge'}.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No reward this time.` : 'Puzzle skipped. No reward this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && spot.kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');
     const code = p.built.length ? (save.game.log.at(-1).code || 0) + ('win' in save.game.log.at(-1) && mining(s.level)) : 0;
+    if (asking) { const { win, leg, side } = save.game.log.at(-1); $('won').querySelector('p').textContent = `${num(win ?? leg ?? side)} points`; }
     flow(code);
-    if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : dead ? 'Dead end cleared' : `Level ${label(s.level, spot)} cleared`);
+    if (!p.choosing && !asking) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : dead ? 'Dead end cleared' : `Level ${label(s.level, spot)} cleared`);
     const gain = save.game.log.findLast(cleared);
-    soon(spot?.kind === 'mystery' ? () => surprise(gain) : next, code ? 1900 : p.choosing ? 1100 : 1700);
+    if (asking) { due = next; $('on').focus({ preventScroll: true }); return; }
+    soon(spot?.kind === 'mystery' ? () => surprise(gain) : next, view.party(s) || (code ? 1900 : p.choosing ? 1100 : 1700));
     return;
   }
   save.game.log.push({ crash: 1, ...(dead && { back: 1 }) });   // a dead end is no trap: no backup lost, and the player can go another way
@@ -1108,6 +1213,7 @@ async function run(act) {   // act: what the player does, see perform in record.
   if (CHALLENGE === 'free' && after.score > freeBest(after.setup)) (save.best.free ||= {})[setupKey(after.setup)] = after.score;
   if (rec) { noteAct(rec, from, after, steps, act); noteMove(rec, from, after, steps, act); }
   slot().run = after; store(save);   // save at once, reloading does not undo a move
+  remember(d => tally(d, from, steps, act));
   if (CHALLENGE === 'duel') arena.moved(steps);
   const got = earn(after, steps[0].k === 'mind' ? [] : steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
@@ -1141,6 +1247,7 @@ function coached() {
 // ---------- Input ----------
 const mini = createMini(view, audio, say, after => {
   slot().run = { ...S(), mini: after, moves: S().moves + 1 }; store(save);
+  remember(d => { if (E.won(S())) wonMini(d, after.k); });
   view.show(S()); hud(S()); say(defaultTip(S()));
   if (E.bonusOver(S())) finish();
 });
@@ -1151,7 +1258,7 @@ async function trySwap(a, b) {
   if (E.canSlide(S(), a, b)) return run(['slide', a, b]);
   busy = true; view.ui.sel = -1;
   await view.refuse(a, b);
-  if ([a, b].some(i => S().grid[i]?.s === 'loop')) say(LOOP_TEXT);
+  if ([a, b].some(i => S().grid[i]?.s === 'loop')) say('A swap alone does not set off a zip bomb.');
   if (S().puzzle) say(S().puzzle.left ? whyNot(S().grid[a], S().grid[b]) : defaultTip(S()));
   busy = false;
 }
@@ -1165,7 +1272,7 @@ function tap(i) {
   const { sel } = view.ui;
   if (sel < 0 && S().grid[i].t === E.STONE) { audio.play('nope'); return say(whyNot(S().grid[i])); }
   if (sel >= 0 && E.adjacent(sel, i)) trySwap(sel, i);
-  else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); if (S().grid[i].s === 'loop') say(LOOP_TEXT); }
+  else { view.ui.sel = sel === i ? -1 : i; audio.play('select'); }
 }
 function showPuzzle() {   // after undo or restart
   store(save);
@@ -1181,7 +1288,7 @@ function puzzleButton(id) {
     if (to < n) say(`Solve ${book().last - CHAPTER + 1} to ${book().last} to open the next ten.`);
     return;
   }
-  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : 'No reward, no backup lost.'}</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Give up</button></div>`, { back: close, yes: () => { close(); finish(); } });
+  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : MINI ? 'This board is gone then.' : 'No reward, no backup lost.'}</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Give up</button></div>`, { back: close, yes: () => { close(); finish(); } });
   if (S().mini) { mini.button(S().mini, id); if (S()) hud(S()); return; }
   if (!S().puzzle.prev) return;
   slot().run = E[id](S());
@@ -1243,6 +1350,12 @@ function showTip(e, i) {
 addEventListener('pointerdown', hideTip, true);
 addEventListener('keydown', hideTip, true);
 $('board').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
+// Sector scan: a tap marks and holding opens, or the other way round after a tap on Open. The right mouse button does the same as holding.
+function dig(held) {
+  const i = down;
+  clearTimeout(asking); down = -1;
+  if (i >= 0 && !locked()) mini.tap(S().mini, i, view.ui.mark === 'probe' ? 'probe' : view.ui.mark !== held);
+}
 $('board').addEventListener('pointerdown', e => {
   audio.start();
   if (view.hush(view.cellAt(e)) || locked()) return;
@@ -1254,7 +1367,8 @@ $('board').addEventListener('pointerdown', e => {
   rest(); view.ui.hint = null; view.ui.cursor = -1;
   down = view.cellAt(e);
   $('board').setPointerCapture(e.pointerId);
-  if (S().mini) { if (down >= 0) mini.tap(S().mini, down, view.ui.mark || e.button === 2); return; }
+  if (S().mini?.k === 'scan') { if (e.button === 2 || e.ctrlKey) dig(true); else asking = setTimeout(() => { buzz(opts, [20]); dig(true); }, 350); return; }
+  if (S().mini) { if (down >= 0) mini.tap(S().mini, down); return; }
   if (tool === DRAG) { if (down >= 0) view.grab(down, e); return; }
   if (down >= 0) tap(down);
 });
@@ -1265,17 +1379,19 @@ $('board').addEventListener('pointermove', e => {
   }
   if (view.ui.shift && down >= 0 && !locked()) { if (!view.tugAt(e)) { down = -1; stuck(); } return; }
   if (down < 0 || locked() || tool) return;
-  if (S().mini) return mini.drag(S().mini, down, e);
   const i = view.cellAt(e);
+  if (S().mini?.k === 'scan') { if (i !== down) { clearTimeout(asking); down = -1; } return; }
+  if (S().mini) return mini.drag(S().mini, down, e);
   if (i >= 0 && i !== down && E.adjacent(down, i)) { const a = down; down = -1; trySwap(a, i); }
 });
 for (const t of ['pointerup', 'pointercancel']) $('board').addEventListener(t, e => {
-  if (down >= 0 && !locked() && S().mini) mini.drop(S().mini, e);
+  if (S()?.mini?.k === 'scan') { if (e.type === 'pointerup') dig(false); }
+  else if (down >= 0 && !locked() && S().mini) mini.drop(S().mini, e);
   if (view.ui.shift && down >= 0 && !locked()) letGo();
   if (down >= 0) clearTimeout(asking);
   down = -1;
 });
-$('board').addEventListener('contextmenu', e => {   // right button: put a label on a sector, or what is this?
+$('board').addEventListener('contextmenu', e => {   // right button: what is this?
   e.preventDefault();
   if (S() && !S().mini && e.pointerType !== 'touch') { clearTimeout(asking); showTip(e, view.cellAt(e)); }
 });
@@ -1302,9 +1418,12 @@ $('board').addEventListener('keydown', e => {
 });
 $('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { audio.start(); arm(b.dataset.tool); } });
 function explain(text) {   // what is it? tap it, and the answer goes away again
-  audio.start(); audio.play('select'); say(text);
+  audio.start(); audio.play('select'); say(text, true);
   clearTimeout(asked);
   asked = setTimeout(() => { if (S() && !busy) say(defaultTip(S())); }, 4000);
+}
+function point(cells) {   // here it is: everything else goes dark for a moment
+  view.ui.look = cells; setTimeout(() => { if (view.ui.look === cells) view.ui.look = null; }, 1500);
 }
 function armDrag() {
   if (locked() || !S().drags) return;
@@ -1318,7 +1437,8 @@ function letGo() {   // the line drops into its new place
   if (d) run(['shift', d.i, d.axis, d.n]);
 }
 const stuck = () => { audio.play('nope'); say('Something in that line is stuck.'); };
-$('held').addEventListener('click', e => { if (e.target.closest('[data-arm]')) return armDrag(); const b = e.target.closest('[data-about]'); if (b) explain(b.dataset.about); });
+$('held').addEventListener('click', e => { if (e.target.closest('[data-arm]')) return armDrag(); const b = e.target.closest('[data-about]'); if (!b) return; explain(b.dataset.about); if ('loop' in b.dataset && !locked()) point(loops(S())); });
+$('more').addEventListener('click', () => explain($('msg').textContent));
 $('goals').addEventListener('click', e => { if (e.target.closest('.boss') && S()?.boss && !locked()) explain(attackTip(S())); });
 $('note').innerHTML = pic(signs.on); $('skip').innerHTML = pic(signs.skip);
 $('player').addEventListener('click', e => {
@@ -1343,7 +1463,7 @@ if (GOD) document.body.className = 'god';
 $('help').addEventListener('click', meta(() => {
   audio.start();
   if (locked()) return;
-  if (CHALLENGE) {
+  if (CHALLENGE && !MINI) {
     save.coach = !save.coach; $('help').setAttribute('aria-pressed', save.coach); if (save.coach && slot().rec) slot().rec.coach = 1;
     store(save); view.ui.best = null; say(defaultTip(S())); return rest();
   }
@@ -1351,12 +1471,32 @@ $('help').addEventListener('click', meta(() => {
   if (S().puzzle) return puzzleHelp(1);
   guide.show(S(), [advice(S())], spots => { view.ui.hint = spots.length ? spots : null; rest(); }, ['All rules', () => help(() => { close(); rest(); })]);
 }));
+$('onward').addEventListener('click', meta(() => { clearTimeout(later); ahead(); }));
+$('on').addEventListener('click', meta(ahead));
+$('stay').addEventListener('click', meta(maxx));
+$('never').addEventListener('change', e => { opts.asks = !e.target.checked; storeOpts(save); });
 $('rig').addEventListener('click', meta(() => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } }));
 $('menu').addEventListener('click', meta(() => { if ($('over').hidden) { roll.paused = true; title(); } }));
 $('map').hidden = DAILY || BOOK || !!CHALLENGE;
-if (CHALLENGE) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
+if (CHALLENGE && !MINI) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
 $('case').classList.toggle('race', TAPE && !watching());
 setInterval(tick, 1000);
+// ---------- Screen time ----------
+// The shift is kept for this window only, so it goes on through the game modes, which load the page again.
+const shift = { get: () => JSON.parse(sessionStorage.getItem('pwned.shift')), set: q => sessionStorage.setItem('pwned.shift', JSON.stringify(q)) };
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => shift.set(touch(shift.get(), Date.now())), true);
+setInterval(() => {
+  const q = shift.get(), now = Date.now();
+  if (locked() || document.hidden || CHALLENGE === 'duel' || !agentsDue(q, now, opts.alarm * 60e3)) return;   // a duel does not wait
+  const met = agentsVisit(q, now), { head, text, art } = hunter(met);
+  shift.set(met); clearTimeout(idle); audio.play('phase'); buzz(opts, [60, 80, 60]);
+  screen(`<p class="rec">Tracing ${minutes(Math.floor((now - q.since) / 1000))}</p><img class="big" src="${url(trailArt(art))}" alt=""><h2>${head}</h2><p>${text}</p><p>Go underground until it has cooled down? Or stay on the line?</p><p class="aside">Only a reminder that there is a real life out there. Put the phone down for a bit, touch some grass.</p>
+    <div class="bar"><button data-do="back">Go underground</button><button class="go" data-do="go">Risk it</button></div>`, { back: hangUp, go: () => { close(); rest(); } }, 'watched');
+}, 1000);
+function hangUp() {   // closes the game. Only the installed app may do that, a browser keeps the page: then the line is dead until the player comes back
+  store(save); shift.set(null); audio.sleep(); window.close();
+  screen('<h2>Underground</h2><p>The line is dead, and nobody finds you here. Everything is saved, so you can close this window.</p><p>First some grass has to grow over it. Go and see how it is doing.</p><div class="bar"><button class="go" data-do="go">Dial in again</button></div>', { go: title }, 'watched');
+}
 $('map').addEventListener('click', meta(openMap));
 $('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.id === UPDATE.id) location.reload(); else if (b) { noticeOver(); readAbout(b.dataset.id); } });
 $('replay').addEventListener('click', e => { if (e.target.closest('button') && !pause()) backToGame(); });
@@ -1428,22 +1568,22 @@ else {
 }
 
 // ---------- The way back ----------
-// The back gesture of the phone, Escape and the Back button do the same: one view back. Atto is skipped, and from the board it goes to the menu. Only on the start page the gesture leaves the game. Where something has to be picked first, nothing happens.
+// The back gesture of the phone, Escape and the Back button do the same: one view back. Atto is skipped, and from the board it goes to the menu. Only on the start page in a browser the gesture leaves the game. The installed app stays open: a swipe from the edge happens by accident, and coming back showed an empty screen. Where something has to be picked first, nothing happens.
 function goBack() {
   const o = $('over');
   (!o.hidden ? o.querySelector('[data-do=back]') : guide.open ? $('guide').querySelector('[data-go=skip]') || $('guide').querySelector('[data-go=next]') : $('menu'))?.click();
 }
-const atStart = () => !$('over').hidden && !!$('over').querySelector('.version');
+const leaves = () => matchMedia('(display-mode: browser)').matches && !$('over').hidden && !!$('over').querySelector('.version');
 if ('CloseWatcher' in self) {   // Chrome: hears both, the gesture and Escape. One use each
   let watcher;
   const listen = () => {
-    if (atStart()) { watcher?.destroy(); watcher = undefined; }
+    if (leaves()) { watcher?.destroy(); watcher = undefined; }
     else if (!watcher) { watcher = new CloseWatcher(); watcher.onclose = () => { watcher = undefined; goBack(); listen(); }; }
   };
   new MutationObserver(listen).observe($('over'), { childList: true, attributes: true }); listen();
 } else {   // the gesture uses up an entry in the history. Browsers count an entry only after a tap, so each tap puts it back
   const here = location.href, guard = () => { if (self === top && !window.history.state?.guard) window.history.pushState({ guard: true }, '', here); };
   for (const type of ['pointerup', 'keydown']) addEventListener(type, guard, true);
-  addEventListener('popstate', e => { if (e.state?.guard || self !== top) return; if (atStart()) return window.history.back(); guard(); goBack(); });
+  addEventListener('popstate', e => { if (e.state?.guard || self !== top) return; if (leaves()) return window.history.back(); guard(); goBack(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') goBack(); });
 }

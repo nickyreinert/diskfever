@@ -15,6 +15,14 @@ export function moves(m) {
 }
 export const play = (m, c) => moves(m).includes(c) ? { ...m, log: [...m.log, c] } : null;   // null: does not fit
 
+// What the chain takes next, in words: any joystick, or any 5 or 7.
+export const SYMBOL = ['floppy', 'chip', 'joystick', 'tape'];
+export function near(m, { n } = state(m).chain.at(-1)) {   // one lower and one higher, if there are such cards
+  const top = Math.max(...[m.first, ...m.spare, ...m.table.flat()].map(c => c.n));
+  return [n - 1, n + 1].filter(v => v > 0 && v <= top).join(' or ');
+}
+export const wanted = m => `any ${SYMBOL[state(m).chain.at(-1).t]}, or any ${near(m)}`;
+
 // Way to an empty table as a list of moves, or null. Looks at every line of play; dead: positions known to lead nowhere.
 export function solve(m, dead = new Set()) {
   const s = state(m), size = s.cols.map(c => c.length), path = [];
@@ -42,8 +50,9 @@ export function solve(m, dead = new Set()) {
 export const hint = m => solve(m)?.[0];
 
 // Deals along a finished chain, so there is always a way. luck: how often careless play may win.
-const PLAN = [{ rows: 3, top: 7, spare: 4, luck: 0.5 }, { rows: 4, top: 8, spare: 4, luck: 0.3 }, { rows: 4, top: 9, spare: 3, luck: 0.2 }, { rows: 5, top: 9, spare: 3, luck: 0.12 }, { rows: 5, top: 9, spare: 2, luck: 0.07 }];
+const PLAN = [{ rows: 3, top: 7, spare: 5, luck: 0.85 }, { rows: 3, top: 8, spare: 5, luck: 0.75 }, { rows: 4, top: 8, spare: 5, luck: 0.6 }, { rows: 4, top: 9, spare: 4, luck: 0.45 }, { rows: 5, top: 9, spare: 4, luck: 0.3 }];
 const COLS = 6;
+export const sizes = PLAN.map(q => `${COLS} × ${q.rows} cards, ${q.spare} spare`);   // by step
 export function make(rand, step) {
   const { rows, top, spare, luck } = PLAN[Math.min(step, PLAN.length - 1)];
   const any = list => list[Math.floor(rand() * list.length)];

@@ -64,11 +64,11 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 | Repair shop | dead end | one backup back, but no coins and no cooling bonus |
 | Trader | dead end | one deal for points: card rank, tool charge or coins |
 | Mystery | dead end, unknown | cards, coins, tool charge, a backup or a trainer module |
-| Bonus game | from level 7 on, every tenth | tool charge, the first one a backup |
+| Bonus game | from level 7 on, every tenth, not in the world | tool charge, the first one a backup |
 
 The map follows from the seed of the game, the way from the log. The log stores the choices, `leg` for the first two levels of a long way and `side` for a dead end, see `js/log.js`.
 
-The Map button (or M) opens the map at any time. The level that runs stays as it is, Continue goes on with it. M or Escape closes the map. From the office and from another area Back first leads back to the area you are in. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay is just for fun. It costs no backup and gives no points, cards, code or achievements (one exception: see Workshop). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
+The Map button (or M) opens the map at any time. The level that runs stays as it is, Continue goes on with it. M or Escape closes the map. From the office and from another area Back first leads back to the area you are in. Every level that was won can be replayed from there: same board, cards and node as back then. A node beside the way, one that was not taken, can be played as practice under the same rules, with a best result of its own. Nodes ahead stay closed. A replay costs no backup and gives no points, cards or achievements. But the coins of a won replay go home once the workshop is open, so time spent in earlier levels makes the player stronger (`sentHome()` in `js/replay.js`). Only the best result per level is kept: fewest moves and lowest final heat. Below 30° is a clean win and gets a tick on the map. The running level waits next to the replay. Best results are part of the save code and are cleared by a new game. Levels won before this existed show no result, and their boards can differ from back then.
 
 ## Trainer modules
 
@@ -76,7 +76,7 @@ A module turns on one cheat for one level (`CHEATS` in `js/trainer.js`): IDDQD (
 
 IDCLIP is about as strong as the free tools and weaker than no heat, measured with `test/human.js`. A blast around both tiles was too much against bosses.
 
-From level 101 on there are no more cards. The bosses still leave their modules, and the PC runs a tenth hotter for all the ranks in it.
+From level 101 on there are no more cards to pick, only ranks to buy. The bosses still leave their modules, and the PC runs a tenth hotter for all the ranks in it.
 
 ## Act two: the server
 
@@ -91,20 +91,30 @@ Levels 101 to 115 (`SERVER` in `js/engine.js`) are one area with a map of its ow
 
 ## Act three: the world
 
-From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regions (`js/world.js`). They can be taken in any order, one level each. Which level comes next only depends on the number of regions taken: bosses, bonus games and mirrored boards keep their places, the region decides what the level is about.
+From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regions (`js/world.js`). They can be taken in any order, one level each. Which level comes next only depends on the number of regions taken: bosses and mirrored boards keep their places, there are no bonus games any more, the region decides what the level is about.
 
-- Every region is guarded with 1 to 3 points: a harder level, and more help afterwards. Its PCs then work for the player for good: less heat, more energy at the start or less to do (`WORTH`). The map shows it before the attack.
+- Every region is guarded with 1 to 3 points: a harder level, and more help afterwards. Its PCs then work for the player for good: less heat, more energy at the start or less to do (`WORTH`). The map shows it beforehand.
 - The order follows from the log (`conquered()` in `js/map.js`): `{ node: k }` is the region. A save without a choice gets the first free one.
 - No region is ever lost: every one is a save point. Without backups the player picks another region.
 - Level 145 is a boss, The WOPR. The closing scene in `js/planet.js` shows the globe, where the regions fall in the order they were taken.
-- After that every region can be attacked again, without an end. The levels keep getting harder.
+- After that every region can be infiltrated again, without an end. The levels keep getting harder.
 - The coast lines come from Natural Earth (public domain), turned into 132 by 74 cells, minus six rows of empty sea.
 
 ## The screen
 
-During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. The start page (`menu()` in `js/main.js`) has the button to go on, the keys of the game below it, and under the line statistics, help, settings and more. Every mode and every replay has one page of the same kind (`modePage()`): what it is, what can be set, links to statistics, help and settings, and the bar.
+As soon as a level is won, Continue lies at the bottom right (`#onward`), also while a chain or a zip bomb still plays out. It ends the animation and goes on at once. The move is worked out before it is shown, so nothing is lost.
 
-Back is always at the bottom left and leads one view back: from the board to the menu, from a mode to the list of modes, from a replay to the map. The back gesture of the phone and Escape do the same (`goBack()`). Only on the start page the gesture leaves the game, and where something has to be picked first nothing happens. Chrome reports both through a `CloseWatcher`, other browsers through an entry in the history.
+In the main game a window lies there instead (`#won`): the points, the coins on their way to the workshop, and two buttons, Score Maxxing on the left and Go on on the right. It comes with every level Score Maxxing is possible with, so not before the map and not after a bonus game or a mystery. Never ask again turns it off, After a win in the settings turns it on again.
+
+In Sector scan a tap marks a sector and holding it opens it (`dig()` in `js/main.js`). Open and Mark swap the two, the right mouse button does the same as holding.
+
+Screen time reminder (`js/agents.js`): a slider in the settings says after how many minutes without a break of five minutes it comes, 5 to 120, or never. The default is 30. It looks different each time. Its left button closes the game, as far as the browser allows it: the installed app closes, a tab shows a last page. It waits for a quiet moment on the board, a clock stands still meanwhile, and it stays out of duels.
+
+`#minis` plays the mini-games on their own, under Game modes from level 7 on. Each one is there once the main game has shown it. Sector scan takes 5 to 10 columns and rows, three amounts of bad sectors, 1 to 5 tries, and upgrades that the main game does not have (`UPGRADES` in `js/scan.js`), to try them out. The other three offer the five sizes of the main game. Nothing goes back to the main game.
+
+During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Next to the energy lies what waits to be used, and a tap explains it. A tip that does not fit beside these counters covers them for four seconds, then a paper clip brings it back. Everything else opens as a full screen (`#over`) with the main action at the bottom right. The start page (`menu()` in `js/main.js`) and the page of every mode and every replay (`modePage()`) are of the same kind: what it is and what can be set on top, and the same lower part (`base()`) in which every button has its place. Four keys: level card, start again, map, and one more (game modes, give up). Below them statistics, help, settings. Then the bar. A place stays empty where a mode has no use for it. Only the start page has more, above the keys: achievements, save code, new game, news, version, workshop.
+
+In the bar going on is always at the bottom right, or as wide as the bar where there is no way back, and anything else lies above these two. Back is always at the bottom left and leads one view back: from the board to the menu, from a mode to the list of modes, from a replay to the map. The back gesture of the phone and Escape do the same (`goBack()`). Only on the start page in a browser the gesture leaves the game, the installed app stays open. Where something has to be picked first nothing happens. Chrome reports both through a `CloseWatcher`, other browsers through an entry in the history.
 
 Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. So are the margin between the tiles and the color, 75 % each. In front of the first board a small dialog asks for these two once (`chooseLook()` in `js/main.js`). The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
 
@@ -116,7 +126,7 @@ Eight tracks, each with a name, generated live. Every level starts its own one. 
 
 ## Workshop
 
-It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins. The only other thing to spend them on is Shuffle where you pick a card: three other cards for 10 coins, twice as much each further time in the same pick (`{ shuffle: coins }` in the log). Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
+It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins. There are two other things to spend them on. In Cards they buy one more rank for a card that is in, for 15 coins times the new rank (`rankPrice()` in `js/cards.js`, `{ card: id, coins: n }` in the log): whoever loots or replays gets strong, at the price of a later AI and AGI. And Shuffle where you pick a card: three other cards for 10 coins, twice as much each further time in the same pick (`{ shuffle: coins }` in the log). Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
 
 | Part | Coins | What it does | Typical level |
 | --- | --- | --- | --- |
@@ -125,12 +135,10 @@ It opens at level 19. From then on code (`</>`) takes the place of the chips: a 
 | Graphics card | 70 | first use: a block of four | 28 |
 | Server rack or Mini server | 90 | first use: a whole row, or every use for 6 energy | 34 |
 | Data centre | 110 | first use: row and column (Mini server: a row) | 42 |
-| AI | 220 | marks a strong move for 0.5 energy per move, can be turned off | 70 |
-| AGI | 415 | three programs, charged by the coins of the level | 90 |
+| AI | 330 | marks a strong move for 0.5 energy per move, can be turned off | 66 |
+| AGI | 415 | three programs, charged by the coins of the level | 95 |
 
-Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Until it is finished, replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
-
-The AI and the AGI also wait for their level (`at` in `STAGES`), so nobody has them earlier by mining more. Coins that come in meanwhile are kept. Who already has one keeps it.
+Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
 
 The AI has a switch among the tools. Its position is in the log (`{ ai: 0 }` or `{ ai: 1 }`), and a level knows it by its parts: `ai off` in `built` keeps the place of an AI that is off (`flipAI()` in `js/workshop.js`). Without energy it marks nothing.
 
@@ -138,7 +146,7 @@ The log keeps `{ build: id }` for each finished part. The ids are older than the
 
 ## Zip bomb
 
-A chain of 5 leaves a zip bomb on a tile where the chain ended. The bomb unpacks only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times.
+A chain of 5 leaves a zip bomb on a tile where the chain ended. The bomb unpacks only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times. While one lies on the board, an icon next to the energy says so, and a tap on it points at the tile.
 
 ## Compiler
 
@@ -150,7 +158,7 @@ The button on the map goes on with the level won last, in virtual reality: same 
 
 ## 0days
 
-Ten levels hide 0days (`js/secrets.js`): one to three cells flicker for a moment when the level starts, as soon as nothing covers the board. A match of the player's own on exactly that cell finds the 0day (`S.zero`). Chain reactions, blasts, tools and the AGI do not count, and no move of the starting board can hit one by chance. All cells of a level have to be found in the same try. The very first one flickers three times and bright, and Atto explains it once it is found. After that they only show for less than half a second. The achievements have a hint for each. The list is kept with the achievements in the save, and replays can earn 0days, too. A person who remembers every spot finds all of them in two thirds of the tries or more, in level 98 in about four of ten.
+Ten levels hide 0days (`js/secrets.js`): one to three cells flicker for a moment when the level starts, as soon as nothing covers the board. A match of the player's own on exactly that cell finds the 0day (`S.zero`). Chain reactions, blasts, tools and the AGI do not count, and no move of the starting board can hit one by chance. All cells of a level have to be found in the same try. The very first one flickers three times and bright, and Atto explains it once it is found. After that they only show for less than half a second. Every win of the level, replays included, makes the flicker longer and brighter, and after 7 wins (`STAYS`) the cells keep a frame until the 0day is found. The wins are the third number of the best result of a level (`timesWon()` in `js/replay.js`); a node that was not taken has a board and a count of its own. The achievements have a hint for each. The list is kept with the achievements in the save, and replays can earn 0days, too. A person who remembers every spot finds all of them in two thirds of the tries or more, in level 98 in about four of ten.
 
 ## Comparing players
 
@@ -192,6 +200,8 @@ From level 14 on every third level has another outline, see `js/shapes.js`. Leve
 
 Every game except bonus games, puzzles and the daily level is recorded: the board at the start and every action, about 13 bytes each. The state brings its own random numbers, so that is enough to play it again exactly. Statistics (in the menu) keeps the longest chain, the best single move, the most points and the longest game for each mode. All can be watched, whole games can also be played again as a race: the same board, and the clock shows how many points the ghost, the old game, had after the same time. In free play a race takes as long as the old game. A race can be kept, up to 20 games. If a later version changes the rules, playback notices it, because the points no longer match, and stops.
 
+Big data, the second half of the statistics, shows what the player has cleared, made and set off, and when they play: tiles by kind, special tiles, chains, hours of the day, the last twelve weeks and the longest sitting (five minutes without a touch end it). `js/data.js` counts every move from its steps since V2.85, in every mode, and keeps it in a place of its own in the storage of this device. It goes into no save code and no link. Time counts only with an open board, and two minutes per move at most. `node test/data.js` checks the counting.
+
 The coach (game modes and races) marks the best swap two moves ahead. It knows the board and how tiles fall, but not which new ones come: they count as unknown tiles that match nothing. See `js/record.js` and `js/coach.js`, `node test/record.js` checks both.
 
 ## Challenges
@@ -229,6 +239,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/sheet.js` checks the level card: always four rows, every rule of the board on it, every entry explained.
 `node test/fans.js` checks that lining up fans always cools the PC, and that the later ranks of the three cooling cards add less than the first.
 
+`node test/agents.js` checks when the screen time reminder comes.
+
 `node test/loop.js` checks the zip bomb and the compiler.
 
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
@@ -237,7 +249,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/helpers.js` checks the late helpers: rewind and the three programs of the AGI. `node test/trainer.js` checks the trainer modules.
 
-`node test/replay.js` checks replays: same boards, safe return to the running level, nothing to farm, nodes that were not taken, best results.
+`node test/replay.js` checks replays: same boards, safe return to the running level, only coins to farm, nodes that were not taken, best results.
 
 `node test/offline.js` checks that `sw.js` has the version of the game and lists every file, and that `js/news.js` has a line for this version.
 
@@ -264,11 +276,14 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/worlds.js`: the worlds: name of the place, its tiles, and which ones are new there. `js/themes.js` passes this table on.
 - `js/solder.js`, `js/defrag.js`, `js/scan.js`, `js/chain.js`: rules, generators and solvers of the mini-games Solder, Defrag, Sector scan and Daisy Chain, collected in `js/minis.js`. `js/table.js` draws them, `js/minigame.js` handles input.
 - `js/puzzle.js`: builds and solves the boards of the puzzle bonus game and the puzzle book
+- `js/agents.js`, `js/trail.js`: the screen time reminder, when it comes, its texts and its pictures
+- `js/playroom.js`: the mini-games as a game mode: which sizes and settings there are
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)
 - `js/progress.js`: saved game and save codes
 - `js/about.js`: the small help for one cell of the board
 - `js/sheet.js`: the level card with goal, heat, rules and reward, small on the map and large before a level
+- `js/data.js`: big data, what is counted and when somebody played
 - `js/record.js`, `js/coach.js`: recordings with records and playback, and the best move
 - `js/version.js`: version at the bottom of the menu. Raise the number after the dot with every commit that changes the game.
 - `js/news.js`: what is new, one line per version. Opens once after an update with the lines the player has missed, and from the menu.

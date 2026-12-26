@@ -1,9 +1,11 @@
-// Replays: same board as back then, the real game untouched, nothing to farm, best results and save codes. Usage: node test/replay.js
+// Replays: same board as back then, the real game untouched, only coins to farm, best results and save codes. Usage: node test/replay.js
 import assert from 'node:assert/strict';
 import { won, crashed, bonus, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
-import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN } from '../js/replay.js';
+import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
+import { build } from '../js/levels.js';
+import { MAX_CODE } from '../js/workshop.js';
 
 const copy = v => JSON.parse(JSON.stringify(v));
 // A long game with everything that writes to the log: routes, crashes, bought backups, deals, stages built and tiles explained during a level.
@@ -62,7 +64,7 @@ for (let seed = 1; seed <= 12; seed++) {
       assert.deepEqual([run.level, game.replay.k, !!m || !!bonus(run)], [n, k, true]);
       if (m) move(run, ...m);
       record(game, { ...run, goals: [], moves: 9, heat: 20 });
-      assert.deepEqual(game.results, { [`${n}.${k}`]: [9, 20] });
+      assert.deepEqual(game.results, { [`${n}.${k}`]: [9, 20, 1] });
       delete game.replay; delete game.results; tried++;
       assert.deepEqual(copy(game), was);
     });
@@ -71,7 +73,15 @@ for (let seed = 1; seed <= 12; seed++) {
   assert(tried > 100, `${tried} nodes`);
 }
 
-// Nothing to farm: play the same level again and again, only the best result stays
+// The coins of a won replay go home, once the workshop is open: never with a cheat, never from a level before coins, never more than a level can give
+{
+  const open = [...Array.from({ length: 40 }, () => ({ win: 1 })), { build: 'sand' }], S = { ...build(30, 1, [], []), goals: [], code: 16 }, had = derive(open).code;
+  assert(won(S) && !won({ ...S, goals: build(30, 1, [], []).goals }));
+  assert.deepEqual([S, { ...S, code: 999 }, { ...S, cheat: 'cool' }, { ...S, level: 12 }, { ...S, goals: build(30, 1, [], []).goals }].map(s => sentHome(open, s)), [16, MAX_CODE, 0, 0, 0]);
+  assert.equal(sentHome(open.slice(0, -1), S), 0, 'closed workshop');
+  assert.deepEqual([derive([...open, { mine: 16 }]).code, derive([...open, { mine: 16 }]).score, derive([...open, { mine: 16 }]).level], [had + 16, derive(open).score, 41]);
+}
+// No points and no cards to farm: play the same level again and again, only the best result stays
 {
   const game = { ...fresh(), seed: 5, log: history(9, true, 5) }, was = copy(derive(game.log));
   let tries = 0;
@@ -87,10 +97,12 @@ for (let seed = 1; seed <= 12; seed++) {
 // Best results: each value on its own, only for wins
 {
   const game = {}, done = (level, moves, heat, more) => ({ level, moves, heat, goals: [], ...more });
-  record(game, done(8, 12, 40.7)); assert.deepEqual(game.results, { 8: [12, 40] });
-  record(game, done(8, 15, 20)); assert.deepEqual(game.results, { 8: [12, 20] });
-  record(game, done(8, 9, 90)); assert.deepEqual(game.results, { 8: [9, 20] });
-  record(game, { ...done(9, 3, 100), goals: [{ k: 'collect', have: 0, need: 5 }] }); assert.deepEqual(game.results, { 8: [9, 20] });
+  record(game, done(8, 12, 40.7)); assert.deepEqual(game.results, { 8: [12, 40, 1] });
+  record(game, done(8, 15, 20)); assert.deepEqual(game.results, { 8: [12, 20, 2] });
+  record(game, done(8, 9, 90)); assert.deepEqual(game.results, { 8: [9, 20, 3] });
+  record(game, { ...done(9, 3, 100), goals: [{ k: 'collect', have: 0, need: 5 }] }); assert.deepEqual(game.results, { 8: [9, 20, 3] });
+  record(game, done(8, 9, 90), 1); game.results[7] = [5, 5];   // a node beside the way counts on its own, and a result from before the wins were counted is one
+  assert.deepEqual([timesWon(game, 8), timesWon(game, 8, 1), timesWon(game, 7), timesWon(game, 9), timesWon({}, 8)], [3, 1, 1, 0, 0]);
   assert.deepEqual([clean(undefined), clean([5, CLEAN]), clean([5, CLEAN - 1])], [false, false, true]);
   assert.deepEqual([resultText([1, 5]), resultText([4, 0], { heatStep: 0 })], ['1 move, 5°', '4 moves']);
 }
@@ -98,11 +110,11 @@ for (let seed = 1; seed <= 12; seed++) {
 // Save codes: results travel along, older codes have none, wrong ones are refused
 {
   const code = v => 'PWNED1.' + btoa(JSON.stringify(v)), log = history(9, true, 5);
-  const save = { game: { seed: 7, log, run: null, results: { 1: [9, 0], 8: [12, 33] } }, best: { level: 9, score: 5 }, awards: [] };
+  const save = { game: { seed: 7, log, run: null, results: { 1: [9, 0], 8: [12, 33, 7] } }, best: { level: 9, score: 5 }, awards: [] };
   assert.deepEqual(fromCode(toCode({ ...save, game: { ...save.game, replay: { level: 3, run: {} } } })), save, 'the replay itself stays here');
   assert(!('results' in fromCode(code([7, log, 9, 5, []])).game));
   assert(!('results' in fromCode(code([7, log, 9, 5])).game));
-  for (const bad of [null, 5, 'x', [], [[1, 2]], { 0: [1, 2] }, { 9: [1, 2] }, { x: [1, 2] }, { '01': [1, 2] }, { 1: [1] }, { 1: [1, 2, 3] }, { 1: ['1', 2] }, { 1: [1, 100] }, { 1: [-1, 2] }, { 1: [1.5, 2] }, { 1: '<b>' }, { 1: null }]) assert.equal(fromCode(code([7, log, 9, 5, [], bad])), null, JSON.stringify(bad));
+  for (const bad of [null, 5, 'x', [], [[1, 2]], { 0: [1, 2] }, { 9: [1, 2] }, { x: [1, 2] }, { '01': [1, 2] }, { 1: [1] }, { 1: [1, 2, 0] }, { 1: [1, 2, 1.5] }, { 1: [1, 2, 3, 4] }, { 1: ['1', 2] }, { 1: [1, 100] }, { 1: [-1, 2] }, { 1: [1.5, 2] }, { 1: '<b>' }, { 1: null }]) assert.equal(fromCode(code([7, log, 9, 5, [], bad])), null, JSON.stringify(bad));
 }
 // Results of nodes that were not taken travel too, for levels that were won and only where traces split
 {
@@ -123,4 +135,4 @@ for (let seed = 1; seed <= 12; seed++) {
     assert(!canMax({ ...game, log: log.slice(0, 4) }) && !canMax({ seed: 4, log }));
   }
 }
-console.log('Replays: same boards, safe return, no farming, best results and save codes: ok');
+console.log('Replays: same boards, safe return, only coins to farm, best results and save codes: ok');
