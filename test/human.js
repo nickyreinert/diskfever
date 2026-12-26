@@ -20,7 +20,7 @@ function step(S) {
   if (S.heat > 85 && taped(S) === 3 && maybe(NOW)) return rewind(S).S;
   if (tools && S.heat < 70 && S.energy > 14 && maybe(NOW)) { const i = any([...Array(E.N).keys()].filter(i => E.canUse(S, solder, i))); if (i !== undefined) return E.use(S, solder, i).S; }
   if (E.canUse(S, { ...E.COMPILER, aim: false }) && maybe(NOW)) { const i = S.grid.findIndex((c, i) => E.canUse(S, E.COMPILER, i) && ![E.FAN, E.BAT, S.boss?.weak].includes(c.t)); if (i >= 0) return E.use(S, E.COMPILER, i).S; }   // a kind that is of no use
-  if (E.owns(S, 'ai') && maybe(NOW)) return E.move(S, ...strong(S, E.seen(S).length ? E.seen(S) : undefined).m).S;   // the move that the assistant marks
+  if (E.thinks(S) && maybe(NOW)) return E.move(S, ...strong(S, E.seen(S).length ? E.seen(S) : undefined).m).S;   // the move that the assistant marks
   if (S.drags && maybe(OFTEN)) {   // a line drag: tries some lines in the mind and takes the best one, if it is worth it
     const lines = Array.from({ length: 8 }, () => [Math.floor(Math.random() * E.N), any(['row', 'col']), 1 + Math.floor(Math.random() * 7)]).filter(([i, axis]) => E.track(S, i, axis)).map(d => E.shift(S, ...d).S).sort((a, b) => need(a) - need(b));
     if (lines.length && need(S) - need(lines[0]) >= 3) return lines[0];

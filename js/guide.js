@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { SERVER, WORLD, BAY, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { SERVER, WORLD, BAY, THINK, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -137,6 +137,7 @@ export const TILE = {
 // New tiles on this board that were not explained yet: at most two at once, the latest first, and none next to another new thing.
 // Tools that join late, explained once.
 export const HELPER = {
+  ai: { text: `The blue line is your AI: it marks a strong move. That takes ${THINK} energy per move. Tap AI to turn it off or on.`, point: 'tools' },
   rewind: { text: 'Rewind: takes back three moves, once per level.', point: 'tools' },
   mind: { text: 'AGI: mine coins to charge it, then tap.', point: 'tools' },
   compiler: { text: 'Compiler: tap it, then a kind of tile you do not need. It is gone until the level ends.', point: 'tools' },

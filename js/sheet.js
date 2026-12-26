@@ -41,7 +41,7 @@ function pays(node, n, p) {
   const r = reward(node.kind === 'mystery' ? { ...node, gift: undefined } : node, n, p), dead = KINDS[node.kind]?.dead;
   const out = [help, r.cards && cards(r.cards), own, cpu, r.extra && { art: coin, name: `+${r.extra} coins`, text: `${r.extra} extra coins for your workshop.`, mood: 'good' }, r.charge && { art: tiles[BAT], name: 'Tool charge', text: 'The next level starts with more energy.', mood: 'good' },
     r.fix && { art: tiles[DISK], name: '1 backup', text: p.backups > 2 ? 'Fixes one backup, but you have all of them.' : 'Fixes one backup.', mood: 'good' }, node.kind === 'trader' && { art: nodeArt.trader, name: 'A deal', text: 'After the level you can spend points here.', mood: 'good' },
-    node.kind === 'mystery' && { art: nodeArt.mystery, name: 'A surprise', text: 'You find out after the level.', mood: 'good' }, n % 5 === 0 && !dead && full, !r.points && { name: 'No cooling bonus', text: 'A cool PC gives no extra points here.', mood: 'bad' },
+    node.kind === 'mystery' && { art: nodeArt.mystery, name: 'A surprise', text: 'You find out after the level.', mood: 'good' }, n % 5 === 0 && !dead && full, dead && { art: tiles[DISK], name: 'No risk', text: 'A crash here costs no backup.', mood: 'good' }, !r.points && { name: 'No cooling bonus', text: 'A cool PC gives no extra points here.', mood: 'bad' },
     n >= FROM.workshop && r.code < 1 && { art: coin, name: r.code ? 'Half the coins' : 'No coins', text: `${r.code ? 'Only half' : 'None'} of the coins you mine reach your workshop.`, mood: 'bad' }].filter(Boolean);
   return out.length ? out : [{ name: 'Points', text: 'Points, and more of them the cooler the PC is.' }];
 }

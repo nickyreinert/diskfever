@@ -33,7 +33,7 @@ import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
 import { loot, sheet, page, remarkable, nameOf } from './sheet.js';
-import { STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, AGI, MAX_CODE } from './workshop.js';
+import { STAGES, mining, part, nextStage, early, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI, MAX_CODE } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, spent, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
@@ -60,7 +60,7 @@ const S = () => slot().run;
 const past = () => save.game.replay ? before(save.game.log, save.game.replay.level) : save.game.log;
 const progress = () => derive(past());
 const built = p => DAILY ? typical(p.level) : p.built;   // daily level: the same workshop for everybody
-const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(hasAI(s) ? [AI] : []), ...(E.count(s, 'compiler') && !E.bonus(s) ? [E.COMPILER] : [])];
+const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(hasSwitch(s) ? [SWITCH] : []), ...(hasAI(s) ? [AI] : []), ...(E.count(s, 'compiler') && !E.bonus(s) ? [E.COMPILER] : [])];
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
 const node = p => DAILY || BOOK || CHALLENGE ? undefined : save.game.replay?.k !== undefined ? stepAt(save.game.seed, p.level).nodes[save.game.replay.k] : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const TAPE = CHALLENGE === 'tape', against = () => save.game.against, watching = () => TAPE && !!save.game.watch;   // against: the recording to watch, or the ghost to play against
@@ -70,9 +70,10 @@ const locked = () => busy || watching() || guide.open || !$('over').hidden || !S
 
 // ---------- Display ----------
 // Tools for once per level say how far they are, the others what they cost.
-const usable = (s, t) => t === AI ? ready(s) : t === REWIND ? taped(s) > 0 : t === E.COMPILER ? E.canUse(s, { ...t, aim: false }) : s.energy >= E.toolCost(s, t);
-const priced = (s, t) => ![AI, REWIND].includes(t) && !(t === E.COMPILER && !E.compiles(s));
-const stateOf = (s, t) => t === AI ? spent(s) ? 'Done' : ready(s) ? 'Ready' : `${charge(s)}/${FULL}` : t === REWIND ? s.rewound ? 'Done' : `${taped(s)} back` : 'Done';
+const usable = (s, t) => t === SWITCH ? true : t === AI ? ready(s) : t === REWIND ? taped(s) > 0 : t === E.COMPILER ? E.canUse(s, { ...t, aim: false }) : s.energy >= E.toolCost(s, t);
+const priced = (s, t) => t === SWITCH ? E.thinks(s) : ![AI, REWIND].includes(t) && !(t === E.COMPILER && !E.compiles(s));
+const price = (s, t) => t === SWITCH ? s.cheat === 'energy' ? 0 : E.THINK : E.toolCost(s, t);   // the AI takes it with every move
+const stateOf = (s, t) => t === SWITCH ? E.owns(s, SWITCH.id) ? 'No power' : 'Off' : t === AI ? spent(s) ? 'Done' : ready(s) ? 'Ready' : `${charge(s)}/${FULL}` : t === REWIND ? s.rewound ? 'Done' : `${taped(s)} back` : 'Done';
 const PUZZLE = [['undo', 'Undo'], ['restart', 'Restart'], ['quit', BOOK ? 'Skip' : 'Give up']];   // buttons of the puzzle
 // Boss attacks: name, and what they do with strength n.
 const many = n => `${n} ${n === 1 ? 'tile' : 'tiles'}`;
@@ -123,7 +124,7 @@ function hud(s, chain = 0) {
   else if (s.table) $('tools').innerHTML = arena.hand(s);
   else if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === (id === 'mark')}"` : ''} ${s.mini.log?.length === 0 && id !== 'quit' ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${(id === 'quit' ? BOOK && !skipTo(s.puzzle.n) : !s.puzzle.prev) ? 'disabled' : ''}><b>${name}</b></button>`).join('');
-  else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${E.toolCost(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + E.toolCost(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
+  else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${t === SWITCH ? E.owns(s, t.id) : tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${price(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id] || stages[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + price(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six', 'six seven'][Math.max(0, $('tools').children.length - 4)];
   $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([t, n, text, id]) => `<button aria-label="${n}: ${text}" ${id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}"`}>${pic(tiles[t])}<b>${n}</b></button>`).join('');
   audio.setHeat(heat);
@@ -202,8 +203,8 @@ const close = () => { $('over').hidden = true; $('board').focus({ preventScroll:
 function shopButton(small) {
   const p = progress(), stage = nextStage(p.built, p.level);
   if (DAILY || BOOK || CHALLENGE || save.game.replay || !p.built.length || !stage) return '';
-  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), has = `${num(Math.min(cost, p.code))} of ${cost}`;
-  return `<button class="shop" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${has} coins"` : ''}>${pic(stages[stage[0].id])}<span>${small ? `${stage[0].name}<br>${has}` : `Workshop. ${name}: ${has} coins`}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
+  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), waiting = early(p) && p.code >= cost, has = waiting ? `from level ${stage[0].at} on` : `${num(Math.min(cost, p.code))} of ${cost}${small ? '' : ' coins'}`;
+  return `<button class="shop" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${has}${waiting ? '' : ' coins'}"` : ''}>${pic(stages[stage[0].id])}<span>${small ? `${stage[0].name}<br>${has}` : `Workshop. ${name}: ${has}`}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
 }
 
 // ---------- Flow ----------
@@ -438,7 +439,7 @@ async function copy() {
 function startChallenge(setup = S()?.setup) {
   filed();
   const seed = fresh().seed, log = mainLog(), p = derive(log);
-  save.game = { seed, log, used: 0, run: board(CHALLENGE, seed, p.cards, p.built, setup) };
+  save.game = { seed, log, used: 0, run: board(CHALLENGE, seed, p.cards, running(p), setup) };
   store(save); enter();
 }
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
@@ -844,8 +845,9 @@ function levelHelp(s) {
   return [...(hello ? [{ text: hello }] : []), ...tour(s), ...(s.raid && s.level !== E.FROM.raid ? [{ text: RAID_TEXT }] : []), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet), ...(s.grid.some(c => c?.s === 'loop') ? [loopHelp()] : [])];
 }
 function askRestart() {
-  screen(`<h2>Restart level?</h2><p>A new board. It costs one backup.</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Restart</button></div>`, { back: title, yes: () => {
-    filed(); record(save.game, S()); save.game.run = null; save.game.log.push({ crash: 1 }); store(save);
+  const dead = !!KINDS[node(progress())?.kind]?.dead, { k } = position(save.game.seed, save.game.log);
+  screen(`<h2>Restart level?</h2><p>A new board. It costs ${dead ? 'no' : 'one'} backup.</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Restart</button></div>`, { back: title, yes: () => {
+    filed(); record(save.game, S()); save.game.run = null; save.game.log.push(...(dead ? [{ crash: 1, back: 1 }, { node: k }] : [{ crash: 1 }])); store(save);
     progress().backups <= 0 ? outOfBackups() : startLevel();
   } });
 }
@@ -914,6 +916,7 @@ function help(back) {
     ${level < E.FROM.workshop ? '' : li(stages.pc, 'Workshop: your coins buy parts that make you stronger for good.')}
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
     ${progress().found ? li(cartridge, 'Trainer module (attic, mystery nodes): one cheat for one level. Not a clean win.') : ''}
+    ${progress().built.includes(SWITCH.id) ? li(stages.ai, HELPER.ai.text) : ''}
     ${progress().built.includes(AI.id) ? li(toolArt.mind, `AGI: mine ${FULL} coins in a level to charge it. A program counts as one move.`) : ''}
     ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Grey tiles are locked. A match opens them.')}
     ${level < E.FROM.raid ? '' : li(tiles[E.DISK], RAID_TEXT)}
@@ -938,7 +941,7 @@ function help(back) {
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good ones. Numbers count bad neighbours.')}
     ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: same symbol, or one number up or down.')}
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.`)}
-    ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special.')}
+    ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special, and a crash there costs no backup.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map, Escape to go back.</p><div class="bar"><button data-do="back">Back</button></div>`, { back });
 }
@@ -958,7 +961,7 @@ function select(head, cards, more, done, back = choose, also) {
 // Parts are finished as soon as they have all their code, nobody has to buy them. Only a choice asks. then: what comes after, done: parts finished just now.
 function finishParts(then, done = []) {
   const { log } = save.game, all = [...done, ...assemble(log)], p = progress(), go = filled(p) ? () => pickPart(then) : then;
-  if (S()) S().built = p.built;   // works at once in the running level
+  if (S()) S().built = running(p);   // works at once in the running level
   store(save); show(earn(), 900); if (S()) hud(S());
   all.length ? finished(all, go) : go();
 }
@@ -983,7 +986,7 @@ function workshop(back) {
   if (filled(derive(log))) return finishParts(() => workshop(back));
   const p = progress(), stage = nextStage(p.built, p.level), solder = p.built.findLast(id => part(id).solder);
   store(save);
-  screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${p.code / stage[0].cost * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins</div></div>
+  screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${Math.min(1, p.code / stage[0].cost) * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins${early(p) ? `, from level ${stage[0].at} on` : ''}</div></div>
     <p>${p.level <= E.FROM.workshop + 2 ? 'Code mines coins. Every win sends them home, and they buy the next part.' : stage.length > 1 ? 'You will pick one of the two.' : stage[0].from}</p>` : `<p>You own everything, from a microcontroller to an ${part(p.built.at(-1)).name}!</p>`}${ladder(p.built)}
     <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button></div>`, { back });
 }
@@ -993,7 +996,7 @@ function flow(code) {
   if (!code || !p.built.length || !stage) return;
   const { id, cost } = stage[0], box = document.createElement('div'), to = Math.min(1, p.code / cost);
   box.className = `flow${to === 1 ? ' full' : ''}`;
-  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.max(0, p.code - code) / cost * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
+  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.min(1, Math.max(0, p.code - code) / cost) * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
   $('screen').append(box);
   setTimeout(() => { box.querySelector('.life i').style.width = `${to * 100}%`; audio.play('tick', { size: 8 }); }, 450);
   setTimeout(() => box.remove(), 2200);
@@ -1086,14 +1089,14 @@ function finish() {
     soon(spot?.kind === 'mystery' ? () => surprise(gain) : next, code ? 1900 : p.choosing ? 1100 : 1700);
     return;
   }
-  save.game.log.push({ crash: 1, ...(dead && { back: 1 }) });   // a dead end is no trap: the player can go another way
+  save.game.log.push({ crash: 1, ...(dead && { back: 1 }) });   // a dead end is no trap: no backup lost, and the player can go another way
   const p = progress();
   store(save); audio.play('crash'); buzz(opts, [80, 60, 120]);
   const news = p.failed > 1 && p.tired && !p.met.includes('tired');   // the first level ever that needs a third try
   soon(() => {
     if (p.backups <= 0) return outOfBackups();
     if (news) { save.game.log.push({ met: 'tired' }); store(save); }
-    screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Plug pulled</h2><p>Too hot, somebody noticed. ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. A new board${p.tired ? ', a bit cooler' : ''}.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`That happens. Backups refill every ${SAVE_POINT} levels.`) : ''}${news ? `${note('Third try? They get tired of watching you, so every new try of a level heats up a tiny bit less. More, less or off: here or in the settings.')}<div class="options">${tiredRow()}</div>` : ''}<div class="bar"><button class="go" data-do="go">Restore backup</button>${!dead && p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Trainer</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) });
+    screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Plug pulled</h2><p>Too hot, somebody noticed. ${dead ? 'A dead end costs no backup, you are back where it branches off.' : `${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left.`} A new board${p.tired ? ', a bit cooler' : ''}.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`That happens. Backups refill every ${SAVE_POINT} levels.`) : ''}${news ? `${note('Third try? They get tired of watching you, so every new try of a level heats up a tiny bit less. More, less or off: here or in the settings.')}<div class="options">${tiredRow()}</div>` : ''}<div class="bar"><button class="go" data-do="go">${dead ? 'To the map' : 'Restore backup'}</button>${!dead && p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Trainer</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) });
     if (news) wireTired();
   }, 1100);
 }
@@ -1123,7 +1126,7 @@ async function run(act) {   // act: what the player does, see perform in record.
 function rest() {   // hint at a move after 8 idle seconds, the assistant marks a strong one right away
   clearTimeout(idle);
   if (save.coach && S() && !E.bonus(S())) coached();
-  else if (S() && !E.bonus(S()) && E.owns(S(), 'ai')) view.ui.best = strong(S(), E.seen(S()))?.m;   // it cannot see in the dark either
+  else if (S() && E.thinks(S())) view.ui.best = strong(S(), E.seen(S()))?.m;   // it cannot see in the dark either
   idle = setTimeout(() => { if (!locked() && !save.coach && !E.bonus(S())) view.ui.hint = E.seen(S())[0] || E.moves(S())[0]; }, 8000);
 }
 
@@ -1196,6 +1199,15 @@ function askAI() {
   audio.play('select');
   select(`<h2>Pick a program</h2>`, PROGRAMS.map(q => `<button data-do="take" data-id="${q.id}" ${idle(q) ? 'disabled' : ''}>${pic(programs[q.id])}<b>${q.name}</b><span>${q.text}</span>${idle(q) ? '<em>Nothing to clean here.</em>' : ''}</button>`).join(''), '<button data-do="back">Back</button>', id => { close(); run(['mind', id]); }, () => { close(); rest(); });
 }
+// The AI on or off. The main game remembers it in the log, a mode or a replay only until it ends.
+function switchAI() {
+  const from = S(), { rec } = slot(), { S: after, steps } = perform(from, mode(), [SWITCH.id]), on = E.owns(after, SWITCH.id), { log } = save.game;
+  if (rec) noteAct(rec, from, after, steps, [SWITCH.id]);
+  slot().run = after;
+  if (!CHALLENGE && !save.game.replay) { if (log.length && 'ai' in log.at(-1)) log.pop(); log.push({ ai: +on }); }
+  store(save); view.ui.best = null;
+  hud(after); say(on ? `AI on: it marks a move for ${price(after, SWITCH)} energy.` : 'AI off: no marks, no energy used.'); audio.play('select'); rest();
+}
 function arm(id) {
   if (watching()) return control(id);
   if (S()?.puzzle || S()?.mini) { if (!locked()) puzzleButton(id); return; }
@@ -1210,6 +1222,7 @@ function arm(id) {
   if (!usable(S(), t)) return;
   if (t === REWIND) return askRewind();
   if (t === AI) return askAI();
+  if (t === SWITCH) return switchAI();
   if (!t.aim) return run([t.id]);
   tool = tool === t ? null : t;
   view.ui.aim = !!tool; view.ui.sel = -1;
@@ -1220,7 +1233,7 @@ let asking, over = -1;
 const hideTip = () => { clearTimeout(asking); $('tip').hidden = true; over = -1; };
 function showTip(e, i) {
   if (locked() || S().mini) return;
-  const lines = about(S(), i), tip = $('tip'), box = $('screen').getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  const lines = [...about(S(), i), ...(view.ui.best?.includes(i) ? [`Blue line: ${save.coach ? 'the coach' : 'your AI'} suggests swapping these two tiles.`] : [])], tip = $('tip'), box = $('screen').getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
   if (!lines.length) return;
   tip.innerHTML = lines.map(text => `<p>${text}</p>`).join(''); tip.hidden = false;
   tip.style.left = `${Math.max(2, Math.min(box.width - tip.offsetWidth - 10, x - tip.offsetWidth / 2))}px`;
@@ -1404,7 +1417,7 @@ if (TAPE && !against()) goTo('');   // no recording put in
 else {
   if (CHALLENGE === 'duel') save.game.run = null;   // the other player is gone after a reload
   if (BOOK && !allOpen && S()?.puzzle.n > book().last) save.game.run = null;   // from before the next ten puzzles had to be opened
-  const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, derive(mainLog()).built) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
+  const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, running(derive(mainLog()))) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
   slots(); view.show(s); hud(s); say(defaultTip(s));
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   const rival = fromLink(location.hash), first = { modes: modeMenu, stats: () => statistics(title) }[window.history.state?.view];   // rival: somebody's code was scanned. first: see goTo()

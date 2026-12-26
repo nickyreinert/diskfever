@@ -61,10 +61,10 @@ for (let seed = 0; seed < SEEDS; seed += 8) {
     if (p.open.length > 1) { assert.equal(derive(log).started, false); log.push({ node: k }); assert.equal(derive(log).started, true); }
     const node = nodeAt(seed, log, n), want = stepAt(seed, n).nodes[k];
     assert.deepEqual([node.kind, label(n, node)], [want.kind, String(n) + (want.legs > 1 ? 'abc'[p.leg] : '')]);
-    if (++levels % 7 === 0) {   // a crash: a dead end can be left, any other level goes on
-      const dead = !!KINDS[node.kind]?.dead && !isBoss(n);
+    if (++levels % 7 === 0) {   // a crash: a dead end can be left and costs no backup, any other level goes on
+      const dead = !!KINDS[node.kind]?.dead && !isBoss(n), { backups } = derive(log);
       log.push({ crash: 1, ...(dead && { back: 1 }) });
-      assert.deepEqual([derive(log).started, position(seed, log).open.length], dead ? [false, 2] : [true, 1]);
+      assert.deepEqual([derive(log).started, position(seed, log).open.length, derive(log).backups], dead ? [false, 2, backups] : [true, 1, backups - 1]);
       if (dead) continue;
     }
     const got = spoils(node, { score: 5, level: n, code: 9 }, 10, derive(log)), what = KINDS[node.kind]?.dead ? 'side' : p.leg < want.legs - 1 && !k ? 'leg' : 'win';
@@ -122,7 +122,9 @@ for (let seed = 0; seed < 60; seed++) for (const n of [6, 11, 14, 22, 36, 48, 59
 }
 // Backups: a repair shop brings one back, never more than there were
 {
-  const crash = { crash: 1 }, fixed = { win: 1, fix: 1 };
+  const crash = { crash: 1 }, fixed = { win: 1, fix: 1 }, off = [{ node: 1 }, { crash: 1, back: 1 }];
+  const lost = derive([...wins(11), crash, ...off, ...off, ...off, ...off]);
+  assert.deepEqual([lost.backups, lost.failed, lost.level], [BACKUPS - 1, 5, 12], 'a dead end costs no backup, so it never leads back to the save point');
   assert.deepEqual([derive([...wins(11), crash, crash, fixed]).backups, derive([...wins(11), crash, fixed, fixed]).backups, derive([...wins(11), fixed, crash]).backups], [BACKUPS - 1, BACKUPS, BACKUPS - 1]);
   assert.deepEqual([derive([...wins(11), { win: 1, charge: 1 }]).charged, derive([...wins(11), { win: 1, charge: 1 }, crash]).charged, derive([...wins(11), { win: 1, charge: 1 }, ...wins(1)]).charged], [true, true, false]);
 }

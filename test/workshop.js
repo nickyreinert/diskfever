@@ -6,7 +6,8 @@ import { derive, fallBack, history, toCode, fromCode, daily } from '../js/progre
 import { begin } from '../js/replay.js';
 import { FULL } from '../js/ai.js';
 import { offers, shuffled, shufflePrice } from '../js/cards.js';
-import { STAGES, SWEEP, TYPICAL, MAX_CODE, part, nextStage, filled, assemble, inOrder, solderText, typical, sealed } from '../js/workshop.js';
+import { STAGES, SWEEP, TYPICAL, MAX_CODE, part, nextStage, filled, assemble, inOrder, solderText, typical, sealed, running, flipAI, hasSwitch } from '../js/workshop.js';
+import { onTape, rewind } from '../js/rewind.js';
 
 const SOLDER = E.TOOLS.find(t => t.id === 'solder'), START = E.FROM.workshop;
 const wins = (n, code) => Array.from({ length: n }, () => ({ win: 10, ...(code !== undefined && { code }) }));
@@ -39,7 +40,18 @@ assert.equal(filled({ built: ['sand'], code: part('silicon').cost }), true);
   assert.deepEqual(go([...before, ...wins(1, 50)]), [['silicon'], 40, 1]);
   assert.deepEqual(go([...before.filter(e => !e.build), ...wins(9, 100)]), [[], need - 10 + 900, 0], 'closed');
   assert.deepEqual(go([...before, ...wins(10, 100)]), [['silicon', 'chip'], need - 10 + 1000 - cost(['silicon', 'chip']), 2], 'it stops at the choice');
-  const rich = [...before, ...wins(30, 100)];
+  const early = [...before, ...wins(30, 100)];   // coins alone do not bring the AI and the AGI early
+  assemble(early); early.push({ build: 'pocket' });
+  assert.deepEqual([assemble(early), nextStage(derive(early).built, derive(early).level)[0].id, filled(derive(early))], [['pc'], 'ai', false]);
+  const { code } = derive(early);
+  for (const [id, at] of [['ai', 70], ['mind', 90]]) {
+    early.push(...wins(at - 1 - derive(early).level, 0)); assert.deepEqual([derive(early).level, assemble(early)], [at - 1, []]);
+    early.push(...wins(1, 0)); assert.deepEqual([derive(early).level, assemble(early)], [at, [id]]);
+  }
+  assert.equal(derive(early).code, code - cost(['ai', 'mind']), 'what came in while waiting is kept');
+  assert.deepEqual([69, 70, 89, 90].map(n => typical(n).at(-1)), ['pc', 'ai', 'ai', 'mind']);
+  assert(derive([...wins(50), ...builds(['sand', 'silicon', 'chip', 'board', 'pc', 'ai'])]).built.includes('ai'), 'who has it keeps it');
+  const rich = [...before, ...wins(80, 100)];
   assemble(rich); rich.push({ build: 'pocket' });
   assert.deepEqual([assemble(rich), derive(rich).built, assemble(rich)], [['pc', 'ai', 'mind'], POCKET.filter(id => !part(id).act), []]);
   assert.equal(derive([...wins(24), ...builds(['sand', 'silicon']), { skip: 1 }]).choosing, false);
@@ -57,6 +69,21 @@ for (const q of STAGES.flat()) assert(q.from.length > 15 && q.text(MAIN).length 
 }
 
 // What the solder iron does with each stage. The first use is big, the next ones are single tiles.
+{   // The switch of the AI: it takes a little energy per move while it is on, marks nothing without energy, and is remembered in the log
+  const seed = 5, log = [...history(60, true, 3), { build: 'sand' }, { build: 'silicon' }, { build: 'chip' }, { build: 'board' }, { build: 'pc' }, { build: 'ai' }], S = { ...begin(seed, log), energy: 10 }, gain = T => E.move(T, ...E.moves(T)[0]).S.energy;
+  const off = flipAI(S), empty = { ...S, energy: 0 };
+  assert.deepEqual([S, off, empty, flipAI(off), { ...S, cheat: 'energy' }].map(E.thinks), [true, false, false, true, true]);
+  assert.deepEqual([gain(off) - gain(S), gain(empty) >= 0, gain({ ...S, cheat: 'energy' })], [E.THINK, true, gain(off)]);
+  assert(hasSwitch(S) && hasSwitch(off) && !hasSwitch(build(60, 1, [], ['sand', 'pc'])) && E.owns(off, 'pc') && solderText(off) === solderText(S));
+  const later = [...log, { ai: 0 }], game = l => ({ game: { seed, log: l, run: null }, best: { level: 60, score: 9 }, awards: [] }), load = l => fromCode(toCode(game(l)));
+  assert.deepEqual([derive(log).ai, derive(later).ai, derive([...later, { win: 1 }]).ai, derive([...later, { ai: 1 }]).ai, derive(fallBack([...later, { crash: 1 }])).ai], [1, 0, 0, 1, 0]);
+  assert.deepEqual({ ...begin(seed, later), built: 0 }, { ...begin(seed, log), built: 0 }, 'the switch changes no board');
+  assert(!E.thinks(begin(seed, later)) && derive(later).built.includes('ai') && running(derive(log)).includes('ai'));
+  assert(load(later) && load([...later, { met: 'ai' }]) && [{ ai: 2 }, { ai: '1' }, { ai: 0, win: 1 }].every(e => !load([...log, e])));
+  let T = S; for (let n = 0; n < 3; n++) T = onTape(T, E.move(T, ...E.moves(T)[0]).S);
+  const back = rewind(onTape(T, flipAI(T))).S;
+  assert.deepEqual([back.energy, E.thinks(back), hasSwitch(back)], [10, false, true], 'rewind gives the energy back and leaves the switch alone');
+}
 const board = built => { const S = { ...build(12, 5, [], built), energy: 20 }; S.grid = S.grid.map((c, i) => ({ id: 1000 + i, t: (i % 8 + 2 * Math.floor(i / 8)) % 4 })); return S; };
 const bombs = S => S.grid.flatMap((c, i) => c.s === 'bomb' ? [i] : []);
 for (const [way, sizes] of [[MAIN, [1, 2, 4, 8, 15, 15, 15, 15, 15, 15]], [POCKET, [1, 2, 4, 4, 8, 8, 8, 8, 8, 8]]]) way.forEach((id, n) => {

@@ -54,13 +54,13 @@ Energy stops at 20. Only the Battery pack makes room for more, 5 with each of it
 From level 6 on, a map of the office shows between two levels. Each world is a place in it, a small maze with ten numbers. One main way leads to the boss. From level 11 on it has branches, but only where a level brings nothing new. Bosses, bonus games and new features have no way around them.
 
 - Long way and shortcut, two per world: the main way becomes three levels of the same difficulty (14a, 14b, 14c). A single, clearly hotter level (14) leads around them. The shortcut saves time, the long way brings more points and code. The card of the number comes on both.
-- Dead ends, up to two per world: one extra level with something special in it, then back to where it branched off. A crash there costs a backup as usual, but the player can go another way.
+- Dead ends, up to two per world: one extra level with something special in it, then back to where it branched off. A crash there costs no backup, so it never leads back to the save point: the player stands before the dead end again and can go another way (`back` in the log).
 
 | Node | Level | Reward |
 | --- | --- | --- |
 | Normal | as usual | card on even levels, points, coins |
 | Shortcut | clearly hotter and more to do, instead of three | like the last level of the long way |
-| Overclocked | dead end, clearly harder | pick from 3 cards or extra coins |
+| Overclocked | dead end, a bit harder | pick from 3 cards or extra coins |
 | Repair shop | dead end | one backup back, but no coins and no cooling bonus |
 | Trader | dead end | one deal for points: card rank, tool charge or coins |
 | Mystery | dead end, unknown | cards, coins, tool charge, a backup or a trainer module |
@@ -125,10 +125,14 @@ It opens at level 19. From then on code (`</>`) takes the place of the chips: a 
 | Graphics card | 70 | first use: a block of four | 28 |
 | Server rack or Mini server | 90 | first use: a whole row, or every use for 6 energy | 34 |
 | Data centre | 110 | first use: row and column (Mini server: a row) | 42 |
-| AI | 220 | marks a strong move | 58 |
-| AGI | 415 | three programs, charged by the coins of the level | 87 |
+| AI | 220 | marks a strong move for 0.5 energy per move, can be turned off | 70 |
+| AGI | 415 | three programs, charged by the coins of the level | 90 |
 
 Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Until it is finished, replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
+
+The AI and the AGI also wait for their level (`at` in `STAGES`), so nobody has them earlier by mining more. Coins that come in meanwhile are kept. Who already has one keeps it.
+
+The AI has a switch among the tools. Its position is in the log (`{ ai: 0 }` or `{ ai: 1 }`), and a level knows it by its parts: `ai off` in `built` keeps the place of an AI that is off (`flipAI()` in `js/workshop.js`). Without energy it marks nothing.
 
 The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and coins survive a fall back to the save point, and so does the card picked for the level of the save point.
 

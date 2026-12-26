@@ -18,7 +18,7 @@ export const EXTRA = 15, TRADE = 20, CHARGE = 8;   // code of an overclocked nod
 export const KINDS = {
   normal: { name: 'Normal node' },
   short: { name: 'Shortcut', tilt: 2 },
-  hot: { name: 'Overclocked node', tilt: 2, dead: 1 },
+  hot: { name: 'Overclocked node', tilt: 1, dead: 1 },
   repair: { name: 'Repair shop', dead: 1 },
   trader: { name: 'Trader', dead: 1 },
   mystery: { name: 'Mystery node', dead: 1 },

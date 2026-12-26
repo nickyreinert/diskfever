@@ -6,7 +6,7 @@ const times = n => n === 2 ? 'twice' : `${n} times`;
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', from: 4, text: n => `Every move heats ${grade(n)}° less.` },
   { id: 'fan', name: 'Second fan', from: 4, text: n => `Each fan cools ${fanCool(n)}° instead of 3°.` },
-  { id: 'akku', name: 'Battery pack', from: 9, tile: BAT, text: n => `Room for ${room(n)} energy instead of ${MAX_ENERGY}. Each battery gives ${1 + 0.5 * n} instead of 1.` },
+  { id: 'akku', name: 'Battery pack', from: 9, tile: BAT, text: n => { const gives = `Each battery gives ${1 + 0.5 * n} instead of 1.`; return room(n) > room(n - 1) ? `Room for ${room(n)} energy instead of ${MAX_ENERGY}. ${gives}` : `${gives} The room stays at ${room(n)} energy, the most there is.`; } },
   { id: 'packer', name: 'Data packer', from: 1, text: n => { const k = Math.floor(lucky(n)), more = Math.round((lucky(n) - k) * 100); return k ? `Every goal tile counts ${times(k + 1)}.${more ? ` ${more}% chance of ${times(k + 2)}.` : ''}` : `${more}% chance that a goal tile counts twice.`; } },
   { id: 'boot', name: 'Boot floppy', from: 1, text: n => `Every level starts with ${n} special ${n === 1 ? 'tile' : 'tiles'}.` },
   { id: 'cache', name: 'Write cache', from: 6, max: 4, tile: CHIP, text: n => ['Moves that match chips heat only half as much.', 'Moves that match chips heat only a quarter as much.', 'Moves that match chips heat only a tenth as much.', 'Moves that match chips add no heat.'][n - 1] },

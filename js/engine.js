@@ -39,6 +39,8 @@ export const COMPILE_MORE = 5;   // each use in a level costs that much more
 export const FEW_KINDS = 4;   // the compiler always leaves that many kinds. With three, about every tenth move runs into the limit of cascade()
 export const POCKET_COST = 6;   // energy for the solder iron with the pocket board
 export const owns = (S, id) => !!S.built?.includes(id);   // stages from the workshop, see workshop.js
+export const THINK = 0.5;   // energy the AI takes for every move. Without it, it marks nothing
+export const thinks = S => owns(S, 'ai') && !bonus(S) && (S.cheat === 'energy' || S.energy >= THINK);
 
 // Manual copy instead of structuredClone: called many times per move.
 export const clone = S => ({ ...S, grid: S.grid.map(c => c && { ...c }), floor: S.floor.slice(), back: S.back?.map(c => ({ ...c })), goals: S.goals.map(g => ({ ...g })),
@@ -605,6 +607,7 @@ export function move(from, a, b, free = false) {
   const cost = free || linesFans(S, a, b) ? 0 : heatPerMove(S);
   turn.twice = lasts(S, 'twice') > 0; turn.still = lasts(S, 'still') > 0;
   S.moves++;
+  if (thinks(S) && S.cheat !== 'energy') S.energy -= THINK;
   S.heat += cost; turn.cold = !cost;   // cold: a move without heat gets none from the cable either
   perform(S, turn, a, b, true);
   if (!S.compiled && turn.own >= LOOP_CHAIN && S.level >= FROM.special && !bonus(S) && !S.grid.some(c => c?.s === 'loop')) {

@@ -7,7 +7,7 @@ const { build } = await import('../js/levels.js');
 const { freeBoard, TILES } = await import('../js/free.js');
 const { board } = await import('../js/challenge.js');
 const { derive, history } = await import('../js/progress.js');
-const { typical } = await import('../js/workshop.js');
+const { typical, hasSwitch } = await import('../js/workshop.js');
 const { taped } = await import('../js/rewind.js');
 const { coach } = await import('../js/coach.js');
 const R = await import('../js/record.js');
@@ -20,7 +20,7 @@ function play(mode, start, seed, length) {
   for (let n = 0; n < length && !E.won(S) && !E.crashed(S); n++) {
     const list = E.moves(S), solid = S.grid.findIndex(E.plain), can = id => E.canUse(S, E.TOOLS.find(t => t.id === id), solid);
     const act = mode !== 'free' && n % 7 === 6 && taped(S) ? ['rewind'] : mode === 'main' && n === 11 && E.owns(S, 'ai') && !S.mind ? ['mind', 'chain']
-      : mode !== 'free' && n % 5 === 4 && can('spray') ? ['spray'] : mode !== 'free' && n % 5 === 3 && can('pick') ? ['pick', solid] : ['swap', ...list[(n * 7 + seed) % list.length]];
+      : mode !== 'free' && (n === 13 || n === 17) && hasSwitch(S) ? ['ai'] : mode !== 'free' && n % 5 === 4 && can('spray') ? ['spray'] : mode !== 'free' && n % 5 === 3 && can('pick') ? ['pick', solid] : ['swap', ...list[(n * 7 + seed) % list.length]];
     const { S: next, steps } = R.perform(S, mode, act);
     R.note(rec, S, next, steps, act); R.noteMove(rec, S, next, steps, act); used.add(act[0]);
     S = next; rec.t += 2;
@@ -39,7 +39,7 @@ for (let s = 1; s <= 5; s++) {
   for (const mode of ['endless', 'timed']) all.push(play(mode, board(mode, s, p.cards, typical(60)), s, 25));
   for (const n of [44, 63, 66, 92]) all.push(play('main', build(n, s, p.cards, typical(n)), s, 25));
 }
-for (const k of ['swap', 'rewind', 'mind', 'spray', 'pick', ]) assert(used.has(k), `${k} was tried`);
+for (const k of ['swap', 'rewind', 'mind', 'spray', 'pick', 'ai']) assert(used.has(k), `${k} was tried`);
 
 const { modes } = R.stats();
 for (const mode of ['free', 'endless', 'timed', 'main']) {

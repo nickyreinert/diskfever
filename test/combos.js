@@ -11,6 +11,11 @@ assert.equal(new Set(Object.values(E.PAIRS).flat()).size, 20);
 for (const id of Object.values(E.PAIRS).flat()) assert(CARDS.some(c => c.id === id), id);
 for (const k in E.PAIRS) assert(!E.active([E.PAIRS[k][0]], k) && E.active(E.PAIRS[k], k), k);
 assert.equal(comboOf('gone', []), undefined);
+{   // the Battery pack promises more room only where a rank brings more
+  const { text } = CARDS.find(c => c.id === 'akku');
+  for (let n = 1; n < 9; n++) assert.equal(text(n).includes('instead of 20'), E.room(n) > E.room(n - 1), `rank ${n}`);
+  assert(text(4).startsWith('Each battery gives 3 instead of 1.') && text(4).includes('35'));
+}
 
 const S = board(12);
 assert.equal(E.heatPerMove({ ...S, ...on('water'), moves: 4 }), 0);
