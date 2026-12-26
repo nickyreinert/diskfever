@@ -15,7 +15,8 @@ const wayName = w => { const ids = w.split(','); return part(ids.at(-1)).name + 
 
 // game: { level(), jump(log), change(fn), win(), crash(), map(), kind(k), end(log) } supplied by main.js
 export function createGod(box, game) {
-  box.innerHTML = `<details open><summary>God mode</summary>
+  const wide = matchMedia('(min-aspect-ratio: 1/1)');   // on a phone it is a bar at the bottom, open only when needed
+  box.innerHTML = `<details ${wide.matches ? 'open' : ''}><summary>God mode</summary>
     <div class="row"><label for="god-level">Level</label><input id="god-level" type="number" min="1" max="999" inputmode="numeric"><button data-god="go">Go</button><button data-god="prev">-1</button><button data-god="next">+1</button></div>
     <div class="row"><label for="god-from">Jump to</label><select id="god-from"><option value="">Pick a feature</option>${Object.entries({ ...FROM, rewind: REWIND_FROM, attic: TRAINER_FROM, world: WORLD.first }).sort((a, b) => a[1] - b[1]).map(([k, n]) => `<option value="${n}">${n}: ${LABEL[k]}</option>`).join('')}</select></div>
     <div class="row"><label for="god-kind">Node</label><select id="god-kind"><option value="">Pick a kind</option>${Object.entries(KINDS).map(([k, { name }]) => `<option value="${k}">${name}</option>`).join('')}</select><button data-god="map">Map</button></div>
@@ -41,7 +42,9 @@ export function createGod(box, game) {
     hot: () => game.change(s => { s.heat = 90; }),
     leave: () => location.replace('#'),
   };
-  box.addEventListener('click', e => act[e.target.closest('[data-god]')?.dataset.god]?.());
+  const fold = () => { if (!wide.matches) box.querySelector('details').open = false; };
+  box.addEventListener('click', e => { const { god } = e.target.closest('[data-god]')?.dataset || {}; if (god) { act[god](); fold(); } });
+  box.addEventListener('change', e => { if (e.target.matches('select')) fold(); });
   $('god-level').addEventListener('keydown', e => { if (e.key === 'Enter') act.go(); });
   $('god-from').addEventListener('change', e => { if (e.target.value) jump(e.target.value); e.target.value = ''; });
   $('god-kind').addEventListener('change', e => { if (e.target.value) game.kind(e.target.value); e.target.value = ''; });

@@ -64,7 +64,7 @@ From level 6 on, a map of the office shows between two levels. Each world is a p
 | Repair shop | dead end | one backup back, but no coins and no cooling bonus |
 | Trader | dead end | one deal for points: card rank, tool charge or coins |
 | Mystery | dead end, unknown | cards, coins, tool charge, a backup or a trainer module |
-| Bonus game | from level 7 on, every tenth | tool charge, the first one a backup |
+| Bonus game | from level 7 on, every tenth, not in the world | tool charge, the first one a backup |
 
 The map follows from the seed of the game, the way from the log. The log stores the choices, `leg` for the first two levels of a long way and `side` for a dead end, see `js/log.js`.
 
@@ -91,13 +91,13 @@ Levels 101 to 115 (`SERVER` in `js/engine.js`) are one area with a map of its ow
 
 ## Act three: the world
 
-From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regions (`js/world.js`). They can be taken in any order, one level each. Which level comes next only depends on the number of regions taken: bosses, bonus games and mirrored boards keep their places, the region decides what the level is about.
+From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regions (`js/world.js`). They can be taken in any order, one level each. Which level comes next only depends on the number of regions taken: bosses and mirrored boards keep their places, there are no bonus games any more, the region decides what the level is about.
 
-- Every region is guarded with 1 to 3 points: a harder level, and more help afterwards. Its PCs then work for the player for good: less heat, more energy at the start or less to do (`WORTH`). The map shows it before the attack.
+- Every region is guarded with 1 to 3 points: a harder level, and more help afterwards. Its PCs then work for the player for good: less heat, more energy at the start or less to do (`WORTH`). The map shows it beforehand.
 - The order follows from the log (`conquered()` in `js/map.js`): `{ node: k }` is the region. A save without a choice gets the first free one.
 - No region is ever lost: every one is a save point. Without backups the player picks another region.
 - Level 145 is a boss, The WOPR. The closing scene in `js/planet.js` shows the globe, where the regions fall in the order they were taken.
-- After that every region can be attacked again, without an end. The levels keep getting harder.
+- After that every region can be infiltrated again, without an end. The levels keep getting harder.
 - The coast lines come from Natural Earth (public domain), turned into 132 by 74 cells, minus six rows of empty sea.
 
 ## The screen

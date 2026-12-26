@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.86', 'Daisy Chain is easier and explains itself: cards that fit are bright, and the line below names the next one. More spare cards, friendlier deals, and a finish worth watching. The world map has real levels only, no mini-games, and you infiltrate regions there.'],
   ['2.85', 'Big data at the end of the statistics: every tile, special tile and zip bomb you clear is counted from now on, and also when and how long you play. All of it stays on this device.'],
   ['2.84', 'Firewall cells with two layers carry a small 2: match there twice. The counter at the top counts layers, not cells.'],
   ['2.83', 'A zip bomb on the board shows an icon next to the energy now. Tap it, and the board shows where it is. Tips that are too long for that row make room again, the paper clip brings them back.'],

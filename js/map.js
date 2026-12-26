@@ -105,11 +105,11 @@ function lay(steps, any) {
   return r <= ROWS - 1 && { wires, rows: r };
 }
 export const stepAt = (seed, n) => inWorld(n) ? regions(seed, n) : area(seed, areaOf(n))[n - span(areaOf(n))[0]];
-// Act three: every level has all 30 regions as nodes, in any order. at: a cell of the world map. A boss or a bonus game waits in whichever is picked.
+// Act three: every level has all 30 regions as nodes, in any order. at: a cell of the world map. A boss waits in whichever is picked.
 const worlds = new Map();
 function regions(seed, n) {
   const id = `${seed},${n}`;
-  if (!worlds.has(id)) worlds.set(id, { n, plain: 0, nodes: REGIONS.map(({ guard }, i) => ({ kind: isBoss(n) ? 'boss' : isBonus(n) ? 'bonus' : 'region', region: i, seed: hash(seed, n, i, 67) >>> 1, tilt: guard - 2, legs: 1, at: [CENTRES[i]] })) });
+  if (!worlds.has(id)) worlds.set(id, { n, plain: 0, nodes: REGIONS.map(({ guard }, i) => ({ kind: isBoss(n) ? 'boss' : 'region', region: i, seed: hash(seed, n, i, 67) >>> 1, tilt: guard - 2, legs: 1, at: [CENTRES[i]] })) });
   return worlds.get(id);
 }
 // The region of every level won in act three. Until all are taken each one counts once: a choice that is missing (older saves) or not possible is the first free one.

@@ -3,7 +3,7 @@ import { SERVER, WORLD, BAY, FROM, BAT, CHIP, DISK, TERM, CD, QUBIT, SCANNER, LO
 import { SECTOR, build, bonusKind, picksCard, inServer, source } from './levels.js';
 import { reward, bonusGift, traits, KINDS } from './map.js';
 import { nodes as nodeArt, layers, cartridge } from './mapart.js';
-import { MINI_NAME } from './minis.js';
+import { MINI_NAME, MINI_RULE } from './minis.js';
 import { mining, CPU } from './workshop.js';
 import { REGIONS, gift, inWorld } from './world.js';
 import { RAID_TEXT } from './guide.js';
@@ -51,7 +51,7 @@ export const loot = e => e.trainer ? { art: cartridge, name: 'Trainer module', t
 // The four rows. S: the board, or nothing for a node that keeps its secret. attacks: names and texts from main.js.
 export function sheet(S, node, n, p, attacks) {
   const row = (title, ...items) => ({ title, items: items.flat().filter(Boolean) }), last = row('Reward', pays(node, n, p));
-  if (node?.kind === 'bonus') return [row('Goal', { art: nodeArt.bonus, name: nameOf({ kind: 'bonus' }, n), text: 'A small game of its own. Win it for a reward.' }), row('Heat', { name: 'None', text: 'The PC stays cool.' }), row('Rules', { name: 'No crash', text: 'Losing costs no backup.', mood: 'good' }), last];
+  if (node?.kind === 'bonus') return [row('Goal', { art: nodeArt.bonus, name: nameOf({ kind: 'bonus' }, n), text: MINI_RULE[bonusKind(n)] || 'Clear every tile with a few swaps.' }), row('Heat', { name: 'None', text: 'The PC stays cool.' }), row('Rules', { name: 'No crash', text: 'Losing costs no backup.', mood: 'good' }), last];
   if (!S) return [...['Goal', 'Heat', 'Rules'].map(title => row(title, { name: 'Unknown', text: `${title}: you find out when the level starts.` })), last];
   const per = heatPerMove({ ...S, moves: 2 }), at = tilt => build(n, node.seed, [], [], { ...node, tilt }).heatStep, more = node ? at(node.tilt) - at(0) : 0, warm = more > 0 || S.raid;
   const goals = S.goals.map(g => g.k === 'boss' ? { art: bossArt(S.boss.face), name: `${S.boss.name}, ${S.boss.max}`, text: 'Everything you clear hurts it.' } : g.k === 'collect' ? { art: tiles[g.t], name: `${left(S, g)} ${NAME[g.t]}`, text: `Clear ${left(S, g)} of them.`, brief: true }

@@ -3,7 +3,7 @@
 import { MINIS } from './minis.js';
 import { cells, files, isDone, movesLeft } from './defrag.js';
 import { errors, has } from './scan.js';
-import { state, moves } from './chain.js';
+import { state, moves, wanted } from './chain.js';
 import { placed, layout, fit, trace, turnOn, land } from './solder.js';
 import { minis as art, sector, swaps } from './sprites.js';
 
@@ -26,12 +26,12 @@ export function createMini(view, audio, say, commit) {
     if (m.k === 'scan') return !m.bad ? 'Tap any sector to start.' : ui.mark === 'probe' ? 'Tap the sector to check.' : ui.mark ? 'Tap to mark a bad sector. Hold to open a good one.' : 'Tap to open a good sector. Hold to mark a bad one.';
     if (m.k === 'defrag') return movesLeft(m) ? m.disk.some(c => c?.fix) ? 'Drag parts to empty spots. Grey blocks are bolted down.' : 'Drag a part to an empty spot, or tap both.' : 'No moves left. Undo or restart.';
     const free = moves(m);
-    return !free.length ? 'Nothing fits. Undo or restart.' : free[0] < 0 ? 'Nothing fits. Take a spare card.' : 'Take a card: same symbol, or one number up or down.';
+    return !free.length ? 'Nothing fits. Undo or restart.' : free[0] < 0 ? 'Nothing fits. Tap the red pile for a spare card.' : `Next card: ${wanted(m)}.`;
   };
   const no = text => { audio.play('nope'); say(text); };
   function step(m, move, hold = -1) {   // hold: part that stays selected
     const after = MINIS[m.k].play(m, move);
-    if (!after) return no({ bonus: 'It does not fit there.', defrag: tip(m), scan: move.auto === undefined ? 'There is a label on it. Take it off first.' : 'Mark every bad sector around it first.', chain: move < 0 ? 'No spare cards left.' : 'That does not fit. Same symbol, or one number up or down.' }[m.k]);
+    if (!after) return no({ bonus: 'It does not fit there.', defrag: tip(m), scan: move.auto === undefined ? 'There is a label on it. Take it off first.' : 'Mark every bad sector around it first.', chain: move < 0 ? 'No spare cards left.' : `That one does not fit. Take ${wanted(m)}.` }[m.k]);
     ui.sel = hold;
     if (move.probe !== undefined) ui.mark = true;   // one tap, then back to marking
     commit(after);

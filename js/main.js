@@ -20,7 +20,7 @@ import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
 import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
-import { MINIS, MINI_NAME } from './minis.js';
+import { MINIS, MINI_NAME, MINI_RULE } from './minis.js';
 import { UPGRADES } from './scan.js';
 import { SIDES, SHARES, TRIES, FIRST } from './playroom.js';
 import { createMini, facts, buttons } from './minigame.js';
@@ -513,7 +513,7 @@ function miniTitle(old = S()?.setup || save.game.result?.setup || FIRST) {   // 
   const { result } = save.game, games = Object.keys(MINIS).filter(k => mainBest().level >= E.FROM[k]), k = games.includes(old.k) ? old.k : games[0];
   const list = (id, label, options, now) => `<div class="field"><label for="mini-${id}">${label}</label><select id="mini-${id}">${options.map(([v, name]) => `<option value="${v}" ${v === now ? 'selected' : ''}>${name}</option>`).join('')}</select></div>`, count = n => [n, n], at = (q, i) => [i, q];
   const picked = () => k === 'scan' ? { ...old, k, w: +$('mini-w').value, h: +$('mini-h').value, share: +$('mini-share').value, tries: +$('mini-tries').value, ups: Object.keys(UPGRADES).filter(id => $(`mini-${id}`).checked) } : { ...old, k, step: +$('mini-step').value };
-  modePage(MODES.minis.name, `<p>${result ? `${result.won ? 'Solved' : 'Not solved'}: ${MINI_NAME[result.setup.k]}, ${result.moves} moves, ${minutes(result.used)}.` : MODES.minis.text}</p>${list('game', 'Game', games.map(id => [id, MINI_NAME[id]]), k)}${k === 'scan' ? `
+  modePage(MODES.minis.name, `<p>${result ? `${result.won ? 'Solved' : 'Not solved'}: ${MINI_NAME[result.setup.k]}, ${result.moves} moves, ${minutes(result.used)}.` : MODES.minis.text}</p>${list('game', 'Game', games.map(id => [id, MINI_NAME[id]]), k)}<p>${MINI_RULE[k]}</p>${k === 'scan' ? `
     ${list('w', 'Columns', SIDES.map(count), old.w)}${list('h', 'Rows', SIDES.map(count), old.h)}${list('share', 'Bad ones', SHARES.map(([name]) => name).map(at), old.share)}${list('tries', 'Tries', TRIES.map(count), old.tries)}<h3>Upgrades</h3>
     <div class="ups">${Object.entries(UPGRADES).map(([id, [name, text]]) => `<label><input type="checkbox" id="mini-${id}" ${old.ups.includes(id) ? 'checked' : ''}><span><b>${name}</b>${text}</span></label>`).join('')}</div>` : list('step', 'Size', MINIS[k].sizes.map(at), old.step)}`,
   S() ? '<button class="go" data-do="go">Continue</button>' : '<button class="go" data-do="fresh">Start</button>', { go: next, fresh: () => startChallenge(picked()) }, { restart: S() && `<button data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
@@ -523,7 +523,7 @@ function miniOver(s) {
   const won = E.won(s);
   save.game.result = { setup: s.setup, won, moves: s.moves, used: save.game.used };
   save.game.run = null; store(save); clearTimeout(idle); audio.play(won ? 'win' : 'nope'); view.announce(won ? 'Solved!' : 'Not solved');
-  soon(miniTitle, 1700);
+  soon(miniTitle, view.party(s) || 1700);
 }
 // ---------- Duel ----------
 const arena = createArena({
@@ -821,7 +821,7 @@ function ending() {
 // Act three is over: the globe, and all regions fall once more in the order they were taken.
 function worldEnding() {
   let said = 0;
-  const lines = ['30 regions, one botnet. The WOPR says it was a strange game. We say GG.', 'And somewhere out there, one person still has a backup on a floppy disk. Respect.', 'All your planet are belong to us! You can attack every region again, as often as you like.'];
+  const lines = ['30 regions, one botnet. The WOPR says it was a strange game. We say GG.', 'And somewhere out there, one person still has a backup on a floppy disk. Respect.', 'All your planet are belong to us! You can infiltrate every region again, as often as you like.'];
   audio.compose(hash(save.game.seed, E.WORLD.last, 9), false, 3); audio.setHeat(0); audio.play('ending');
   screen(`<canvas class="scene" role="img" aria-label="The globe turns. One region after the other lights up in green. Then it says: Hello, world!"></canvas><h2>World domination!</h2><div class="talk"></div><div class="bar"><button class="go" data-do="on">Next</button></div>`, {
     on: () => { if (lines[++said]) return talk(); save.game.log.findLast(e => 'win' in e).end = 1; store(save); next(); },
@@ -1028,7 +1028,7 @@ function help(back) {
     ${level < E.FROM.puzzle ? '' : li(swaps, 'Puzzle: clear every tile with few swaps. Win: a card.')}
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: line up each file in order. Win: a card.')}
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good ones. Numbers count bad neighbours.')}
-    ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: same symbol, or one number up or down.')}
+    ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: the next card needs the same symbol, or a number exactly one higher or lower.')}
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.${level > E.FROM.workshop ? ' Coins buy ranks, tap Cards.' : ''}`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special, and a crash there costs no backup.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
@@ -1176,7 +1176,7 @@ function finish() {
     flow(code);
     if (!p.choosing) view.announce(extra && !E.won(s) ? s.puzzle || (s.mini && !E.bonusOver(s)) ? 'Skipped' : 'Game over' : dead ? 'Dead end cleared' : `Level ${label(s.level, spot)} cleared`);
     const gain = save.game.log.findLast(cleared);
-    soon(spot?.kind === 'mystery' ? () => surprise(gain) : next, code ? 1900 : p.choosing ? 1100 : 1700);
+    soon(spot?.kind === 'mystery' ? () => surprise(gain) : next, view.party(s) || (code ? 1900 : p.choosing ? 1100 : 1700));
     return;
   }
   save.game.log.push({ crash: 1, ...(dead && { back: 1 }) });   // a dead end is no trap: no backup lost, and the player can go another way

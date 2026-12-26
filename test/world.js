@@ -1,7 +1,7 @@
 // Act three, the world: the map, every region once and in any order, what the regions give, old saves, falling back, save codes. Usage: node test/world.js
 import assert from 'node:assert/strict';
 import { WORLD, SERVER } from '../js/engine.js';
-import { build, areaOf, span, isBoss, isBonus, sectorName } from '../js/levels.js';
+import { build, areaOf, span, isBoss, sectorName } from '../js/levels.js';
 import { derive, fallBack, history, toCode, fromCode, BACKUPS } from '../js/progress.js';
 import { stepAt, position, route, conquered, nodeAt, armed, single } from '../js/map.js';
 import { REGIONS, CELLS, CENTRES, WIDE, HIGH, WORTH, bots, gift, inWorld, regionAt } from '../js/world.js';
@@ -20,9 +20,9 @@ for (const { gives, guard, quip } of REGIONS) assert(WORTH[gives] && [1, 2, 3].i
 assert.deepEqual([areaOf(SERVER.last), areaOf(WORLD.first), areaOf(500), span(WORLD.area), sectorName(WORLD.area)], [SERVER.area, WORLD.area, WORLD.area, [WORLD.first, WORLD.last], 'The world']);
 assert(isBoss(WORLD.last) && !single(WORLD.first) && build(WORLD.last, 1, [], [], stepAt(1, WORLD.last).nodes[3]).boss.name === 'The WOPR');
 for (let n = WORLD.first; n < WORLD.last + 12; n++) for (const q of stepAt(5, n).nodes) {
-  assert.equal(q.kind, isBoss(n) ? 'boss' : isBonus(n) ? 'bonus' : 'region');
+  assert.equal(q.kind, isBoss(n) ? 'boss' : 'region');
   const about = S => [S.goals.map(g => [g.k, g.t, g.need]), S.heatStep, S.boss?.name];
-  if (!isBonus(n)) assert.deepEqual(about(build(n, 1, [], [], q)), about(build(n, 9, [], [], q)), 'the map keeps its word');
+  assert.deepEqual(about(build(n, 1, [], [], q)), about(build(n, 9, [], [], q)), 'the map keeps its word');
 }
 // Any order: each region once until all are taken, then any of them again
 for (let seed = 1; seed < 12; seed++) {

@@ -9,7 +9,7 @@ import { FULL } from './ai.js';
 import { inWorld, WORTH } from './world.js';
 
 export const SECTOR = 10;
-export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus;
+export const isBonus = n => n >= FROM.bonus && n % 10 === FROM.bonus && !inWorld(n);   // the world has only real levels
 // Bonus games, named after their key in FROM: each new one gets its own first level, soldering fills the gap, after the last one they take turns.
 const BONUS = ['bonus', 'puzzle', 'defrag', 'scan', 'chain'];
 export const bonusKind = n => !isBonus(n) ? null : n < FROM.puzzle ? 'bonus' : BONUS.find(k => FROM[k] === n) || (n < FROM.chain ? 'bonus' : BONUS[((n - FROM.chain) / 10 - 1) % BONUS.length]);

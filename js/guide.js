@@ -7,7 +7,7 @@ import { MINIS } from './minis.js';
 import { cells as diskCells } from './defrag.js';
 import { solve as provable } from './scan.js';
 import { spots } from './solder.js';
-import { moves as fitting } from './chain.js';
+import { moves as fitting, near, SYMBOL } from './chain.js';
 import { solve } from './puzzle.js';
 import { bookTour } from './book.js';
 import { NAME } from './sprites.js';
@@ -82,9 +82,11 @@ const TOUR = {
   ],
   [FROM.hot]: [{ text: 'Each burning tile adds 1° a move. Clear it.', look: S => cells(S, c => c.hot) }],
   [FROM.chain]: [
-    { text: 'Daisy Chain: move every card onto the chain.', point: 'goals' },
-    { text: S => `Same symbol, or one up or down from ${NAME[S.mini.first.t]} ${S.mini.first.n}.`, look: S => fitting(S.mini) },
-    { text: 'Stuck? Take a spare card. Undo is free.' },
+    { text: 'Empty the table: tap its cards, one by one, and they go onto the chain. This is the last card of the chain.', look: S => [S.mini.table.length + 1] },
+    { text: S => `The same symbol always fits. On this ${SYMBOL[S.mini.first.t]} goes any other ${SYMBOL[S.mini.first.t]}.`, look: S => [S.mini.table.length + 1] },
+    { text: S => `Another symbol fits only if its number is one higher or one lower. On this ${S.mini.first.n} goes any ${near(S.mini, S.mini.first)}.`, look: S => [S.mini.table.length + 1] },
+    { text: 'Bright cards fit right now.', look: S => fitting(S.mini) },
+    { text: 'No bright card? Tap the red pile for a spare card. Undo is free.', look: () => [-1] },
   ],
   [FROM.twin]: [{ text: 'Two padlocks: two matches.', look: S => cells(S, c => c.lock > 1) }],
   [FROM.mail]: [
@@ -119,7 +121,7 @@ const TOUR = {
   [SERVER.last]: [{ text: 'The last CPU. The BOFH guards it, the Bastard Operator From Hell. After that, the whole office is ours.', point: 'goals' }],
   [WORLD.first]: [{ text: 'Every region we take works for us from now on: less heat, more energy or less to do. The order is up to you.' }],
   [WORLD.last]: [{ text: 'The last region. The WOPR guards it. Shall we play a game?', point: 'goals' }],
-  [WORLD.last + 1]: [{ text: 'The world is ours. Attack any region again, as often as you like. It only gets harder.' }],
+  [WORLD.last + 1]: [{ text: 'The world is ours. Infiltrate any region again, as often as you like. It only gets harder.' }],
 };
 // What Atto says about each later tile the first time the player meets it. The same words are in the rules.
 export const TILE = {
@@ -222,7 +224,7 @@ export function createGuide(box, view, audio) {
     const step = n => {
       const q = steps[n], last = n === steps.length - 1, spots = q.look?.(S) || [];
       view.ui.look = spots.length ? spots : null;
-      box.className = (S.puzzle && !spots.length) || spots.filter(i => S.mini ? S.mini.k === 'chain' ? i < 0 : i >= S.mini.w * (S.mini.h || S.mini.disk.length / S.mini.w) / 2 : i >= 32).length > spots.length / 2 ? 'top' : '';
+      box.className = (S.puzzle && !spots.length) || spots.filter(i => S.mini ? S.mini.k === 'chain' ? i < 0 || i > S.mini.table.length : i >= S.mini.w * (S.mini.h || S.mini.disk.length / S.mini.w) / 2 : i >= 32).length > spots.length / 2 ? 'top' : '';
       box.innerHTML = `<i class="atto"></i><div><p></p><div class="row"><button class="go" data-go="next">${last ? 'Got it' : 'Next'}</button>${last ? extra ? `<button data-go="extra">${extra[0]}</button>` : '' : '<button data-go="skip">Skip</button>'}</div></div>`;
       box.querySelector('p').textContent = q.text;
       box.hidden = false;

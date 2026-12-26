@@ -153,7 +153,8 @@ nav:has(#onward:not([hidden])) > :is(#map, #menu, #note) { visibility: hidden; }
 #over > * { flex: none; max-width: 100%; }
 #over > :first-child { margin-top: auto; }
 #over > :last-child:not(.bar, .arrive) { margin-bottom: 16px; }
-.god #over { position: absolute; bottom: auto; height: 100dvh; }   /* the panel below stays within reach */
+.god { height: auto; padding-bottom: 46px; }
+.god #over { bottom: 46px; }   /* the bar of the panel stays within reach */
 .row { display: flex; gap: var(--gap); flex-wrap: wrap; justify-content: center; }
 .bar { position: sticky; bottom: 0; z-index: 1; width: 100%; margin-top: auto; padding: var(--gap) 0 12px; display: flex; flex-wrap: wrap; gap: var(--gap); background: var(--dark); }
 .bar button { flex: 1 1 140px; min-height: 48px; }
@@ -607,13 +608,14 @@ dd { margin: 0; text-align: right; color: #ffd447; }
   #over:not(.map) { padding-inline: max(12px, 50vw - 340px); }
   #over .big { display: none; }
 }
-#god { background: #1f7f73; color: #fff; padding: 10px; border-radius: 4px; }
+#god { position: fixed; inset: auto 0 0; z-index: 5; max-height: 100dvh; overflow-y: auto; background: #1f7f73; color: #fff; padding: 10px; }
 #god summary { font-size: 26px; line-height: 1; cursor: pointer; }
 #god :is(.row, p) { margin: 8px 0 0; }
 @media (min-aspect-ratio: 1/1) {   /* floats above everything, folds away with a click on its title */
-  #god { position: fixed; right: 8px; bottom: 8px; z-index: 5; width: min(380px, 100vw - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
+  #god { inset: auto 8px 8px auto; width: min(380px, 100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 4px; }
   #god:has(details:not([open])) { width: auto; }
-  .god #over { position: fixed; bottom: 0; height: auto; }
+  .god { height: 100%; padding-bottom: 0; }
+  .god #over { bottom: 0; }
 }
 #god .row { justify-content: flex-start; align-items: center; }
 #god button { min-width: 44px; padding: 4px 10px; }
