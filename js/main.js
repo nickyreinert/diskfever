@@ -401,7 +401,7 @@ function next() { due = undefined; TAPE ? watching() ? play() : enter() : CHALLE
 function outOfBackups() {
   const p = progress(), to = derive(save.game.log.slice(0, p.checkpoint)).level, here = to === p.level, rich = !here && p.score >= p.price;
   screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Out of backups</h2>
-    <p>${here ? 'They pulled the plug for good here. Try another region, or come back later. The others stay ours.' : rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}, or go back to level ${to}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}. You go back to level ${to}.`}${p.built.length ? ' Your workshop stays as it is.' : ''}</p>
+    <p>${here ? 'They pulled the plug for good here. Try another region, or come back later. The others stay ours.' : rich ? `Buy ${BACKUPS} new backups and stay on level ${p.level}. You have ${num(p.score)} points.` : `New backups cost ${num(p.price)} points and you have ${num(p.score)}.`}${here ? '' : ` Back to level ${to} means: the levels, cards and points since then are lost.`}${p.built.length ? ' Your workshop stays as it is.' : ''}</p>
     <div class="bar">${rich ? `<button class="go" data-do="buy">Stay for ${num(p.price)} points</button>` : ''}<button data-do="fall">${here ? 'To the map' : `Back to level ${to}`}</button></div>`, {
     buy: () => { save.game.log.push({ buy: p.price }); audio.play('card'); startLevel(); },
     fall: () => { save.game.log = fallBack(save.game.log); store(save); next(); },

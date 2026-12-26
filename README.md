@@ -130,7 +130,7 @@ It opens at level 19. From then on code (`</>`) takes the place of the chips: a 
 
 Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Until it is finished, replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
 
-The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and coins survive a fall back to the save point.
+The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and coins survive a fall back to the save point, and so does the card picked for the level of the save point.
 
 ## Zip bomb
 
