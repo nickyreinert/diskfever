@@ -2,7 +2,7 @@
 // The nodes on the way that were not taken can be played too, as practice under the same rules. Then the replay also has k, the index of that node.
 // Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run, k },
 // and never writes to the log: no points, cards, code, backups or achievements. The one exception is needAGI() in main.js. It only records the best result per level, separately for a node that was not taken.
-import { MAX_ENERGY, bonus, clone, settle, won } from './engine.js';
+import { bonus, capacity, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';
 import { nodeAt, stepAt, route, CHARGE } from './map.js';
@@ -19,7 +19,7 @@ export function before(log, n) {
 // do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level. k: another node than the one on the way.
 export function begin(seed, log, fixed, k) {
   const p = derive(log), S = build(p.level, hash(seed, p.crashes, log.filter(e => !aside(e)).length), p.cards, fixed ? fixed.built : p.built, fixed ? undefined : k === undefined ? nodeAt(seed, log, p.level) : stepAt(seed, p.level).nodes[k], p.failed, p.tired);
-  if (p.charged) S.energy = Math.min(MAX_ENERGY, S.energy + CHARGE);
+  if (p.charged) S.energy = Math.min(capacity(S), S.energy + CHARGE);
   if (p.cheat && !fixed) S.cheat = p.cheat;
   return S;
 }

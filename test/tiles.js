@@ -128,6 +128,11 @@ const clear = turn => turn.steps.find(q => q.k === 'clear'), did = (turn, t) => 
   const energy = (...n) => clear(line(BUFFER, {}, { 56: { t: BUFFER, n: n[0] }, 57: { t: BUFFER, n: n[1] }, 50: { t: BUFFER, n: n[2] } })).S.energy;
   assert.deepEqual([energy(0, 0, 0), energy(1, 2, 3)], [5, 11]);
 }
+// Energy stops at 20, and the first three ranks of the battery pack make room for 5 more each
+{
+  const full = ranks => clear(line(BAT, { cards: Array(ranks).fill('akku'), energy: 19.5 + 5 * Math.min(ranks, 3) })).S.energy;
+  assert.deepEqual([0, 1, 2, 6].map(full), [20, 25, 30, 35]);
+}
 // Mouse: a match gives a line drag. The line turns round, what leaves on one side comes back on the other, and whatever fits then is cleared
 {
   assert.equal(clear(line(MOUSE)).S.drags, 1);

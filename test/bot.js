@@ -41,7 +41,7 @@ function check(S) {
   if (ids.includes(undefined) || new Set(ids).size !== 64) throw Error('Broken board');
   if (S.back && (S.back.length !== 64 || S.back.some(c => ids.includes(c.id)))) throw Error('Broken back layer');
   if (E.groups(S.grid).length) throw Error('Match left over');
-  if (S.floor.some(f => f < 0) || !(S.heat >= 0) || S.energy > 20 || S.energy < 0) throw Error('Broken values');
+  if (S.floor.some(f => f < 0) || !(S.heat >= 0) || S.energy > E.capacity(S) || S.energy < 0) throw Error('Broken values');
 }
 const USE = +process.env.USE || 1 - 2 * SLOPPY;   // chance per move that the bot thinks of the solder iron
 // Where the solder iron helps most: counts useful tiles in the area that would go off.
@@ -121,7 +121,7 @@ for (let r = FROM; r < FROM + RUNS; r++) {
     for (let t = 0; t < (isBonus(n) ? 1 : 6); t++) {
       const p = derive(log);
       S = build(n, r * 977 + t + log.length * 31, p.cards, p.built, node);
-      if (p.charged) S.energy = Math.min(E.MAX_ENERGY, S.energy + CHARGE);
+      if (p.charged) S.energy = Math.min(E.capacity(S), S.energy + CHARGE);
       S = play(S);
       (stat[n] ||= []).push({ ok: E.won(S), moves: S.moves, heat: S.heat, code: S.code });
       if (E.won(S)) break;

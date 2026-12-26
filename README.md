@@ -47,6 +47,8 @@ What the cards add to a level (special tiles, wildcards, a magnet, free swaps, d
 
 A card on every even level up to 100, and a slot for one more kind per boss. Most cards have no highest rank: after rank 2 or 3 each rank adds less, but there always is one (`grade`, `lucky` and `chill` in `js/engine.js`). Only cards with nothing left to give have a `max` in `js/cards.js`, and the game says so. One of three offers is an upgrade, two once all slots are full. A player who puts everything into one card wins less than one who spreads the ranks.
 
+Energy stops at 20. Only the Battery pack makes room for more, 5 with each of its first three ranks (`capacity()` in `js/engine.js`). Without that end, a player with nothing but battery packs won level 50 as often as one who spreads the ranks.
+
 ## The map
 
 From level 6 on, a map of the office shows between two levels. Each world is a place in it, a small maze with ten numbers. One main way leads to the boss. From level 11 on it has branches, but only where a level brings nothing new. Bosses, bonus games and new features have no way around them.

@@ -151,6 +151,7 @@ export const phase = S => S.boss?.finale ? Math.min(FINALE.length - 1, Math.floo
 // What the ranks of a card are worth. There is no end to them, but the later ones add less: at full strength they took the heat out of the game.
 export const grade = rank => Math.min(rank, 2) + Math.max(0, rank - 2) / 2, fanCool = rank => 3 + grade(rank);
 export const lucky = rank => (2 * Math.min(rank, 3) + Math.max(0, rank - 3)) / 10, chill = rank => 3 * Math.min(rank, 3) + Math.max(0, rank - 3);   // packer and sound card
+export const room = rank => MAX_ENERGY + 5 * Math.min(rank, 3), capacity = S => room(count(S, 'akku'));   // the most energy that fits in. Without an end, a player with nothing but battery packs would win as often as one who spreads the ranks
 const inTurns = (v, k) => Math.floor(v * (k + 1)) - Math.floor(v * k);   // 2.5° are 2° and 3° in turns
 const sinkCool = S => inTurns(grade(count(S, 'sink')), S.moves), cached = S => [0, 0.5, 0.75, 0.9, 1][Math.min(4, count(S, 'cache'))];
 // Tired defense takes off less than a degree: 14.5° are 14° and 15° in turns.
@@ -344,8 +345,8 @@ function removeTile(S, turn, i, c) {
   const m = turn.twice ? 2 : 1, twice = m * (1 + luck(S));
   for (const g of S.goals) if (g.k === 'collect' && g.t === c.t) g.have = Math.min(g.need, g.have + twice);
   if (c.t === FAN) S.heat = Math.max(0, S.heat - m * fanCool(count(S, 'fan')));
-  if (c.t === BAT) S.energy = Math.min(MAX_ENERGY, S.energy + m * (1 + 0.5 * count(S, 'akku')));
-  if (c.t === BUFFER && c.n) S.energy = Math.min(MAX_ENERGY, S.energy + m * (c.n + 0.5 * count(S, 'akku')));
+  if (c.t === BAT) S.energy = Math.min(capacity(S), S.energy + m * (1 + 0.5 * count(S, 'akku')));
+  if (c.t === BUFFER && c.n) S.energy = Math.min(capacity(S), S.energy + m * (c.n + 0.5 * count(S, 'akku')));
   if (S.boss) {
     const dmg = m * (c.t === S.boss.weak ? 3 : 1) * (turn.soft ? 0.5 : 1);   // soft: a program of the AI
     hurt(S, turn, dmg);
@@ -391,7 +392,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
   if (open) S.pipe = { cells: S.pipe.cells, open };
   if (turn.chain >= 3) {
     S.heat = Math.max(0, S.heat - chill(count(S, 'sound')));
-    if (active(S.cards, 'mixtape')) S.energy = Math.min(MAX_ENERGY, S.energy + 2);
+    if (active(S.cards, 'mixtape')) S.energy = Math.min(capacity(S), S.energy + 2);
   }
   S.heat = Math.round(S.heat);   // fans can cool half degrees
   S.score += 10 * gone.length * turn.chain;
@@ -439,8 +440,8 @@ export function cascade(S, turn, hot = []) {
       }
       if (g.t === MOUSE) { S.drags = Math.min(MAX_DRAGS, (S.drags || 0) + 1); did.push({ t: MOUSE, i: at }); }
       if (g.t === WORM && hot.length) did.push({ t: WORM, i: at, g });
-      if (g.cells.length >= 4) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'turbo'));
-      if (kin(g.t) === TAPE) S.energy = Math.min(MAX_ENERGY, S.energy + count(S, 'tape'));
+      if (g.cells.length >= 4) S.energy = Math.min(capacity(S), S.energy + count(S, 'turbo'));
+      if (kin(g.t) === TAPE) S.energy = Math.min(capacity(S), S.energy + count(S, 'tape'));
       if (kin(g.t) === DISK && g.cells.length >= 4) S.heat = Math.max(0, S.heat - 6 * count(S, 'box'));
       if (g.cells.length >= 5 && active(S.cards, 'drive')) S.heat = Math.max(0, S.heat - 12);
       if (kin(g.t) === CHIP) turn.chip = true;
@@ -575,7 +576,7 @@ function spread(S, turn) {
 export function finish(S, turn) {
   if (S.cheat === 'cool') S.heat = 0;   // cheat: from a trainer module, see trainer.js
   if (S.isdn && Math.min(...turn.lines) >= CHANNEL) {
-    S.heat = Math.max(0, S.heat - BUNDLE_COOL); S.energy = Math.min(MAX_ENERGY, S.energy + BUNDLE_ENERGY);
+    S.heat = Math.max(0, S.heat - BUNDLE_COOL); S.energy = Math.min(capacity(S), S.energy + BUNDLE_ENERGY);
     snap(S, turn, { k: 'bundle' });
   }
   if (!won(S) && S.heat >= 100 && count(S, 'ups') > (S.upsUsed || 0)) {

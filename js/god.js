@@ -1,5 +1,5 @@
 // God mode for testing. Tap the version in the menu nine times, or open the game with #god at the end of the address. Uses its own saved game, never the real one: the taps start it as a copy of the real one.
-import { FROM, SERVER, WORLD, MAX_ENERGY } from './engine.js';
+import { FROM, SERVER, WORLD, capacity } from './engine.js';
 import { history, FINAL } from './progress.js';
 import { STAGES, part } from './workshop.js';
 import { FULL } from './ai.js';
@@ -36,7 +36,7 @@ export function createGod(box, game) {
     office: () => game.end(history(SERVER.last + 1, $('god-cards').checked, Math.floor(Math.random() * 2 ** 31))),
     world: () => game.end(history(WORLD.last + 1, $('god-cards').checked, Math.floor(Math.random() * 2 ** 31))),
     again: () => game.jump(null),
-    energy: () => game.change(s => { s.energy = MAX_ENERGY; s.code = Math.max(s.code || 0, FULL); s.mind = s.rewound = 0; }),
+    energy: () => game.change(s => { s.energy = capacity(s); s.code = Math.max(s.code || 0, FULL); s.mind = s.rewound = 0; }),
     cool: () => game.change(s => { s.heat = 0; }),
     hot: () => game.change(s => { s.heat = 90; }),
     leave: () => location.replace('#'),
