@@ -106,6 +106,8 @@ As soon as a level is won, Continue lies at the bottom right (`#onward`), also w
 
 In Sector scan a tap marks a sector and holding it opens it (`dig()` in `js/main.js`). Open and Mark swap the two, the right mouse button does the same as holding.
 
+Every half hour without a break of five minutes, two agents of an invented agency look in (`js/agents.js`). They wait for a quiet moment on the board, a clock stands still meanwhile, and they stay out of duels.
+
 `#minis` plays the mini-games on their own, under Game modes from level 7 on. Each one is there once the main game has shown it. Sector scan takes 5 to 10 columns and rows, three amounts of bad sectors, 1 to 5 tries, and upgrades that the main game does not have (`UPGRADES` in `js/scan.js`), to try them out. The other three offer the five sizes of the main game. Nothing goes back to the main game.
 
 During play only what decides the next move is visible: goals or boss, heat, energy, board and tools. A long press on a tile (or a right click, or resting the mouse on an unusual tile) tells what it is and what lies on that cell. Hint, cards, map and menu are one tap away at the bottom. Everything else opens as a full screen (`#over`) with the main action at the bottom right. The start page (`menu()` in `js/main.js`) and the page of every mode and every replay (`modePage()`) are of the same kind: what it is and what can be set on top, and the same lower part (`base()`) in which every button has its place. Four keys: level card, start again, map, and one more (game modes, give up). Below them statistics, help, settings. Then the bar. A place stays empty where a mode has no use for it. Only the start page has more, above the keys: achievements, save code, new game, news, version, workshop.
@@ -233,6 +235,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/sheet.js` checks the level card: always four rows, every rule of the board on it, every entry explained.
 `node test/fans.js` checks that lining up fans always cools the PC, and that the later ranks of the three cooling cards add less than the first.
 
+`node test/agents.js` checks when the agents turn up.
+
 `node test/loop.js` checks the zip bomb and the compiler.
 
 `node test/tiles.js` checks the tiles of every world, the first level of each new one and all abilities.
@@ -268,6 +272,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/worlds.js`: the worlds: name of the place, its tiles, and which ones are new there. `js/themes.js` passes this table on.
 - `js/solder.js`, `js/defrag.js`, `js/scan.js`, `js/chain.js`: rules, generators and solvers of the mini-games Solder, Defrag, Sector scan and Daisy Chain, collected in `js/minis.js`. `js/table.js` draws them, `js/minigame.js` handles input.
 - `js/puzzle.js`: builds and solves the boards of the puzzle bonus game and the puzzle book
+- `js/agents.js`: who turns up after half an hour without a break, and what they say
 - `js/playroom.js`: the mini-games as a game mode: which sizes and settings there are
 - `js/book.js`: puzzle book: plan for each number, twists, notes of the player
 - `js/cards.js`: expansion cards (perks)

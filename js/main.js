@@ -14,7 +14,7 @@ import { playHall } from './hall.js';
 import { playWorld } from './planet.js';
 import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, unknown, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, stages, locked as lockedArt, headArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, agents as agentsArt, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -32,6 +32,7 @@ import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon } from './replay.js';
 import { STAYS } from './secrets.js';
+import { touch, due as agentsDue, visit as agentsVisit, says } from './agents.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
@@ -1408,6 +1409,18 @@ $('map').hidden = DAILY || BOOK || !!CHALLENGE;
 if (CHALLENGE && !MINI) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
 $('case').classList.toggle('race', TAPE && !watching());
 setInterval(tick, 1000);
+// ---------- Agents ----------
+// The shift is kept for this window only, so it goes on through the game modes, which load the page again.
+const shift = { get: () => JSON.parse(sessionStorage.getItem('pwned.shift')), set: q => sessionStorage.setItem('pwned.shift', JSON.stringify(q)) };
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => shift.set(touch(shift.get(), Date.now())), true);
+setInterval(() => {
+  const q = shift.get(), now = Date.now();
+  if (locked() || document.hidden || CHALLENGE === 'duel' || !agentsDue(q, now)) return;   // a duel does not wait
+  const { visits } = agentsVisit(q, now), [head, text] = says(visits);
+  shift.set(agentsVisit(q, now)); clearTimeout(idle); audio.play('phase'); buzz(opts, [60, 80, 60]);
+  screen(`<p class="rec">Rec ${minutes(Math.floor((now - q.since) / 1000))}</p><img class="big" src="${url(agentsArt)}" alt="Two agents with sunglasses"><h2>${head}</h2><p>Agents Muller and Scaly, Bureau of Suspicious Swapping. You have been in there for ${visits * 30} minutes.</p><p>${text}</p>
+    <div class="bar"><button data-do="back">Take a break</button><button class="go" data-do="go">Deny everything</button></div>`, { back: title, go: () => { close(); rest(); } }, 'watched');
+}, 1000);
 $('map').addEventListener('click', meta(openMap));
 $('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.id === UPDATE.id) location.reload(); else if (b) { noticeOver(); readAbout(b.dataset.id); } });
 $('replay').addEventListener('click', e => { if (e.target.closest('button') && !pause()) backToGame(); });

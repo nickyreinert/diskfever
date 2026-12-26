@@ -279,6 +279,16 @@ export const intruder = sheet(48, p => {
   p('#1d1428', 7, 33, 34, 14); p('#8d9aa0', 8, 34, 32, 11); p('#e6ecee', 8, 34, 32, 1); p('#6b7a82', 8, 43, 32, 2); p('#1d1428', 3, 45, 42, 3); p('#c9d3d8', 4, 45, 40, 1); p('#6b7a82', 4, 46, 40, 1);   // laptop from behind
   p('#1d1428', 19, 36, 10, 6); for (const [x, y] of [[20, 37], [21, 38], [20, 39]]) p('#7deba8', x, y, 2, 1); p('#7deba8', 24, 40, 4, 1);
 });
+// Two agents in black suits, with sunglasses and a wire to the ear, see agents.js.
+export const agents = sheet(48, p => {
+  for (const [x, hair, long] of [[1, '#5a3a1a', 0], [25, '#c4552a', 5]]) {
+    p('#8791ab', x, 32, 22, 16); p('#8791ab', x + 2, 30, 18, 2); p('#232736', x + 1, 33, 20, 15); p('#232736', x + 3, 31, 16, 2); p('#343a4e', x + 1, 33, 3, 15);   // suit
+    p('#fff8e6', x + 8, 30, 6, 11); p('#c99a72', x + 8, 28, 6, 4); p('#e5432d', x + 10, 32, 2, 10); p('#232736', x + 8, 39, 1, 2); p('#232736', x + 13, 39, 1, 2);
+    p(hair, x + 4, 7, 14, 14 + long); p(hair, x + 6, 5, 10, 2); p('#e8b98c', x + 6, 11, 10, 17); p('#f6d0a8', x + 6, 11, 3, 16); p(hair, x + 6, 10, 10, 3); p(hair, x + (long ? 13 : 6), 13, 3, 1);
+    p('#1d1428', x + 5, 15, 12, 2); p('#1d1428', x + 6, 16, 4, 4); p('#1d1428', x + 12, 16, 4, 4); p('#8df1fb', x + 7, 17, 1, 1); p('#8df1fb', x + 13, 17, 1, 1); p('#9a5a40', x + 9, 24, 4, 1);
+    p('#c9d3d8', x + 17, 18, 1, 13 + long); p('#c9d3d8', x + 16, 18, 1, 2);
+  }
+});
 // Atto: a plain silver paper clip. Two frames side by side: quiet, and a small hop while talking.
 export const atto = (() => {
   const F = 48, c = document.createElement('canvas');
