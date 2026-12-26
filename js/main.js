@@ -845,8 +845,9 @@ function levelHelp(s) {
   return [...(hello ? [{ text: hello }] : []), ...tour(s), ...(s.raid && s.level !== E.FROM.raid ? [{ text: RAID_TEXT }] : []), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet), ...(s.grid.some(c => c?.s === 'loop') ? [loopHelp()] : [])];
 }
 function askRestart() {
-  screen(`<h2>Restart level?</h2><p>A new board. It costs one backup.</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Restart</button></div>`, { back: title, yes: () => {
-    filed(); record(save.game, S()); save.game.run = null; save.game.log.push({ crash: 1 }); store(save);
+  const dead = !!KINDS[node(progress())?.kind]?.dead, { k } = position(save.game.seed, save.game.log);
+  screen(`<h2>Restart level?</h2><p>A new board. It costs ${dead ? 'no' : 'one'} backup.</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Restart</button></div>`, { back: title, yes: () => {
+    filed(); record(save.game, S()); save.game.run = null; save.game.log.push(...(dead ? [{ crash: 1, back: 1 }, { node: k }] : [{ crash: 1 }])); store(save);
     progress().backups <= 0 ? outOfBackups() : startLevel();
   } });
 }
@@ -940,7 +941,7 @@ function help(back) {
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good ones. Numbers count bad neighbours.')}
     ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: same symbol, or one number up or down.')}
     ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.`)}
-    ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special.')}
+    ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special, and a crash there costs no backup.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map, Escape to go back.</p><div class="bar"><button data-do="back">Back</button></div>`, { back });
 }
@@ -1088,14 +1089,14 @@ function finish() {
     soon(spot?.kind === 'mystery' ? () => surprise(gain) : next, code ? 1900 : p.choosing ? 1100 : 1700);
     return;
   }
-  save.game.log.push({ crash: 1, ...(dead && { back: 1 }) });   // a dead end is no trap: the player can go another way
+  save.game.log.push({ crash: 1, ...(dead && { back: 1 }) });   // a dead end is no trap: no backup lost, and the player can go another way
   const p = progress();
   store(save); audio.play('crash'); buzz(opts, [80, 60, 120]);
   const news = p.failed > 1 && p.tired && !p.met.includes('tired');   // the first level ever that needs a third try
   soon(() => {
     if (p.backups <= 0) return outOfBackups();
     if (news) { save.game.log.push({ met: 'tired' }); store(save); }
-    screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Plug pulled</h2><p>Too hot, somebody noticed. ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left. A new board${p.tired ? ', a bit cooler' : ''}.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`That happens. Backups refill every ${SAVE_POINT} levels.`) : ''}${news ? `${note('Third try? They get tired of watching you, so every new try of a level heats up a tiny bit less. More, less or off: here or in the settings.')}<div class="options">${tiredRow()}</div>` : ''}<div class="bar"><button class="go" data-do="go">Restore backup</button>${!dead && p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Trainer</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) });
+    screen(`<img class="big" src="${url(machine(100))}" alt=""><h2>Plug pulled</h2><p>Too hot, somebody noticed. ${dead ? 'A dead end costs no backup, you are back where it branches off.' : `${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left.`} A new board${p.tired ? ', a bit cooler' : ''}.</p>${save.game.log.filter(e => e.crash).length === 1 ? note(`That happens. Backups refill every ${SAVE_POINT} levels.`) : ''}${news ? `${note('Third try? They get tired of watching you, so every new try of a level heats up a tiny bit less. More, less or off: here or in the settings.')}<div class="options">${tiredRow()}</div>` : ''}<div class="bar"><button class="go" data-do="go">${dead ? 'To the map' : 'Restore backup'}</button>${!dead && p.trainers && !p.cheat && options(p.level).length ? '<button data-do="trainer">Trainer</button>' : ''}</div>`, { go: next, trainer: () => attic.menu(p.level, false, plugIn, next) });
     if (news) wireTired();
   }, 1100);
 }

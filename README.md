@@ -54,7 +54,7 @@ Energy stops at 20. Only the Battery pack makes room for more, 5 with each of it
 From level 6 on, a map of the office shows between two levels. Each world is a place in it, a small maze with ten numbers. One main way leads to the boss. From level 11 on it has branches, but only where a level brings nothing new. Bosses, bonus games and new features have no way around them.
 
 - Long way and shortcut, two per world: the main way becomes three levels of the same difficulty (14a, 14b, 14c). A single, clearly hotter level (14) leads around them. The shortcut saves time, the long way brings more points and code. The card of the number comes on both.
-- Dead ends, up to two per world: one extra level with something special in it, then back to where it branched off. A crash there costs a backup as usual, but the player can go another way.
+- Dead ends, up to two per world: one extra level with something special in it, then back to where it branched off. A crash there costs no backup, so it never leads back to the save point: the player stands before the dead end again and can go another way (`back` in the log).
 
 | Node | Level | Reward |
 | --- | --- | --- |

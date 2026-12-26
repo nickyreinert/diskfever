@@ -38,7 +38,7 @@ export function derive(log) {
     tired: log.findLast(e => 'tired' in e)?.tired ?? TIRED,   // tired defense: how many percent each of them takes off the heat, from the settings
     ai: log.findLast(e => 'ai' in e)?.ai ?? 1,   // the AI from the workshop: 0 while it is switched off
     slots: slotsAt(wins),
-    backups: since.reduce((b, e) => e.crash ? b - 1 : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // fix: a repair shop brought one back
+    backups: since.reduce((b, e) => e.crash ? b - !e.back : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // back: a dead end costs none. fix: a repair shop brought one back
     allCrashes: log.reduce((s, e) => s + (e.crash || e.lost || 0), 0),   // lost: crashes from before a fall back to the save point
     score: log.reduce((s, e) => s + (e.win || e.leg || e.side || 0) - (e.buy || 0) - (e.pay || 0), 0),   // pay: a deal with the trader
     price: 100 * (wins + 1) * 2 ** log.slice(log.findLastIndex(e => 'win' in e) + 1).filter(e => e.buy).length,   // doubles for each purchase in the same level
