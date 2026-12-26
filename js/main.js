@@ -1220,7 +1220,7 @@ let asking, over = -1;
 const hideTip = () => { clearTimeout(asking); $('tip').hidden = true; over = -1; };
 function showTip(e, i) {
   if (locked() || S().mini) return;
-  const lines = about(S(), i), tip = $('tip'), box = $('screen').getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  const lines = [...about(S(), i), ...(view.ui.best?.includes(i) ? [`Blue line: ${save.coach ? 'the coach' : 'your AI'} suggests swapping these two tiles.`] : [])], tip = $('tip'), box = $('screen').getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
   if (!lines.length) return;
   tip.innerHTML = lines.map(text => `<p>${text}</p>`).join(''); tip.hidden = false;
   tip.style.left = `${Math.max(2, Math.min(box.width - tip.offsetWidth - 10, x - tip.offsetWidth / 2))}px`;
