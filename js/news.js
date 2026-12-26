@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.69', 'The AI has a button of its own: turn it off if you want to find the moves yourself. While it is on, it takes 0.5 energy per move.'],
   ['2.68', 'The blue line between two tiles is the move your AI suggests. Hold a finger on one of them to read it.'],
   ['2.67', 'Out of backups: the card you picked at the save point stays yours. The screen now says what going back costs.'],
   ['2.66', 'Hold a finger on a tile: the help now says what it does, what this one has turned into, and whether it needs a match.'],

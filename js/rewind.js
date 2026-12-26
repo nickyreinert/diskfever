@@ -34,7 +34,7 @@ export function onTape(before, after) {
 export function rewind(from) {
   let S = from;
   const { tape, ...rest } = from, steps = tape.slice().reverse().map(entry => ({ k: 'rewind', S: S = restore(S, entry) }));
-  S = { ...S, rewound: 1, used: rest.used + 1 };
+  S = { ...S, rewound: 1, used: rest.used + 1, ...(from.built && { built: from.built }) };   // the switch of the AI stays where it is
   delete S.tape;
   return { S, steps: [...steps, { k: 'end', S }] };
 }

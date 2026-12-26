@@ -1,6 +1,6 @@
 // The workshop: code mined in won levels is sent home, where it grows into a rig. When a part has all its code it is finished, and the next, bigger one begins: from a microcontroller up to an AGI, without which nobody beats the admin.
 // Most parts make the solder iron stronger. What they do on the board is in engine.js, code and finished parts are derived in progress.js.
-import { FROM, SERVER, POCKET_COST, lasts, left, moves, move, won, crashed } from './engine.js';
+import { FROM, SERVER, POCKET_COST, THINK, owns, bonus, lasts, left, moves, move, won, crashed } from './engine.js';
 
 export const SWEEP = FROM.workshop;   // code counts from this level on
 export const TYPICAL = 14;     // code of an average level, for levels won before it was counted
@@ -20,7 +20,7 @@ export const STAGES = [
   [{ id: 'board', name: 'Server rack', cost: 90, solder: true, from: 'Full of graphics cards. The heating stays off this winter.', text: (built, r = 1) => `First use per level: a row of short circuits. Match one for an 8×${side(r)} blast.` },
     { id: 'pocket', name: 'Mini server', cost: 90, solder: true, from: 'Small, quiet, and it hardly needs any power.', text: (built, r = 1) => `Every use costs ${POCKET_COST} energy instead of 9. The first one still blasts ${side(r) + 1}×${side(r) + 1}.` }],
   [{ id: 'pc', name: 'Data centre', cost: 110, solder: true, from: 'Rows and rows of racks. The neighbours think it is a sauna.', text: (built, r = 1) => built.includes('pocket') ? `First use per level: a row of short circuits, an 8×${side(r)} blast. Every use still costs ${POCKET_COST} energy.` : 'First use per level: short circuits across a row and a column. Match one to blow them all.' }],
-  [{ id: 'ai', name: 'AI', cost: 220, from: 'It lives in the data centre, reads along and has opinions.', text: () => 'Marks a strong move for you, before every move: a blue line between the two tiles to swap.' }],
+  [{ id: 'ai', name: 'AI', cost: 220, from: 'It lives in the data centre, reads along and has opinions.', text: () => `Marks a strong move for you with a blue line between two tiles. Takes ${THINK} energy per move, and you can turn it off.` }],
   [{ id: AGI, name: 'AGI', cost: 415, from: 'The AI has read the whole internet. Twice. Now it writes its own code.', text: () => 'Runs one of three programs for you, once per level. The coins you mine in a level charge it. And only the AGI can outsmart the admin in level 100.' }],
   [{ id: 'mind2', name: 'AGI 95', cost: 420, act: SERVER.first, from: 'Now with a Start button.', text: () => 'Runs twice per level. Every run needs a charge of its own.' }],
   [{ id: 'mind3', name: 'AGI 2000', cost: 520, act: SERVER.first, from: 'The millennium bug was afraid of it.', text: () => 'Starts every level with a full charge.' }],
@@ -34,7 +34,7 @@ export const sealed = p => p.level === FROM.finale && !p.built.includes(AGI);
 // level: the current one, because the last stages belong to the second act.
 export const nextStage = (built, level = Infinity) => STAGES[built.length]?.[0].act > level ? undefined : STAGES[built.length];
 export const filled = ({ built, code, level }) => code >= (nextStage(built, level)?.[0].cost ?? Infinity);
-export const solderText = ({ built = [], cards = [], soldered }) => part(!soldered && built.findLast(id => part(id).solder) || 'sand').text(built, 1 + cards.filter(c => c === 'board').length);
+export const solderText = ({ built = [], cards = [], soldered }) => part(!soldered && built.findLast(id => part(id)?.solder) || 'sand').text(built, 1 + cards.filter(c => c === 'board').length);
 
 // What the CPUs of the server mine when a level is won: every one that was taken over before.
 export const mining = n => CPU * Math.max(0, Math.min(n, SERVER.last + 1) - SERVER.first);
@@ -58,6 +58,12 @@ export function assemble(log) {
   }
   return done;
 }
+// The switch of the AI. A level knows it by its parts: while the AI is off, another entry keeps its place.
+const OFF = 'ai off', flip = built => built.map(id => id === 'ai' ? OFF : id === OFF ? 'ai' : id);
+export const SWITCH = { id: 'ai', name: 'AI', cost: 0, aim: false, text: part('ai').text() };
+export const hasSwitch = S => (owns(S, 'ai') || owns(S, OFF)) && !bonus(S);
+export const running = ({ built, ai }) => ai ? built : flip(built);
+export const flipAI = S => ({ ...S, built: flip(S.built) });
 // What an average player owns at a level.
 export function typical(level) {
   const built = level < FROM.workshop ? [] : ['sand'];

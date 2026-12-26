@@ -125,10 +125,12 @@ It opens at level 19. From then on code (`</>`) takes the place of the chips: a 
 | Graphics card | 70 | first use: a block of four | 28 |
 | Server rack or Mini server | 90 | first use: a whole row, or every use for 6 energy | 34 |
 | Data centre | 110 | first use: row and column (Mini server: a row) | 42 |
-| AI | 220 | marks a strong move | 58 |
+| AI | 220 | marks a strong move for 0.5 energy per move, can be turned off | 58 |
 | AGI | 415 | three programs, charged by the coins of the level | 87 |
 
 Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Until it is finished, replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
+
+The AI has a switch among the tools. Its position is in the log (`{ ai: 0 }` or `{ ai: 1 }`), and a level knows it by its parts: `ai off` in `built` keeps the place of an AI that is off (`flipAI()` in `js/workshop.js`). Without energy it marks nothing.
 
 The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and coins survive a fall back to the save point, and so does the card picked for the level of the save point.
 

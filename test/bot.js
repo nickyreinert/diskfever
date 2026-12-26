@@ -94,7 +94,7 @@ function play(S) {
     if (taped(S) && process.env.REWIND !== '0' && opts.every(m => E.crashed(fate(m)))) { avoid = played.at(-taped(S)); S = rewind(S).S; now = S; check(S); continue; }
     if (avoid !== undefined) { opts = opts.length > 1 ? opts.filter(m => m.join() !== avoid) : opts; avoid = undefined; }
     const lapse = Math.random() < SLOPPY;
-    if (lapse && E.owns(S, 'ai') && Math.random() < 0.5) { const { m } = strong(S); played.push(m.join()); S = E.move(S, ...m).S; check(S); continue; }   // half of the slips follow the marked move instead
+    if (lapse && E.thinks(S) && Math.random() < 0.5) { const { m } = strong(S); played.push(m.join()); S = E.move(S, ...m).S; check(S); continue; }   // half of the slips follow the marked move instead
     const best = lapse ? { m: opts[Math.floor(Math.random() * opts.length)] } : opts.map(m => ({ m, v: value(fate(m)) })).sort((a, b) => b.v - a.v)[0];
     played.push(best.m.join());
     S = E.move(S, ...best.m).S;
