@@ -1,8 +1,8 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.74', 'The AI costs 330 coins instead of 220, so it and the AGI come later. If you already have it, you keep it and your coins.'],
   ['2.73', 'The Battery pack says from rank 4 on what still grows: energy per battery. The room for energy ends at 35.'],
   ['2.72', 'Overclocked nodes are milder: less extra heat and fewer extra tiles to clear, for the same reward.'],
-  ['2.71', 'The AI now comes at level 70 and the AGI at level 90, no matter how many coins you mine before. If you already have one, you keep it.'],
   ['2.70', 'Dead ends are safe: a crash there costs no backup and only leads back to where the dead end branches off.'],
   ['2.69', 'The AI has a button of its own: turn it off if you want to find the moves yourself. While it is on, it takes 0.5 energy per move.'],
   ['2.68', 'The blue line between two tiles is the move your AI suggests. Hold a finger on one of them to read it.'],

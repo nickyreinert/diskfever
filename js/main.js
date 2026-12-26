@@ -33,7 +33,7 @@ import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
 import { loot, sheet, page, remarkable, nameOf } from './sheet.js';
-import { STAGES, mining, part, nextStage, early, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI, MAX_CODE } from './workshop.js';
+import { STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI, MAX_CODE } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, spent, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
@@ -203,8 +203,8 @@ const close = () => { $('over').hidden = true; $('board').focus({ preventScroll:
 function shopButton(small) {
   const p = progress(), stage = nextStage(p.built, p.level);
   if (DAILY || BOOK || CHALLENGE || save.game.replay || !p.built.length || !stage) return '';
-  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), waiting = early(p) && p.code >= cost, has = waiting ? `from level ${stage[0].at} on` : `${num(Math.min(cost, p.code))} of ${cost}${small ? '' : ' coins'}`;
-  return `<button class="shop" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${has}${waiting ? '' : ' coins'}"` : ''}>${pic(stages[stage[0].id])}<span>${small ? `${stage[0].name}<br>${has}` : `Workshop. ${name}: ${has}`}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
+  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), has = `${num(Math.min(cost, p.code))} of ${cost}`;
+  return `<button class="shop" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${has} coins"` : ''}>${pic(stages[stage[0].id])}<span>${small ? `${stage[0].name}<br>${has}` : `Workshop. ${name}: ${has} coins`}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
 }
 
 // ---------- Flow ----------
@@ -986,7 +986,7 @@ function workshop(back) {
   if (filled(derive(log))) return finishParts(() => workshop(back));
   const p = progress(), stage = nextStage(p.built, p.level), solder = p.built.findLast(id => part(id).solder);
   store(save);
-  screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${Math.min(1, p.code / stage[0].cost) * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins${early(p) ? `, from level ${stage[0].at} on` : ''}</div></div>
+  screen(`<h2>Workshop</h2>${stage ? `<div class="work">${stage.map(q => pic(stages[q.id])).join('')}<div><b>Next: ${stage.map(q => q.name).join(' or ')}</b><i class="life"><i style="width:${p.code / stage[0].cost * 100}%"></i></i>${pic(coin)}${num(p.code)} of ${stage[0].cost} coins</div></div>
     <p>${p.level <= E.FROM.workshop + 2 ? 'Code mines coins. Every win sends them home, and they buy the next part.' : stage.length > 1 ? 'You will pick one of the two.' : stage[0].from}</p>` : `<p>You own everything, from a microcontroller to an ${part(p.built.at(-1)).name}!</p>`}${ladder(p.built)}
     <ul class="parts">${p.built.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), p.built)}</span></li>`).join('')}</ul><div class="bar"><button data-do="back">Back</button></div>`, { back });
 }
@@ -996,7 +996,7 @@ function flow(code) {
   if (!code || !p.built.length || !stage) return;
   const { id, cost } = stage[0], box = document.createElement('div'), to = Math.min(1, p.code / cost);
   box.className = `flow${to === 1 ? ' full' : ''}`;
-  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.min(1, Math.max(0, p.code - code) / cost) * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
+  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.max(0, p.code - code) / cost * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
   $('screen').append(box);
   setTimeout(() => { box.querySelector('.life i').style.width = `${to * 100}%`; audio.play('tick', { size: 8 }); }, 450);
   setTimeout(() => box.remove(), 2200);
