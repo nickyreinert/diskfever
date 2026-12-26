@@ -3,7 +3,7 @@ import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_SLOTS, MAX_TIRED } from './levels.js';
 import { card, offers, shuffled, shufflePrice, rankPrice, levelOf, topped, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
-import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
+import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, underway, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
 import { NEWS } from './news.js';
 import { MODES, board, minutes } from './challenge.js';
@@ -232,19 +232,48 @@ const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.ord
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
-  o.innerHTML = html; o.hidden = false; o.scrollTop = 0;
-  o.onclick = e => { const b = e.target.closest('button'); if (b) { audio.start(); handlers[b.dataset.do]?.(b.dataset.id); } };
+  o.innerHTML = html; frame(o); o.hidden = false; o.scrollTop = 0;
+  const does = { on: resume, shop: () => workshop(title), map: () => atlas.open(title), ...handlers };   // the two rows, where a page has nothing of its own for them
+  o.onclick = e => { const b = e.target.closest('button'); if (b) { audio.start(); does[b.dataset.do]?.(b.dataset.id); } };
   if (GOD) scrollTo(0, 0);
   (o.querySelector('.go:enabled') || o.querySelector('[data-do=back]') || o.querySelector('button'))?.focus({ preventScroll: true });
 }
 const close = () => { $('over').hidden = true; $('board').focus({ preventScroll: true }); };
 
-// The part in the works and how much code it has, as a button that opens the workshop. Empty before Atto has explained it, once everything is finished, and in a replay.
-function shopButton(small) {
+// ---------- The two rows of every page ----------
+// Every button is where the thumb expects it. Above: the workshop, one action of the page, the map. Below: Back and going on. A place without use stays empty.
+// A page without Back only leads on, so it has no upper row, except where it brings its own .head. What a page puts in there comes after the workshop: its action, and what it has in place of the map.
+const inMain = () => mode() === 'main' && !DAILY && !BOOK;   // also in its replays
+const corner = (id, name, art) => `<button class="tool" data-do="${id}">${pic(art)}${name}</button>`;
+function going() {   // what goes on at the bottom right. Empty while a mode has no game
+  const { replay: r, log } = save.game, { level } = progress();
+  if (inMain()) return r ? `Continue level ${r.level}${r.max ? ' in VR' : ''}` : log.length || S() ? `Continue level ${S() ? label(level, node(progress())) : level}` : 'Dial in';
+  return !S() || TAPE || CHALLENGE === 'duel' ? '' : `Continue ${DAILY ? 'daily level' : BOOK ? `puzzle ${S().puzzle.n}` : MODES[CHALLENGE].name}`;
+}
+function frame(o) {
+  const bar = o.querySelector('.bar'), back = bar?.querySelector('[data-do=back]'), own = o.querySelector('.head'), empty = '<i></i>';
+  if (!bar || o.className === 'watched') return;
+  if (back && going() && !bar.querySelector('.go, .quiet')) bar.insertAdjacentHTML('beforeend', `<button class="go" data-do="on">${going()}</button>`);
+  if (!own && !(inMain() && (back || o.querySelector('.logo')))) return;
+  const head = own || document.createElement('div'), [act = empty, place = inMain() && progress().level >= MAP_FROM ? corner('map', 'Map', icons.map) : empty] = [...head.children].map(b => b.outerHTML);
+  head.className = 'head'; head.innerHTML = `${shopButton() || empty}${act}${place}`;
+  if (!own) o.prepend(head);
+}
+// Told once in a game, at the button it is about, for a few seconds.
+function tell(id, at, text) {
+  const { log } = save.game, b = $('over').querySelector(at);
+  if (!inMain() || !log.length || progress().met.includes(id)) return;
+  log.push({ met: id }); store(save);
+  b.classList.add('new'); b.insertAdjacentHTML('beforeend', `<span class="bubble">${text}</span>`);
+  setTimeout(() => { b.classList.remove('new'); b.querySelector('.bubble')?.remove(); }, 9000);
+}
+// The part in the works and how much code it has, as a button that opens the workshop. Empty before it opens and in a replay.
+function shopButton() {
   const p = progress(), stage = nextStage(p.built, p.level);
-  if (DAILY || BOOK || CHALLENGE || save.game.replay || !p.built.length || !stage) return '';
-  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), has = `${num(Math.min(cost, p.code))} of ${cost}`;
-  return `<button class="shop" data-do="shop" ${small ? `aria-label="Workshop. ${name}: ${has} coins"` : ''}>${pic(stages[stage[0].id])}<span>${small ? `${stage[0].name}<br>${has}` : `Workshop. ${name}: ${has} coins`}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
+  if (!inMain() || save.game.replay || p.level < E.FROM.workshop) return '';
+  if (!p.built.length || !stage) return `<button class="shop" data-do="shop">${pic(stages.pc)}<span>Workshop</span></button>`;
+  const { cost } = stage[0], name = stage.map(q => q.name).join(' or '), has = `${num(Math.min(cost, p.code))}\u00a0of\u00a0${cost}`;
+  return `<button class="shop" data-do="shop" aria-label="Workshop. ${name}: ${has} coins">${pic(stages[stage[0].id])}<span>Workshop: ${stage[0].name} ${has}</span><i class="life"><i style="width:${Math.min(1, p.code / cost) * 100}%"></i></i></button>`;
 }
 
 // ---------- Flow ----------
@@ -267,9 +296,9 @@ function needAGI() {
   const p = progress();
   if (!sealed(p)) return startLevel();
   store(save);
-  screen(`<h2>Not yet, h4x0r!</h2><div class="ready">${pic(stages[AGI])}</div><p>The admin sits right in front of the PC. Only an AGI can outsmart them, and ours is not finished.</p>${shopButton()}
+  screen(`<h2>Not yet, h4x0r!</h2><div class="ready">${pic(stages[AGI])}</div><p>The admin sits right in front of the PC. Only an AGI can outsmart them, and ours is not finished.</p>
     ${note('Replay any level: the coins you mine there go home, too.')}
-    <div class="bar"><button data-do="back">Back</button><button data-do="map">Map</button><button class="go" data-do="mine">Mine in level ${p.level - 1}</button></div>`,
+    <div class="bar"><button data-do="back">Back</button><button class="go" data-do="mine">Mine in level ${p.level - 1}</button></div>`,
   { mine: () => replay(p.level - 1), map: () => atlas.open(needAGI), back: title, shop: () => workshop(needAGI) });
 }
 // Between two levels: a trader, then the map. A level that was started once, also before a crash, just starts again.
@@ -280,7 +309,7 @@ function onward() {
 const visit = () => !DAILY && trading(save.game.seed, save.game.log) ? trader() : onward();
 let seen = null;
 const atlas = createAtlas($('over'), {
-  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, maxx, shop: workshop, shopButton,
+  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, maxx, shop: workshop, going, tell,
   state: () => {   // drawing a map asks for this many times: the progress is worked out once per redraw
     const { seed, log, run, results = {} } = save.game;
     if (seen?.log !== log || seen.size !== log.length) { seen = { log, size: log.length, p: derive(log), pos: position(seed, log), way: route(seed, log), sides: visited(seed, log) }; queueMicrotask(() => { seen = null; }); }
@@ -318,15 +347,15 @@ function enter(mapped) {   // show the current level, new or loaded
   if (!opts.look && !CHALLENGE) return chooseLook(() => enter(mapped));   // not in the challenges: some run against the clock
   if ((mapped || (DAILY && !s.moves)) && !E.bonus(s) && !tour(s).length) {   // only on the way in, and not where Atto explains the level anyway
     const rows = levelCard(s);
-    if (remarkable(rows)) return showCard(s, rows, '<button class="go" data-do="go">Start</button>', { go: () => { close(); putIn(s, mapped); } });
+    if (remarkable(rows)) return showCard(s, rows, `<button class="go" data-do="go">${going()}</button>`, { go: () => { close(); putIn(s, mapped); } });
   }
   putIn(s, mapped);
 }
 // The level card, see sheet.js.
 const levelCard = s => sheet(s, node(progress()), s.level, progress(), ATTACK);
-function showCard(s, rows, buttons, handlers) {
+function showCard(s, rows, buttons, handlers, act) {   // act: what the upper row has for it. Without one it has none on the way into a level
   const spot = node(progress());
-  screen(`<div class="frame"><h2>Level ${label(s.level, spot)}</h2>${spot && !['normal', 'new'].includes(spot.kind) ? `<p>${nameOf(spot, s.level)}</p>` : ''}<dl class="sheet">${page(rows)}</dl><div class="bar">${buttons}</div></div>`, handlers, 'brief');
+  screen(`${act ? `<div class="head">${act}</div>` : ''}<div class="frame"><h2>Level ${label(s.level, spot)}</h2>${spot && !['normal', 'new'].includes(spot.kind) ? `<p>${nameOf(spot, s.level)}</p>` : ''}<dl class="sheet">${page(rows)}</dl></div><div class="bar">${buttons}</div>`, handlers, 'brief');
 }
 function putIn(s, mapped) {   // the cards go into the new level
   const list = save.game.replay?.max ? [] : gifts(s);   // in virtual reality they are in there already
@@ -397,7 +426,7 @@ function maxOver(s) {
   const { log } = save.game;
   save.game.replay.run = null; store(save); clearTimeout(idle); audio.play('crash');
   const done = () => screen(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>
-    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">To level ${derive(log).level}</button></div>`, { back: backToMap, again: maxx, go: backToGame });
+    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`, { back: backToMap, again: maxx, go: backToGame });
   soon(done, 1100);
 }
 function endReplay() {
@@ -414,7 +443,7 @@ function banner() {   // tells during the whole replay that it is one
 }
 function replayMenu() {
   const { replay: { level, k, max }, log } = save.game;
-  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, '<button class="go" data-do="go">Continue</button>',
+  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, `<button class="go" data-do="go">${going()}</button>`,
     { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), back: backToMap }, { restart: key(1, 'again', max ? 'Start over' : 'Restart level', signs.restart) });
 }
 function replayOver(s) {
@@ -426,7 +455,7 @@ function replayOver(s) {
   const best = save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
   const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
-    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">To level ${derive(log).level}</button></div>`,
+    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`,
   { back: backToMap, again: () => replay(s.level, s.cheat, r.k), go: backToGame });
   soon(done, code ? 1900 : 1100);
 }
@@ -459,7 +488,7 @@ function modePage(head, html, go, does, keys) {
   screen(`<h2>${head}</h2>${html}${base(does, keys)}<div class="bar"><button data-do="back">Back</button>${go}</div>`, { help: () => help(title), settings, back: leaveMode, ...does });
 }
 function dailyTitle() {
-  modePage('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button>`, { go: resume, explain: aboutLevel }, { explain: key(S(), 'explain', 'Level card', signs.explain) });
+  modePage('Daily level', `<p>${save.game.day}. Same board for everybody. One try.</p>`, `<button class="go" data-do="go">${going() || 'Start daily level'}</button>`, { go: resume, explain: aboutLevel }, { explain: key(S(), 'explain', 'Level card', signs.explain) });
 }
 function dailyResult() {
   const { won, moves, heat, score } = save.game.result;
@@ -483,9 +512,9 @@ function startChallenge(setup = S()?.setup) {
   store(save); enter();
 }
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
-// The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in four slots,
-// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, map, more }, the map third as in the bar below the board, a slot stays empty where a game has no use for it. more: what only the main game has.
-const base = (does, keys = {}, more = '') => `<div class="base">${more}${Object.values(keys).some(Boolean) ? `<div class="keys">${['explain', 'restart', 'map', 'more'].map(k => keys[k] || '<i></i>').join('')}</div>` : ''}<div class="meta">${entry(does.stats, 'stats', 'Statistics') || '<i></i>'}${entry(1, 'help', 'How to play')}${entry(1, 'settings', 'Settings')}</div></div>`;
+// The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in three slots,
+// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, more }, a slot stays empty where a game has no use for it. more: what only the main game has.
+const base = (does, keys = {}, more = '') => `<div class="base">${more}<div class="keys">${Object.values(keys).some(Boolean) ? ['explain', 'restart', 'more'].map(k => keys[k] || '<i></i>').join('') : ''}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
   now: old => old.board === SMALL_BOARD ? { ...old, board: 0, cols: 6, rows: 6 } : { ...DEFAULT, ...old },
@@ -508,7 +537,7 @@ const form = {
 };
 function freeTitle() {
   const old = S()?.setup || DEFAULT;
-  modePage(MODES.free.name, `<p>${MODES.free.text}</p>${form.html(old)}<p id="setup-best"></p>`, S() ? '<button class="go" data-do="go">Continue</button>' : '<button id="setup-new" class="go" data-do="fresh">Start</button>', {
+  modePage(MODES.free.name, `<p>${MODES.free.text}</p>${form.html(old)}<p id="setup-best"></p>`, S() ? `<button class="go" data-do="go">${going()}</button>` : `<button id="setup-new" class="go" data-do="fresh">Start ${MODES.free.name}</button>`, {
     go: next, fresh: () => startChallenge(board.picked()), stats: ABOUT.stats, tile: id => board.tile(id),
   }, { restart: S() && `<button id="setup-new" data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
   const board = form.wire(old, now => {
@@ -526,7 +555,7 @@ function miniTitle(old = S()?.setup || save.game.result?.setup || FIRST) {   // 
   modePage(MODES.minis.name, `<p>${result ? `${result.won ? 'Solved' : 'Not solved'}: ${MINI_NAME[result.setup.k]}, ${result.moves} moves, ${minutes(result.used)}.` : MODES.minis.text}</p>${list('game', 'Game', games.map(id => [id, MINI_NAME[id]]), k)}<p>${MINI_RULE[k]}</p>${k === 'scan' ? `
     ${list('w', 'Columns', SIDES.map(count), old.w)}${list('h', 'Rows', SIDES.map(count), old.h)}${list('share', 'Bad ones', SHARES.map(([name]) => name).map(at), old.share)}${list('tries', 'Tries', TRIES.map(count), old.tries)}<h3>Upgrades</h3>
     <div class="ups">${Object.entries(UPGRADES).map(([id, [name, text]]) => `<label><input type="checkbox" id="mini-${id}" ${old.ups.includes(id) ? 'checked' : ''}><span><b>${name}</b>${text}</span></label>`).join('')}</div>` : list('step', 'Size', MINIS[k].sizes.map(at), old.step)}`,
-  S() ? '<button class="go" data-do="go">Continue</button>' : '<button class="go" data-do="fresh">Start</button>', { go: next, fresh: () => startChallenge(picked()) }, { restart: S() && `<button data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
+  S() ? `<button class="go" data-do="go">${going()}</button>` : `<button class="go" data-do="fresh">Start ${MINI_NAME[k]}</button>`, { go: next, fresh: () => startChallenge(picked()) }, { restart: S() && `<button data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
   $('mini-game').onchange = e => { miniTitle({ ...picked(), k: e.target.value }); $('mini-game').focus(); };
 }
 function miniOver(s) {
@@ -555,7 +584,7 @@ const arena = createArena({
 function challengeTitle() {
   if (CHALLENGE === 'duel') return arena.title();
   if (CHALLENGE === 'free') return freeTitle();
-  modePage(MODES[CHALLENGE].name, `<p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}`, `<button class="go" data-do="go">${S() ? 'Continue' : 'Start'}</button>`, { go: resume, stats: ABOUT.stats });
+  modePage(MODES[CHALLENGE].name, `<p>${MODES[CHALLENGE].text}</p>${save.best.score ? `<p>Best: ${num(save.best.score)} points.</p>` : ''}`, `<button class="go" data-do="go">${going() || `Start ${MODES[CHALLENGE].name}`}</button>`, { go: resume, stats: ABOUT.stats, again: () => { save.best.score = Math.max(save.best.score, S().score); startChallenge(); } }, { restart: S() && key(1, 'again', `Restart ${MODES[CHALLENGE].name}`, signs.restart) });
 }
 function challengeResult() {
   const { score, moves, used, best } = save.game.result;
@@ -610,8 +639,9 @@ function statistics(back) {
   const show = { chain: v => `×${v}`, burst: v => `${num(v)} points`, score: v => `${num(v)} points`, moves: v => `${v} moves` };
   const { tries, won } = eased(CHALLENGE ? mainLog() : save.game.log), help = tries ? `<p>Tired defense: ${num(tries)} ${tries === 1 ? 'crash' : 'crashes'} made the next try easier, ${num(won)} ${won === 1 ? 'level' : 'levels'} won that way</p>` : '';
   const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${span(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
-  screen(`<h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}${bigData()}
-    <div class="bar"><button data-do="back">Back</button><button data-do="versus">Compare</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
+  screen(`<div class="head">${corner('versus', 'Compare', signs.share)}</div><h2>Statistics</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} achievements, ${earned(HIDDEN, save.awards)} of ${HIDDEN.length} 0days</p>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}${bigData()}
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); } });
+  tell('compare', '[data-do=versus]', 'Compare yourself with a friend: they scan your code.');
   for (const type of ['pointerover', 'click']) for (const q of $('over').querySelectorAll('.hours, .weeks')) q.addEventListener(type, e => { const { tip } = e.target.closest('[data-tip]')?.dataset || {}; if (tip) $('picked').textContent = tip; });
 }
 // You like big data? Totals from the statistics and the log, which go back to the first game, then what data.js counts.
@@ -646,8 +676,8 @@ const address = () => location.origin + location.pathname;
 function invite(back) {
   screen(`<h2>Who is the better h4x0r?</h2><p>Let a friend scan this. Their phone shows both of you side by side.</p><canvas class="qr" role="img" aria-label="QR code with your numbers"></canvas>
     <label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
-    <label class="field">Their link <input id="link" autocomplete="off" spellcheck="false"></label><p id="result" role="status"></p>
-    <div class="bar"><button data-do="back">Back</button><button data-do="copy">Copy link</button><button class="go" data-do="share">Share</button></div>`, { back, copy, share: () => share(shot({ awards: save.awards, best: CHALLENGE ? mainBest() : save.best }, real().level, toLink(me(), address())), toLink(me(), address())) });
+    <label class="field">Their link <input id="link" autocomplete="off" spellcheck="false"></label><div class="grid"><button data-do="copy">Copy link</button><button data-do="share">Share</button></div><p id="result" role="status"></p>
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, copy, share: () => share(shot({ awards: save.awards, best: CHALLENGE ? mainBest() : save.best }, real().level, toLink(me(), address())), toLink(me(), address())) });
   async function copy() {   // many apps drop the link when a picture comes with it
     const link = toLink(me(), address());
     try { await navigator.clipboard.writeText(link); $('result').textContent = 'Link copied.'; } catch { $('result').textContent = link; }
@@ -788,10 +818,10 @@ function show(got, wait = 0) {
 }
 function collection(back = title, id) {
   const has = a => save.awards.includes(a.id);
-  screen(`<h2>Achievements</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
+  screen(`<div class="head">${corner('share', 'Share', signs.share)}</div><h2>Achievements</h2><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
     <div class="awards">${AWARDS.map(a => `<button class="${has(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${has(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
     <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${has(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(has(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
-    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button data-do="back">Back</button><button data-do="share">Share</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
+    <p class="about" role="status">Tap one to see what it is for.</p><div class="bar"><button data-do="back">Back</button></div>`, { back, about, share: () => share(shot(save, progress().level, toLink(me(), address())), toLink(me(), address())) });
   function about(id) {
     const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !has(a);
     for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
@@ -932,7 +962,7 @@ function modes() {
   ].filter(Boolean);
 }
 function modeMenu() {
-  screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
+  screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b>${underway(id) ? '<i>Running</i>' : ''}<span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
 }
 const LOOP_TEXT = `Zip bomb: match it, and the falling tiles fit together ${E.LOOP} times.`;
 const loopHelp = () => ({ text: `A chain of ${E.LOOP_CHAIN}! ${LOOP_TEXT}`, look: loops });
@@ -943,18 +973,18 @@ function levelHelp(s) {
 }
 function askRestart() {
   const dead = !!KINDS[node(progress())?.kind]?.dead, { k } = position(save.game.seed, save.game.log);
-  screen(`<h2>Restart level?</h2><p>A new board. It costs ${dead ? 'no' : 'one'} backup.</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Restart</button></div>`, { back: title, yes: () => {
+  screen(`<h2>Restart level?</h2><p>A new board. It costs ${dead ? 'no' : 'one'} backup.</p><div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Restart level ${label(S().level, node(progress()))}</button></div>`, { back: title, yes: () => {
     filed(); record(save.game, S()); save.game.run = null; save.game.log.push(...(dead ? [{ crash: 1, back: 1 }, { node: k }] : [{ crash: 1 }])); store(save);
     progress().backups <= 0 ? outOfBackups() : startLevel();
   } });
 }
 // The start page: a page of a game like all others, see base(), with what only the main game has above the keys, as far as does has something for it.
-const ABOUT = { awards: () => collection(), stats: () => statistics(title), shop: () => workshop(title), map: () => atlas.open(title), code: saveCode };   // of the main game
-function menu(head, text, go, keys, does) {
+const ABOUT = { awards: () => collection(), stats: () => statistics(title), code: saveCode };   // of the main game
+function menu(head, text, keys, does) {
   let taps = 0;   // nine on the version turn god mode on, or off again
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
-    ${text}${base(does, keys, `<div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(1, 'news', 'What\'s new')}${entry(install, 'install', 'Install app')}<button class="version" data-do="version">V${VERSION}</button></div>${shopButton() || (does.shop ? `<button class="shop" data-do="shop">${pic(stages.pc)}<span>Workshop</span></button>` : '')}`)}
-    <div class="bar"><button class="go" data-do="go">${go}</button></div>`, {
+    ${text}${base(does, keys, `<div class="meta">${entry(does.awards, 'awards', 'Achievements')}${entry(does.code, 'code', 'Save code')}${entry(does.reset, 'reset', 'New game')}${entry(1, 'news', 'What\'s new')}${entry(install, 'install', 'Install app')}<button class="version" data-do="version">V${VERSION}</button></div>`)}
+    <div class="bar"><button class="go" data-do="go">${going()}</button></div>`, {
     version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } }, help: () => help(title), settings, news: () => whatsNew(NEWS),
     install: () => { install.prompt(); install = null; title(); }, ...does,
   });
@@ -966,23 +996,23 @@ function title() {
   if (MINI) return miniTitle();
   if (CHALLENGE) return save.game.result ? challengeResult() : challengeTitle();
   if (save.game.replay) return replayMenu();
-  const p = progress(), going = save.game.log.length || S();
+  const p = progress(), begun = save.game.log.length || S();
   const s = S(), keys = {
-    map: key(going, 'map', 'Map', icons.map), explain: s && key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain),
+    explain: s && key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain),
     restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart), more: key(modes().length, 'modes', 'Game modes', signs.modes),
   };
-  menu(going ? `Level ${p.level}` : '', going ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', going ? 'Continue' : 'Dial in', keys, {
-    ...ABOUT, shop: p.level >= E.FROM.workshop && ABOUT.shop, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(going && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button data-do="yes">Delete</button></div>`, { back: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
+  menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, {
+    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu, ...(begun && { reset: () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Delete</button></div>`, { back: title, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } }) }) });
 }
 function aboutLevel() {
   const s = S(), tips = () => { close(); guide.show(s, levelHelp(s), () => { rest(); $('board').focus({ preventScroll: true }); }); };
-  E.bonus(s) ? tips() : showCard(s, levelCard(s), `<button data-do="back">Back</button>${levelHelp(s).length ? '<button data-do="tips">Ask Atto</button>' : ''}`, { back: title, tips });
+  E.bonus(s) ? tips() : showCard(s, levelCard(s), '<button data-do="back">Back</button>', { back: title, tips }, levelHelp(s).length ? corner('tips', 'Help', signs.ask) : '');
 }
 function saveCode() {
   screen(`<h2>Save code</h2><p>Moves your game to another device.</p>
-    <textarea id="code" readonly aria-label="Your save code"></textarea><button class="go" data-do="copy">Copy code</button>
+    <textarea id="code" readonly aria-label="Your save code"></textarea><button data-do="copy">Copy code</button>
     <p id="result" role="status">Pasting a code replaces this game.</p>
-    <textarea id="paste" aria-label="Paste a save code" spellcheck="false"></textarea><div class="bar"><button data-do="back">Back</button><button data-do="load">Load code</button></div>`, {
+    <textarea id="paste" aria-label="Paste a save code" spellcheck="false"></textarea><button data-do="load">Load code</button><div class="bar"><button data-do="back">Back</button></div>`, {
     back: title,
     copy,
     load: () => {
@@ -1118,7 +1148,7 @@ function choose() {
   // Every slot with what is in it, so the choice can be made with the whole set in sight.
   const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li><button data-do="about" data-id="${have[i]}" aria-pressed="false">${pic(cardArt[have[i]])}<span>${card(have[i]).name}, ${rankOf(p.cards, have[i])}</span></button></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>${have.length ? '<p class="about" role="status">Tap a slot to see what it does.</p>' : ''}`;
   slots();
-  select(`<h2>${side ? 'Dead end cleared' : isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${shopButton()}${!side && saves(p.level - 1) ? '<p>Backups refilled.</p>' : ''}
+  select(`<div class="head"></div><h2>${side ? 'Dead end cleared' : isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${!side && saves(p.level - 1) ? '<p>Backups refilled.</p>' : ''}
     <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
     ${p.cards.length ? '' : note('Take one! The same card again ranks it up.')}<h3 class="part">Install one</h3>`,
   `${list.map(c => btn(c.id, levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Install nothing</button>`, more ? `<button data-do="shuffle" aria-label="Other cards for ${price} coins" ${price > p.code ? 'disabled' : ''}>Shuffle: ${pic(coin)} ${price}</button>` : '', id => {
@@ -1288,7 +1318,7 @@ function puzzleButton(id) {
     if (to < n) say(`Solve ${book().last - CHAPTER + 1} to ${book().last} to open the next ten.`);
     return;
   }
-  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : MINI ? 'This board is gone then.' : 'No reward, no backup lost.'}</p><div class="bar"><button data-do="back">Back</button><button data-do="yes">Give up</button></div>`, { back: close, yes: () => { close(); finish(); } });
+  if (id === 'quit') return screen(`<h2>Give up?</h2><p>${save.game.replay ? 'This ends the replay.' : MINI ? 'This board is gone then.' : 'No reward, no backup lost.'}</p><div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Give up</button></div>`, { back: close, yes: () => { close(); finish(); } });
   if (S().mini) { mini.button(S().mini, id); if (S()) hud(S()); return; }
   if (!S().puzzle.prev) return;
   slot().run = E[id](S());

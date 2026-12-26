@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.90', 'Two rows are the same on every page now. At the top: the workshop, and the map or the office. At the bottom: Back at the left, and at the right the button that goes on with your level. Game modes shows which games are still running, and Endless and Time attack can be restarted.'],
   ['2.89', 'After a win a window at the bottom asks: Score Maxxing or go on. It also shows how far the next part of your workshop is, and chains go on behind it. Turn it off there or in the settings.'],
   ['2.88', 'Levels from 71 on have more to do and heat up a little slower, so they are no longer over after a few moves. Bosses and the server stay as they were.'],
   ['2.87', 'Autofire only shoots on your own joystick matches, no longer in chain reactions. Late levels are played by you again, not by the board.'],
