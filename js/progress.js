@@ -40,7 +40,7 @@ export function derive(log) {
     failed: log.slice(lastDone + 1).filter(e => e.crash).length + log.flatMap(e => e.tries || []).filter(n => n === wins + 1).length,   // tries of this level so far, also those from before a fall back to the save point
     tired: log.findLast(e => 'tired' in e)?.tired ?? TIRED,   // tired defense: how many percent each of them takes off the heat, from the settings
     ai: log.findLast(e => 'ai' in e)?.ai ?? 1,   // the AI from the workshop: 0 while it is switched off
-    story: storyOf(log),
+    story: storyOf(log), easy: wonIn(log)[1],   // easy: levels won in story mode
     slots: slotsAt(wins),
     backups: since.reduce((b, e) => e.crash ? b - !e.back : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // back: a dead end costs none. fix: a repair shop brought one back
     allCrashes: log.reduce((s, e) => s + (e.crash || e.lost || 0), 0),   // lost: crashes from before a fall back to the save point
@@ -55,6 +55,13 @@ export function derive(log) {
     started: log.slice(lastWin + 1).reduce((on, e) => 'node' in e || e.crash && !e.back ? true : cleared(e) || e.back ? false : on, false),   // the node of the current level is settled. back: a crash in a dead end, the player stands before it again
     ending: [FINAL, SERVER.last, WORLD.last].includes(wins) && played(log).filter(e => 'win' in e).slice(-1).some(e => !e.end),   // end: closing scene was shown
   };
+}
+// Levels won in each mode, [arcade, story]. Those a later start skipped were not played and do not count.
+export function wonIn(log) {
+  const won = [0, 0];
+  let story = 0;
+  for (const e of played(log)) { if ('story' in e) story = e.story; if ('win' in e) won[story]++; }
+  return won;
 }
 // How often tired defense helped: tries that ran cooler, and levels won in one of them.
 export function eased(log) {

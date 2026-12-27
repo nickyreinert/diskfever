@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { FROM, SERVER, WORLD, SCANNER, LOG, TERM, QUBIT, MILD, force, moves, move } from '../js/engine.js';
 import { build, isBonus, isBoss } from '../js/levels.js';
-import { derive, history, fallBack, fresh, toCode, fromCode } from '../js/progress.js';
+import { derive, wonIn, history, fallBack, fresh, toCode, fromCode } from '../js/progress.js';
 import { armed, stepAt, missing } from '../js/map.js';
 import { begin, before, startReplay, startShared, shareLevel, linkedLevel } from '../js/replay.js';
 
@@ -55,6 +55,13 @@ for (const n of [10, 40, 90, FROM.finale, SERVER.last, 130, WORLD.last]) {
   assert.equal(derive(load(story).game.log).story, 1);
   for (const bad of [{ story: 2 }, { story: true }, { story: 1, win: 3 }]) assert.equal(load([...log, bad]), null);
   assert.equal(before(story, 52).length, story.length);
+}
+// Levels won in each mode, without those a later start skipped
+{
+  const log = history(6, false, 1), n = log.length;
+  assert.deepEqual([wonIn([]), wonIn(log), wonIn([...log, { story: 1 }, { win: 1 }, { win: 1 }, { story: 0 }, { win: 1 }])], [[0, 0], [5, 0], [6, 2]]);
+  assert.deepEqual(wonIn([{ start: n }, ...log, { story: 1 }, { win: 1 }]), [0, 1]);
+  assert.equal(derive([...log, { story: 1 }, { win: 1 }]).easy, 1);
 }
 // The map: nodes without the new trouble are like any other
 {

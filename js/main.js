@@ -2,8 +2,8 @@
 import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_SLOTS, MAX_TIRED } from './levels.js';
 import { card, offers, shuffled, shufflePrice, levelOf, topped, comboOf, gifts } from './cards.js';
-import { cleared } from './log.js';
-import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, underway, DAILY, DAILY_FROM, BOOK, CHALLENGE, MINI, mainLog, mainBest } from './progress.js';
+import { cleared, storyOf } from './log.js';
+import { derive, eased, wonIn, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, underway, DAILY, DAILY_FROM, BOOK, CHALLENGE, MINI, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
 import { NEWS } from './news.js';
 import { MODES, board, minutes } from './challenge.js';
@@ -159,7 +159,7 @@ function ghost(s) {
   $('mhz').innerHTML = `<span>Ghost ${num(old)}</span><small>${minutes(t)} of ${minutes(against().t)}</small>`;
   $('mhz').classList.toggle('ahead', s.score >= old);
 }
-const labelOf = s => s.setup ? setupName(s.setup) : CHALLENGE ? MODES[CHALLENGE].name : `Level ${s.level}`;
+const labelOf = s => s.setup ? setupName(s.setup) : CHALLENGE ? MODES[CHALLENGE].name : `Level ${s.level}${s.story ? ', story' : ''}`;
 const setupName = setup => `${BOARDS[setup.board].name} ${setup.cols ? `${setup.cols}×${setup.rows}` : ''}, ${tilesOf(setup).length} kinds`;
 function setupKey(setup) {   // free play keeps one best score for each. The first few kinds are known by their number, as in older saves
   const kinds = [...tilesOf(setup)].sort((a, b) => TILES.indexOf(a) - TILES.indexOf(b));
@@ -443,13 +443,13 @@ function shared(level, board) {   // the board of somebody else, see startShared
 function follow({ level, shared: board }) {
   const p = derive(save.game.log), back = title, bar = go => `<div class="bar"><button data-do="back">Back</button><button class="go" data-do="go">${go}</button></div>`;
   if (!knows(save.game, level)) return screen(`<h2>Level ${level} is locked</h2><p>Links only open levels you have played already. You are at level ${p.level}.</p>${bar(going())}`, { back, go: resume });
-  if (board) return screen(`<h2>Level ${level}</h2><p>Somebody shared this board with you. You play it with your own cards and rig, just for fun: no coins, and nothing is lost.</p>${bar('Play')}`, { back, go: () => leaving(() => shared(level, board), back) });
+  if (board) return screen(`<h2>Level ${level}</h2><p>Somebody shared this board with you, in ${board.story ? 'story' : 'arcade'} mode. You play it with your own cards and rig, just for fun: no coins, and nothing is lost.</p>${bar('Play')}`, { back, go: () => leaving(() => shared(level, board), back) });
   if (level > wins(save.game.log)) return title();   // the level that runs
-  screen(`<h2>Level ${level}</h2><p>Play it again, on your own board of that time.</p>${bar('Replay')}`, { back, go: () => leaving(() => replay(level), back) });
+  screen(`<h2>Level ${level}</h2><p>Play it again, on your own board of that time, in ${storyOf(before(save.game.log, level)) ? 'story' : 'arcade'} mode.</p>${bar('Replay')}`, { back, go: () => leaving(() => replay(level), back) });
 }
 function sendLevel() {
-  const link = shareLevel(save.game, address()), { level } = S();
-  screen(`<h2>Share level ${level}</h2><p>The link opens this board from its start, for everyone who has played level ${level} already.</p><canvas class="qr" role="img" aria-label="QR code with the link"></canvas>
+  const link = shareLevel(save.game, address()), { level, story } = S();
+  screen(`<h2>Share level ${level}</h2><p>The link opens this board from its start, in ${story ? 'story' : 'arcade'} mode, for everyone who has played level ${level} already.</p><canvas class="qr" role="img" aria-label="QR code with the link"></canvas>
     <div class="grid"><button data-do="copy">Copy link</button>${navigator.share ? '<button data-do="share">Share</button>' : ''}</div><p id="result" role="status"></p>
     <div class="bar"><button data-do="back">Back</button></div>`, { back: title, copy: () => copyLink(link), share: () => navigator.share({ url: link }).catch(() => {}) });   // the player changed their mind
   drawCode($('over').querySelector('.qr'), link);
@@ -693,8 +693,9 @@ function statistics(back, id) {   // id: an achievement to show
   const { modes: list, kept } = stats(), names = { main: 'Main game', free: MODES.free.name, endless: MODES.endless.name, timed: MODES.timed.name };
   const row = (id, rec, what, value, more = '') => `<li><span><b>${what}</b>${value}<small>${rec.label}${rec.coach ? ', with coach' : ''}</small></span>${canWatch(rec) ? `<button data-do="watch" data-id="${id}">Watch</button>` : ''}${canWatch(rec) && !/chain|burst/.test(id) ? `<button data-do="race" data-id="${id}">Race</button>` : ''}${more}</li>`;
   const show = { chain: v => `×${v}`, burst: v => `${num(v)} points`, score: v => `${num(v)} points`, moves: v => `${v} moves` };
-  const { tries, won } = eased(CHALLENGE ? mainLog() : save.game.log), help = tries ? `<p>Tired defense: ${num(tries)} ${tries === 1 ? 'crash' : 'crashes'} made the next try easier, ${num(won)} ${won === 1 ? 'level' : 'levels'} won that way</p>` : '';
-  const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${span(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
+  const log = CHALLENGE ? mainLog() : save.game.log, [arcade, story] = wonIn(log), ways = arcade + story ? `<p>Levels won: ${num(arcade)} in arcade mode, ${num(story)} in story mode</p>` : '';
+  const { tries, won } = eased(log), help = tries ? `<p>Tired defense: ${num(tries)} ${tries === 1 ? 'crash' : 'crashes'} made the next try easier, ${num(won)} ${won === 1 ? 'level' : 'levels'} won that way</p>` : '';
+  const parts = Object.keys(names).filter(k => list[k]).map(k => { const { games, moves, time, tops, tiles: gone } = list[k]; return `<h3>${names[k]}</h3>${games ? `<p>${num(games)} ${games === 1 ? 'game' : 'games'}, ${num(moves)} moves, ${span(time)}${gone ? `, ${num(gone)} tiles cleared` : ''}</p>` : ''}${k === 'main' ? ways + help : ''}<ul class="records">${Object.keys(TOPS).filter(q => tops[q]).map(q => row(`${k}.${q}`, tops[q], TOPS[q], show[q](tops[q].value))).join('')}</ul>`; });
   screen(`<div class="head">${corner('versus', 'Compare', signs.share)}</div><h2>Statistics</h2>${parts.join('') || '<p>Nothing here yet. Every game from now on is recorded.</p>'}${kept.length ? `<h3>Kept games</h3><ul class="records">${kept.map(r => row(`kept.${r.id}`, r, `${num(r.score)} points`, `${r.moves} ${r.moves === 1 ? 'move' : 'moves'}, ${minutes(r.t)}`, `<button data-do="drop" data-id="${r.id}" aria-label="Delete this game">×</button>`)).join('')}</ul>` : ''}${badges()}${bigData()}
     <div class="bar"><button data-do="back">Back</button></div>`, { back, versus: () => invite(() => statistics(back)), watch: id => openTape(found(id), true), race: id => openTape(found(id), false), drop: id => { drop(+id); statistics(back); }, about: showBadge, ...(id && { on: back }) });
   if (id) { showBadge(id); $('over').querySelector('.awards [aria-pressed=true]').scrollIntoView({ block: 'center' }); }
