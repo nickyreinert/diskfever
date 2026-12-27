@@ -314,7 +314,9 @@ function onward() {
 const visit = () => !DAILY && trading(save.game.seed, save.game.log) ? trader() : onward();
 let seen = null;
 const atlas = createAtlas($('over'), {
-  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, shop: workshop, going, tell,
+  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, shop: workshop, tell,
+  going: () => { const { seed, log, run } = save.game, { level } = derive(log); return `Continue level ${run ? label(level, nodeAt(seed, log, level)) : level}`; },
+  leaving,
   state: () => {   // drawing a map asks for this many times: the progress is worked out once per redraw
     const { seed, log, run, results = {} } = save.game;
     if (seen?.log !== log || seen.size !== log.length) { seen = { log, size: log.length, p: derive(log), pos: position(seed, log), way: route(seed, log), sides: visited(seed, log) }; queueMicrotask(() => { seen = null; }); }
@@ -322,7 +324,7 @@ const atlas = createAtlas($('over'), {
     return { ...seen, seed, results, settled, ready: !settled && !waits(seen.p) };   // ready: the next level can start from the map, also from a replay
   },   // of the real game, also during a replay
   attic: back => attic.open(back),
-  trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
+  trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => leaving(() => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back), back),
   resume: () => { if (save.game.replay) endReplay(); resume(); },
   start: k => { endReplay(); if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
 });
@@ -452,6 +454,12 @@ function maxOver(s) {
 function endReplay() {
   clearTimeout(later); guide.close();
   delete save.game.replay; store(save); banner();
+}
+function leaving(go, back) {   // on the map: another level would end the replay that runs
+  const { replay: r } = save.game;
+  if (!r?.run) return go();
+  const what = r.max ? 'Score Maxxing' : r.k === undefined ? 'replay' : 'practice';
+  screen(`<h2>End ${what}?</h2><p>Level ${r.level} is still running. This board is gone then, your own game stays as it is.</p><div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">End ${what}</button></div>`, { back, yes: go });
 }
 function backToGame() { endReplay(); next(); }
 function backToMap() { endReplay(); atlas.open(title); }   // where every replay starts
