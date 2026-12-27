@@ -148,7 +148,7 @@ function hud(s, chain = 0) {
   else if (s.table) $('tools').innerHTML = arena.hand(s);
   else if (s.mini) $('tools').innerHTML = buttons(s.mini).map(([id, name]) => `<button data-tool="${id}" ${s.mini.k === 'scan' && id !== 'quit' ? `aria-pressed="${view.ui.mark === ({ open: false, mark: true }[id] ?? id)}"` : ''} ${(s.mini.log?.length === 0 && id !== 'quit') || (id === 'probe' && !(s.mini.probes && s.mini.bad)) ? 'disabled' : ''}>${id === 'mark' ? pic(minis.scan) : ''}<b>${name}</b></button>`).join('');
   else if (s.puzzle) $('tools').innerHTML = PUZZLE.map(([id, name]) => `<button data-tool="${id}" ${(id === 'quit' ? BOOK && !skipTo(s.puzzle.n) : !s.puzzle.prev) ? 'disabled' : ''}><b>${name}</b></button>`).join('');
-  else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${t === SWITCH ? E.owns(s, t.id) : tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${price(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id] || stages[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + price(s, t) : stateOf(s, t)}</span><b>${t.name}</b></button>`).join('');
+  else $('tools').innerHTML = toolsOf(s).map(t => `<button data-tool="${t.id}" aria-pressed="${t === SWITCH ? E.owns(s, t.id) : tool === t}" title="${toolText(s, t)}" ${usable(s, t) ? '' : 'disabled'} aria-label="${t.name}, ${priced(s, t) ? `costs ${price(s, t)} energy` : stateOf(s, t)}">${pic(toolArt[t.id] || stages[t.id])}<span>${priced(s, t) ? pic(tiles[E.BAT]) + price(s, t) : stateOf(s, t)}</span><b>${t.id === 'spray' && E.coolsAlone(s) ? 'Auto spray' : t.name}</b></button>`).join('');
   $('tools').className = ['', 'five', 'six', 'six seven'][Math.max(0, $('tools').children.length - 4)];
   $('held').innerHTML = (tooled ? `<span aria-label="${num(s.energy)} of ${E.capacity(s)} energy">${pic(tiles[E.BAT])}<b>${num(s.energy)}<small>/${E.capacity(s)}</small></b></span>` : '') + held(s).map(([img, n, text, id]) => `<button aria-label="${n && `${n}: `}${text}" ${id === DRAG.id ? `data-arm aria-pressed="${tool === DRAG}" title="${text}"` : `data-about="${text}" ${id ? 'data-loop' : ''}`}>${pic(img)}${n && `<b>${n}</b>`}</button>`).join('');
   audio.setHeat(heat);
@@ -1194,6 +1194,9 @@ function pickPart(then) {
   select(`<h2>Your next part</h2>${ladder(own)}<p>You have the ${list[0].cost} coins. Which one do you buy? You cannot change it later.</p>`, list.map(q => `<button data-do="take" data-id="${q.id}">${pic(stages[q.id])}<b>${q.name}</b><span>${q.from}</span><em>${effect(q, own)}</em></button>`).join(''), '', id => { save.game.log.push({ build: id }); finishParts(then, [id]); });
 }
 const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
+// Every slot with what is in it. A tap tells more, see detail(). short: with a few words on what each card does.
+const rackOf = (p, have, short) => `<ol class="rack">${Array.from({ length: Math.max(p.slots, have.length) }, (_, i) => have[i] ? `<li><button data-do="card" data-id="${have[i]}" aria-pressed="false">${pic(cardArt[have[i]])}<span>${card(have[i]).name}, ${rankOf(p.cards, have[i])}</span>${short ? `<small>${card(have[i]).short}</small>` : ''}</button></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>`;
+const markSlot = id => { for (const b of $('over').querySelectorAll('.rack button')) b.setAttribute('aria-pressed', b.dataset.id === id); };
 // The workshop: the cards and the parts, to look at. Coins buy the parts on their own, ranks only come with a card that is picked. Below them the NFTs. back: what happens on leaving.
 function workshop(back) {
   const { log } = save.game, open = trades();
@@ -1201,12 +1204,17 @@ function workshop(back) {
   if (open && filled(derive(log))) return finishParts(() => workshop(back));
   const p = progress(), own = built(p), stage = open && nextStage(p.built, p.level), solder = own.findLast(id => part(id).solder), have = [...new Set(p.cards)];
   store(save);
-  const li = id => { const c = comboOf(id, p.cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(p.cards, id)}</b><span>${cardText(id, levelOf(p.cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}</li>`; };
+  const detail = id => {
+    const c = comboOf(id, p.cards), auto = id === 'fan' && inMain() && !save.game.replay && E.hasAuto(p.level, p.cards);
+    markSlot(id);
+    $('over').querySelector('.about').innerHTML = `<b>${card(id).name}, ${rankOf(p.cards, id)}:</b> ${cardText(id, levelOf(p.cards, id))}${c ? c.on ? ` <em>${c.name} with ${card(c.partner).name}: ${c.text}</em>` : ` <em class="off">Pairs with ${card(c.partner).name}.</em>` : ''}${auto ? ` <em>Thermostat: ${AUTO_TEXT}</em><button data-do="auto" aria-pressed="${!!p.auto}">Thermostat: ${p.auto ? 'on' : 'off'}</button>` : ''}`;
+  };
   screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? '<p>As it was back then.</p>' : ''}
-    <section class="room"><h3>Cards<small>${have.length} of ${p.slots} slots used</small></h3><ul class="cards">${have.map(li).join('')}</ul></section>${own.length ? `<section class="room"><h3>Parts${open ? `<small>${pic(coin)}${num(p.code)}</small>` : ''}</h3>${stage ? `<div class="shop">${pic(stages[stage[0].id])}<span>Next: ${stage.map(q => q.name).join(' or ')}, ${num(p.code)} of ${stage[0].cost}</span><i class="life"><i style="width:${Math.min(1, p.code / stage[0].cost) * 100}%"></i></i></div>` : ''}${ladder(own)}
+    <section class="room"><h3>Cards<small>${have.length} of ${p.slots} slots used</small></h3>${rackOf(p, have, true)}${have.length ? '<p class="about" role="status">Tap a card to see what it does.</p>' : ''}</section>${own.length ? `<section class="room"><h3>Parts${open ? `<small>${pic(coin)}${num(p.code)}</small>` : ''}</h3>${stage ? `<div class="shop">${pic(stages[stage[0].id])}<span>Next: ${stage.map(q => q.name).join(' or ')}, ${num(p.code)} of ${stage[0].cost}</span><i class="life"><i style="width:${Math.min(1, p.code / stage[0].cost) * 100}%"></i></i></div>` : ''}${ladder(own)}
     <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), own)}</span></li>`).join('')}</ul></section>` : ''}${open ? gallery(p) : ''}
     <div id="about" popover>${open ? `<p>${stage ? `Coins buy the next part on their own.${stage.length > 1 ? ' You will pick one of the two.' : ''}` : 'You own every part there is.'}</p>` : ''}<p>A card comes every second level up to 100. The same card again ranks it up.</p>${p.slots < MAX_SLOTS ? `<p>Boss ${sectorOf(p.level) * SECTOR} adds one more slot.</p>` : ''}<button popovertarget="about" popovertargetaction="hide">Got it</button></div>
-    <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover(),
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover(), card: detail,
+    auto: () => { switchAuto(); p.auto = +!p.auto; detail('fan'); $('over').querySelector('[data-do=auto]').focus(); },
     mint: id => deal({ nft: id, coins: +$('over').querySelector(`[data-do=mint][data-id=${id}]`).dataset.price }),   // the price that was on the screen
     sell: id => deal({ sell: id, coins: bid(p, id) }) });
   function deal(e) {
@@ -1269,7 +1277,7 @@ function choose() {
   const tag = (id, n) => have.includes(id) ? `<i class="tag up">Upgrade to rank ${n}</i>` : full ? '<i class="tag swap">Replaces a card</i>' : '<i class="tag">New card</i>';
   const btn = (id, n) => `<button data-do="take" data-id="${id}">${pic(cardArt[id])}<b>${card(id).name}${tag(id, n)}</b><span>${cardText(id, n)}</span>${pairing(id)}</button>`;
   // Every slot with what is in it, so the choice can be made with the whole set in sight.
-  const rack = `<ol class="rack">${Array.from({ length: p.slots }, (_, i) => have[i] ? `<li><button data-do="about" data-id="${have[i]}" aria-pressed="false">${pic(cardArt[have[i]])}<span>${card(have[i]).name}, ${rankOf(p.cards, have[i])}</span></button></li>` : '<li class="free"><span>Free</span></li>').join('')}</ol>${have.length ? '<p class="about" role="status">Tap a slot to see what it does.</p>' : ''}`;
+  const rack = `${rackOf(p, have)}${have.length ? '<p class="about" role="status">Tap a slot to see what it does.</p>' : ''}`;
   select(`<div class="head"></div><h2>${side ? 'Dead end cleared' : isBoss(p.level - 1) ? 'Boss defeated' : `Level ${p.level - 1} cleared`}</h2>${!side && saves(p.level - 1) ? '<p>Backups refilled.</p>' : ''}
     <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
     ${p.cards.length ? '' : note('Take one! The same card again ranks it up.')}<h3 class="part">Install one</h3>`,
@@ -1290,9 +1298,9 @@ function choose() {
       if (swapping) $('confirm').disabled = true;
       if (swapping) $('over').querySelector('.part').scrollIntoView({ block: 'start' });
     },
-    about: id => {   // what is built in; while replacing, this is also the one that goes
+    card: id => {   // what is built in; while replacing, this is also the one that goes
       const c = comboOf(id, p.cards), swapping = !!$('over').querySelector('.rack.pick');
-      for (const b of $('over').querySelectorAll('.rack button')) b.setAttribute('aria-pressed', b.dataset.id === id);
+      markSlot(id);
       $('over').querySelector('.about').innerHTML = `<b>${card(id).name}:</b> ${cardText(id, levelOf(p.cards, id))}${c?.on ? ` <em>${swapping ? `Removing it ends ${c.name}.` : `${c.name} with ${card(c.partner).name}: ${c.text}`}</em>` : ''}`;
       if (swapping) $('confirm').disabled = false;
     },
@@ -1387,6 +1395,7 @@ async function run(act) {   // act: what the player does, see perform in record.
   if (CHALLENGE === 'duel') return arena.drain();
   const news = changed ? partTour(after) : [];
   if (S() && steps.some(q => q.k === 'armed') && !progress().met.includes('loop')) { news.push(loopHelp()); save.game.log.push({ met: 'loop' }); store(save); }
+  if (S() && steps.some(q => q.auto) && inMain() && !progress().met.includes('auto')) { news.push({ text: `That was the thermostat of your second fan: it ${AUTO_TEXT} The switch is in the workshop, at the card.`, point: 'tools' }); save.game.log.push({ met: 'auto' }); store(save); }
   if (got.some(a => a.secret) && earned(HIDDEN, save.awards) === 1) news.push(...ZERODAY);
   if (S() && news.length) guide.show(after, news, () => { rest(); $('board').focus({ preventScroll: true }); });
   else if (!got.length) offerSilence();
@@ -1468,12 +1477,24 @@ function askAI() {
   audio.play('select');
   select(`<h2>Pick a program</h2>`, PROGRAMS.map(q => `<button data-do="take" data-id="${q.id}" ${idle(q) ? 'disabled' : ''}>${pic(programs[q.id])}<b>${q.name}</b><span>${q.text}</span>${idle(q) ? '<em>Nothing to clean here.</em>' : ''}</button>`).join(''), '<button data-do="back">Back</button>', id => { close(); run(['mind', id]); }, () => { close(); rest(); });
 }
+const noteSwitch = (kind, on) => { const { log } = save.game; if (log.length && kind in log.at(-1)) log.pop(); log.push({ [kind]: +on }); };
+// The thermostat on or off, from the workshop. A level that runs gets it at once, and its recording knows.
+const AUTO_TEXT = `uses the ice spray by itself when the next move would overheat the PC, for ${E.AUTO_MORE} more energy than by hand.`;
+function switchAuto() {
+  const on = !progress().auto, from = S(), { rec } = slot();
+  if (from) {
+    const { S: after, steps } = perform(from, mode(), ['auto']);
+    if (rec) noteAct(rec, from, after, steps, ['auto']);
+    slot().run = after; hud(after);
+  }
+  noteSwitch('auto', on); store(save); audio.play('select');
+}
 // The AI on or off. The main game remembers it in the log, a mode or a replay only until it ends.
 function switchAI() {
-  const from = S(), { rec } = slot(), { S: after, steps } = perform(from, mode(), [SWITCH.id]), on = E.owns(after, SWITCH.id), { log } = save.game;
+  const from = S(), { rec } = slot(), { S: after, steps } = perform(from, mode(), [SWITCH.id]), on = E.owns(after, SWITCH.id);
   if (rec) noteAct(rec, from, after, steps, [SWITCH.id]);
   slot().run = after;
-  if (!CHALLENGE && !save.game.replay) { if (log.length && 'ai' in log.at(-1)) log.pop(); log.push({ ai: +on }); }
+  if (!CHALLENGE && !save.game.replay) noteSwitch('ai', on);
   store(save); view.ui.best = null;
   hud(after); say(on ? `AI on: it marks a move for ${price(after, SWITCH)} energy.` : 'AI off: no marks, no energy used.'); audio.play('select'); rest();
 }

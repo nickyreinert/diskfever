@@ -233,6 +233,9 @@ nav:has(#onward:not([hidden])) > :is(#menu, #help) { visibility: hidden; }   /* 
 #over .rack li { display: grid; align-items: stretch; }
 #over .rack li > button, #over .rack .free { min-width: 0; justify-items: center; display: grid; align-content: start; gap: 4px; padding: 6px 2px 11px; border: 3px solid #5d4a78; background: #2f2242 repeating-linear-gradient(90deg, #d9a24a 0 4px, transparent 4px 7px) bottom / calc(100% - 8px) 5px no-repeat; color: var(--glow); font-size: 15px; line-height: 1; text-align: center; }
 #over .rack li img { width: 32px; height: 32px; }
+#over .rack small { color: #b9e6d0; font-size: 15px; }
+#over .about .off { color: #b9a8d6; }
+#over .about button { margin-top: 10px; }
 #over .rack .free { align-content: center; border: 3px dashed #5d4a78; background-color: transparent; color: #b9a8d6; }
 #over .rack button[aria-pressed=true] { border-color: #ffd447; background-color: #4a3666; }
 #over .about { width: 100%; max-width: 440px; margin: 0; font-size: 19px; line-height: 1.15; text-align: left; }

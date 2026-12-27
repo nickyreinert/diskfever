@@ -13,7 +13,7 @@ import { stock, allowed, CHEATS } from './trainer.js';
 import { REGIONS, inWorld } from './world.js';
 import { MAX_NODES, LEGS, FORK_FROM, TRADE } from './map.js';
 const GONE = ['overclock'];   // cards that are no longer in the game. Old saves stay valid, and the slot is free again
-const HELPERS = ['rewind', 'ai', 'mind', 'compiler', 'loop', 'tired', 'zero'];   // late tools, the zip bomb, tired defense and the first 0day, explained once
+const HELPERS = ['rewind', 'ai', 'mind', 'compiler', 'loop', 'tired', 'zero', 'auto'];   // late tools, the zip bomb, tired defense, the first 0day and the thermostat, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
@@ -25,7 +25,7 @@ export const saves = n => n % SAVE_POINT === 0 || n >= SERVER.last;   // in the 
 
 // start: a new game from a later level begins with that many events nobody played.
 export const played = log => log[0]?.start ? log.slice(log[0].start + 1) : log;
-export const aside = e => !!(e.build || e.met || e.find || e.plug || e.mine || e.shuffle || e.nft || e.coins || 'tired' in e || 'ai' in e || 'story' in e);   // can happen at any time and changes no board
+export const aside = e => !!(e.build || e.met || e.find || e.plug || e.mine || e.shuffle || e.nft || e.coins || 'tired' in e || 'ai' in e || 'auto' in e || 'story' in e);   // can happen at any time and changes no board
 export function derive(log) {
   const wins = log.filter(e => 'win' in e).length;
   let nth = 0;
@@ -40,6 +40,7 @@ export function derive(log) {
     failed: log.slice(lastDone + 1).filter(e => e.crash).length + log.flatMap(e => e.tries || []).filter(n => n === wins + 1).length,   // tries of this level so far, also those from before a fall back to the save point
     tired: log.findLast(e => 'tired' in e)?.tired ?? TIRED,   // tired defense: how many percent each of them takes off the heat, from the settings
     ai: log.findLast(e => 'ai' in e)?.ai ?? 1,   // the AI from the workshop: 0 while it is switched off
+    auto: log.findLast(e => 'auto' in e)?.auto ?? 1,   // the thermostat: 0 while it is switched off
     story: storyOf(log), easy: wonIn(log)[1],   // easy: levels won in story mode
     slots: slotsAt(wins),
     backups: since.reduce((b, e) => e.crash ? b - !e.back : e.fix ? Math.min(BACKUPS, b + 1) : b, BACKUPS),   // back: a dead end costs none. fix: a repair shop brought one back
@@ -82,7 +83,7 @@ export function fallBack(log) {
   const since = log.slice(checkpoint), picked = then.choosing ? since.findIndex(e => (e.card || e.skip) && !e.coins) : -1;   // nothing can come before that pick but what happens aside, like a shuffle
   const { cards } = derive([...kept, ...since.slice(picked, picked + 1)]);   // a rank for a card that is gone is paid back
   const tries = since.flatMap(e => { n += 'win' in e; return e.crash ? [n] : e.tries || []; });
-  return [...kept, ...since.filter((e, i) => i === picked || i < picked && e.shuffle || e.coins && cards.includes(e.card) || e.build || e.nft || e.sell || e.met || e.find || 'tired' in e || 'ai' in e || 'story' in e || inWorld(then.level) && (e.card || e.skip) && !e.coins), { lost: allCrashes - then.allCrashes, tries, code: mined - then.mined }];
+  return [...kept, ...since.filter((e, i) => i === picked || i < picked && e.shuffle || e.coins && cards.includes(e.card) || e.build || e.nft || e.sell || e.met || e.find || 'tired' in e || 'ai' in e || 'auto' in e || 'story' in e || inWorld(then.level) && (e.card || e.skip) && !e.coins), { lost: allCrashes - then.allCrashes, tries, code: mined - then.mined }];
 }
 export const fresh = () => ({ seed: Math.floor(Math.random() * 2 ** 31), log: [], run: null });
 
@@ -138,6 +139,10 @@ export function load() {
     slot.run = { ...run, unaided: 1 };
     delete slot.rec;   // played by two sets of rules
   }
+  for (const slot of [save.game, save.game.replay]) if (slot?.run && slot.run.auto === undefined && !DAILY && !CHALLENGE && !BOOK) {   // a board from before V2.116 gets the thermostat. In its recording that is a switch turned on here
+    slot.run = { ...slot.run, auto: 1 };
+    slot.rec?.acts.push([slot.rec.t, slot.run.score, 'auto']);
+  }
   if (save.game.last) save.game.last.unaided = 1;
   for (const k of ['run', 'last']) if (save.game[k]?.grid?.some(c => c?.t === PIXEL)) save.game[k] = null;   // a picture of glowing pixels, from before the 0days: the level starts again with a new board
   return save;
@@ -158,10 +163,10 @@ export const toCode = ({ game, best, awards }) => PREFIX + btoa(JSON.stringify([
 export function fromCode(text) {   // returns null unless every part is valid
   const whole = v => Number.isSafeInteger(v) && v >= 0;
   const one = v => v === 1, known = v => !!card(v) || GONE.includes(v);
-  const kinds = { win: whole, leg: whole, side: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, shuffle: v => whole(v) && v > 0, node: v => whole(v) && v < REGIONS.length, build: v => !!part(v), nft: v => !!meme(v), sell: v => !!meme(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v), tired: v => whole(v) && v <= MAX_TIRED, ai: v => v === 0 || v === 1, story: v => v === 0 || v === 1 }, extras = { tries: v => Array.isArray(v) && v.every(n => whole(n) && n > 0), back: one, prize: one, end: one, fix: one, charge: one, trainer: one, out: known, coins: v => whole(v) && v > 0, code: whole, chips: whole };   // chips: what the workshop took before there was code
+  const kinds = { win: whole, leg: whole, side: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, shuffle: v => whole(v) && v > 0, node: v => whole(v) && v < REGIONS.length, build: v => !!part(v), nft: v => !!meme(v), sell: v => !!meme(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v), tired: v => whole(v) && v <= MAX_TIRED, ai: v => v === 0 || v === 1, auto: v => v === 0 || v === 1, story: v => v === 0 || v === 1 }, extras = { tries: v => Array.isArray(v) && v.every(n => whole(n) && n > 0), back: one, prize: one, end: one, fix: one, charge: one, trainer: one, out: known, coins: v => whole(v) && v > 0, code: whole, chips: whole };   // chips: what the workshop took before there was code
   const valid = { ...kinds, ...extras };
   const amount = e => e.code === undefined || 'lost' in e || (cleared(e) && e.code <= MAX_CODE) || ('pay' in e && e.code === TRADE);
-  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('nft' in e || 'sell' in e) || 'coins' in e) && (!('shuffle' in e || 'tired' in e || 'ai' in e || 'story' in e) || Object.keys(e).length === 1) && (!('coins' in e) || ('card' in e || 'nft' in e || 'sell' in e) && Object.keys(e).length === 2) && (!('tries' in e) || e.tries.length <= e.lost) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
+  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('nft' in e || 'sell' in e) || 'coins' in e) && (!('shuffle' in e || 'tired' in e || 'ai' in e || 'auto' in e || 'story' in e) || Object.keys(e).length === 1) && (!('coins' in e) || ('card' in e || 'nft' in e || 'sell' in e) && Object.keys(e).length === 2) && (!('tries' in e) || e.tries.length <= e.lost) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
   // Choices on the map: one per level and another after a dead end, none before the traces split. At most one dead end and all but the last leg of a long way next to a number. Whether the node exists is up to route() in map.js, because the map may change with new features.
   const once = log => log.every((e, i) => {
     if (!('node' in e || 'leg' in e || 'side' in e)) return true;
