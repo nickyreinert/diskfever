@@ -13,7 +13,7 @@ import { stock, allowed, CHEATS } from './trainer.js';
 import { REGIONS, inWorld } from './world.js';
 import { MAX_NODES, LEGS, FORK_FROM, TRADE } from './map.js';
 const GONE = ['overclock'];   // cards that are no longer in the game. Old saves stay valid, and the slot is free again
-const HELPERS = ['rewind', 'ai', 'mind', 'compiler', 'loop', 'tired'];   // late tools, the zip bomb and tired defense, explained once
+const HELPERS = ['rewind', 'ai', 'mind', 'compiler', 'loop', 'tired', 'zero'];   // late tools, the zip bomb, tired defense and the first 0day, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open

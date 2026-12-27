@@ -156,8 +156,10 @@ const PARTS = [[], [
 export const partTour = S => PARTS[phase(S)];
 export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
-// After the very first 0day, see secrets.js.
-export const ZERODAY = [{ text: 'A 0day! A hole that nobody knew about. There are more, but from now on they only flicker for a blink when a level starts. Remember the spot. Win the level again, and the flicker gets stronger.' }];
+// The very first 0day is a gift, see secrets.js: Atto says what flickered there and marks it.
+export const GIFT = { text: 'Did you see that flicker? A 0day: a hole that nobody knows yet. The first one is a gift, I mark it for you. Make a match of your own right there. Chain reactions and tools do not count.', look: S => S.zero.cells.filter(i => !S.zero.open.includes(i)) };
+// After it is found.
+export const ZERODAY = [{ text: 'A 0day! A hole that nobody knew about. There are more, but from now on they only flicker for a blink when a level starts. Remember the spot. Win the level again, and the flicker gets stronger. Late levels have two or three, to find in one try.' }];
 
 // Shown at the first visit to virtual reality.
 export const VR = [

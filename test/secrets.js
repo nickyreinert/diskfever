@@ -57,6 +57,7 @@ assert(own > 100 && later > 20 && blasts > 100);
   const save = { game: { seed: 7, log: [{ win: 1 }], run: null }, best: { level: 2, score: 5 }, awards: ['spark', 'pi', 'ping'] };
   assert.deepEqual(fromCode(toCode(save)), save);
   assert.equal(fromCode(toCode({ ...save, awards: ['nope'] })), null);
+  assert(fromCode(toCode({ ...save, game: { ...save.game, log: [...save.game.log, { met: 'zero' }] } })), 'the gift is remembered in a save code');
 }
 assert.deepEqual([earned(AWARDS, ['spark', 'pi', 'ping']), earned(HIDDEN, ['spark', 'pi', 'ping']), derive([]).level], [1, 1, 1]);
 console.log(`0days: ${ZERODAYS.map(s => `${s.level} ${s.id}${s.cells > 1 ? ` ×${s.cells}` : ''}`).join(', ')}: ok`);
