@@ -1,11 +1,11 @@
 // Expansion cards (perks). from = first level they are offered, max = highest rank, only for cards that have nothing left to give, all others go on, tile = the kind they work with, short = what they do in two or three words, for the slots in the workshop.
-import { COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, MAX_ENERGY, PAIRS, FROM, DRAG_COOL, COPIES, active, bonus, count, grade, lucky, chill, fanCool, room, MAGNET, JOKER, WORM, rnd } from './engine.js';
+import { AUTO_RANK, AUTO_FROM, COMPILER, COMPILE_MORE, FEW_KINDS, DISK, CHIP, JOY, TAPE, BAT, MAX_ENERGY, PAIRS, FROM, DRAG_COOL, COPIES, active, bonus, count, grade, lucky, chill, fanCool, room, MAGNET, JOKER, WORM, rnd } from './engine.js';
 import { slotsAt } from './levels.js';
 
 const times = n => n === 2 ? 'twice' : `${n} times`;
 export const CARDS = [
   { id: 'sink', name: 'Heat sink', short: 'Less heat', from: 4, text: n => `Every move heats ${grade(n)}° less.` },
-  { id: 'fan', name: 'Second fan', short: 'Fans cool more', from: 4, text: n => `Each fan cools ${fanCool(n)}° instead of 3°.` },
+  { id: 'fan', name: 'Second fan', short: 'Fans cool more', from: 4, text: n => `Each fan cools ${fanCool(n)}° instead of 3°. From ${n < AUTO_RANK ? `rank ${AUTO_RANK} and ` : ''}level ${AUTO_FROM} on it also uses the ice spray by itself before the PC overheats.` },
   { id: 'akku', name: 'Battery pack', short: 'More energy', from: 9, tile: BAT, text: n => { const gives = `Each battery gives ${1 + 0.5 * n} instead of 1.`; return room(n) > room(n - 1) ? `Room for ${room(n)} energy instead of ${MAX_ENERGY}. ${gives}` : `${gives} The room stays at ${room(n)} energy, the most there is.`; } },
   { id: 'packer', name: 'Data packer', short: 'Goals count more', from: 1, text: n => { const k = Math.floor(lucky(n)), more = Math.round((lucky(n) - k) * 100); return k ? `Every goal tile counts ${times(k + 1)}.${more ? ` ${more}% chance of ${times(k + 2)}.` : ''}` : `${more}% chance that a goal tile counts twice.`; } },
   { id: 'boot', name: 'Boot floppy', short: 'Special tiles', from: 1, text: n => `Every level starts with ${n} special ${n === 1 ? 'tile' : 'tiles'}.` },
