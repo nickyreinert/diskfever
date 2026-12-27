@@ -120,7 +120,7 @@ In the bar going on is always at the bottom right, also where there is no way ba
 
 Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. So are the margin between the tiles and the color, 75 % each. In front of the first board a small dialog asks for these two once (`chooseLook()` in `js/main.js`). The messages on the board that tell what a move did can be turned off there, too. A tap on one makes the rest of the move quiet (`hush()` in `js/view.js`), and after the third time the game asks once whether to turn them off (`offerSilence()` in `js/main.js`). A found 0day and what is no part of a move, like the name of a level, always shows. The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
 
-The workshop page shows the cards and the parts, each in a box of its own. Parts are bought on their own, and ranks only come with the card picked every second level. Below them are the NFTs.
+The workshop page shows the cards and the parts, each in a box of its own. The cards are slots as in the window after a win (`rackOf()` in `js/main.js`), a tap shows the details below them. Parts are bought on their own, and ranks only come with the card picked every second level. Below them are the NFTs.
 
 ## Music
 
@@ -141,6 +141,8 @@ It opens at level 19. From then on code (`</>`) takes the place of the chips: a 
 | AGI | 415 | three programs, charged by the coins of the level | 95 |
 
 Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it can outsmart the admin. Replays of won levels send their coins home as well (`{ mine: n }` in the log), so nobody gets stuck.
+
+The second fan has a thermostat from rank 3 and level 81 on (`hasAuto()` in `js/engine.js`): when the next move would overheat the PC, it uses the ice spray, for 3 more energy than by hand. Without energy it does nothing. Its switch is at the card in the workshop, its position in the log (`{ auto: 0 }` or `{ auto: 1 }`) and in the level (`S.auto`). The game modes do without it.
 
 The AI has a switch among the tools. Its position is in the log (`{ ai: 0 }` or `{ ai: 1 }`), and a level knows it by its parts: `ai off` in `built` keeps the place of an AI that is off (`flipAI()` in `js/workshop.js`). Without energy it marks nothing.
 

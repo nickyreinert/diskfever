@@ -1,5 +1,5 @@
 // What is on one cell of the board, in a few words: the tile, its state, and whatever lies above, below or behind it. For the small help next to the finger or the mouse.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, QUBIT, BUFFER, MAX_CHARGE, FLIP, POPUP, MAX_POPUPS, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_HEAT, FROM, blocked, bonus, cableCells, capacity, count, fanCool, kin, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, QUBIT, BUFFER, MAX_CHARGE, FLIP, POPUP, MAX_POPUPS, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, W, CHANNEL, BUNDLE_COOL, BUNDLE_ENERGY, LINK_HEAT, FROM, blocked, bonus, cableCells, capacity, count, fanCool, kin, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
 import { TILE } from './guide.js';
 import { CARDS, levelOf } from './cards.js';
 
@@ -55,6 +55,8 @@ export function about(S, i) {
     S.mail && c.t !== LOG && tray(S).includes(i) && 'Trash: log files go in at this edge.',
     S.back && 'Behind it waits the next tile.',
     S.bay === Math.floor(i / 8) && typeof c.t === 'number' && `Hot swap: this row is replaced in ${moves(untilBay(S))}.`,
+    S.isdn && i < W && 'The lamps up here: one for each tile your last move cleared on this half.',
+    S.isdn && i < W && `Duplex: light all ${CHANNEL} on both halves in one move for ${BUNDLE_COOL}° less heat and ${BUNDLE_ENERGY} energy.`,
     S.flip && `Gravity turns in ${moves(FLIP - S.moves % FLIP)}.`,
   ].filter(Boolean);
 }

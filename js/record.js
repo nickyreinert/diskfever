@@ -13,7 +13,7 @@ export const TOPS = { chain: 'Longest chain', burst: 'Best single move', score: 
 const copy = v => JSON.parse(JSON.stringify(v));
 
 // ---------- Playing and playing again ----------
-const DO = { swap: (S, a, b) => move(S, a, b), slide: (S, a, b) => slide(S, a, b), shift: (S, i, axis, n) => shift(S, i, axis, n), solve: (S, a, b) => solveMove(S, a, b), rewind: S => rewind(S), mind: (S, id) => program(S, id), ai: S => ({ S: flipAI(S), steps: [] }) };
+const DO = { swap: (S, a, b) => move(S, a, b), slide: (S, a, b) => slide(S, a, b), shift: (S, i, axis, n) => shift(S, i, axis, n), solve: (S, a, b) => solveMove(S, a, b), rewind: S => rewind(S), mind: (S, id) => program(S, id), ai: S => ({ S: flipAI(S), steps: [] }), auto: S => ({ S: { ...S, auto: S.auto ? 0 : 1 }, steps: [] }) };
 export function perform(S, mode, [kind, ...what]) {   // every move and every tool goes through here, in a game as well as in its recording
   const { S: next, steps } = DO[kind] ? DO[kind](S, ...what) : use(S, [...TOOLS, COMPILER].find(t => t.id === kind), ...what);
   const paid = mode === 'free' ? deliver(next, steps) : 0;

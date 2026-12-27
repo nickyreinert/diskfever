@@ -24,10 +24,10 @@ const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], lat
 // In the world the AGI is complete and every region taken helps, so it is hotter still. After it the heat grows by itself with every ten levels.
 const RANKED = 1.1;   // after the last card pick, with some 45 ranks in the PC: measured with test/human.js against the time when cards ended at rank 3
 const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inWorld(n) ? n === WORLD.last ? 1.75 : isRaid(n) ? 2.05 : 2.1 : inServer(n) ? n === SERVER.last ? 2.9 : isRaid(n) ? 1.7 : isBoss(n) ? 1.4 : isFirst(n) ? 1.5 : 2.1 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.5 : n % 10 ? 1.4 : 1.45;
-// tilt: from the node on the map, 2 for shortcuts, 1 for overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat and more to do.
+// tilt: from the node on the map, 2 for shortcuts, 1 for overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat.
 const full = n => n > 80 && n <= 100;
 const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
-const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : isRaid(n) ? 0.1 : full(n) ? 0.35 : 0.2);   // mirrored levels have more to do already, see MIRRORED
+const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : isRaid(n) ? 0.1 : 0.2);   // mirrored levels have more to do already, see MIRRORED
 // How much longer a level lasts: more to do and as much less heat per move. Level 1 stays short, from level 9 on it is the full length.
 const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   // the last boss stays as it was
 // In late levels one move does a lot, as cards and tiles pile up. So from level 71 on there is more to do, or they are over after a few moves. Bosses and the server last long enough. Measured with test/human.js.

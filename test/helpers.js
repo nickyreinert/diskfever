@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import * as E from '../js/engine.js';
 import { build } from '../js/levels.js';
-import { derive, history, fromCode } from '../js/progress.js';
+import { derive, history, fromCode, toCode, fallBack } from '../js/progress.js';
+import { begin } from '../js/replay.js';
 import { STAGES, strong } from '../js/workshop.js';
 import { AI, FULL, PROGRAMS, charge, hasAI, mess, program, ready } from '../js/ai.js';
 import { LENGTH, REWIND_FROM, hasRewind, onTape, rewind, taped } from '../js/rewind.js';
@@ -105,4 +106,19 @@ console.log(`Rewind (tape up to ${longest} characters) and all programs of the A
 {
   const S = { ...level(60, 3), energy: 20 }, spray = E.TOOLS[2];
   if (!(E.canUse({ ...S, heat: 1 }, spray) && !E.canUse({ ...S, heat: 0 }, spray) && !E.canUse({ ...S, heat: 0.3 }, spray) && !E.canUse({ ...S, heat: 50, energy: 0 }, spray))) throw Error('ice spray: only with heat and energy');
+}
+
+// The thermostat
+{
+  const fans = n => Array(n).fill('fan'), S = { ...build(89, 3, fans(3), ALL), energy: 35, heat: 70, auto: 1 }, end = T => E.finish(JSON.parse(JSON.stringify(T)), E.newTurn(T)), autos = T => end(T).steps.filter(q => q.auto).length;
+  const { S: T } = end(S), used = autos(S);
+  assert(used > 0 && T.heat + E.heatPerMove(T) < 100, 'the next move is safe');
+  assert.deepEqual([T.energy, T.used, T.heat], [35 - used * E.autoCost(S), S.used, 70 - used * E.SPRAY_COOL]);
+  assert(E.autoCost(S) > E.toolCost(S, E.TOOLS[2]) && !E.crashed(end({ ...S, heat: 110 }).S), 'dearer than by hand, and it prevents a crash');
+  assert.deepEqual([{ energy: E.autoCost(S) - 1 }, { auto: 0 }, { auto: undefined }, { cards: fans(2) }, { level: 80 }, { heat: 0 }].map(q => autos({ ...S, ...q })), [0, 0, 0, 0, 0, 0]);
+  const log = history(89, true, 3), game = l => fromCode(toCode({ game: { seed: 3, log: l, run: null }, best: { level: 89, score: 9 }, awards: [] }));
+  assert.deepEqual([derive(log).auto, derive([...log, { auto: 0 }]).auto, derive(fallBack([...log, { auto: 0 }, { crash: 1 }])).auto, begin(3, [...log, { auto: 0 }]).auto, begin(3, log).auto], [1, 0, 0, 0, 1]);
+  assert(game([...log, { auto: 0 }, { met: 'auto' }]) && !game([...log, { auto: 2 }]) && !game([...log, { auto: 1, win: 1 }]));
+  let R = S; for (let n = 0; n < 2 && !over(R); n++) R = onTape(R, E.move(R, ...E.moves(R)[0]).S);
+  assert.equal(rewind({ ...R, auto: 0 }).S.auto, 0, 'rewind leaves the switch alone');
 }

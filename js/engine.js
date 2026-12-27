@@ -29,11 +29,18 @@ export const BAY = 4;   // hot swap: one row is replaced every so many moves
 export const QUANT = 5;   // blocks of a quantum computer in a level
 export const PIPE = 6, PIPE_COOL = 35;   // cooling vents: how many, cooling once all of it is open
 export const PICK_MORE = 2;   // the tweezers get dearer with each use in a level, so they help out but do not replace a plan
+export const SPRAY_COOL = 25;
 export const TOOLS = [
   { id: 'pick', name: 'Tweezers', cost: 5, aim: true, text: `Removes one tile. Each use costs ${PICK_MORE} more until the level ends.` },
   { id: 'solder', name: 'Solder iron', cost: 9, aim: true, text: 'Turns a tile into a short circuit (3×3).' },
-  { id: 'spray', name: 'Ice spray', cost: 12, aim: false, text: 'Cools by 25° right away.' },
+  { id: 'spray', name: 'Ice spray', cost: 12, aim: false, text: `Cools by ${SPRAY_COOL}° right away.` },
 ];
+const SPRAY = TOOLS.find(t => t.id === 'spray');
+// The thermostat, from a high rank of the second fan and only in the hot levels at the end: it uses the ice spray by itself when the next move would overheat the PC. It costs a bit more than by hand.
+// S.auto: its switch, 1 or 0. Missing in the game modes and in recordings from before V2.116.
+export const AUTO_RANK = 3, AUTO_FROM = 81, AUTO_MORE = 3;
+export const hasAuto = (level, cards) => level >= AUTO_FROM && cards.filter(c => c === 'fan').length >= AUTO_RANK;
+export const coolsAlone = S => !!S.auto && hasAuto(S.level, S.cards) && !bonus(S);
 export const COMPILER = { id: 'compiler', name: 'Compiler', cost: 10, aim: true, text: 'Takes one kind of tile out until the level ends. Its tiles turn into the others.' };   // from the card with the same id, each rank is one use per level
 export const COMPILE_MORE = 5;   // each use in a level costs that much more
 export const FEW_KINDS = 4;   // the compiler always leaves that many kinds. With three, about every tenth move runs into the limit of cascade()
@@ -162,6 +169,7 @@ const step = S => inTurns(S.heatStep, S.moves);
 const freeMove = S => (active(S.cards, 'water') && S.moves % 5 === 4) || lasts(S, 'still') > 0;
 export const heatPerMove = S => freeMove(S) || S.cheat === 'cool' ? 0 : S.heatStep && Math.max(2, step(S) - sinkCool(S) + (['endless', 'max'].includes(S.goals[0]?.k) ? Math.floor(S.moves / 10) : 0)) + S.grid.filter(c => c?.hot).length;
 export const toolCost = (S, tool) => !tool.cost || S.cheat === 'energy' ? 0 : Math.max(2, (tool.id === 'solder' && owns(S, 'pocket') ? POCKET_COST : tool.cost + (tool.id === 'pick' ? PICK_MORE * (S.picked || 0) : tool.id === 'compiler' ? COMPILE_MORE * (S.compiled || []).length : 0)) - 2 * count(S, 'psu'));
+export const autoCost = S => S.cheat === 'energy' ? 0 : toolCost(S, SPRAY) + AUTO_MORE;   // convenience has its price: who sprays by hand saves energy
 export const left = (S, g) => ({
   collect: () => Math.max(0, g.need - g.have),
   endless: () => 1, timed: () => 1, free: () => 1, max: () => 1, duel: () => 1,   // challenges are never won
@@ -588,6 +596,9 @@ export function finish(S, turn) {
     S.heat = Math.max(0, S.heat - BUNDLE_COOL); S.energy = Math.min(capacity(S), S.energy + BUNDLE_ENERGY);
     snap(S, turn, { k: 'bundle' });
   }
+  while (coolsAlone(S) && !won(S) && S.heat + heatPerMove(S) >= 100 && S.energy >= autoCost(S) && Math.round(S.heat) > 0) {   // before the backup power, which is only there once or twice. S.used counts what the player did, so it stays
+    S.energy -= autoCost(S); S.heat = Math.max(0, S.heat - SPRAY_COOL); snap(S, turn, { k: 'spray', auto: 1 });
+  }
   if (!won(S) && S.heat >= 100 && count(S, 'ups') > (S.upsUsed || 0)) {
     S.upsUsed = (S.upsUsed || 0) + 1; S.heat = active(S.cards, 'bypass') ? 30 : 60; snap(S, turn, { k: 'ups' });
   }
@@ -682,7 +693,7 @@ function compile(S, turn, t) {   // every tile of this kind becomes one of the o
 export function use(from, tool, i) {   // tools cost energy but no move
   const S = clone(from), turn = newTurn(from);
   S.energy -= toolCost(S, tool); S.used++;
-  if (tool.id === 'spray') { S.heat = Math.max(0, S.heat - 25); snap(S, turn, { k: 'spray' }); }
+  if (tool.id === 'spray') { S.heat = Math.max(0, S.heat - SPRAY_COOL); snap(S, turn, { k: 'spray' }); }
   if (tool.id === 'solder') { const cells = reach(S, i); for (const j of cells) S.grid[j].s = 'bomb'; S.soldered = 1; snap(S, turn, { k: 'solder', cells }); }
   if (tool.id === 'compiler') { compile(S, turn, S.grid[i].t); cascade(S, turn); change(S, turn); }
   if (tool.id === 'pick') { S.picked = (S.picked || 0) + 1; turn.chain = 1; clear(S, turn, [i]); cascade(S, turn); change(S, turn); }

@@ -101,7 +101,7 @@ const TOUR = {
   [FROM.popup]: [{ text: `A warning window! It adds no heat, but you cannot swap the tiles below it. Clear next to it to close it. As long as one is open, another one opens every ${POPUP} moves, up to ${MAX_POPUPS}. Close the last one and you have peace.`, look: S => cells(S, (c, i) => blocked(S, i)) }],
   [FROM.isdn]: [
     { text: `Duplex, both sides of the sheet: clear ${CHANNEL}+ tiles left and right in one move. ${BUNDLE_COOL}° cooler, plus energy.` },
-    { text: 'The lamps count along.' },
+    { text: 'The lamps at the top count along, for each half on its own: one for every tile the move clears there. All of them have to light up in the same move.', look: () => [1, 2, 5, 6] },
   ],
   [FROM.pipe]: [{ text: `The vents: open all ${PIPE} slats to lose ${PIPE_COOL}°.`, look: S => S.pipe?.cells || [] }],
   [FROM.finale]: [

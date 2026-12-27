@@ -25,6 +25,7 @@ const boardOf = (seed, log, k) => ({ fill: hash(seed, derive(log).crashes, log.f
 // do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level. k: another node than the one on the way.
 export function begin(seed, log, fixed, k) {
   const p = derive(log), { fill, node } = boardOf(seed, log, k), S = build(p.level, fill, p.cards, fixed ? fixed.built : running(p), fixed ? undefined : node, p.failed, p.tired);
+  if (!fixed) S.auto = p.auto;
   if (p.charged) S.energy = Math.min(capacity(S), S.energy + CHARGE);
   if (p.cheat && !fixed) S.cheat = p.cheat;
   return S;
@@ -54,7 +55,7 @@ export function knows({ log, run }, n) {   // won, or begun
 export function startShared(game, level, shared) {
   if (!knows(game, level)) return;
   const log = before(game.log, level), p = derive(log), { zero, ...run } = build(level, shared.fill, p.cards, running(p), { ...armed(log, level, { seed: shared.plan, tilt: shared.tilt }), story: shared.story });
-  game.replay = { level, run, shared };
+  game.replay = { level, run: { ...run, auto: p.auto }, shared };
 }
 // Score Maxxing: the level won last goes on in virtual reality, for fun. The board stays as it is and so do the points, but there are no goals and no boss, and every ten moves it gets hotter.
 // It ends with a crash that costs nothing. It lives in game.replay like a replay, with max: 1. game.last is the board at the end of that level.
