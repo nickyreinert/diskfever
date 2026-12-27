@@ -27,7 +27,7 @@ const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 :
 // tilt: from the node on the map, 2 for shortcuts, 1 for overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat and more to do.
 const full = n => n > 80 && n <= 100;
 const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
-const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : full(n) ? 0.35 : 0.2);
+const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : isRaid(n) ? 0.1 : full(n) ? 0.35 : 0.2);   // mirrored levels have more to do already, see MIRRORED
 // How much longer a level lasts: more to do and as much less heat per move. Level 1 stays short, from level 9 on it is the full length.
 const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   // the last boss stays as it was
 // In late levels one move does a lot, as cards and tiles pile up. So from level 71 on there is more to do, or they are over after a few moves. Bosses and the server last long enough. Measured with test/human.js.
