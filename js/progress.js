@@ -140,19 +140,19 @@ export function load() {
   const { margin, colour, ...opts } = save.opts;   // from before there was a look. Whoever changed one of them keeps both
   save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, messages: true, motion: 100, alarm: 30, rest: 30, asks: true, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
-  for (const run of [save.game.run, save.game.last, save.game.replay?.run]) if (run?.zero && zerodayAt(run.level)?.id !== run.zero.id) delete run.zero;   // the 0days have moved to other levels since then
-  for (const slot of [save.game, save.game.replay]) if (slot?.run?.raid === 1 && !DAILY && !CHALLENGE) {   // a mirrored board from before V2.108 goes on with the new rules and less to do. What is still open stays open, one tile at least
+  for (const run of [save.game.run, save.game.last, save.game.replay?.run, save.game.parked?.run]) if (run?.zero && zerodayAt(run.level)?.id !== run.zero.id) delete run.zero;   // the 0days have moved to other levels since then
+  for (const slot of [save.game, save.game.replay, save.game.parked]) if (slot?.run?.raid === 1 && !DAILY && !CHALLENGE) {   // a mirrored board from before V2.108 goes on with the new rules and less to do. What is still open stays open, one tile at least
     const { tape, ...run } = slot.run;
     slot.run = { ...run, raid: 2, heatStep: Math.round(run.heatStep * MIRRORED.heat / 1.5), goals: run.goals.map(g => g.k === 'collect' && g.have < g.need ? { ...g, need: Math.max(g.have + 1, Math.round(g.need * MIRRORED.goal / 4)) } : g) };
     delete slot.rec;   // played by two sets of rules
   }
   if (save.game.last?.raid) save.game.last.raid = 2;
-  for (const slot of [save.game, save.game.replay]) if (slot?.run && !slot.run.unaided && !DAILY && !CHALLENGE) {   // a board from before V2.113 goes on with the new rule for zip bombs
+  for (const slot of [save.game, save.game.replay, save.game.parked]) if (slot?.run && !slot.run.unaided && !DAILY && !CHALLENGE) {   // a board from before V2.113 goes on with the new rule for zip bombs
     const { tape, ...run } = slot.run;
     slot.run = { ...run, unaided: 1 };
     delete slot.rec;   // played by two sets of rules
   }
-  for (const slot of [save.game, save.game.replay]) if (slot?.run && slot.run.auto === undefined && !DAILY && !CHALLENGE && !BOOK) {   // a board from before V2.116 gets the thermostat. In its recording that is a switch turned on here
+  for (const slot of [save.game, save.game.replay, save.game.parked]) if (slot?.run && slot.run.auto === undefined && !DAILY && !CHALLENGE && !BOOK) {   // a board from before V2.116 gets the thermostat. In its recording that is a switch turned on here
     slot.run = { ...slot.run, auto: 1 };
     slot.rec?.acts.push([slot.rec.t, slot.run.score, 'auto']);
   }
