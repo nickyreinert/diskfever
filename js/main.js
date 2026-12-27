@@ -1138,7 +1138,7 @@ function help(back) {
     ${level < E.FROM.flip ? '' : li(tiles[E.FAN], `In some levels gravity turns every ${E.FLIP} moves.`)}
     ${level < E.FROM.cable ? '' : li(tiles[E.TERM], `SCSI cable: each tile cleared on it adds ${E.LINK_HEAT}°. Blast a terminator off to stop that.`)}
     ${level < E.FROM.hot ? '' : li(tiles[E.BAT], 'Burning tiles add 1° each to every move until you clear them.')}
-    ${level < E.FROM.special ? '' : li(swaps, `Make a chain of ${E.LOOP_CHAIN} for a zip bomb. ${LOOP_TEXT}`)}
+    ${level < E.FROM.special ? '' : li(swaps, `Build a chain of ${E.LOOP_CHAIN} with a match for a zip bomb. What blasts and other effects set off does not count. ${LOOP_TEXT}`)}
     ${level < E.FROM.mail ? '' : li(tiles[E.LOG], `Log files: drop them into the trash (${E.LOG_COOL}° cooler). One copies itself every ${E.COPY} moves.`)}
     ${level < E.FROM.trial ? '' : li(tiles[E.CD], `Driver CD: swap it, then matches leave read heads for ${E.TRIAL} moves.`)}
     ${level < E.FROM.popup ? '' : li(popup, `Warnings: you cannot swap the tiles below. Clear next to one to close it. As long as one is open, another one opens every ${E.POPUP} moves, up to ${E.MAX_POPUPS}.`)}

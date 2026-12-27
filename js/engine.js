@@ -452,13 +452,19 @@ export function cascade(S, turn, hot = []) {
     }
     for (const d of did.filter(q => q.g)) print(S, d, hot, hits);
     clear(S, turn, hits, made, [], did);
+    if (S.unaided && turn.own === undefined && helped(S, turn, found)) turn.own = turn.chain;
   }
-  turn.own ??= turn.chain;   // what the move did by itself, before any loop
+  turn.own ??= turn.chain;   // how far the match of the player got by itself: up to the first effect, and before any loop
   if (!S.loop) return;
   S.loop--;
   if (turn.chain < 40 && rig(S, turn)) cascade(S, turn);
   else delete S.loop;
   if (!S.loop) delete S.loop;
+}
+// Did this step of the chain clear more than its lines: blasts, Esc keys, worms, autofire? What falls after that is no longer the work of the match. On a mirrored board the copy of the match belongs to it.
+function helped(S, turn, found) {
+  const { gone, blasts } = turn.steps.findLast(q => q.k === 'clear'), lines = new Set(found.flatMap(g => g.cells));
+  return blasts.length > 0 || gone.some(({ i, t }) => !lines.has(i) && !(S.raid && lines.has(mirror(i))) && ![SCANNER, OLD_CODE, PIXEL, LOG].includes(t));
 }
 // Turns up to two lines of three into one kind each, changing only tiles that have fallen in this move.
 function rig(S, turn) {
@@ -595,7 +601,8 @@ function setOff(S, turn, a, b) {   // a special tile that was swapped but is not
   if (loose.length) { turn.chain = 1; clear(S, turn, loose); }
   else if (S.cheat === 'clip' && !groups(S.grid).length) { const cells = area(b, 1); turn.chain = 1; clear(S, turn, cells, [], [{ k: 'bomb', i: b, cells }]); }   // cheat: a swap that fits nowhere goes off
 }
-// The zip bomb: a chain of LOOP_CHAIN of your own leaves a marker on one tile, where the chain ended. Match that tile, and LOOP times the tiles fallen in this move turn out to fit.
+// The zip bomb: a chain of LOOP_CHAIN that your match built without the help of any effect leaves a marker on one tile, where the chain ended. Match that tile, and LOOP times the tiles fallen in this move turn out to fit.
+// S.unaided: recordings from before V2.113 do not have it, there effects counted as well.
 // No new ones after the compiler: long chains are common then, and with a loop on top they hardly end.
 export const LOOP_CHAIN = 5, LOOP = 3;
 
@@ -638,6 +645,7 @@ export function perform(S, turn, a, b, own) {   // the swap and everything it se
   } else {
     setOff(S, turn, a, b);
   }
+  if (S.unaided && turn.chain) turn.own = 0;   // started by special tiles, not by a match
   cascade(S, turn, [a, b]);
 }
 export function answer(S, turn) {   // what the boss, scanners, log files, gravity and the hot swap do after a move
