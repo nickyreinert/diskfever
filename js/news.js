@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.120', 'The statistics show where you play: wins, crashes, tiles, cooled heat and time for each area, and the levels you played most, replays and wins with the AGI included. The screen time goes on when you close the game for a moment, and the settings say how long a break has to be. Atto explains the thermostat only once, also in replays.'],
   ['2.119', 'The card Second fan says when you pick it that it cools by itself later on.'],
   ['2.118', 'Duplex sounds softer: two short notes instead of the long beep of the ISDN line.'],
   ['2.117', 'Duplex explains its green lamps: they count the tiles a move clears on each half. A long press on the top row tells more.'],

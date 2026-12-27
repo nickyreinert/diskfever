@@ -1,16 +1,20 @@
 // The screen time reminder comes after the time from the settings without a break, once for each stretch, and never while nobody is there.
 import { BREAK, touch, due, visit, hunter, HUNTERS } from '../js/agents.js';
 const check = (ok, what) => { if (!ok) throw Error(what); };
-const play = (q, from, to) => { for (let t = from; t <= to; t += 60e3) q = touch(q, t); return q; };
+const REST = 30 * 60e3, play = (q, from, to) => { for (let t = from; t <= to; t += 60e3) q = touch(q, t, REST); return q; };
 const HALF = 30 * 60e3, start = 1e12, half = play(null, start, start + HALF);
 check(!due(null, start, HALF) && !due(play(null, start, start + HALF - 60e3), start + HALF - 57e3, HALF), 'too early');
 check(due(half, start + HALF + 3e3, HALF) && !due(half, start + HALF + 500, HALF) && !due(half, start + HALF + 60e3, HALF), 'at a quiet moment, while somebody is there');
 const seen = visit(half, start + HALF + 3e3);
-check(seen.visits === 1 && !due(touch(seen, start + HALF + 6e3), start + HALF + 9e3, HALF), 'only once');
+check(seen.visits === 1 && !due(touch(seen, start + HALF + 6e3, REST), start + HALF + 9e3, HALF), 'only once');
 const hour = play(seen, start + HALF + 60e3, start + 2 * HALF + 60e3);
 check(due(hour, start + 2 * HALF + 63e3, HALF) && visit(hour, start + 2 * HALF + 63e3).visits === 2, 'again after the same time');
-const back = play(touch(half, start + HALF + BREAK + 1), start + HALF + BREAK + 60e3, start + 2 * HALF);
-check(back.visits === 0 && !due(back, start + 2 * HALF + 3e3, HALF), 'a break starts over');
+const back = play(touch(half, start + HALF + REST + 1, REST), start + HALF + REST + 60e3, start + 2 * HALF + REST - 60e3);
+check(back.visits === 0 && !due(back, start + 2 * HALF + REST - 57e3, HALF), 'a break starts over');
+const MIN = 60e3, twenty = play(null, start, start + 20 * MIN), two = play(twenty, start + 22 * MIN, start + 30 * MIN), long = play(twenty, start + 40 * MIN, start + 49 * MIN);
+check(due(two, start + 30 * MIN + 3e3, HALF), 'two minutes away change nothing');
+check(!due(long, start + 49 * MIN + 3e3, HALF) && due(touch(long, start + 50 * MIN, REST), start + 50 * MIN + 3e3, HALF), 'twenty minutes away only stop the clock');
+check(long.since === start + 40 * MIN && touch(twenty, start + 40 * MIN, 10 * MIN).from === start + 40 * MIN, 'but the sitting is over, and a shorter rest can be enough');
 check(!due(half, start + HALF + 3e3, 2 * HALF) && due(half, start + HALF + 3e3, HALF / 3) && !due(half, start + HALF + 3e3, 0), 'as long as the settings say, 0 is off');
 const all = HUNTERS.map((_, k) => hunter({ ...seen, visits: k + 1 }));
 check(new Set(all).size === HUNTERS.length && all.every(v => v.head && v.text && v.art), 'nobody comes twice before all were there');

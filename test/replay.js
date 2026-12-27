@@ -123,6 +123,7 @@ for (let seed = 1; seed <= 12; seed++) {
   record(game, done(8, 12, 40.7)); assert.deepEqual(game.results, { 8: [12, 40, 1] });
   record(game, done(8, 15, 20)); assert.deepEqual(game.results, { 8: [12, 20, 2] });
   record(game, done(8, 9, 90)); assert.deepEqual(game.results, { 8: [9, 20, 3] });
+  { const g = { results: { 8: [9, 20, 3] } }; record(g, { ...done(8, 9, 90), mind: 2 }); record(g, done(8, 9, 90)); assert.deepEqual(g.results, { 8: [9, 20, 5, 1] }, 'a win with the AGI counts once'); }
   record(game, { ...done(9, 3, 100), goals: [{ k: 'collect', have: 0, need: 5 }] }); assert.deepEqual(game.results, { 8: [9, 20, 3] });
   record(game, done(8, 9, 90), 1); game.results[7] = [5, 5];   // a node beside the way counts on its own, and a result from before the wins were counted is one
   assert.deepEqual([timesWon(game, 8), timesWon(game, 8, 1), timesWon(game, 7), timesWon(game, 9), timesWon({}, 8)], [3, 1, 1, 0, 0]);
@@ -135,6 +136,7 @@ for (let seed = 1; seed <= 12; seed++) {
   const code = v => 'PWNED1.' + btoa(JSON.stringify(v)), log = history(9, true, 5);
   const save = { game: { seed: 7, log, run: null, results: { 1: [9, 0], 8: [12, 33, 7] } }, best: { level: 9, score: 5 }, awards: [] };
   assert.deepEqual(fromCode(toCode({ ...save, game: { ...save.game, replay: { level: 3, run: {} } } })), save, 'the replay itself stays here');
+  assert(fromCode(code([7, log, 9, 5, [], { 8: [12, 33, 7, 2] }])) && [0, 8, -1].every(n => !fromCode(code([7, log, 9, 5, [], { 8: [12, 33, 7, n] }]))));
   assert(!('results' in fromCode(code([7, log, 9, 5, []])).game));
   assert(!('results' in fromCode(code([7, log, 9, 5])).game));
   for (const bad of [null, 5, 'x', [], [[1, 2]], { 0: [1, 2] }, { 9: [1, 2] }, { x: [1, 2] }, { '01': [1, 2] }, { 1: [1] }, { 1: [1, 2, 0] }, { 1: [1, 2, 1.5] }, { 1: [1, 2, 3, 4] }, { 1: ['1', 2] }, { 1: [1, 100] }, { 1: [-1, 2] }, { 1: [1.5, 2] }, { 1: '<b>' }, { 1: null }]) assert.equal(fromCode(code([7, log, 9, 5, [], bad])), null, JSON.stringify(bad));

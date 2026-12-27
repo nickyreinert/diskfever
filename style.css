@@ -271,9 +271,16 @@ nav:has(#onward:not([hidden])) > :is(#menu, #help) { visibility: hidden; }   /* 
 #over .bars { width: 100%; max-width: 440px; margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
 #over .bars li { display: grid; grid-template-columns: 24px 104px 1fr 62px; align-items: center; gap: 8px; text-align: left; font-size: var(--small); line-height: 1; }
 #over .bars img { width: 24px; height: 24px; }
+#over .places li { grid-template-columns: 120px 1fr 84px; }
+#over .levels li { grid-template-columns: 76px 1fr 150px; }
+#areas { width: 100%; max-width: 440px; display: grid; gap: 12px; }
+.amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.amounts button { min-width: 0; padding: 6px 2px; font-size: var(--small); }
+.amounts button[aria-pressed=true] { background: #ffd447; }
 .bars li > i { height: 14px; }
 .bars i i { display: block; height: 100%; min-width: 2px; background: #ffd447; }
 .bars b { font-weight: 400; text-align: right; }
+.bars small { display: block; margin-top: 2px; color: #ffd447; }
 #over .versus th img { width: 24px; height: 24px; margin-right: 8px; vertical-align: middle; }
 .columns { width: 100%; max-width: 440px; height: 110px; display: flex; align-items: flex-end; gap: 6px; border-bottom: 2px solid #6d5590; }
 .columns span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; }
