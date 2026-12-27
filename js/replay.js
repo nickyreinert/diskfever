@@ -34,21 +34,24 @@ export function before(log, n) {
 // What fills the board of that level, and its node.
 const boardOf = (seed, log, k) => ({ fill: hash(seed, derive(log).crashes, log.filter(e => !aside(e)).length), node: k === undefined ? nodeAt(seed, log, derive(log).level) : armed(log, derive(log).level, stepAt(seed, derive(log).level).nodes[k]) });
 // The board of the level that comes after this log. Things that can also happen during a level (a stage built, a tile explained, a trainer module plugged in)
-// do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level. k: another node than the one on the way.
-export function begin(seed, log, fixed, k) {
-  const p = derive(log), { fill, node } = boardOf(seed, log, k), S = build(p.level, fill, p.cards, fixed ? fixed.built : running(p), fixed ? undefined : node, p.failed, p.tired);
+// do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level. k: another node than the one on the way. rig: see rigOn().
+export function begin(seed, log, fixed, k, rig) {
+  const p = { ...derive(log), ...rig }, { fill, node } = boardOf(seed, log, k), S = build(p.level, fill, p.cards, fixed ? fixed.built : running(p), fixed ? undefined : node, p.failed, p.tired);
   if (!fixed) S.auto = p.auto;
   if (p.charged) S.energy = Math.min(capacity(S), S.energy + CHARGE);
   if (p.cheat && !fixed) S.cheat = p.cheat;
   return S;
 }
-// The one part that is not of that time: the AGI the player owns today comes along, to be used or not. Before SWEEP a level has no coins to charge it.
-const withAGI = ({ log }, run) => run.level < SWEEP || bonus(run) ? run : { ...run, built: [...new Set([...run.built, ...minds(derive(log).built)])] };
+// A replay comes in two ways: with the cards and parts of that time, or with rig: 1 and what the player owns today. What the rig brings. Before SWEEP a level has no coins to charge the AGI, so it stays out.
+export function rigOn(log, level) {
+  const { cards, slots, built, ai, auto } = derive(log);
+  return { cards, slots, ai, auto, built: level < SWEEP ? built.filter(id => !minds(built).includes(id)) : built };
+}
 export const canReplay = ({ seed, log }, n, k) => Number.isInteger(n) && n > 0 && n <= wins(log) && (k === undefined || k !== route(seed, log)[n - 1] && Number.isInteger(k) && !!stepAt(seed, n).nodes[k]);
-export function startReplay(game, n, cheat, k) {   // the running level stays in game.run. A replay has only the cheat that was picked for it
+export function startReplay(game, n, cheat, k, rig) {   // the running level stays in game.run. A replay has only the cheat that was picked for it
   if (!canReplay(game, n, k)) return;
-  const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k);
-  game.replay = { level: n, run: { ...withAGI(game, run), ...(cheat && { cheat }) }, ...(k !== undefined && { k }) };
+  const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k, rig && rigOn(game.log, n));
+  game.replay = { level: n, run: { ...run, ...(cheat && { cheat }), ...(rig && { rig: 1 }) }, ...(k !== undefined && { k }), ...(rig && { rig: 1 }) };
 }
 // Links to a level: #level=83 is the player's own board, #level=83.fill.plan.tilt the board of somebody else, played with the own cards and workshop of that time.
 // They only open what the player has played already, so nobody skips a level with them. A shared board is just for fun: no coins, no best result, no 0days, as the link would give those away.
@@ -69,7 +72,7 @@ export function knows({ log, run }, n) {   // won, or begun
 export function startShared(game, level, shared) {
   if (!knows(game, level)) return;
   const log = before(game.log, level), p = derive(log), { zero, ...run } = build(level, shared.fill, p.cards, running(p), { ...armed(log, level, { seed: shared.plan, tilt: shared.tilt }), story: shared.story });
-  game.replay = { level, run: { ...withAGI(game, run), auto: p.auto }, shared };
+  game.replay = { level, run: { ...run, auto: p.auto }, shared };
 }
 // Score Maxxing: the level won last, also in a replay, goes on in virtual reality, for fun. The board stays as it is and so do the points, but there are no goals and no boss, and every ten moves it gets hotter.
 // It ends with a crash that costs nothing. It lives in game.replay like a replay, with max: 1. game.last is the board at the end of that level.
@@ -79,18 +82,18 @@ export function startMax(game) {
   const { boss, loop, still, twice, trial, soldered, picked, compiled, upsUsed, mind, zero, ...S } = clone(game.last);
   Object.assign(S, { goals: [{ k: 'max' }], moves: 0, heat: 0, heatStep: S.heatStep || build(FROM.heat, 1, [], []).heatStep });   // the first levels have no heat, and it would never end
   settle(S);   // a level can end on a board without any move
-  game.replay = { level: S.level, run: S, max: 1 };
+  game.replay = { level: S.level, run: S, max: 1, ...(S.rig && { rig: 1 }) };
 }
 // Best result per level: [fewest moves, lowest final heat, how often it was won, how often with the AGI (since V2.120, missing for none)], each on its own. Lost bonus games and wins with a trainer do not count.
-export const resultKey = (level, k) => k === undefined ? level : `${level}.${k}`;   // k: a node that was not taken
-export function record(game, S, k = game.replay?.k) {
+export const resultKey = (level, k, rig) => (k === undefined ? level : `${level}.${k}`) + (rig ? 'r' : '');   // k: a node that was not taken. rig: a list of its own, or the old bests would be worth nothing
+export function record(game, S, k = game.replay?.k, rig = game.replay?.rig) {
   if (!won(S) || S.cheat) return;
-  const key = resultKey(S.level, k), [moves, heat] = (game.results ||= {})[key] || [Infinity, Infinity];
+  const key = resultKey(S.level, k, rig), [moves, heat] = (game.results ||= {})[key] || [Infinity, Infinity];
   const mind = (game.results[key]?.[3] || 0) + (S.mind > 0);
-  game.results[key] = [Math.min(moves, S.moves), Math.min(heat, bonus(S) ? 0 : Math.max(0, Math.floor(S.heat))), timesWon(game, S.level, k) + 1, ...(mind ? [mind] : [])];
+  game.results[key] = [Math.min(moves, S.moves), Math.min(heat, bonus(S) ? 0 : Math.max(0, Math.floor(S.heat))), timesWon(game, S.level, k, rig) + 1, ...(mind ? [mind] : [])];
 }
-export function timesWon({ results = {} }, level, k) {   // counted since V2.78, a result from before is one win
-  const result = results[resultKey(level, k)];
+export function timesWon({ results = {} }, level, k, rig) {   // counted since V2.78, a result from before is one win
+  const result = results[resultKey(level, k, rig)];
   return result ? result[2] ?? 1 : 0;
 }
 export const clean = result => !!result && result[1] < CLEAN;

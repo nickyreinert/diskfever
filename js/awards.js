@@ -60,5 +60,5 @@ export const AWARDS = [
   { id: 'pwned', metal: 2, name: 'Pwned', text: 'Defeat the admin.', test: ({ p }) => p.level > FROM.finale },
 ];
 // The 0days count on their own, but are kept in the same list of the save.
-export const HIDDEN = ZERODAYS.map(({ id, name, text, hint, cells }) => ({ id, name, text, hint, cells, secret: true, test: ({ steps }) => steps.some(q => q.k === 'zero' && q.id === id) }));
+export const HIDDEN = ZERODAYS.map(({ id, level, name, text, hint, cells }) => ({ id, level, name, text, hint, cells, secret: true, test: ({ steps }) => steps.some(q => q.k === 'zero' && q.id === id) }));
 export const earned = (list, awards) => list.filter(a => awards.includes(a.id)).length;

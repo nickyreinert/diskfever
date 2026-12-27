@@ -48,7 +48,7 @@ assert(!d.fired.cross);
 }
 {   // how often each level was played
   const log = [{ win: 1 }, { crash: 1 }, { crash: 1 }, { win: 1 }, { lost: 3, tries: [2, 3, 3] }, { crash: 1 }];
-  assert.deepEqual(visits(log, { 2: [5, 5, 4, 1], 1: [3, 3, 3], 2.1: [4, 4, 2, 1] }, { 1: 2 }), { 1: { won: 3, crashed: 2, mind: 0 }, 2: { won: 6, crashed: 3, mind: 2 }, 3: { won: 0, crashed: 3, mind: 0 } });
+  assert.deepEqual(visits(log, { 2: [5, 5, 4, 1], 1: [3, 3, 3], 2.1: [4, 4, 1, 1], '2r': [1, 1, 1] }, { 1: 2 }), { 1: { won: 3, crashed: 2, mind: 0 }, 2: { won: 6, crashed: 3, mind: 2 }, 3: { won: 0, crashed: 3, mind: 0 } });
   assert.deepEqual(visits([{ start: 2 }, { win: 1 }, { win: 1 }, { win: 1 }]), { 3: { won: 1, crashed: 0, mind: 0 } }, 'skipped levels were not played');
 }
 
