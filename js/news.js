@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.112', 'The menu shows your points only once, at the top, with those of the running level.'],
   ['2.111', 'The menu is tidier: the buttons for the level in one row, Game modes in a row of its own.'],
   ['2.110', 'A shared level now says if it is played in story or arcade mode. The statistics count the levels you won in each, Compare shows it, and records from story mode are marked.'],
   ['2.109', 'Story mode: half the heat, bosses half as strong, and no padlocks, scanners, warning windows or anything else that blocks your tiles. Arcade mode is the full game as you know it. The switch is in the settings, and Atto asks you at the next boss fight.'],

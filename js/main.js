@@ -1085,7 +1085,7 @@ function title() {
     share: s && key(1, 'link', 'Share level', signs.share),
     modes: key(modes().length, 'modes', 'Game modes', signs.modes),
   };
-  menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, entry(begun, 'back', 'Back'), {
+  menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, entry(begun, 'back', 'Back'), {
     ...ABOUT, go: resume, back: resume, restart: askRestart, explain: aboutLevel, link: sendLevel, modes: modeMenu });
 }
 function aboutLevel() {
