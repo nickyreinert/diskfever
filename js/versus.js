@@ -10,6 +10,7 @@ export const FACTS = [
   { id: 'parts', name: 'Rig', show: n => STAGES[n - 1]?.[0].name || 'None' }, { id: 'cards', name: 'Card ranks' }, { id: 'coins', name: 'Coins mined' },
   { id: 'tiles', name: 'Tiles cleared' }, { id: 'chain', name: 'Longest chain', show: n => `×${n}` }, { id: 'burst', name: 'Best move' },
   { id: 'moves', name: 'Moves', idle: true }, { id: 'time', name: 'Time played', show: hours, idle: true }, { id: 'crashes', name: 'Crashes', less: true }, { id: 'secrets', name: '0days', show: n => `${n} of ${HIDDEN.length}` },
+  { id: 'easy', name: 'Won in story mode', idle: true },
 ];
 export function cleanName(text) {   // half an emoji is dropped, and an umlaut or emoji takes several letters in the link
   const list = [...String(text).replace(/\p{Cs}/gu, '').replace(/[\s.]+/g, ' ').trim()].slice(0, MAX_NAME);
@@ -19,7 +20,7 @@ export function cleanName(text) {   // half an emoji is dropped, and an umlaut o
 // p: see derive(). main: the statistics of the main game, which only exist since V2.
 export function facts(name, p, awards, main = {}) {
   const { tops = {} } = main;
-  return { name: cleanName(name), level: p.level, score: p.score, awards: earned(AWARDS, awards), parts: p.built.length, cards: p.cards.length, coins: p.mined, tiles: main.tiles || 0, chain: tops.chain?.value || 0, burst: tops.burst?.value || 0, moves: main.moves || 0, time: Math.round(main.time || 0), crashes: p.allCrashes, secrets: earned(HIDDEN, awards) };
+  return { name: cleanName(name), level: p.level, score: p.score, awards: earned(AWARDS, awards), parts: p.built.length, cards: p.cards.length, coins: p.mined, tiles: main.tiles || 0, chain: tops.chain?.value || 0, burst: tops.burst?.value || 0, moves: main.moves || 0, time: Math.round(main.time || 0), crashes: p.allCrashes, secrets: earned(HIDDEN, awards), easy: p.easy };
 }
 export const toLink = (me, page) => page + PREFIX + [encodeURIComponent(me.name), ...FACTS.map(f => me[f.id].toString(36))].join('.');
 export function fromLink(text) {   // null unless every number is one
