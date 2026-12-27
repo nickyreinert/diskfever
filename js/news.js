@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.107', 'Tap away a message on the board, and the rest of that move stays quiet. After three times the game offers to turn the messages off. They are in the settings, too.'],
   ['2.106', 'Warning windows are explained better: they add no heat, but you cannot swap the tiles below them, and they multiply until the last one is closed.'],
   ['2.105', 'During a replay the map leads back to your own level again: the button names it, and before the replay ends you are asked.'],
   ['2.104', 'Surprise me: under Game modes it starts any game with any settings, and on the page of a game it rolls the dice for that one. Random replay brings back any level you have won.'],

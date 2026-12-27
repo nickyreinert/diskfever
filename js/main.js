@@ -961,8 +961,8 @@ function settings() {
   if (roll.fast) { roll.fast = false; opts.tempo = roll.tempo; }   // a playback at double speed is no setting
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
-  const main = !DAILY && !BOOK && !CHALLENGE, ids = ['music', 'sfx', 'slow', ...(canBuzz ? ['vibrate'] : []), ...(main ? ['asks'] : [])];
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div>${main && !save.game.replay ? `<h3><button class="version" data-do="version">Pwned V${VERSION}</button></h3>
+  const main = !DAILY && !BOOK && !CHALLENGE, ids = ['music', 'sfx', 'messages', 'slow', ...(canBuzz ? ['vibrate'] : []), ...(main ? ['asks'] : [])];
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('messages', 'Messages', 'What a move did, on the board')}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div>${main && !save.game.replay ? `<h3><button class="version" data-do="version">Pwned V${VERSION}</button></h3>
     <div class="grid three"><button data-do="code">Save code</button>${entry(save.game.log.length || S(), 'reset', 'New game')}<button data-do="news">What's new</button>${entry(install, 'install', 'Install app')}</div>` : ''}<div class="bar"><button data-do="back">Back</button></div>`, {
     back: title, code: saveCode, reset: askReset, news: () => whatsNew(NEWS, settings),
     version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } },
@@ -1315,6 +1315,15 @@ function finish() {
     if (news) wireTired();
   }, 1100);
 }
+// Whoever taps away the messages of a move HUSHES times is asked once whether they are wanted at all. opts.hushed counts, one more than that: asked already.
+const HUSHES = 3;
+function offerSilence() {
+  if (opts.hushed !== HUSHES || !opts.messages || !S() || CHALLENGE === 'duel' || !$('over').hidden) return;   // a duel does not wait
+  clearTimeout(idle);
+  opts.hushed++; storeOpts(save);
+  const done = () => { close(); rest(); };
+  screen(`<h2>Turn the messages off?</h2><p>You have tapped them away ${HUSHES} times: the texts on the board that tell what a move did. You can change this at any time in the settings.</p><div class="bar"><button data-do="back">Keep them</button><button class="go" data-do="off">Turn off</button></div>`, { back: done, off: () => { opts.messages = false; storeOpts(save); done(); } });
+}
 async function run(act) {   // act: what the player does, see perform in record.js
   const from = S(), { S: after, steps, paid } = from.table ? arena.make(from, act) : perform(from, mode(), act), { rec } = slot();
   busy = true; hideTip(); clearTimeout(idle); view.ui.hint = null; view.ui.best = null; view.ui.sel = -1; tool = null; view.ui.aim = false;
@@ -1327,7 +1336,7 @@ async function run(act) {   // act: what the player does, see perform in record.
   if (CHALLENGE === 'duel') arena.moved(steps);
   const got = earn(after, steps[0].k === 'mind' ? [] : steps), changed = steps.some(q => q.k === 'phase');
   await view.play(steps, q => hud(q.S, q.chain));
-  if (steps.some(q => q.k === 'boss') && !E.won(after)) view.announce(`Weak spot now: ${NAME[after.boss.weak]}`);
+  if (steps.some(q => q.k === 'boss') && !E.won(after)) view.tell(`Weak spot now: ${NAME[after.boss.weak]}`);
   hud(after); say(paid ? `Order filled: ${num(paid)} extra points.` : defaultTip(after));
   if (paid) audio.play('made');
   if (E.bonus(after) ? E.bonusOver(after) : E.won(after) || E.crashed(after)) finish(); else rest();
@@ -1338,6 +1347,7 @@ async function run(act) {   // act: what the player does, see perform in record.
   if (S() && steps.some(q => q.k === 'armed') && !progress().met.includes('loop')) { news.push(loopHelp()); save.game.log.push({ met: 'loop' }); store(save); }
   if (got.some(a => a.secret) && earned(HIDDEN, save.awards) === 1) news.push(...ZERODAY);
   if (S() && news.length) guide.show(after, news, () => { rest(); $('board').focus({ preventScroll: true }); });
+  else if (!got.length) offerSilence();
 }
 function rest() {   // hint at a move after 8 idle seconds, the assistant marks a strong one right away
   clearTimeout(idle);
@@ -1468,7 +1478,9 @@ function dig(held) {
 }
 $('board').addEventListener('pointerdown', e => {
   audio.start();
-  if (view.hush(view.cellAt(e)) || locked()) return;
+  const { covers, hit } = view.hush(view.cellAt(e));
+  if (hit && (covers || busy) && (opts.hushed || 0) < HUSHES) { opts.hushed = (opts.hushed || 0) + 1; storeOpts(save); if (!locked()) offerSilence(); }   // otherwise the tap was meant for the tile below
+  if (covers || locked()) return;
   if (!S().mini) {
     if (e.button === 2 || e.ctrlKey) return;   // contextmenu follows
     const i = view.cellAt(e);
