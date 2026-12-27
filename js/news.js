@@ -1,6 +1,7 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
-  ['2.126', 'Replays are easier to choose: a switch between my rig and back then tells what each one means, and only the red button starts. After a replay, a second switch picks the level that comes next.'],
+  ['2.127', 'After a replay there are two ways on: the next level, played the same way, or out of the replays. My rig or back then is picked once, at the start.'],
+  ['2.126', 'Replays are easier to choose: a switch between my rig and back then tells what each one means, and only the red button starts.'],
   ['2.125', 'After a replay you see all your wins of that level side by side: when, how many moves, heat, time, points, and whether the AGI helped. The best of each column is yellow.'],
   ['2.124', 'Two ways to replay a level: as back then, with the cards and parts you had, or with my rig, with everything you own today. The AGI is part of the rig. Each way keeps its own best results, and the coins go home from both. The hints for the 0days tell more about the number behind them.'],
   ['2.123', 'A replay ends like the level itself: the window with your points and coins comes up on the board, and Score Maxxing goes on with it. That works for every level you have won.'],

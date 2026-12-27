@@ -32,7 +32,7 @@ import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { rigOn, WAYS, switchOf, waySwitch, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, resultText, pays, sentHome, timesWon, wins } from './replay.js';
+import { rigOn, WAYS, waySwitch, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, resultText, pays, sentHome, timesWon, wins } from './replay.js';
 import { STAYS, GIFT_FROM, RETIRED } from './secrets.js';
 import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
 import { trail as trailArt } from './trail.js';
@@ -447,24 +447,15 @@ function follow({ level, shared: board }) {
   if (board) return screen(`<h2>Level ${level}</h2><p>Somebody shared this board with you, in ${board.story ? 'story' : 'arcade'} mode. You play it with your own cards and rig, just for fun: no coins, and nothing is lost.</p>${bar('Play')}`, { back, go: () => leaving(() => shared(level, board), back, true) });
   level > wins(save.game.log) ? title() : offerReplay(level, back);   // the level that runs
 }
-function offerReplay(n, back) {
-  switches(`<h2>Level ${n}</h2><p>Play it again, in ${storyOf(before(save.game.log, n)) ? 'story' : 'arcade'} mode.</p>`, { again: { does: `Replay level ${n}`, go: rig => leaving(() => replay(n, undefined, undefined, rig), back, true) } }, 'again', opts.rig, back);
+function offerReplay(n, back, rig = opts.rig) {   // the way is picked first and stays for all levels that follow. Only the red button starts
+  screen(`<h2>Level ${n}</h2><p>Play it again, in ${storyOf(before(save.game.log, n)) ? 'story' : 'arcade'} mode.</p><div class="bar"><div class="rigs">${waySwitch(rig)}</div><button data-do="back">Back</button><button class="go" data-do="go">Replay level ${n}</button></div>`,
+    { back, way: id => { rig = +id; $('over').querySelector('.rigs').innerHTML = waySwitch(rig); $('over').querySelector(`.rigs [data-id="${id}"]`).focus({ preventScroll: true }); }, go: () => { opts.rig = rig; store(save); leaving(() => replay(n, undefined, undefined, rig), back, true); } });
 }
-// A page where something is picked first, and only the red button starts it. goes: { name, does: what the red button says, go(rig), fixed: see waySwitch() }. to: what is picked at first
-function switches(html, goes, to, rig, back) {
-  const list = Object.entries(goes).filter(([, q]) => q), bar = () => `${list.length > 1 ? switchOf('to', list.map(([id, q]) => [id, q.name]), to) : ''}${waySwitch(rig, goes[to].fixed)}<button data-do="back">Back</button><button class="go" data-do="go">${goes[to].does}</button>`;
-  const pick = (what, id) => { const o = $('over').querySelector('.bar'); o.innerHTML = bar(); o.querySelector(`[data-do=${what}][data-id="${id}"]`).focus({ preventScroll: true }); };
-  screen(`${html}<div class="bar">${bar()}</div>`, { back, to: id => { to = id; pick('to', id); }, way: id => { rig = +id; pick('way', id); }, go: () => { if (!goes[to].fixed) { opts.rig = +!!rig; store(save); } goes[to].go(rig); } });
-}
-// After a replay: the same level, the next one, any one, or the own game. again: what is special about playing the same one once more
-function whatNext(html, s, again, rig, first) {
-  const { log } = save.game, own = derive(log).level, page = to => switches(html, {
-    again: { name: 'Again', does: 'Play again', ...again },
-    next: s.level < wins(log) && { name: `Level ${s.level + 1}`, does: `Replay level ${s.level + 1}`, go: rig => leaving(() => replay(s.level + 1, undefined, undefined, rig), () => page('next'), true) },
-    any: { name: 'Random', does: 'Random replay', go: rig => leaving(() => replay(anyWon(), undefined, undefined, rig), () => page('any'), true) },
-    own: { name: `Level ${own}`, does: `Continue level ${own}`, go: backToGame, fixed: 'Your own game goes on.' },
-  }, to, rig, backToMenu);
-  page(first || (s.level < wins(log) ? 'next' : 'own'));
+// After a replay: on to the next level in the same way, or out of the replays. again: plays the same one once more, where that is what comes next
+function afterReplay(html, s, rig, again, extra = '') {
+  const { log } = save.game, next = s.level < wins(log), page = () => screen(`${html}<div class="bar"><button data-do="back">${next || again ? 'Leave replay' : 'Back'}</button>${extra}<button class="go" data-do="go">${again ? 'Play again' : next ? `Replay level ${s.level + 1}` : `Continue level ${derive(log).level}`}</button></div>`,
+    { back: backToMenu, again: maxx, go: again || (next ? () => leaving(() => replay(s.level + 1, undefined, undefined, rig), page, true) : backToGame) });
+  page();
 }
 function sendLevel() {
   const link = shareLevel(save.game, address()), { level, story } = S();
@@ -488,7 +479,7 @@ function maxx() {   // on with the level won last, see startMax()
 }
 function maxOver(s) {
   save.game.replay.run = null; store(save); clearTimeout(idle); audio.play('crash');
-  const done = () => whatNext(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>`, s, { go: maxx, fixed: 'The same board, for points only.' }, s.rig);
+  const done = () => afterReplay(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>`, s, s.rig, undefined, entry(s.level >= wins(save.game.log), 'again', 'Play again'));
   soon(done, 1100);
 }
 function toGame() {   // leaves the replay, which waits if it is not over
@@ -535,9 +526,9 @@ function replayOver(s) {
   if (code) log.push({ mine: code });
   store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash'); flow(code);
   const best = !r.shared && save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
-  const done = () => whatNext(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
+  const done = () => afterReplay(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${r.shared ? '' : runsOf(s, r, won)}`, s,
-  r.shared ? { go: () => shared(s.level, r.shared), fixed: 'The same board as before.' } : { go: rig => replay(s.level, s.cheat, r.k, rig) }, r.shared ? opts.rig : r.rig, won ? undefined : 'again');
+    r.rig, r.shared ? () => shared(s.level, r.shared) : won ? undefined : () => replay(s.level, s.cheat, r.k, r.rig));
   if (asking) { due = done; $('on').focus({ preventScroll: true }); } else soon(done, code ? 1900 : 1100);
 }
 
