@@ -32,11 +32,11 @@ import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { rigOn, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon, wins } from './replay.js';
+import { rigOn, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, resultText, pays, sentHome, timesWon, wins } from './replay.js';
 import { STAYS, GIFT_FROM, RETIRED } from './secrets.js';
 import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
 import { trail as trailArt } from './trail.js';
-import { data, keepData, tally, won as wonMini, lost as lostReplay, clock as clockIn, streak, span, dayOf } from './data.js';
+import { data, keepData, tally, won as wonMini, lost as lostReplay, noteRun, bestOf, clock as clockIn, streak, span, dayOf } from './data.js';
 import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
@@ -499,10 +499,24 @@ function replayMenu() {
     { restart: key(1, 'again', max ? 'Start over' : 'Restart level', signs.restart), share: key(!max && S(), 'link', 'Share level', signs.share), more: key(!max && wins(log), 'another', 'Another one', signs.dice), modes: key(modes().length, 'modes', 'Game modes', signs.modes) }, '<button data-do="back">Back</button>',
     { ...ABOUT, go: () => S() ? enter() : ahead(), again: max ? maxx : board ? () => shared(level, board) : () => replay(level, S()?.cheat, k, rig), another: () => leaving(() => replay(anyWon(), undefined, undefined, rig), title, true), link: sendLevel, modes: modeMenu, back: () => leaving(backToMenu, title) });
 }
+// All won games of a level side by side, kept in the big data. In yellow the best of each column.
+function keepRun(s, key, old) {
+  if (E.won(s) && !s.cheat && !E.bonus(s) && !GOD) remember(d => noteRun(d, key, { at: Date.now(), moves: s.moves, heat: Math.max(0, Math.floor(s.heat)), s: slot().rec?.t, score: s.score, ...(s.mind && { agi: 1 }) }, old));
+}
+function runsOf(s, { k, rig }, won) {   // the way that was played comes first. won: its latest run is the one that just ended
+  const { runs } = data(), when = at => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', '');
+  const cols = [['Moves', 'moves', Math.min, num], ...(s.heatStep ? [['Heat', 'heat', Math.min, v => `${v}°`]] : []), ['Time', 's', Math.min, minutes], ['Points', 'score', Math.max, num]];
+  return [!!rig, !rig].map((mine, i) => {
+    const list = runs[resultKey(s.level, k, mine)];
+    if (!list) return '';
+    const tops = cols.map(([, id, least]) => bestOf(list, id, least));
+    return `<h3>${mine ? RIG : THEN}</h3><table class="versus runs"><tr><td></td>${cols.map(([name]) => `<th>${name}</th>`).join('')}</tr>${list.toReversed().map((q, n) => `<tr${!i && !n && won && !s.cheat ? ' class="latest"' : ''}><th>${q.at ? when(q.at) : q.n > 1 ? `Best of ${q.n}` : 'Before'}${q.agi ? `<img src="${url(toolArt.mind)}" alt="with the AGI" title="With the AGI">` : ''}</th>${cols.map(([, id, , show], c) => `<td${q[id] === tops[c] && list.length > 1 ? ' class="best"' : ''}>${q[id] === undefined ? '–' : show(q[id])}</td>`).join('')}</tr>`).join('')}</table>`;
+  }).join('');
+}
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k, r.rig), old = results[key], won = E.won(s), asking = asks(s);
   if (asking) { ask(s); keepLast(s); }
-  if (!r.shared) record(save.game, s);
+  if (!r.shared) { record(save.game, s); keepRun(s, key, old); }
   if (!won && !r.shared) remember(d => lostReplay(d, s.level));
   r.run = null;
   const code = r.shared ? 0 : sentHome(log, s);
@@ -510,7 +524,7 @@ function replayOver(s) {
   store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash'); flow(code);
   const best = !r.shared && save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
   const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
-    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
+    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${r.shared ? '' : runsOf(s, r, won)}
     <div class="bar"><button data-do="back">Back</button>${entry(s.level < wins(log), 'onward', `Replay level ${s.level + 1}`)}<div class="grid three"><button data-do="again">Play again</button>${entry(!r.shared, 'other', r.rig ? THEN : RIG)}<button data-do="another">Random level</button></div><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`,
   { back: backToMenu, onward: () => replay(s.level + 1, undefined, undefined, r.rig), another: () => replay(anyWon(), undefined, undefined, r.rig), other: () => replay(s.level, s.cheat, r.k, !r.rig), again: () => r.shared ? shared(s.level, r.shared) : replay(s.level, s.cheat, r.k, r.rig), go: backToGame });
   if (asking) { due = done; $('on').focus({ preventScroll: true }); } else soon(done, code ? 1900 : 1100);
@@ -1367,7 +1381,8 @@ function finish() {
   if (MINI) return miniOver(s);
   if (CHALLENGE) return challengeOver(s);
   const spot = node(progress()), dead = !!KINDS[spot?.kind]?.dead, k = position(save.game.seed, save.game.log).k;
-  save.game.run = null; if (!spot?.more) record(save.game, s, dead ? k : undefined);
+  if (!spot?.more) { const key = resultKey(s.level, dead ? k : undefined), old = save.game.results?.[key]; record(save.game, s, dead ? k : undefined); keepRun(s, key, old); }
+  save.game.run = null;
   if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
     const asking = asks(s);
     if (asking) ask(s);

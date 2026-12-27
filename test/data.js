@@ -60,4 +60,13 @@ assert.deepEqual(t.longest, { s: 61 * 60, day: '2026-12-25' });
 assert.equal(streak(t.days), 3); assert.equal(streak({}), 0); assert.equal(streak({ '2026-03-28': 1, '2026-03-29': 1, '2026-03-30': 1 }), 3, 'the clock change is no gap');
 assert.deepEqual([45, 700, 3700].map(s => span(s).replaceAll('\u00a0', ' ')), ['45 s', '11 min', '1 h 1 min']);
 keepData(t); assert.deepEqual(data(), t); box['pwned.data'] = '{broken'; assert.equal(data().longest.s, 0);
+{   // the wins of a level side by side: the old best comes along, and the best one is never dropped
+  const { noteRun, bestOf } = await import('../js/data.js'), d = data();
+  noteRun(d, '6', { at: 1, moves: 3, heat: 0, s: 20, score: 90 }, [5, 7, 4]);
+  assert.deepEqual(d.runs['6'], [{ moves: 5, heat: 7, n: 4 }, { at: 1, moves: 3, heat: 0, s: 20, score: 90 }]);
+  assert.equal(bestOf(d.runs['6'], 's', Math.min), 20, 'the old one has no time');
+  for (let at = 2; at < 60; at++) noteRun(d, '6', { at, moves: 9, heat: 0, s: 9, score: 1 });
+  assert(d.runs['6'].length === 30 && d.runs['6'].some(q => q.moves === 3) && d.runs['6'].at(-1).at === 59);
+  noteRun(d, '6r', { at: 1, moves: 1 }); assert.equal(d.runs['6r'].length, 1);
+}
 console.log('Big data: ok');

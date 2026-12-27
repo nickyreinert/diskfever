@@ -2,7 +2,7 @@
 import { MAGNET } from './engine.js';
 
 const KEY = 'pwned.data';
-const NONE = { tiles: {}, made: {}, fired: {}, chains: {}, acts: {}, broken: {}, minis: {}, areas: {}, lost: {}, hours: Array(24).fill(0), days: {}, longest: { s: 0 } };   // hours, days, longest: seconds. days: by date. areas: { tiles, cooled, s } for each area of the map, main game and replays, since V2.120. lost: replays that crashed, by level
+const NONE = { tiles: {}, made: {}, fired: {}, chains: {}, acts: {}, broken: {}, minis: {}, areas: {}, lost: {}, runs: {}, hours: Array(24).fill(0), days: {}, longest: { s: 0 } };   // hours, days, longest: seconds. days: by date. areas: { tiles, cooled, s } for each area of the map, main game and replays, since V2.120. lost: replays that crashed, by level
 export const data = () => { try { return { ...structuredClone(NONE), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return structuredClone(NONE); } };
 export const keepData = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* private mode or full: the game goes on without counting */ } };
 
@@ -33,6 +33,14 @@ export function tally(d, before, steps, [act, a, b], area) {   // one move of th
 export const won = (d, k) => add(d.minis, k);   // a mini-game
 export const lost = (d, level) => add(d.lost, level);   // a replay. Crashes of the real game are in the log
 
+// Every won game of a level, to compare them, the oldest first. key: see resultKey() in replay.js. run: { at, moves, heat, s, score, agi }. old: the best result from before V2.125, when only that was kept. It becomes a run without a date, n: best of how many.
+const RUNS = 30;
+export function noteRun(d, key, run, old) {
+  const list = d.runs[key] ||= old ? [{ moves: old[0], heat: old[1], n: old[2] ?? 1 }] : [];
+  list.push(run);
+  if (list.length > RUNS) { const top = bestOf(list, 'moves', Math.min); list.splice(list.findIndex(q => q.moves !== top), 1); }   // the one with the fewest moves stays
+}
+export const bestOf = (list, k, least) => least(...list.map(q => q[k]).filter(v => v !== undefined));
 export const dayOf = date => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(v => String(v).padStart(2, '0')).join('-');
 export function clock(d, seconds, now, since, area) {   // since: when this sitting began. It ends with a break, see agents.js
   const date = new Date(now), day = dayOf(date), s = Math.round((now - since) / 1000);

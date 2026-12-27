@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.125', 'After a replay you see all your wins of that level side by side: when, how many moves, heat, time, points, and whether the AGI helped. The best of each column is yellow.'],
   ['2.124', 'Two ways to replay a level: as back then, with the cards and parts you had, or with my rig, with everything you own today. The AGI is part of the rig. Each way keeps its own best results, and the coins go home from both. The hints for the 0days tell more about the number behind them.'],
   ['2.123', 'A replay ends like the level itself: the window with your points and coins comes up on the board, and Score Maxxing goes on with it. That works for every level you have won.'],
   ['2.122', 'Your AGI comes along into replays, from level 19 on, where there are coins to charge it. The workshop tells when it has to stay out. After a replay you can go on with the level after it, or with a random one.'],
