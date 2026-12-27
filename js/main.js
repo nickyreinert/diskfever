@@ -558,9 +558,9 @@ function startChallenge(setup = S()?.setup) {
   store(save); enter();
 }
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
-// The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in the middle,
-// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, share, more }, as far as a game has a use for them.
-const base = (does, keys = {}) => `<div class="base"><div class="keys">${Object.values(keys).some(Boolean) ? `<div class="extra">${['explain', 'restart', 'share', 'more'].map(k => keys[k] || '').join('')}</div>` : ''}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
+// The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in the middle, the one to the game modes in a row of its own,
+// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, share, more, modes }, as far as a game has a use for them.
+const base = (does, keys = {}) => `<div class="base"><div class="keys">${[['explain', 'restart', 'share', 'more'], ['modes']].map(row => row.map(k => keys[k] || '').join('')).filter(Boolean).map(row => `<div class="extra">${row}</div>`).join('')}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
 const dice = () => key(1, 'surprise', 'Surprise me', signs.dice);   // random settings, on the page of every mode that has some, see surprise.js
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
@@ -1083,7 +1083,7 @@ function title() {
     explain: s && key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain),
     restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart),
     share: s && key(1, 'link', 'Share level', signs.share),
-    more: key(modes().length, 'modes', 'Game modes', signs.modes),
+    modes: key(modes().length, 'modes', 'Game modes', signs.modes),
   };
   menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, entry(begun, 'back', 'Back'), {
     ...ABOUT, go: resume, back: resume, restart: askRestart, explain: aboutLevel, link: sendLevel, modes: modeMenu });
