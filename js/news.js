@@ -1,5 +1,9 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.102', 'The 0days have moved: every one now sits in a level whose number means something, and the hints are riddles about it. Those you have found stay yours. Three are new, and three retired: whoever has them keeps them.'],
+  ['2.101', 'Atto no longer gives a hint by accident: a double tap on Continue also hit the Hint button below it.'],
+  ['2.100', 'How to play and the statistics now also say that the flicker of a 0day lasts longer every time you win its level.'],
+  ['2.99', '0days are explained now: Atto shows you the first one and marks it until you find it. How to play and the statistics say what they are, and the hints how many spots there are.'],
   ['2.98', 'The window after a win says what Score Maxxing is. It is the only place for it now, the map no longer offers it. Settings, After a win turns the window off.'],
   ['2.97', 'NFTs can be sold now, and the market opens with the fourth part of the workshop. Every level you win brings a new offer, mostly a bad one. The top row is the same everywhere: level, points, workshop, map. Game modes is back above the settings, and numbers have plus and minus buttons.'],
   ['2.96', 'The NFTs have a market now: every price changes every second, from a few coins to a fortune, and sometimes to a number you know. You pay what the screen shows when you tap Buy.'],

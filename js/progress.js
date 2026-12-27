@@ -5,7 +5,7 @@ import { SECTOR, slotsAt, TIRED, MAX_TIRED, picksCard, hash } from './levels.js'
 import { card, offers } from './cards.js';
 import { pick, FROM, SERVER, WORLD, NEW, PIXEL } from './engine.js';
 import { AWARDS, HIDDEN } from './awards.js';
-import { PICTURES } from './secrets.js';
+import { PICTURES, RETIRED, zerodayAt } from './secrets.js';
 import { shop, inOrder, part, MAX_CODE } from './workshop.js';
 import { MINIS } from './minis.js';
 import { meme, owned } from './memes.js';
@@ -13,7 +13,7 @@ import { stock, allowed, CHEATS } from './trainer.js';
 import { REGIONS, inWorld } from './world.js';
 import { MAX_NODES, LEGS, FORK_FROM, TRADE } from './map.js';
 const GONE = ['overclock'];   // cards that are no longer in the game. Old saves stay valid, and the slot is free again
-const HELPERS = ['rewind', 'ai', 'mind', 'compiler', 'loop', 'tired'];   // late tools, the zip bomb and tired defense, explained once
+const HELPERS = ['rewind', 'ai', 'mind', 'compiler', 'loop', 'tired', 'zero'];   // late tools, the zip bomb, tired defense and the first 0day, explained once
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
@@ -118,6 +118,7 @@ export function load() {
   const { margin, colour, ...opts } = save.opts;   // from before there was a look. Whoever changed one of them keeps both
   save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, motion: 100, alarm: 30, asks: true, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
+  for (const run of [save.game.run, save.game.last, save.game.replay?.run]) if (run?.zero && zerodayAt(run.level)?.id !== run.zero.id) delete run.zero;   // the 0days have moved to other levels since then
   for (const k of ['run', 'last']) if (save.game[k]?.grid?.some(c => c?.t === PIXEL)) save.game[k] = null;   // a picture of glowing pixels, from before the 0days: the level starts again with a new board
   return save;
 }
@@ -157,6 +158,6 @@ export function fromCode(text) {   // returns null unless every part is valid
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;
     const [seed, log, level, score, awards = [], results] = JSON.parse(atob(clean.slice(PREFIX.length)));
-    return whole(seed) && Array.isArray(log) && log.every(event) && once(log) && log.every((_, i) => allowed(log, i)) && log.every((e, i) => !e.sell || owned(log.slice(0, i)).some(q => q.nft === e.sell)) && inOrder(log.flatMap(e => e.build || [])) && whole(level) && whole(score) && Array.isArray(awards) && awards.every(id => [...AWARDS, ...HIDDEN].some(a => a.id === id) || PICTURES.includes(id)) && scores(results, level) ? { game: { seed, log, run: null, ...(results && { results }) }, best: { level, score }, awards } : null;
+    return whole(seed) && Array.isArray(log) && log.every(event) && once(log) && log.every((_, i) => allowed(log, i)) && log.every((e, i) => !e.sell || owned(log.slice(0, i)).some(q => q.nft === e.sell)) && inOrder(log.flatMap(e => e.build || [])) && whole(level) && whole(score) && Array.isArray(awards) && awards.every(id => [...AWARDS, ...HIDDEN, ...RETIRED].some(a => a.id === id) || PICTURES.includes(id)) && scores(results, level) ? { game: { seed, log, run: null, ...(results && { results }) }, best: { level, score }, awards } : null;
   } catch { return null; }
 }
