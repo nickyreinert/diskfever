@@ -172,14 +172,14 @@ for (let seed = 1; seed <= 12; seed++) {
 // Score Maxxing: the last board goes on without goals and boss, gets hotter, ends only with a crash and leaves the log alone
 {
   const { startMax, canMax } = await import('../js/replay.js'), { crashed } = await import('../js/engine.js');
-  for (const n of [12, 30, 58, 66, 100]) {
+  for (const n of [1, 2, 5, 12, 30, 58, 66, 100]) {
     const log = history(n + 1, true, 4), last = { ...begin(4, history(n, true, 4)), score: 777, heat: 95, moves: 30 }, game = { seed: 4, log, run: null, last }, was = JSON.stringify([log, last]);
     startMax(game);
     let T = game.replay.run;
     assert.deepEqual([T.score, T.heat, T.moves, T.boss, won(T), game.replay.level], [777, 0, 0, undefined, false, n]);
     for (let k = 0; !crashed(T); k++) { assert(k < 2000 && moves(T).length, `level ${n} goes on`); T = move(T, ...moves(T)[k % moves(T).length]).S; }
     assert(T.score > 777 && !won(T) && JSON.stringify([log, last]) === was);
-    assert(!canMax({ ...game, log: log.slice(0, 4) }) && !canMax({ seed: 4, log }));
+    assert(!canMax({ ...game, log: log.slice(0, 4), last: { ...last, level: 12 } }) && !canMax({ seed: 4, log }));
   }
 }
 console.log('Replays: same boards, safe return, only coins to farm, best results and save codes: ok');

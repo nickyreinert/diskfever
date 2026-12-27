@@ -91,8 +91,8 @@ const ATTACK = {
   drain: ['Energy drain', n => `Takes ${n} energy from your tools.`], turn: ['Gravity turn', () => 'Tiles then come from another side.'], fire: ['Fire', n => `Sets ${many(n)} on fire.`],
   mail: ['Log files', n => `Writes up to ${n} log files.`], popup: ['Warnings', n => `Opens up to ${n} warning windows.`],
 };
-// After a win in the main game: a window over the tools asks where to go on. The chains go on behind it. It is there for every level Score Maxxing is possible with, and not before the map is. It is the only chance for it: the map does not offer it again.
-const asks = s => E.won(s) && (opts.asks || !$('won').hidden) && mode() === 'main' && !DAILY && !BOOK && !save.game.replay && !E.bonus(s) && s.level >= MAP_FROM && node(progress())?.kind !== 'mystery';
+// After a win in the main game, and in a replay of one of its levels: a window over the tools asks where to go on. The chains go on behind it. It is there for every level Score Maxxing is possible with, and not before the map is. A replay of the level brings it back.
+const asks = s => E.won(s) && (opts.asks || !$('won').hidden) && mode() === 'main' && !DAILY && !BOOK && !save.game.replay?.shared && !save.game.replay?.max && !E.bonus(s) && (save.game.replay || s.level >= MAP_FROM) && node(progress())?.kind !== 'mystery';
 function ask(s) {
   if ($('won').hidden) $('won').querySelector('.gain').textContent = '';
   $('won').hidden = false;
@@ -462,6 +462,7 @@ async function putOnGlasses(s) {
   busy = false; view.announce('Score Maxxing');
   if (save.best.max) rest(); else guide.show(s, VR, rest);
 }
+function keepLast({ tape, rewound, cheat, ...last }) { save.game.last = last; }   // for Score Maxxing
 function maxx() {   // on with the level won last, see startMax()
   if (!canMax(save.game)) return;
   clearTimeout(later); guide.close();
@@ -471,7 +472,7 @@ function maxOver(s) {
   const { log } = save.game;
   save.game.replay.run = null; store(save); clearTimeout(idle); audio.play('crash');
   const done = () => screen(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>
-    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`, { back: backToMenu, again: maxx, go: backToGame });
+    <div class="bar"><button data-do="back">Back</button>${entry(s.level < wins(log), 'onward', `Replay level ${s.level + 1}`)}<button data-do="again">Play again</button><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`, { back: backToMenu, onward: () => leaving(() => replay(s.level + 1), done, true), again: maxx, go: backToGame });
   soon(done, 1100);
 }
 function toGame() {   // leaves the replay, which waits if it is not over
@@ -495,7 +496,8 @@ function replayMenu() {
     { ...ABOUT, go: () => S() ? enter() : ahead(), again: max ? maxx : board ? () => shared(level, board) : () => replay(level, S()?.cheat, k), another: () => leaving(luckyReplay, title, true), link: sendLevel, modes: modeMenu, back: () => leaving(backToMenu, title) });
 }
 function replayOver(s) {
-  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
+  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s), asking = asks(s);
+  if (asking) { ask(s); keepLast(s); }
   if (!r.shared) record(save.game, s);
   if (!won && !r.shared) remember(d => lostReplay(d, s.level));
   r.run = null;
@@ -507,7 +509,7 @@ function replayOver(s) {
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
     <div class="bar"><button data-do="back">Back</button>${entry(s.level < wins(log), 'onward', `Replay level ${s.level + 1}`)}<div class="grid"><button data-do="again">Play again</button><button data-do="another">Random level</button></div><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`,
   { back: backToMenu, onward: () => replay(s.level + 1), another: luckyReplay, again: () => r.shared ? shared(s.level, r.shared) : replay(s.level, s.cheat, r.k), go: backToGame });
-  soon(done, code ? 1900 : 1100);
+  if (asking) { due = done; $('on').focus({ preventScroll: true }); } else soon(done, code ? 1900 : 1100);
 }
 
 // Atto opens the workshop once, with the microcontroller as the first part. Its entry in the log says that the workshop is open.
@@ -1368,7 +1370,7 @@ function finish() {
     const extra = E.bonus(s), bonus = s.mini ? E.won(s) ? 1000 : 0 : s.puzzle ? E.won(s) ? s.moves * 200 : 0 : s.cheat ? 0 : Math.round((100 - s.heat) * 5 * s.level);
     save.game.log.push(extra ? { win: s.score + bonus, ...(s.code >= 0 && { code: s.code }), ...(E.won(s) && bonusGift(s.level)) } : spoils(spot, s, bonus, progress()));
     const p = progress();
-    if (!extra) { const { tape, rewound, cheat, ...last } = s; save.game.last = last; }   // for Score Maxxing
+    if (!extra) keepLast(s);
     save.best = { ...save.best, level: Math.max(save.best.level, p.level), score: Math.max(save.best.score, p.score) };
     store(save); show(earn(), 900); audio.play(extra && !E.won(s) ? 'nope' : 'win');
     say(extra ? E.won(s) ? `Bonus game won: ${num(bonus)} extra points and ${bonusGift(s.level).fix ? 'a backup' : 'a tool charge'}.` : s.mini ? `${E.bonusOver(s) ? 'Too many bad sectors opened.' : `${MINI_NAME[s.mini.k]} skipped.`} No reward this time.` : 'Puzzle skipped. No reward this time.' : s.cheat ? 'Won with a trainer, so there is no cooling bonus.' : s.heatStep && spot.kind !== 'repair' ? `Cooling bonus: ${num(bonus)} points.` : 'Level cleared!');

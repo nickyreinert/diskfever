@@ -2,7 +2,7 @@
 // The nodes on the way that were not taken can be played too, as practice under the same rules. Then the replay also has k, the index of that node.
 // Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run, k }. While the player goes on with the real game it waits in game.parked, see park(),
 // and never writes to the log: no points, cards, backups or achievements. The one exception are the coins, see sentHome(). It only records the best result per level, separately for a node that was not taken.
-import { bonus, capacity, clone, settle, won } from './engine.js';
+import { FROM, bonus, capacity, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';
 import { nodeAt, stepAt, route, armed, CHARGE } from './map.js';
@@ -71,13 +71,13 @@ export function startShared(game, level, shared) {
   const log = before(game.log, level), p = derive(log), { zero, ...run } = build(level, shared.fill, p.cards, running(p), { ...armed(log, level, { seed: shared.plan, tilt: shared.tilt }), story: shared.story });
   game.replay = { level, run: { ...withAGI(game, run), auto: p.auto }, shared };
 }
-// Score Maxxing: the level won last goes on in virtual reality, for fun. The board stays as it is and so do the points, but there are no goals and no boss, and every ten moves it gets hotter.
+// Score Maxxing: the level won last, also in a replay, goes on in virtual reality, for fun. The board stays as it is and so do the points, but there are no goals and no boss, and every ten moves it gets hotter.
 // It ends with a crash that costs nothing. It lives in game.replay like a replay, with max: 1. game.last is the board at the end of that level.
 export const canMax = game => !!game.last && game.last.level <= wins(game.log) + 1;   // after falling back to a save point it is too far ahead
 export function startMax(game) {
   if (!canMax(game)) return;
   const { boss, loop, still, twice, trial, soldered, picked, compiled, upsUsed, mind, zero, ...S } = clone(game.last);
-  Object.assign(S, { goals: [{ k: 'max' }], moves: 0, heat: 0 });
+  Object.assign(S, { goals: [{ k: 'max' }], moves: 0, heat: 0, heatStep: S.heatStep || build(FROM.heat, 1, [], []).heatStep });   // the first levels have no heat, and it would never end
   settle(S);   // a level can end on a board without any move
   game.replay = { level: S.level, run: S, max: 1 };
 }
