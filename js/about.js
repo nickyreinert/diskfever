@@ -1,5 +1,5 @@
 // What is on one cell of the board, in a few words: the tile, its state, and whatever lies above, below or behind it. For the small help next to the finger or the mouse.
-import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, QUBIT, BUFFER, MAX_CHARGE, FLIP, POPUP, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_HEAT, FROM, blocked, bonus, cableCells, capacity, count, fanCool, kin, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
+import { DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, OLD_CODE, PIXEL, STONE, OFF, HOLE, QUBIT, BUFFER, MAX_CHARGE, FLIP, POPUP, MAX_POPUPS, LOOP, TRIAL, COPY, LOG_COOL, RETURN, PIPE, PIPE_COOL, LINK_HEAT, FROM, blocked, bonus, cableCells, capacity, count, fanCool, kin, untilBay, left, linkUp, tray, untilSpread } from './engine.js';
 import { TILE } from './guide.js';
 import { CARDS, levelOf } from './cards.js';
 
@@ -36,7 +36,8 @@ export function about(S, i) {
   if (!c || c.t === HOLE) return [];
   const goal = S.goals.find(g => g.k === 'collect' && g.t === c.t), n = goal ? left(S, goal) : 0;
   return [
-    blocked(S, i) && `Warning window: clear next to it to close it. Another one opens every ${POPUP} moves.`,
+    blocked(S, i) && `Warning window: you cannot swap the tiles below it. It adds no heat. Clear next to it to close it.`,
+    blocked(S, i) && `As long as a window is open, another one opens every ${POPUP} moves, up to ${MAX_POPUPS}.`,
     KIND[c.t]?.(S) || TILE[c.t],
     SPECIAL[c.s]?.(S),
     c.s && c.s !== 'loop' && 'In a match it goes off as well, and you get the match on top.',

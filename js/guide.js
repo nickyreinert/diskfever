@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { SERVER, WORLD, BAY, THINK, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove, left } from './engine.js';
+import { SERVER, WORLD, BAY, THINK, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, MAX_POPUPS, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove, left } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -97,7 +97,7 @@ const TOUR = {
     { text: `Swap a driver CD: for ${TRIAL} moves every match leaves a read head.`, look: kind(CD) },
     { text: 'Pick a good moment.' },
   ],
-  [FROM.popup]: [{ text: `A warning window: clear next to it to close it. It spreads every ${POPUP} moves.`, look: S => cells(S, (c, i) => blocked(S, i)) }],
+  [FROM.popup]: [{ text: `A warning window! It adds no heat, but you cannot swap the tiles below it. Clear next to it to close it. As long as one is open, another one opens every ${POPUP} moves, up to ${MAX_POPUPS}. Close the last one and you have peace.`, look: S => cells(S, (c, i) => blocked(S, i)) }],
   [FROM.isdn]: [
     { text: `Duplex, both sides of the sheet: clear ${CHANNEL}+ tiles left and right in one move. ${BUNDLE_COOL}° cooler, plus energy.` },
     { text: 'The lamps count along.' },
