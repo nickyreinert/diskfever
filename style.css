@@ -183,6 +183,12 @@ nav:has(#onward:not([hidden])) > :is(#menu, #help) { visibility: hidden; }   /* 
 .bar button { min-height: 48px; padding: 0 4px; line-height: .95; }
 /* The last row is the same everywhere: Back at the left, going on at the right, and a place without use stays empty. Whatever else there is to do lies above it. */
 .bar > * { grid-column: 1 / -1; order: -2; }
+.switch { display: flex; padding: 3px; gap: 3px; background: #2f2242; border-radius: 6px; }   /* one of a few is on. Nothing starts here, that is what the red button is for */
+.bar .switch button { flex: 1 1 0; min-width: 0; min-height: 42px; background: none; border-color: transparent; color: #cfc4e2; font-size: var(--small); }
+.bar .switch button[aria-pressed=true] { background: #1b7065; border-color: #4cb8a6 #0b3a38 #0b3a38 #4cb8a6; color: #fff; }
+.rigs { display: grid; gap: var(--gap); }
+.rigs[hidden] { display: none; }
+#over .bar .way { margin: 0; font-size: var(--small); line-height: 1.1; text-align: center; color: var(--quiet); }
 .bar > [data-do=back] { grid-column: 1; order: -1; }
 .bar > :is(.go, .quiet) { grid-column: 2; order: 1; }
 /* The first row on a page. */
