@@ -831,12 +831,12 @@ function show(got, wait = 0) {
 const awarded = a => save.awards.includes(a.id);
 const badges = () => `<section class="badges"><h3>Achievements</h3><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
     <div class="awards">${AWARDS.map(a => `<button class="${awarded(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${awarded(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
-    <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><p>Holes that nobody knows yet, in ten levels. Match where a tile flickers when the level starts, and the badge is yours.</p><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${awarded(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(awarded(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
+    <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><p>Holes that nobody knows yet, in ten levels. Match where a tile flickers when the level starts, and the badge is yours. Every time you win the level, replays too, the flicker lasts longer. After ${STAYS} wins the spot stays marked.</p><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${awarded(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(awarded(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
     <p class="about" role="status">Tap one to see what it is for.</p></section>`;
 function showBadge(id) {
   const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !awarded(a);
   for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-  $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for ${a.cells > 1 ? `${a.cells} flickers` : 'a flicker'} when the level starts, and match exactly there${a.cells > 1 ? ', all in one try' : ''}. Chain reactions do not count. Every win of the level makes it stronger, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}`;
+  $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for ${a.cells > 1 ? `${a.cells} flickers` : 'a flicker'} when the level starts, and match exactly there${a.cells > 1 ? ', all in one try' : ''}. Chain reactions do not count. Every win of the level makes it last longer, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}`;
 }
 async function share(canvas, link) {   // to any app the phone knows, or as a file where that does not work
   const blob = await new Promise(r => canvas.toBlob(r)), file = new File([blob], 'pwned.png', { type: 'image/png' });
@@ -1053,7 +1053,7 @@ function help(back) {
     ${level < E.FROM.virus ? '' : li(tiles[E.SCANNER], `Match next to a scanner to delete it. Every ${E.SLOW} moves (after level ${E.CALM_SCANNER}: every move) the marked tile becomes one.`)}
     ${level < E.FROM.sector ? '' : li(sector[0], 'Firewall: match on top of the bricks to break them.')}
     ${Object.keys(E.NEW).filter(k => level >= E.FROM[k]).map(k => li(tiles[E.NEW[k]], TILE[E.NEW[k]])).join('')}
-    ${level < ZERODAYS[0].level ? '' : li(unknown, '0days: in some levels a tile flickers at the start. Make a match of your own right there for a badge.')}
+    ${level < ZERODAYS[0].level ? '' : li(unknown, '0days: in some levels a tile flickers at the start. Make a match of your own right there for a badge. Every time you win the level, the flicker lasts longer.')}
     ${level < E.FROM.workshop ? '' : li(stages.pc, 'Workshop: your coins buy parts that make you stronger for good.')}
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
     ${progress().found ? li(cartridge, 'Trainer module (attic, mystery nodes): one cheat for one level. Not a clean win.') : ''}
