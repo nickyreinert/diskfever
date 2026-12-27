@@ -305,6 +305,11 @@ nav:has(#onward:not([hidden])) > :is(#menu, #help) { visibility: hidden; }   /* 
 .versus { border-spacing: 18px 6px; text-align: right; }
 .versus th { font-weight: 400; color: var(--quiet); }
 .versus tr > :first-child { text-align: left; }
+.runs { width: 100%; max-width: 440px; border-spacing: 0 2px; }
+.runs :is(th, td) { padding: 4px 6px; white-space: nowrap; }
+#over .runs th img { width: 20px; height: 20px; margin: 0 0 0 6px; }
+.runs .latest > * { background: #3b2b52; color: #fff; }
+.runs .best, .runs .latest > .best { color: #ffd447; }
 .duel { width: 100%; max-width: 440px; border-spacing: 0 2px; font-size: 19px; line-height: 1.1; }
 .duel th, .duel td { padding: 4px 6px; }
 .duel tr:not(:first-child) { background: #2f2242; }
