@@ -118,7 +118,7 @@ In the bar going on is always at the bottom right, also where there is no way ba
 
 Music, effects, the speed of the animations (25 to 200 %) and how much shakes and sparks (motion, 0 to 100 %) are in the settings, which endless, time attack and free play open too. So are the margin between the tiles and the color, 75 % each. In front of the first board a small dialog asks for these two once (`chooseLook()` in `js/main.js`). The clock in the header is always there: its MHz rise during chain reactions, and they follow the speed.
 
-The workshop page shows the cards and the parts. Nothing is sold there: parts are bought on their own, and ranks only come with the card picked every second level.
+The workshop page shows the cards and the parts. Parts are bought on their own, and ranks only come with the card picked every second level. Below them are the NFTs.
 
 ## Music
 
@@ -126,7 +126,7 @@ Eight tracks, each with a name, generated live. Every level starts its own one. 
 
 ## Workshop
 
-It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins. There is one other thing to spend them on, Shuffle where you pick a card: three other cards for 10 coins, twice as much each further time in the same pick (`{ shuffle: coins }` in the log). Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. From V2.76 to V2.92 coins also bought ranks for cards (`{ card: id, coins: n }` in the log), and those stay. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
+It opens at level 19. From then on code (`</>`) takes the place of the chips: a normal tile from the same family. Code mines coins: a match of three gives one, every further tile in it one more, and so do monitors. A blast gives none. When a level is won, the coins are sent home and pay for the next part. A part is bought as soon as there are enough coins. Another thing to spend them on is Shuffle where you pick a card: three other cards for 10 coins, twice as much each further time in the same pick (`{ shuffle: coins }` in the log). Only the server comes in two versions, there the player picks one. In the source and in the log coins are still called `code`. From V2.76 to V2.92 coins also bought ranks for cards (`{ card: id, coins: n }` in the log), and those stay. Levels and recordings from before V2.20 keep their old code tiles (`OLD_CODE`), mined by a match next to them.
 
 | Part | Coins | What it does | Typical level |
 | --- | --- | --- | --- |
@@ -143,6 +143,8 @@ Level 100 stays closed without the AGI (`sealed()` in `js/workshop.js`): only it
 The AI has a switch among the tools. Its position is in the log (`{ ai: 0 }` or `{ ai: 1 }`), and a level knows it by its parts: `ai off` in `built` keeps the place of an AI that is off (`flipAI()` in `js/workshop.js`). Without energy it marks nothing.
 
 The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and coins survive a fall back to the save point, and so does the card picked for the level of the save point.
+
+At the end of the workshop hang ten NFTs (`js/memes.js`), jokes that do nothing. Everybody can save the pictures for free. They are on sale once every part is there, AGI XP included, so nobody slows down the AGI. A buyer gets a certificate (`{ nft: id }` in the log), and a second later it is worth next to nothing. They stay after a fall back to the save point.
 
 ## Zip bomb
 
@@ -291,6 +293,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/office.js`: the office as a picture: the map of the whole way, and the closing scene
 - `js/replay.js`: boards of earlier levels, best results
+- `js/memes.js`: the NFTs of the workshop: names, prices and pictures
 - `js/workshop.js`: the workshop, from microcontroller to AGI: parts, costs, coins
 - `js/hall.js`: the closing scene of act two
 - `js/world.js`: the 30 regions of act three and what they give. `js/planet.js` draws the map and the globe

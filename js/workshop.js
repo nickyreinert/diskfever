@@ -1,6 +1,7 @@
 // The workshop: code mined in won levels is sent home, where it grows into a rig. When a part has all its code it is finished, and the next, bigger one begins: from a microcontroller up to an AGI, without which nobody beats the admin.
 // Most parts make the solder iron stronger. What they do on the board is in engine.js, code and finished parts are derived in progress.js.
 import { FROM, SERVER, POCKET_COST, THINK, owns, bonus, lasts, left, moves, move, won, crashed } from './engine.js';
+import { meme } from './memes.js';
 
 export const SWEEP = FROM.workshop;   // code counts from this level on
 export const TYPICAL = 14;     // code of an average level, for levels won before it was counted
@@ -40,10 +41,10 @@ export const solderText = ({ built = [], cards = [], soldered }) => part(!solder
 export const mining = n => CPU * Math.max(0, Math.min(n, SERVER.last + 1) - SERVER.first);
 // Chips in the current part and the finished parts, from the log. An event without a count (older saves, given levels) is worth a typical level.
 export function shop(log) {
-  let level = 0, mined = 0, paid = 0;   // paid: for parts, for other cards (shuffle) and for ranks (coins)
+  let level = 0, mined = 0, paid = 0;   // paid: for parts, for other cards (shuffle), for pictures (nft) and for ranks (coins)
   for (const e of log) {
     if ('win' in e) paid = Math.min(paid, mined);   // a price can have gone up since a part was bought: nobody paid more than there was
-    paid += (part(e.build)?.cost || 0) + (e.shuffle || 0) + (e.coins || 0);
+    paid += (part(e.build)?.cost || 0) + (e.shuffle || 0) + (meme(e.nft)?.price || 0) + (e.coins || 0);
     if (!('win' in e)) mined += e.code || e.mine || 0;   // code kept after a fall back to the save point, or mined in a replay
     else if (++level >= SWEEP) mined += (e.code ?? TYPICAL) + mining(level);
   }

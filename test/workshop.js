@@ -8,6 +8,7 @@ import { FULL } from '../js/ai.js';
 import { offers, shuffled, shufflePrice } from '../js/cards.js';
 import { STAGES, SWEEP, TYPICAL, MAX_CODE, part, nextStage, filled, assemble, inOrder, solderText, typical, sealed, running, flipAI, hasSwitch } from '../js/workshop.js';
 import { onTape, rewind } from '../js/rewind.js';
+import { MEMES, resale } from '../js/memes.js';
 
 const SOLDER = E.TOOLS.find(t => t.id === 'solder'), START = E.FROM.workshop;
 const wins = (n, code) => Array.from({ length: n }, () => ({ win: 10, ...(code !== undefined && { code }) }));
@@ -38,6 +39,17 @@ assert.equal(derive([...wins(59), ...builds(['sand', 'silicon'])]).code, (59 - S
   assert.deepEqual([back.level, back.cards, back.code], [26, ['sink', 'sink'], derive([...at25, ...after]).code + 30], 'a rank for a card that is gone is paid back');
   const load = l => fromCode(toCode({ game: { seed: 5, log: l, run: null }, best: { level: 30, score: 9 }, awards: [] }));
   assert(load(log) && [{ coins: 30 }, { card: 'sink', coins: 0 }, { card: 'sink', coins: '30' }, { card: 'sink', coins: 30, out: 'fan' }, { win: 1, coins: 3 }].every(e => !load([...base, e])));
+}
+{   // NFTs: paid from the coins, aside from the way, kept in a fall back and in a save code
+  const base = [...wins(SWEEP - 1), ...wins(90, 40), ...builds(MAIN)], { id, price } = MEMES[0], log = [...base, { nft: id }], p = derive(base), q = derive(log);
+  assert.deepEqual([q.nfts, p.code - q.code, q.level, q.choosing, q.mined], [[id], price, p.level, p.choosing, p.mined]);
+  assert.deepEqual(begin(5, log).grid, begin(5, base).grid, 'the same board');
+  const back = derive(fallBack([...log, { crash: 1 }, { crash: 1 }, { crash: 1 }]));
+  assert.deepEqual([back.nfts, back.code], [[id], q.code], 'neither the picture nor its price comes back');
+  const load = l => fromCode(toCode({ game: { seed: 5, log: l, run: null }, best: { level: 30, score: 9 }, awards: [] }));
+  assert(load(log) && [{ nft: 'no' }, { nft: 1 }, { nft: id, coins: 5 }, { win: 1, nft: id }].every(e => !load([...base, e])));
+  assert.equal(new Set(MEMES.map(m => m.id)).size, MEMES.length);
+  assert(MEMES.every((m, i) => resale(m) < m.price && (!i || m.price > MEMES[i - 1].price)), 'never worth it, and dearer each time');
 }
 // Stages: one more each time, the first is free, prices rise, both boards cost the same
 assert.equal(part('sand').cost, 0);
