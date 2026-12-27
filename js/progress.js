@@ -133,6 +133,12 @@ export function load() {
     delete slot.rec;   // played by two sets of rules
   }
   if (save.game.last?.raid) save.game.last.raid = 2;
+  for (const slot of [save.game, save.game.replay]) if (slot?.run && !slot.run.unaided && !DAILY && !CHALLENGE) {   // a board from before V2.113 goes on with the new rule for zip bombs
+    const { tape, ...run } = slot.run;
+    slot.run = { ...run, unaided: 1 };
+    delete slot.rec;   // played by two sets of rules
+  }
+  if (save.game.last) save.game.last.unaided = 1;
   for (const k of ['run', 'last']) if (save.game[k]?.grid?.some(c => c?.t === PIXEL)) save.game[k] = null;   // a picture of glowing pixels, from before the 0days: the level starts again with a new board
   return save;
 }

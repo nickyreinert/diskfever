@@ -47,6 +47,23 @@ for (const n of LEVELS) {
     }
   }
 }
+// Only what the match builds by itself counts: no step before the last one that counts cleared more than its lines. Boards from before that rule go on as they did.
+let before = 0, now = 0;
+for (const n of [12, 63, 86]) {
+  for (let seed = 0; seed < 150; seed++) {
+    const S = build(n, seed, []), { unaided, ...old } = S;
+    for (const m of E.moves(S)) {
+      const { steps } = E.move(S, ...m), armed = steps.find(q => q.k === 'armed'), was = E.move(old, ...m).steps.find(q => q.k === 'armed');
+      if (was) { before++; assert.equal(was.chain, steps.filter(q => q.k === 'clear' && !q.S.loop).length); }
+      if (!armed) continue;
+      now++;
+      assert(was && armed.chain <= was.chain);
+      const clears = steps.filter(q => q.k === 'clear').slice(0, E.LOOP_CHAIN - 1);
+      assert(clears.every(q => !q.blasts.length), `level ${n}: a blast helped`);
+    }
+  }
+}
+assert(before > now && now > 0, `${now} zip bombs, ${before} before`);
 // Compiler: price, limits, and the kind really stays away
 const tool = E.COMPILER, armed = { ...tool, aim: false }, ranks = n => Array(n).fill('compiler');
 assert(!E.canUse({ ...build(25, 1, []), energy: 20 }, armed));

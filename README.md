@@ -150,7 +150,7 @@ At the end of the workshop hang ten NFTs (`js/memes.js`), jokes that do nothing.
 
 ## Zip bomb
 
-A chain of 5 leaves a zip bomb on a tile where the chain ended. The bomb unpacks only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times. While one lies on the board, an icon next to the energy says so, and a tap on it points at the tile.
+A chain of 5 leaves a zip bomb on a tile where the chain ended. Only what the player's match builds by itself counts: the count stops at the first step that clears more than its lines (`helped()` in `js/engine.js`), and a chain started by special tiles does not count at all. On mirrored boards the copy of the match belongs to it. Boards carry `S.unaided`, recordings from before V2.113 do not and play by the old rule. The bomb unpacks only when the tile is part of a match, or when a blast or tool clears it. A swap alone does nothing to it. Then the tiles that fell in this move fit together three times. While one lies on the board, an icon next to the energy says so, and a tap on it points at the tile.
 
 ## Compiler
 
