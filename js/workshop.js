@@ -86,6 +86,6 @@ export function strong(S, among = moves(S)) {   // among: the moves to choose fr
   const open = s => s.goals.reduce((a, g) => a + left(s, g), 0);
   return among.map(m => {
     const step = move(S, ...m).steps.find(q => q.k === 'clear'), after = step.S;
-    return { m, gain: open(S) - open(after), earns: stock({ ...after, moves: S.moves + 1 }) > stock({ ...S, moves: S.moves + 1 }), cool: S.heat - after.heat, v: (won(after) ? 1000 : crashed(after) ? -1000 : 0) + (open(S) - open(after)) * 2 + (S.heat - after.heat) * (S.heat / 40) + step.made.length + (stock({ ...after, moves: S.moves + 1 }) - stock({ ...S, moves: S.moves + 1 })) * 2 };
+    return { m, after, gain: open(S) - open(after), earns: stock({ ...after, moves: S.moves + 1 }) > stock({ ...S, moves: S.moves + 1 }), cool: S.heat - after.heat, v: (won(after) ? 1000 : crashed(after) ? -1000 : 0) + (open(S) - open(after)) * 2 + (S.heat - after.heat) * (S.heat / 40) + step.made.length + (stock({ ...after, moves: S.moves + 1 }) - stock({ ...S, moves: S.moves + 1 })) * 2 };
   }).sort((a, b) => b.v - a.v)[0];
 }

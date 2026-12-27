@@ -1,5 +1,5 @@
 // Atto, the helper: a paper clip. Explains each feature in the level where it unlocks.
-import { SERVER, WORLD, BAY, THINK, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove } from './engine.js';
+import { SERVER, WORLD, BAY, THINK, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, COPIES, FROM, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, QUBIT, CODE, LINK_HEAT, COPY, LOG_COOL, TRIAL, POPUP, CHANNEL, BUNDLE_COOL, PIPE, PIPE_COOL, FINALE, blocked, phase, TOOLS, STAGGER, SLOW, FLIP, cableCells, moves, canUse, undo, solveMove, left } from './engine.js';
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
@@ -173,6 +173,17 @@ export const WORKSHOP = [
   { text: 'This is our workshop. Now it is one tiny microcontroller, one day it will be an AGI. Every part helps you.', point: 'rig' },
 ];
 
+// What a move takes off the goals, in words: "3 speakers and 2 firewall layers".
+const single = many => ({ mice: 'mouse' })[many] || many.replace(/ies$/, 'y').replace(/ches$/, 'ch').replace(/s$/, '');
+function taken(S, after) {
+  const list = S.goals.flatMap((g, k) => {
+    const rest = left(after, after.goals[k]), n = left(S, g) - rest;
+    const many = { collect: () => NAME[g.t].toLowerCase(), sector: () => 'firewall layers', virus: () => 'scanners', mail: () => 'log files' }[g.k]?.();
+    return n > 0 && many ? [rest ? `${n} ${n === 1 ? single(many) : many}` : `the last ${n === 1 ? single(many) : many}`] : [];
+  });
+  return [list.slice(0, -1).join(', '), list.at(-1)].filter(Boolean).join(' and ');
+}
+
 // A hint for the current board.
 // step: puzzles have levels of help: 1 where to start, 2 the next swap. more: [label, what the next button does].
 export function advice(S, step = 1) {
@@ -191,7 +202,7 @@ export function advice(S, step = 1) {
   const spray = TOOLS.find(t => t.id === 'spray');
   if (S.level >= FROM.tools && S.heat >= 70 && canUse(S, spray)) return { text: `${Math.round(S.heat)}° is risky. You have enough energy for the ice spray.`, point: 'tools' };
   const best = strong(S);
-  const why = best.gain > 0 ? S.boss ? `That deals ${best.gain} damage.` : 'That gets you closer to your goal.' : best.cool > 0 ? 'That cools the PC down.' : best.earns ? 'You can use what it gives you in your next move.' : 'It does not help your goal, but it brings in new tiles.';
+  const why = best.gain > 0 ? S.boss ? `That deals ${best.gain} damage.` : `That takes ${taken(S, best.after)} off your ${S.goals.length > 1 ? 'goals' : 'goal'}.` : best.cool > 0 ? 'That cools the PC down.' : best.earns ? 'You can use what it gives you in your next move.' : 'It does not help your goal, but it brings in new tiles.';
   const more = S.boss ? ` ${NAME[S.boss.weak]} hurt it most.` : '';
   return { text: `Try swapping these two. ${why}${more}`, look: () => best.m };
 }
