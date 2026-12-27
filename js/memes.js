@@ -1,5 +1,5 @@
 // The NFTs of the workshop: ten jokes as pictures, 48×48 pixels, that do nothing. All drawn for this game, none is a copy of a known picture.
-// Buying one writes { nft: id, coins: price } into the log. draw: p(colour, x, y, w, h), and f, the frame, where there is more than one.
+// Buying one writes { nft: id, coins: price } into the log, selling it { sell: id, coins: offer }. draw: p(colour, x, y, w, h), and f, the frame, where there is more than one.
 import { hash } from './levels.js';
 export const MEME = 48;
 const O = '#1d1428';   // outline
@@ -62,7 +62,7 @@ export const MEMES = [
     round(p, '#1fa35a', 24, 26, 12); p(O, 23, 15, 2, 23); p('#7deba8', 16, 19, 4, 2); p('#7deba8', 15, 21, 2, 3); for (const [x, y] of [[17, 29], [29, 21], [29, 30]]) p('#0f6b3b', x, y, 4, 4);
     p('#d8361f', 12, 24, 24, 4); p('#ff8a70', 12, 24, 24, 1); for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const h = 3 + k; p(O, 23 + s * (k + 2), 25 - (h >> 1), 2, h + 2); p('#ff5a40', 23 + s * (k + 2), 26 - (h >> 1), 2, h); } box(p, '#ffd447', 22, 24, 4, 4);
   } },
-  { id: 'car', save: 'Download', name: 'Downloaded car', text: 'You would not download a car. We did.', draw: p => {
+  { id: 'car', name: 'Downloaded car', text: 'You would not download a car. We did.', draw: p => {
     p('#1b7f7a', 0, 0, 48, 48); box(p, '#c9c9c9', 3, 4, 42, 40); p('#ffffff', 3, 4, 42, 1); p('#ffffff', 3, 4, 1, 40); p('#23489a', 4, 5, 40, 6); p('#ffffff', 6, 7, 14, 2); box(p, '#c9c9c9', 38, 6, 4, 4); p(O, 39, 7, 2, 2);
     p('#ffffff', 5, 13, 38, 21); p('#8d9aa0', 5, 31, 38, 1);
     p(O, 14, 15, 17, 8); p('#d8361f', 15, 16, 15, 6); p('#8df1fb', 16, 17, 6, 5); p('#8df1fb', 24, 17, 5, 5); p(O, 6, 21, 36, 8); p('#d8361f', 7, 22, 34, 6); p('#ff8a70', 7, 22, 34, 1); p('#ffd447', 38, 23, 3, 2); p('#8e1f12', 7, 23, 2, 2); p('#8e1f12', 22, 22, 1, 6); p(O, 24, 24, 3, 1);
@@ -106,3 +106,8 @@ const KNOWN = [42, 101, 256, 404, 640, 1337, 1984, 9001, 10000, 31337, 65535, 21
 const WAVES = [[3600, 0.6], [60, 0.28], [8, 0.1], [1, 0.02]];
 const dice = (...v) => (hash(...v) >>> 0) / 2 ** 32, wave = (k, every, at) => { const n = Math.floor(at / every), part = at / every - n; return dice(k, every, n) * (1 - part) + dice(k, every, n + 1) * part; };
 export const quote = (k, second) => dice(k, 5, Math.floor(second / 5)) < 0.1 ? KNOWN[Math.floor(dice(k, 6, Math.floor(second / 5)) * KNOWN.length)] : Math.max(1, Math.round(10 ** (WAVES.reduce((sum, [every, share]) => sum + share * wave(k, every, second), 0) * 6.4 - 0.7)));
+// The pictures the player has, each with the levels won since it was bought.
+export const owned = log => log.flatMap((e, i) => e.nft && !log.slice(i).some(q => q.sell === e.nft) ? [{ ...e, held: log.slice(i).filter(q => 'win' in q).length }] : []);
+// What somebody offers for picture k. It follows what the player paid, not the price on the market: with that one, waiting for a moment would be enough to get rich.
+// A new offer comes with every level won, none right after buying. One of eight pays more than the picture was, 40% more at best, and each level after the first costs 4% of the price paid.
+export const offer = (paid, held, k, seed, level) => held && Math.max(1, Math.floor(paid * (0.2 + 1.2 * dice(seed, k, level) ** 3 - 0.04 * (held - 1))));

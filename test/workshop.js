@@ -8,7 +8,7 @@ import { FULL } from '../js/ai.js';
 import { offers, shuffled, shufflePrice } from '../js/cards.js';
 import { STAGES, SWEEP, TYPICAL, MAX_CODE, part, nextStage, filled, assemble, inOrder, solderText, typical, sealed, running, flipAI, hasSwitch } from '../js/workshop.js';
 import { onTape, rewind } from '../js/rewind.js';
-import { MEMES, quote } from '../js/memes.js';
+import { MEMES, quote, offer } from '../js/memes.js';
 
 const SOLDER = E.TOOLS.find(t => t.id === 'solder'), START = E.FROM.workshop;
 const wins = (n, code) => Array.from({ length: n }, () => ({ win: 10, ...(code !== undefined && { code }) }));
@@ -42,12 +42,20 @@ assert.equal(derive([...wins(59), ...builds(['sand', 'silicon'])]).code, (59 - S
 }
 {   // NFTs: paid from the coins, aside from the way, kept in a fall back and in a save code
   const base = [...wins(SWEEP - 1), ...wins(90, 40), ...builds(MAIN)], { id } = MEMES[0], log = [...base, { nft: id, coins: 95 }], p = derive(base), q = derive(log);
-  assert.deepEqual([q.nfts, p.code - q.code, q.level, q.choosing, q.mined, q.cards], [[{ nft: id, coins: 95 }], 95, p.level, p.choosing, p.mined, p.cards]);
+  assert.deepEqual([q.nfts, p.code - q.code, q.level, q.choosing, q.mined, q.cards], [[{ nft: id, coins: 95, held: 0 }], 95, p.level, p.choosing, p.mined, p.cards]);
   assert.deepEqual(begin(5, log).grid, begin(5, base).grid, 'the same board');
   const back = derive(fallBack([...log, { crash: 1 }, { crash: 1 }, { crash: 1 }]));
   assert.deepEqual([back.nfts, back.code], [q.nfts, q.code], 'neither the picture nor its price comes back');
+  // sold: the coins come back, once, also after a fall back. Only who has it can sell it
+  const sold = [...log, ...wins(1, 7), { sell: id, coins: 30 }], s = derive(sold), then = derive(fallBack([...sold, { crash: 1 }, { crash: 1 }, { crash: 1 }]));
+  assert.deepEqual([derive(sold.slice(0, -1)).nfts[0].held, s.nfts, s.code - q.code - 30, then.nfts, then.code, s.choosing], [1, [], derive([...base, ...wins(1, 7)]).code - p.code, [], s.code, derive(sold.slice(0, -1)).choosing]);
+  assert.deepEqual(derive([...sold, { nft: id, coins: 9 }]).nfts, [{ nft: id, coins: 9, held: 0 }]);
+  // offers: none at once, and even who waits for the best moment loses on average, but now and then somebody wins
+  assert.equal(offer(1000, 0, 0, 5, 50), 0);
+  const all = Array.from({ length: 20 }, (_, h) => Array.from({ length: 2000 }, (_, seed) => offer(1000, h + 1, seed % 10, seed, 50 + h))), best = all.reduceRight((later, now) => now.reduce((a, v) => a + Math.max(v, later), 0) / now.length, 0), gain = all[0].filter(v => v > 1000).length / 2000;
+  assert(best < 1000 && gain > 0.08 && gain < 0.17 && Math.max(...all.flat()) <= 1400, `${best}, ${gain}`); console.log(`NFTs: 1,000 coins come back as ${Math.round(best)} at best, ${Math.round(gain * 100)}% of first offers win`);
   const load = l => fromCode(toCode({ game: { seed: 5, log: l, run: null }, best: { level: 30, score: 9 }, awards: [] }));
-  assert(load(log) && [{ nft: 'no', coins: 5 }, { nft: id }, { nft: id, coins: 0 }, { nft: id, coins: 5, card: 'fan' }, { win: 1, nft: id, coins: 5 }].every(e => !load([...base, e])));
+  assert(load(log) && load(sold) && !load([...sold, { sell: id, coins: 30 }]) && !load([...log, { sell: id }]) && !load([...log, { sell: id, coins: 0 }]) && !load([...base, { sell: id, coins: 5 }]) && [{ nft: 'no', coins: 5 }, { nft: id }, { nft: id, coins: 0 }, { nft: id, coins: 5, card: 'fan' }, { win: 1, nft: id, coins: 5 }].every(e => !load([...base, e])));
   assert.equal(new Set(MEMES.map(m => m.id)).size, MEMES.length);
   // the market of a day: whole coins, always moving, cheap and dear next to each other
   const day = Array.from({ length: 1440 }, (_, t) => MEMES.map((_, k) => quote(k, 1.8e9 + t * 60))), spread = day.map(l => Math.max(...l) / Math.min(...l)).sort((a, b) => a - b);
