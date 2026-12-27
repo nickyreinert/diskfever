@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.101', 'Atto no longer gives a hint by accident: a double tap on Continue also hit the Hint button below it.'],
   ['2.100', 'How to play and the statistics now also say that the flicker of a 0day lasts longer every time you win its level.'],
   ['2.99', '0days are explained now: Atto shows you the first one and marks it until you find it. How to play and the statistics say what they are, and the hints how many spots there are.'],
   ['2.98', 'The window after a win says what Score Maxxing is. It is the only place for it now, the map no longer offers it. Settings, After a win turns the window off.'],

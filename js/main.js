@@ -224,7 +224,8 @@ function screen(html, handlers, look = '') {
   if (GOD) scrollTo(0, 0);
   (o.querySelector('.go:enabled') || o.querySelector('[data-do=back]') || o.querySelector('button'))?.focus({ preventScroll: true });
 }
-const close = () => { $('over').hidden = true; $('board').focus({ preventScroll: true }); };
+let closed = 0;   // when the last page was closed
+const close = () => { closed = performance.now(); $('over').hidden = true; $('board').focus({ preventScroll: true }); };
 
 // ---------- The two rows of every page ----------
 // Every button is where the thumb expects it. Above, as on the board: the level, the points, the workshop, one action of the page, the map. Below: Back and going on. A place without use stays empty.
@@ -1538,6 +1539,8 @@ $('tracks').addEventListener('beforetoggle', e => {   // right above the player,
 });
 for (const [id, art] of Object.entries(icons)) $(id).insertAdjacentHTML('afterbegin', pic(art));
 if (GOD) document.body.className = 'god';
+// Hint lies where Continue was on the page before: the second half of a double tap is not meant for it.
+$('help').addEventListener('click', e => { if (performance.now() - closed < 600) e.stopImmediatePropagation(); });
 $('help').addEventListener('click', meta(() => {
   audio.start();
   if (locked()) return;
