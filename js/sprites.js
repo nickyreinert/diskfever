@@ -240,6 +240,16 @@ export const signs = {
   skip: sheet(PX, p => { for (const x of [3, 10]) for (let k = 0; k < 7; k++) p('#2a1f1a', x + k, 5 + k, 1, 14 - k * 2); p('#2a1f1a', 18, 5, 3, 14); }),
 };
 
+// The game modes in their list: calendar, a loop without an end, stopwatch, gamepad, crossed swords, a piece of a puzzle. The mini-games have theirs above.
+export const modeArt = {
+  daily: sheet(PX, p => { p('#2a1f1a', 1, 3, 22, 20); p('#fff8e6', 2, 9, 20, 13); p('#d8361f', 2, 4, 20, 5); p('#ff8a70', 2, 4, 20, 1); for (const x of [6, 15]) { p('#2a1f1a', x, 0, 3, 7); p('#c9d3e6', x + 1, 1, 1, 5); } for (const y of [11, 15, 19]) for (const x of [4, 8, 12, 16]) p('#b9ad8c', x, y, 3, 2); p('#d8361f', 11, 14, 5, 4); }),
+  endless: sheet(PX, p => { for (const [c, d] of [['#2a1f1a', 1], ['#d8361f', 0]]) { for (const [x, y, w, h] of [[3, 6, 4, 2], [1, 8, 2, 7], [3, 15, 4, 2], [17, 6, 4, 2], [21, 8, 2, 7], [17, 15, 4, 2]]) p(c, x - d, y - d, w + d * 2, h + d * 2); for (let k = 0; k < 9; k++) for (const x of [7 + k, 15 - k]) p(c, x - d, 7 + k - d, 2 + d * 2, 2 + d * 2); } for (const x of [3, 17]) p('#ff8a70', x, 6, 4, 1); }),
+  timed: sheet(PX, p => { p('#2a1f1a', 9, 0, 6, 3); p('#d8361f', 10, 1, 4, 2); p('#2a1f1a', 11, 3, 2, 2); p('#2a1f1a', 18, 4, 3, 3); for (const [c, d] of [['#2a1f1a', 0], ['#8d9aa0', 1], ['#fff8e6', 3]]) for (const [x, y, w, h] of [[7, 4, 10, 20], [4, 6, 16, 16], [2, 9, 20, 10]]) p(c, x + d, y + d, w - d * 2, h - d * 2); for (const [x, y] of [[11, 8], [11, 19], [6, 13], [17, 13]]) p('#6d624c', x, y, 2, 1); p('#d8361f', 11, 9, 2, 6); p('#d8361f', 13, 13, 3, 2); }),
+  free: sheet(PX, p => { p('#2a1f1a', 1, 6, 22, 13); p('#3f6df0', 2, 7, 20, 11); p('#8fb0ff', 2, 7, 20, 1); p('#fff8e6', 5, 11, 6, 2); p('#fff8e6', 7, 9, 2, 6); p('#ffd447', 14, 12, 3, 3); p('#d8361f', 18, 9, 3, 3); }),
+  duel: sheet(PX, p => { for (const [c, m] of [['#3f6df0', 0], ['#d8361f', 1]]) { const q = (col, x, y, w, h) => p(col, m ? PX - x - w : x, y, w, h); for (let k = 0; k < 14; k++) q('#2a1f1a', 1 + k, 1 + k, 5, 4); for (let k = 0; k < 14; k++) { q('#c9d3e6', 2 + k, 2 + k, 3, 2); q('#fff8e6', 3 + k, 2 + k, 2, 1); } for (let k = 0; k < 7; k++) q('#2a1f1a', 11 + k, 19 - k, 4, 4); for (let k = 0; k < 7; k++) q('#ffd447', 12 + k, 20 - k, 2, 2); q('#2a1f1a', 17, 17, 6, 6); q(c, 18, 18, 4, 4); } }),
+  puzzles: sheet(PX, p => { for (const [c, d] of [['#2a1f1a', 1], ['#1fa35a', 0]]) for (const [x, y, w, h] of [[2, 8, 14, 14], [6, 3, 6, 6], [15, 12, 6, 6]]) p(c, x - d, y - d, w + d * 2, h + d * 2); p('#7deba8', 2, 8, 4, 1); p('#7deba8', 12, 8, 4, 1); p('#7deba8', 6, 3, 6, 1); p('#7deba8', 2, 8, 1, 14); p('#2a1f1a', 6, 18, 6, 5); p('#ddd2b3', 7, 19, 4, 4); }),
+};
+
 // Bosses are security programs: a shield with a pattern, crest and look from the seed, and eyes that watch us.
 export function boss(seed, hurt = false) {
   let h = seed | 1;
