@@ -41,7 +41,7 @@ import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
 import { loot, sheet, page, remarkable, nameOf } from './sheet.js';
-import { STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI, MARKET } from './workshop.js';
+import { minds, SWEEP, STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI, MARKET } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, spent, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
@@ -505,8 +505,8 @@ function replayOver(s) {
   const best = !r.shared && save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
   const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
-    <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`,
-  { back: backToMenu, again: () => r.shared ? shared(s.level, r.shared) : replay(s.level, s.cheat, r.k), go: backToGame });
+    <div class="bar"><button data-do="back">Back</button>${entry(s.level < wins(log), 'onward', `Replay level ${s.level + 1}`)}<div class="grid"><button data-do="again">Play again</button><button data-do="another">Random level</button></div><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`,
+  { back: backToMenu, onward: () => replay(s.level + 1), another: luckyReplay, again: () => r.shared ? shared(s.level, r.shared) : replay(s.level, s.cheat, r.k), go: backToGame });
   soon(done, code ? 1900 : 1100);
 }
 
@@ -1158,7 +1158,7 @@ function help(back) {
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
     ${progress().found ? li(cartridge, 'Trainer module (attic, mystery nodes): one cheat for one level. Not a clean win.') : ''}
     ${progress().built.includes(SWITCH.id) ? li(stages.ai, HELPER.ai.text) : ''}
-    ${progress().built.includes(AI.id) ? li(toolArt.mind, `AGI: mine ${FULL} coins in a level to charge it. A program counts as one move.`) : ''}
+    ${[...progress().built, ...(S()?.built || [])].includes(AI.id) ? li(toolArt.mind, `AGI: mine ${FULL} coins in a level to charge it. A program counts as one move.`) : ''}
     ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Grey tiles are locked. A match opens them.')}
     ${level < E.FROM.raid ? '' : li(tiles[E.DISK], RAID_TEXT)}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'New tiles can come from any side, or from behind.')}
@@ -1207,7 +1207,7 @@ function finishParts(then, done = []) {
   all.length ? finished(all, go) : go();
 }
 const effect = (q, own) => (q.solder ? 'Solder iron: ' : '') + q.text(own);
-const ladder = own => `<ol class="stages">${STAGES.filter(([q]) => !(q.act > progress().level)).map((q, i) => { const it = q.find(v => own.includes(v.id)) || q[0]; return `<li class="${i < own.length ? 'done' : i === own.length ? 'next' : ''}">${pic(stages[it.id])}${it.name}</li>`; }).join('')}</ol>`;
+const ladder = own => `<ol class="stages">${STAGES.filter(q => !(q[0].act > progress().level) || own.includes(q[0].id)).map((q, i) => { const mine = q.find(v => own.includes(v.id)), it = mine || q[0]; return `<li class="${mine ? 'done' : i === own.length && !save.game.replay ? 'next' : ''}">${pic(stages[it.id])}${it.name}</li>`; }).join('')}</ol>`;
 // What was finished and what it does from now on. Several at once only when much code was waiting, as in older saves.
 function finished(ids, then) {
   const own = progress().built, last = part(ids.at(-1)), others = ids.slice(0, -1).map(id => part(id).name);
@@ -1229,16 +1229,16 @@ function workshop(back) {
   const { log } = save.game, open = trades();
   if (open && !derive(log).built.length) log.push({ build: STAGES[0][0].id });   // opened from the menu before Atto explained it
   if (open && filled(derive(log))) return finishParts(() => workshop(back));
-  const p = progress(), own = built(p), stage = open && nextStage(p.built, p.level), solder = own.findLast(id => part(id).solder), have = [...new Set(p.cards)];
+  const p = progress(), idle = save.game.replay && p.level < SWEEP ? minds(derive(log).built) : [], brought = minds(S()?.built || []).filter(id => !p.built.includes(id)), own = [...built(p), ...brought, ...idle], stage = open && nextStage(p.built, p.level), solder = own.findLast(id => part(id).solder), have = [...new Set(p.cards)];
   store(save);
   const detail = id => {
     const c = comboOf(id, p.cards), auto = id === 'fan' && inMain() && !save.game.replay && E.hasAuto(p.level, p.cards);
     markSlot(id);
     $('over').querySelector('.about').innerHTML = `<b>${card(id).name}, ${rankOf(p.cards, id)}:</b> ${cardText(id, levelOf(p.cards, id))}${c ? c.on ? ` <em>${c.name} with ${card(c.partner).name}: ${c.text}</em>` : ` <em class="off">Pairs with ${card(c.partner).name}.</em>` : ''}${auto ? ` <em>Thermostat: ${AUTO_TEXT}</em><button data-do="auto" aria-pressed="${!!p.auto}">Thermostat: ${p.auto ? 'on' : 'off'}</button>` : ''}`;
   };
-  screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? '<p>As it was back then.</p>' : ''}
+  screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? `<p>As it was back then${brought.length ? ', but your AGI comes along' : ''}.</p>` : ''}
     <section class="room"><h3>Cards<small>${have.length} of ${p.slots} slots used</small></h3>${rackOf(p, have, true)}${have.length ? '<p class="about" role="status">Tap a card to see what it does.</p>' : ''}</section>${own.length ? `<section class="room"><h3>Parts${open ? `<small>${pic(coin)}${num(p.code)}</small>` : ''}</h3>${stage ? `<div class="shop">${pic(stages[stage[0].id])}<span>Next: ${stage.map(q => q.name).join(' or ')}, ${num(p.code)} of ${stage[0].cost}</span><i class="life"><i style="width:${Math.min(1, p.code / stage[0].cost) * 100}%"></i></i></div>` : ''}${ladder(own)}
-    <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), own)}</span></li>`).join('')}</ul></section>` : ''}${open ? gallery(p) : ''}
+    <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${idle.includes(id) ? `Only from level ${SWEEP} on. Before that there are no coins to charge it.` : effect(part(id), own)}</span></li>`).join('')}</ul></section>` : ''}${open ? gallery(p) : ''}
     <div id="about" popover>${open ? `<p>${stage ? `Coins buy the next part on their own.${stage.length > 1 ? ' You will pick one of the two.' : ''}` : 'You own every part there is.'}</p>` : ''}<p>A card comes every second level up to 100. The same card again ranks it up.</p>${p.slots < MAX_SLOTS ? `<p>Boss ${sectorOf(p.level) * SECTOR} adds one more slot.</p>` : ''}<button popovertarget="about" popovertargetaction="hide">Got it</button></div>
     <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover(), card: detail,
     auto: () => { switchAuto(); p.auto = +!p.auto; detail('fan'); $('over').querySelector('[data-do=auto]').focus(); },
