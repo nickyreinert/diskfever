@@ -68,19 +68,22 @@ export function createView(canvas, audio, opts, covered) {
       parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 45, s: 1 + Math.random() * 3 | 0, c: Math.random() < 0.3 ? '#fff8e6' : COLOUR[t], life: 0.35 + Math.random() * 0.4 });
     }
   }
-  const float = (text, x, y, c = '#fff8e6', size = 16) => floats.push({ text, x, y, c, size, life: 1 });
+  // The messages of a move. quiet: the player has tapped one away, so the rest of this move says nothing, or they are off in the settings.
+  let quiet = false;
+  const rise = (text, x, y, c = '#fff8e6', size = 16) => floats.push({ text, x, y, c, size, life: 1 }), float = (...what) => { if (!quiet) rise(...what); }, say = (...what) => { if (!quiet) speak(...what); };
   // In a boss fight much happens at once: what has a name goes into one journal, line under line, and each line fades on its own.
   let journal = [];
-  function say(text, x, y, c = '#fff8e6', size = 16) {
-    if (!S?.boss) return float(text, x, y, c, size);
+  function speak(text, x, y, c = '#fff8e6', size = 16) {
+    if (!S?.boss) return rise(text, x, y, c, size);
     if (text.startsWith('Chain ×') && journal.at(-1)?.text.startsWith('Chain ×')) journal.pop();   // one line that counts up
     journal = [...journal, { text, c, life: 1 }].slice(-4);
   }
 
-  function hush(i) {   // a tap on cell i: all messages go away, and the game goes on at once. Tells whether the journal covered that cell
-    const hid = i >= 0 && py(i) < journal.length * 15;
+  function hush(i) {   // a tap on cell i: all messages go away until the next move, and the game goes on at once. covers: the journal covered that cell, hit: there was a message
+    const covers = i >= 0 && py(i) < journal.length * 15, hit = covers || i >= 0 && floats.some(f => Math.abs(px(i) + 13 - f.x) < f.text.length * f.size * 0.25 + 13 && Math.abs(py(i) + 13 - f.y) < f.size / 2 + 13);
+    if (floats.length || journal.length) quiet = true;
     floats = []; journal = []; slow = 1; rush?.();
-    return hid;
+    return { covers, hit };
   }
 
   function hurry() { slow = 1; if (prog) prog.skipped = true; else rushed = true; rush?.(); }
@@ -386,7 +389,7 @@ export function createView(canvas, audio, opts, covered) {
       const { cells: all, open } = next.zero;
       audio.play('award'); buzz(opts, [30, 50, 30]); ui.look = id ? all : cells;
       for (const i of ui.look) burst(i, S.grid[i].t, 14);
-      say(id ? '0day found!' : `0day ${open.length} of ${all.length}`, SIZE / 2, py(cells[0]) < SIZE / 2 ? SIZE * 0.85 : SIZE * 0.15, '#6bffb0', 28);
+      speak(id ? '0day found!' : `0day ${open.length} of ${all.length}`, SIZE / 2, py(cells[0]) < SIZE / 2 ? SIZE * 0.85 : SIZE * 0.15, '#6bffb0', 28);
       await wait(id ? 1500 : 800); ui.look = null;
     },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },
@@ -407,7 +410,7 @@ export function createView(canvas, audio, opts, covered) {
     if (cool > 0) { float(`−${Math.round(cool)}°`, SIZE / 2, SIZE - 30, '#8df1fb', 30); audio.play('cool'); }
   }
   async function play(steps, onStep) {
-    lines = [0, 0]; rushed = false;
+    lines = [0, 0]; rushed = false; quiet = !opts.messages;
     const skip = () => { if (prog && performance.now() - prog.since > 500) prog.skipped = true; };   // the tap that started it does not count
     if (steps[0].k === 'mind') { prog = { n: 0, damage: 0, cool: 0, since: performance.now() }; for (const e of ['pointerdown', 'keydown']) addEventListener(e, skip); }
     for (const [at, q] of steps.entries()) {
@@ -646,5 +649,5 @@ export function createView(canvas, audio, opts, covered) {
     return cx >= 0 && cy >= 0 && cx < W && cy < W ? cy * W + cx : -1;
   };
   const pop = (i, t) => burst(i, t, 9, table.middle(S.mini, i));
-  return { ui, pop, flicker, hush, hurry, tug, drop, tugAt, grab: (i, e) => { const { x, y } = e ? pointAt(e) : {}; grab(i, x, y); }, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, party: table.party, show, arrive, play, refuse, cellAt, announce: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
+  return { ui, pop, flicker, hush, hurry, tug, drop, tugAt, grab: (i, e) => { const { x, y } = e ? pointAt(e) : {}; grab(i, x, y); }, pointAt, gripAt: (p, at) => table.gripAt(S.mini, p, at), cornerOf: d => table.cornerOf(S.mini, d), overTray: table.overTray, party: table.party, show, arrive, play, refuse, cellAt, announce: text => speak(text, SIZE / 2, SIZE / 2, '#ffd447', 24), tell: text => say(text, SIZE / 2, SIZE / 2, '#ffd447', 24) };
 }

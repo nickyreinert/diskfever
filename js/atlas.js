@@ -49,7 +49,7 @@ const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
 const bosses = new Map();   // building a boss level is work, and the map asks for all ten
 const bossOf = (seed, a) => { const id = `${seed},${a}`; if (!bosses.has(id)) bosses.set(id, build(span(a)[1], 1, [], [], stepAt(seed, span(a)[1]).nodes[0]).boss); return bosses.get(id); };
 
-// game, from main.js: screen(), audio, opts, attacks (names), note(), start(node), resume(): on with the level that runs, or with what comes before the next one, menu(), deal(), replay(level, cheat, k), attic(back), trainer({ n, k, again, missed, choice }, back), shop(back), going(): what the button that goes on says, tell(id, at, text): once,
+// game, from main.js: screen(), audio, opts, attacks (names), note(), start(node), resume(): on with the level that runs, or with what comes before the next one, menu(), deal(), replay(level, cheat, k), attic(back), trainer({ n, k, again, missed, choice }, back), shop(back), going(): what the button that goes on says, always about the real game, leaving(go, back): asks before a running replay ends, tell(id, at, text): once,
 // state(): seed, log, progress p, best results, settled: is the current level already chosen or running? pos: position() on the map, way: route(), sides: visited().
 export function createAtlas(over, game) {
   let look, page, marked, layout, moved, going, clock = 0, fresh;   // look: what happens on leaving when the player only looks. page: area on show, 0 for the whole PC. clock, fresh: pictures of the world map since it was opened, and since the last region fell. marked: { n, k, j }, j is the leg of a long way. moved: the map is not opened for the first time, so the arrival in a new area has been shown
@@ -244,7 +244,7 @@ export function createAtlas(over, game) {
       <div class="board">${world ? '<div class="globe">' : ''}<canvas aria-hidden="true"></canvas>${world ? REGIONS.map(region).join('') : page ? steps.flatMap(s => s.nodes.flatMap((q, k) => q.at.map((_, j) => node(s, q, k, j)))).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(hacker, 'class="token"') : ''}${world ? '</div>' : ''}</div>
       <div class="side"><div class="info" aria-live="polite"></div>${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : ''}${world ? `<p class="news"><span>${pic(signs.world)}${new Set(taken).size} of ${REGIONS.length} regions${helps.length ? `: ${helps.join(', ')}` : ''}</span></p>` : ''}${page === SERVER.area ? `<p class="news"><span>${pic(stages.silicon)}${mining(p.level) / CPU} of ${size(page)} CPUs mine for you${p.level > SERVER.first ? `: +${mining(p.level)} coins a win` : ''}</span></p>` : ''}<div class="extras">${page ? '' : `<span class="inside"></span>${now > SECTOR ? `<button data-do="page" data-id="${SERVER.area}">The server</button>${now === WORLD.area ? `<button data-do="page" data-id="${WORLD.area}">The world</button>` : ''}` : ''}`}<button data-do="trainer" hidden>Trainer</button>${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}</div>
         <div class="bar"><button data-do="back">Back</button>${look && !ready ? `<button class="go" data-do="resume">${game.going()}</button>` : mine ? `<button class="go" data-do="ok" disabled>${world ? 'Infiltrate' : 'Confirm'}</button>` : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}${page ? '<button class="go" data-do="again" hidden>Replay</button>' : ''}</div></div>`, {
-      back: mine ? leave : () => open(page ? 0 : now, look), resume: game.resume, deal: game.deal, shop: () => game.shop(() => open(page, look)), ok, again: () => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(areaOf(m.n), look); marked = m; drawArea(); details(); }); },
+      back: mine ? leave : () => open(page ? 0 : now, look), resume: quit(game.resume), deal: game.deal, shop: () => game.shop(() => open(page, look)), ok: quit(ok), again: quit(() => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined)), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(areaOf(m.n), look); marked = m; drawArea(); details(); }); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside
       chief: () => { marked = { n: span(page)[1], k: 0, j: 0 }; game.audio.play('select'); $('.board').scrollTop = 0; drawArea(); details(); },   // on small screens the boss can be out of sight
       about: text => { game.audio.play('select'); $('.about').textContent = text; for (const b of all('.chip')) b.setAttribute('aria-pressed', b.dataset.id === text); $('.info').scrollTop = 0; },
@@ -267,12 +267,16 @@ export function createAtlas(over, game) {
     if (landing) arrive();
   }
   function leave() { moved = false; look ? look() : game.menu(); }
+  const quit = go => () => {   // whatever starts another level from here. The question takes the place of the map, Back brings it back as it was
+    const m = marked, area = page;
+    game.leaving(go, () => { open(area, look); if (m) { marked = m; drawArea(); details(); } });
+  };
   async function ok() {
-    const { pos } = state(), { n, k, j } = marked;
+    const { pos } = state(), { n, k, j } = marked, token = $('.token');
     if (going) return;
     going = true;
     game.audio.play('swap');
-    await walk($('.token'), [n, k, j]);
+    if (token) await walk(token, [n, k, j]);   // none after a question
     going = moved = false;
     game.start(pos.open.length > 1 || inWorld(n) ? k : undefined);
   }
