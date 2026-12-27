@@ -17,7 +17,7 @@ const kind = t => S => cells(S, c => c.t === t);
 const special = S => cells(S, c => c.s || c.t === MAGNET);
 
 // One step: text, plus what to point at (point = page element, look = board tiles).
-export const RAID_TEXT = 'Mirrored screen: the two halves are the same. What you clear on one side goes on the other too.';
+export const RAID_TEXT = 'Mirrored screen: what your match clears on one side goes on the other, too. Chain reactions stay on their side.';
 const TOUR = {
   1: [
     { text: "CONNECT 64000. w00t, you made it! I'm Atto, your h4x0r sensei." },

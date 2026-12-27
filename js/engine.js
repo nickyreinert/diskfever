@@ -368,7 +368,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
     if ((c.t === LOG || blocked(S, i)) && !(c.t === LOG && S.mail && tray(S).includes(i)) && blasts.some(b => b.k !== 'magnet' && b.cells.includes(i))) continue;   // log files and tiles below an warning window survive blasts
     if (c.t === STONE || c.t === QUBIT || (c.t === OFF && wait)) continue;
     done.add(i);
-    if (S.raid && !blocked(S, mirror(i))) queue.push(mirror(i));   // what goes on one disk goes on the other
+    if (S.raid && (turn.chain === 1 || S.raid === 1) && !blocked(S, mirror(i))) queue.push(mirror(i));   // what goes on one disk goes on the other, but chain reactions stay where they are: mirrored as well they hardly end and leave one zip bomb after the other. raid: 1 is a recording from before that
     if (c.lock) { S.grid[i] = { ...c, lock: c.lock - 1 }; gone.push({ i, t: 'lock' }); continue; }
     gone.push({ i, t: c.t });
     if (c.s === 'loop') S.loop = LOOP;
@@ -658,6 +658,7 @@ export const spare = S => S.types.length <= FEW_KINDS || compiles(S) === 0 ? [] 
 export const compiles = S => Math.max(0, count(S, 'compiler') - (S.compiled || []).length);   // uses left. S.compiled: the kinds taken out in this level
 export function canUse(S, tool, i) {
   if (S.energy < toolCost(S, tool)) return false;
+  if (tool.id === 'spray') return Math.round(S.heat) > 0;   // nothing to cool at 0°
   if (tool.id === 'compiler') return tool.aim ? spare(S).includes(S.grid[i]?.t) : spare(S).length > 0;
   return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && ![TERM, HOLE, QUBIT].includes(S.grid[i].t) : reach(S, i).length > 0);
 }

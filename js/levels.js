@@ -39,6 +39,7 @@ export const inServer = n => n >= SERVER.first && n <= SERVER.last;
 const PLAN = { 101: ['trial'], 103: ['hot'], 105: ['mail', 'isdn'], 106: ['lock'], 109: ['bay', 'popup', 'pipe'], 110: ['flip'], 111: ['dark', 'isdn'], 112: ['bay', 'quant'], 113: ['hot', 'lock'], 114: ['dark', 'bay'], 115: ['bay', 'trial'] };
 export const isBoss = n => n % SECTOR === 0 || n === SERVER.last || n === WORLD.last;
 export const isRaid = n => n >= FROM.raid && n !== WORLD.first && [3, 6].includes(n % 10);   // mirrored boards: twice in every ten levels, on endings that are free of bonus games and bosses
+export const MIRRORED = { goal: 1.6, heat: 1.3 };
 export const sectorOf = n => Math.ceil(n / SECTOR);
 export const areaOf = n => inWorld(n) ? WORLD.area : inServer(n) ? SERVER.area : sectorOf(n);   // the place on the map. After the tenth one: the server, then the world
 export const span = a => a === WORLD.area ? [WORLD.first, WORLD.last] : a === SERVER.area ? [SERVER.first, SERVER.last] : [a * SECTOR - SECTOR + 1, a * SECTOR];   // first and last level of an area
@@ -107,7 +108,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
     S.goals.push({ k: 'mini' });
     return S;
   }
-  if (isRaid(n)) S.raid = 1;
+  if (isRaid(n)) S.raid = 2;
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
@@ -210,10 +211,10 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   if (zerodayAt(n) && !isBonus(n)) hide(S, zerodayAt(n));
   aimVirus(S);
   if (has('dark')) { S.lit = Array(N).fill(-GLOW); shine(S, area(pick(S, moves(S))[0], 2)); }   // one move is in the light from the start
-  if (S.raid) {   // one move clears both halves, so there is much more to do: measured with a player who takes the best single move
-    for (const g of S.goals) if (g.k === 'collect') g.need *= 4;
+  if (S.raid) {   // a match clears both halves, so there is more to do: measured with test/human.js, to last as long as the levels around it
+    for (const g of S.goals) if (g.k === 'collect') g.need = Math.round(g.need * MIRRORED.goal);
     S.floor = S.floor.map(f => f && 2);
-    S.heatStep = Math.round(S.heatStep * 1.5);
+    S.heatStep = Math.round(S.heatStep * MIRRORED.heat);
   }
   if (S.heatStep && crashes) S.heatStep = Math.max(2, Math.round(S.heatStep * (1 - tired / 100) ** crashes * 100) / 100);   // not whole degrees: heatPerMove() spreads them over the moves
   return S;

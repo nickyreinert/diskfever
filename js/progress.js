@@ -1,7 +1,7 @@
 // Saved game as a log (stack of events). Level, cards, slots,
 // backups and a pending card choice are derived from it.
 import { cleared } from './log.js';
-import { SECTOR, slotsAt, TIRED, MAX_TIRED, picksCard, hash } from './levels.js';
+import { MIRRORED, SECTOR, slotsAt, TIRED, MAX_TIRED, picksCard, hash } from './levels.js';
 import { card, offers } from './cards.js';
 import { pick, FROM, SERVER, WORLD, NEW, PIXEL } from './engine.js';
 import { AWARDS, HIDDEN } from './awards.js';
@@ -119,6 +119,12 @@ export function load() {
   save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, messages: true, motion: 100, alarm: 30, asks: true, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
   for (const run of [save.game.run, save.game.last, save.game.replay?.run]) if (run?.zero && zerodayAt(run.level)?.id !== run.zero.id) delete run.zero;   // the 0days have moved to other levels since then
+  for (const slot of [save.game, save.game.replay]) if (slot?.run?.raid === 1 && !DAILY && !CHALLENGE) {   // a mirrored board from before V2.108 goes on with the new rules and less to do. What is still open stays open, one tile at least
+    const { tape, ...run } = slot.run;
+    slot.run = { ...run, raid: 2, heatStep: Math.round(run.heatStep * MIRRORED.heat / 1.5), goals: run.goals.map(g => g.k === 'collect' && g.have < g.need ? { ...g, need: Math.max(g.have + 1, Math.round(g.need * MIRRORED.goal / 4)) } : g) };
+    delete slot.rec;   // played by two sets of rules
+  }
+  if (save.game.last?.raid) save.game.last.raid = 2;
   for (const k of ['run', 'last']) if (save.game[k]?.grid?.some(c => c?.t === PIXEL)) save.game[k] = null;   // a picture of glowing pixels, from before the 0days: the level starts again with a new board
   return save;
 }

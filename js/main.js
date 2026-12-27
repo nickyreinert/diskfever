@@ -32,7 +32,7 @@ import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon, wins } from './replay.js';
+import { shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon, wins } from './replay.js';
 import { STAYS, GIFT_FROM, RETIRED } from './secrets.js';
 import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
 import { trail as trailArt } from './trail.js';
@@ -70,7 +70,7 @@ const progress = () => derive(past());
 const built = p => DAILY ? typical(p.level) : p.built;   // daily level: the same workshop for everybody
 const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(hasSwitch(s) ? [SWITCH] : []), ...(hasAI(s) ? [AI] : []), ...(E.count(s, 'compiler') && !E.bonus(s) ? [E.COMPILER] : [])];
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
-const node = p => DAILY || BOOK || CHALLENGE ? undefined : save.game.replay?.k !== undefined ? stepAt(save.game.seed, p.level).nodes[save.game.replay.k] : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
+const node = p => DAILY || BOOK || CHALLENGE || save.game.replay?.shared ? undefined : save.game.replay?.k !== undefined ? stepAt(save.game.seed, p.level).nodes[save.game.replay.k] : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const TAPE = CHALLENGE === 'tape', against = () => save.game.against, watching = () => TAPE && !!save.game.watch;   // against: the recording to watch, or the ghost to play against
 const mode = () => TAPE ? against()?.mode : CHALLENGE || 'main';
 const timeUp = () => S() && mode() === 'timed' && save.game.used >= MODES.timed.limit;
@@ -78,7 +78,7 @@ const locked = () => busy || watching() || guide.open || !$('over').hidden || !S
 
 // ---------- Display ----------
 // Tools for once per level say how far they are, the others what they cost.
-const usable = (s, t) => t === SWITCH ? true : t === AI ? ready(s) : t === REWIND ? taped(s) > 0 : t === E.COMPILER ? E.canUse(s, { ...t, aim: false }) : s.energy >= E.toolCost(s, t);
+const usable = (s, t) => t === SWITCH ? true : t === AI ? ready(s) : t === REWIND ? taped(s) > 0 : t === E.COMPILER || t.id === 'spray' ? E.canUse(s, { ...t, aim: false }) : s.energy >= E.toolCost(s, t);
 const priced = (s, t) => t === SWITCH ? E.thinks(s) : ![AI, REWIND].includes(t) && !(t === E.COMPILER && !E.compiles(s));
 const price = (s, t) => t === SWITCH ? s.cheat === 'energy' ? 0 : E.THINK : E.toolCost(s, t);   // the AI takes it with every move
 const stateOf = (s, t) => t === SWITCH ? E.owns(s, SWITCH.id) ? 'No power' : 'Off' : t === AI ? spent(s) ? 'Done' : ready(s) ? 'Ready' : `${charge(s)}/${FULL}` : t === REWIND ? s.rewound ? 'Done' : `${taped(s)} back` : 'Done';
@@ -100,9 +100,9 @@ function ask(s) {
 }
 // The left and the middle of the upper row, on the board and on every page. s: the running level, there is none between two levels of the main game.
 function whereabouts(s, p) {
-  const level = s?.level ?? p.level, spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(level));
+  const level = s?.level ?? p.level, spot = node(p), { replay: r, results = {} } = save.game, best = r && !r.shared && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(level));
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
-  const [name, detail] = r?.max ? [`Level ${level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${level}`, s?.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(level, spot)}`, s?.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r?.max ? [`Level ${level} in VR`, 'Score Maxxing'] : r ? [`${r.shared ? 'Shared' : r.k === undefined ? 'Replay' : 'Practice'}: level ${level}`, r.shared ? 'Just for fun' : s?.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(level, spot)}`, s?.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   return `<b>${name}</b><span>${detail}</span>`;
 }
 const scored = (s, p) => BOOK ? `<b>${book().solved.size}</b>solved` : MINI ? `<b>${minutes(save.game.used)}</b>time` : `<b>${num(s?.table ? arena.total(s) : CHALLENGE ? s.score : p.score + (s?.score || 0))}</b>${s?.table?.fields ? 'fields' : 'points'}`;
@@ -399,7 +399,7 @@ function greet(s, mapped) {   // jingle, name of the level and what Atto has to 
   if (!s.moves && !view.ui.spots) flicker(s);
   if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MINI ? MINI_NAME[s.mini.k] : MODES[CHALLENGE].name); }
   if (save.game.replay?.max && !s.moves) return putOnGlasses(s);
-  if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
+  if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.shared ? 'Shared level' : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && isEntry(s.level) && theme(areaOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
@@ -431,6 +431,25 @@ function replay(n, cheat, k) {
   if (!canReplay(save.game, n, k)) return;
   clearTimeout(later); guide.close();
   startReplay(save.game, n, cheat, k); store(save); enter();
+}
+function shared(level, board) {   // the board of somebody else, see startShared()
+  clearTimeout(later); guide.close();
+  startShared(save.game, level, board); store(save); enter();
+}
+// Somebody opened a link to a level.
+function follow({ level, shared: board }) {
+  const p = derive(save.game.log), back = title, bar = go => `<div class="bar"><button data-do="back">Back</button><button class="go" data-do="go">${go}</button></div>`;
+  if (!knows(save.game, level)) return screen(`<h2>Level ${level} is locked</h2><p>Links only open levels you have played already. You are at level ${p.level}.</p>${bar(going())}`, { back, go: resume });
+  if (board) return screen(`<h2>Level ${level}</h2><p>Somebody shared this board with you. You play it with your own cards and rig, just for fun: no coins, and nothing is lost.</p>${bar('Play')}`, { back, go: () => leaving(() => shared(level, board), back) });
+  if (level > wins(save.game.log)) return title();   // the level that runs
+  screen(`<h2>Level ${level}</h2><p>Play it again, on your own board of that time.</p>${bar('Replay')}`, { back, go: () => leaving(() => replay(level), back) });
+}
+function sendLevel() {
+  const link = shareLevel(save.game, address()), { level } = S();
+  screen(`<h2>Share level ${level}</h2><p>The link opens this board from its start, for everyone who has played level ${level} already.</p><canvas class="qr" role="img" aria-label="QR code with the link"></canvas>
+    <div class="grid"><button data-do="copy">Copy link</button>${navigator.share ? '<button data-do="share">Share</button>' : ''}</div><p id="result" role="status"></p>
+    <div class="bar"><button data-do="back">Back</button></div>`, { back: title, copy: () => copyLink(link), share: () => navigator.share({ url: link }).catch(() => {}) });   // the player changed their mind
+  drawCode($('over').querySelector('.qr'), link);
 }
 // Into virtual reality, see city.js. Atto explains it as long as nobody has scored in there.
 async function putOnGlasses(s) {
@@ -465,21 +484,22 @@ function backToGame() { endReplay(); next(); }
 function backToMap() { endReplay(); atlas.open(title); }   // where every replay starts
 const banner = () => $('case').classList.toggle('again', !!save.game.replay);   // tells during the whole replay that it is one
 function replayMenu() {
-  const { replay: { level, k, max }, log } = save.game;
-  modePage(max ? 'Score Maxxing' : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, `<button class="go" data-do="go">${going()}</button>`,
-    { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : () => replay(level, S()?.cheat, k), back: backToMap }, { restart: key(1, 'again', max ? 'Start over' : 'Restart level', signs.restart) });
+  const { replay: { level, k, max, shared: board }, log } = save.game;
+  modePage(max ? 'Score Maxxing' : board ? `Shared level ${level}` : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins. Back ends it.</p>` : board ? '<p>The board of somebody else, with your own cards. Just for fun. Back ends it.</p>' : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts. Back ends the replay.</p>`, `<button class="go" data-do="go">${going()}</button>`,
+    { stats: ABOUT.stats, go: () => S() ? enter() : ahead(), again: max ? maxx : board ? () => shared(level, board) : () => replay(level, S()?.cheat, k), link: sendLevel, back: backToMap }, { restart: key(1, 'again', max ? 'Start over' : 'Restart level', signs.restart), share: key(!max && S(), 'link', 'Share level', signs.share) });
 }
 function replayOver(s) {
   const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s);
-  record(save.game, s); r.run = null;
-  const code = sentHome(log, s);
+  if (!r.shared) record(save.game, s);
+  r.run = null;
+  const code = r.shared ? 0 : sentHome(log, s);
   if (code) log.push({ mine: code });
   store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash'); flow(code);
-  const best = save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
+  const best = !r.shared && save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
   const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
     <div class="bar"><button data-do="back">Back</button><button data-do="again">Play again</button><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`,
-  { back: backToMap, again: () => replay(s.level, s.cheat, r.k), go: backToGame });
+  { back: backToMap, again: () => r.shared ? shared(s.level, r.shared) : replay(s.level, s.cheat, r.k), go: backToGame });
   soon(done, code ? 1900 : 1100);
 }
 
@@ -536,8 +556,8 @@ function startChallenge(setup = S()?.setup) {
 }
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
 // The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in the middle,
-// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, more }, as far as a game has a use for them.
-const base = (does, keys = {}) => `<div class="base"><div class="keys">${Object.values(keys).some(Boolean) ? `<div class="extra">${['explain', 'restart', 'more'].map(k => keys[k] || '').join('')}</div>` : ''}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
+// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, share, more }, as far as a game has a use for them.
+const base = (does, keys = {}) => `<div class="base"><div class="keys">${Object.values(keys).some(Boolean) ? `<div class="extra">${['explain', 'restart', 'share', 'more'].map(k => keys[k] || '').join('')}</div>` : ''}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
 const dice = () => key(1, 'surprise', 'Surprise me', signs.dice);   // random settings, on the page of every mode that has some, see surprise.js
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
@@ -707,15 +727,14 @@ function bigData() {
 const real = () => derive(CHALLENGE ? mainLog() : save.game.log);   // the main game as it is now, also from a mode or a replay
 const me = () => { filed(); return factsOf(opts.name || '', real(), save.awards, stats().modes.main); };
 const address = () => location.origin + location.pathname;
+async function copyLink(link) {   // many apps drop the link when a picture comes with it
+  try { await navigator.clipboard.writeText(link); $('result').textContent = 'Link copied.'; } catch { $('result').textContent = link; }
+}
 function invite(back) {
   screen(`<h2>Who is the better h4x0r?</h2><p>Let a friend scan this. Their phone shows both of you side by side.</p><canvas class="qr" role="img" aria-label="QR code with your numbers"></canvas>
     <label class="field">Your name <input id="name" maxlength="12" autocomplete="off" spellcheck="false"></label>
     <label class="field">Their link <input id="link" autocomplete="off" spellcheck="false"></label><div class="grid"><button data-do="copy">Copy link</button><button data-do="share">Share</button></div><p id="result" role="status"></p>
-    <div class="bar"><button data-do="back">Back</button></div>`, { back, copy, share: () => share(shot({ awards: save.awards, best: CHALLENGE ? mainBest() : save.best }, real().level, toLink(me(), address())), toLink(me(), address())) });
-  async function copy() {   // many apps drop the link when a picture comes with it
-    const link = toLink(me(), address());
-    try { await navigator.clipboard.writeText(link); $('result').textContent = 'Link copied.'; } catch { $('result').textContent = link; }
-  }
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, copy: () => copyLink(toLink(me(), address())), share: () => share(shot({ awards: save.awards, best: CHALLENGE ? mainBest() : save.best }, real().level, toLink(me(), address())), toLink(me(), address())) });
   const paint = () => drawCode($('over').querySelector('.qr'), toLink(me(), address()));
   $('name').value = opts.name || ''; paint();
   $('name').addEventListener('input', () => { opts.name = cleanName($('name').value); storeOpts(save); paint(); });
@@ -1041,10 +1060,11 @@ function title() {
   const s = S(), keys = {
     explain: s && key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain),
     restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart),
+    share: s && key(1, 'link', 'Share level', signs.share),
     more: key(modes().length, 'modes', 'Game modes', signs.modes),
   };
   menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, entry(begun, 'back', 'Back'), {
-    ...ABOUT, go: resume, back: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu });
+    ...ABOUT, go: resume, back: resume, restart: askRestart, explain: aboutLevel, link: sendLevel, modes: modeMenu });
 }
 function aboutLevel() {
   const s = S(), tips = () => { close(); guide.show(s, levelHelp(s), () => { rest(); $('board').focus({ preventScroll: true }); }); };
@@ -1670,11 +1690,11 @@ else {
   const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, running(derive(mainLog())), MINI && { ...FIRST, k: MINI }) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
   view.show(s); hud(s); say(defaultTip(s));
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
-  const rival = fromLink(location.hash), first = { modes: modeMenu, stats: () => statistics(title), surprise: S() ? title : luck }[window.history.state?.view];   // rival: somebody's code was scanned. first: see goTo()
+  const rival = fromLink(location.hash), linked = linkedLevel(location.hash), first = { modes: modeMenu, stats: () => statistics(title), surprise: S() ? title : luck }[window.history.state?.view];   // rival: somebody's code was scanned. first: see goTo()
   window.history.replaceState({ ...window.history.state, view: undefined }, '');
   if (!save.game.log.length && !S()) opts.seen = VERSION;   // a new player has missed nothing
   const missed = GOD || DAILY || BOOK || CHALLENGE ? [] : unread();
-  banner(); rival ? versus(rival, () => { window.history.replaceState(null, '', address()); title(); }) : missed.length ? whatsNew(missed) : (first || title)(); show(earn(), 900);
+  banner(); rival ? versus(rival, () => { window.history.replaceState(null, '', address()); title(); }) : linked ? (window.history.replaceState(window.history.state, '', address()), follow(linked)) : missed.length ? whatsNew(missed) : (first || title)(); show(earn(), 900);
 }
 
 // ---------- The way back ----------

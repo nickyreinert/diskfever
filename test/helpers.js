@@ -101,3 +101,8 @@ console.log(`Rewind (tape up to ${longest} characters) and all programs of the A
   const load = log => fromCode(toCode({ game: { seed: 7, log }, best: { level: 34, score: 1 }, awards: [] }));
   fail(load(again) && load([...log, { tired: 0 }, { met: 'tired' }]) && ![{ tired: 11 }, { tired: -1 }, { tired: '3' }, { win: 1, tired: 3 }, { lost: 1, tries: [3, 3] }, { lost: 1, tries: ['3'] }, { lost: 1, tries: 3 }, { crash: 1, tries: [3] }].some(e => load([...log, e])), 'save codes');
 }
+// The ice spray needs heat
+{
+  const S = { ...level(60, 3), energy: 20 }, spray = E.TOOLS[2];
+  if (!(E.canUse({ ...S, heat: 1 }, spray) && !E.canUse({ ...S, heat: 0 }, spray) && !E.canUse({ ...S, heat: 0.3 }, spray) && !E.canUse({ ...S, heat: 50, energy: 0 }, spray))) throw Error('ice spray: only with heat and energy');
+}
