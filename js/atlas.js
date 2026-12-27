@@ -47,6 +47,7 @@ const news = (a, story) => [...(a > SECTOR ? [] : WORLDS[a - 1]?.news || []).map
 const NEWS = [...places.map((_, i) => i + 1), SERVER.area].flatMap(a => news(a));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
+const timesText = ([, , n = 1, mind]) => `${n > 1 ? `${n} times` : 'Once'}${mind ? `, ${mind < n ? `${mind} ` : n > 1 ? 'always ' : ''}with the AGI` : ''}`;   // how often a level was won
 const bosses = new Map();   // building a boss level is work, and the map asks for all ten
 const bossOf = (seed, a, story) => { const id = `${seed},${a},${story}`; if (!bosses.has(id)) bosses.set(id, build(span(a)[1], 1, [], [], tuned(story, span(a)[1], stepAt(seed, span(a)[1]).nodes[0])).boss); return bosses.get(id); };
 
@@ -79,6 +80,7 @@ export function createAtlas(over, game) {
   function memory(node, n, k) {
     const { log } = state(), best = result(n, k), heat = node.kind !== 'bonus' && n >= FROM.heat;
     return chips(node.kind === 'mystery' && won(n, k) ? opened(node, n, k) : facts(armed(before(log, n), n, node), n, derive(before(log, n))).slice(0, -1), secret) + [['Best', best ? `<span>${resultText(best, { heatStep: heat })}</span>${clean(best) ? `<span>${pic(tick)}Clean win</span>` : ''}` : won(n, k) && helped(log).has(n) ? `<span>${pic(cartridge)}Won with trainer</span>` : '<span>No result yet</span>'],
+      ...(best ? [['Won', `<span>${timesText(best)}</span>`]] : []),
       ...(node.kind === 'bonus' ? [] : [['Tiles', kinds(n).map(t => `<img src="${url(tiles[t])}" alt="${NAME[t]}" title="${NAME[t]}">`).join('')]])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
   // A mystery node that was visited keeps no secrets: its real rows, and what was inside.

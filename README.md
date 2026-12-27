@@ -110,7 +110,7 @@ In the main game a window lies there instead (`#won`): the points, the coins on 
 
 In Sector scan a tap marks a sector and holding it opens it (`dig()` in `js/main.js`). Open and Mark swap the two, the right mouse button does the same as holding.
 
-Screen time reminder (`js/agents.js`): a slider in the settings says after how many minutes without a break of five minutes it comes, 5 to 120, or never. The default is 30. It looks different each time. Its left button closes the game, as far as the browser allows it: the installed app closes, a tab shows a last page. It waits for a quiet moment on the board, a clock stands still meanwhile, and it stays out of duels.
+Screen time reminder (`js/agents.js`): a slider in the settings says after how many minutes of screen time it comes, 5 to 120, or never. A second one says how long a break has to be to start over. Both are 30 by default. A shorter break stops the clock once it lasts longer than five minutes, and closing the game changes nothing: the shift is in the storage. It looks different each time. Its left button closes the game, as far as the browser allows it: the installed app closes, a tab shows a last page. It waits for a quiet moment on the board, a clock stands still meanwhile, and it stays out of duels.
 
 `#bonus` (Solder), `#defrag`, `#scan` and `#chain` play the mini-games on their own. Each has a button of its own under Game modes, once the main game has shown it, and a saved game of its own. Sector scan takes 5 to 10 columns and rows, three amounts of bad sectors, 1 to 5 tries, and upgrades that the main game does not have (`UPGRADES` in `js/scan.js`), to try them out. The other three offer the five sizes of the main game. Nothing goes back to the main game.
 
@@ -209,6 +209,8 @@ From level 14 on every third level has another outline, see `js/shapes.js`. Leve
 ## Statistics, playback, ghost and coach
 
 Every game except bonus games, puzzles and the daily level is recorded: the board at the start and every action, about 13 bytes each. The state brings its own random numbers, so that is enough to play it again exactly. Statistics (in the menu) keeps the longest chain, the best single move, the most points and the longest game for each mode. All can be watched, whole games can also be played again as a race: the same board, and the clock shows how many points the ghost, the old game, had after the same time. In free play a race takes as long as the old game. A race can be kept, up to 20 games. If a later version changes the rules, playback notices it, because the points no longer match, and stops.
+
+Big data starts with the areas of the map: wins, crashes, tiles, cooled heat and time, and the ten levels played most. Wins and crashes come from the log and the results (`visits()` in `js/progress.js`), the rest is counted by area since V2.120, crashed replays as well.
 
 Big data, the second half of the statistics, shows what the player has cleared, made and set off, and when they play: tiles by kind, special tiles, chains, hours of the day, the last twelve weeks and the longest sitting (five minutes without a touch end it). `js/data.js` counts every move from its steps since V2.85, in every mode, and keeps it in a place of its own in the storage of this device. It goes into no save code and no link. Time counts only with an open board, and two minutes per move at most. `node test/data.js` checks the counting.
 

@@ -1,7 +1,8 @@
 // The screen time reminder: who plays without a break for as long as the settings say has somebody on their trail. All of them are made up, and nothing is reported to anybody.
 // The shift: { since: first touch, last: latest touch, from: since when the next reminder is being timed, visits: how many there were }, in milliseconds.
 export const BREAK = 5 * 60e3;
-export const touch = (q, now) => !q || now - q.last > BREAK ? { since: now, from: now, last: now, visits: 0 } : { ...q, last: now };   // a break starts a new shift
+// from: when the time until the next reminder began. It starts over after a rest as long as the settings say. A shorter one only stops the clock: being away for more than BREAK does not count as playing, but ends the sitting (since).
+export const touch = (q, now, rest) => !q || now - q.last > rest ? { since: now, from: now, last: now, visits: 0 } : now - q.last > BREAK ? { ...q, since: now, from: q.from + now - q.last, last: now } : { ...q, last: now };
 export const due = (q, now, every) => !!q && every > 0 && now - q.from >= every && now - q.last > 1500 && now - q.last < 15e3;   // every: 0 is off. Between two moves, and only while somebody is there
 export const visit = (q, now) => ({ ...q, from: now, visits: q.visits + 1 });
 // Who can catch the player, with a nod to the films and series of the 90s. art: the scene in trail.js.

@@ -67,12 +67,13 @@ export function startMax(game) {
   settle(S);   // a level can end on a board without any move
   game.replay = { level: S.level, run: S, max: 1 };
 }
-// Best result per level: [fewest moves, lowest final heat, how often it was won], each on its own. Lost bonus games and wins with a trainer do not count.
+// Best result per level: [fewest moves, lowest final heat, how often it was won, how often with the AGI (since V2.120, missing for none)], each on its own. Lost bonus games and wins with a trainer do not count.
 export const resultKey = (level, k) => k === undefined ? level : `${level}.${k}`;   // k: a node that was not taken
 export function record(game, S, k = game.replay?.k) {
   if (!won(S) || S.cheat) return;
   const key = resultKey(S.level, k), [moves, heat] = (game.results ||= {})[key] || [Infinity, Infinity];
-  game.results[key] = [Math.min(moves, S.moves), Math.min(heat, bonus(S) ? 0 : Math.max(0, Math.floor(S.heat))), timesWon(game, S.level, k) + 1];
+  const mind = (game.results[key]?.[3] || 0) + (S.mind > 0);
+  game.results[key] = [Math.min(moves, S.moves), Math.min(heat, bonus(S) ? 0 : Math.max(0, Math.floor(S.heat))), timesWon(game, S.level, k) + 1, ...(mind ? [mind] : [])];
 }
 export function timesWon({ results = {} }, level, k) {   // counted since V2.78, a result from before is one win
   const result = results[resultKey(level, k)];

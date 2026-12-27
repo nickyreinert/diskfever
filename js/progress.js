@@ -64,6 +64,18 @@ export function wonIn(log) {
   for (const e of played(log)) { if ('story' in e) story = e.story; if ('win' in e) won[story]++; }
   return won;
 }
+// How often each level was won and crashed: { level: { won, crashed, mind } }, mind: wins with the AGI. Wins of replays and of nodes beside the way are in the results, crashes of replays in lost, see data.js. Levels a later start skipped were not played.
+export function visits(log, results = {}, lost = {}) {
+  const at = {}, of = n => at[n] ||= { won: 0, crashed: 0, mind: 0 }, first = log.length - played(log).length;
+  let n = 1;
+  log.forEach((e, i) => {
+    for (const k of e.crash ? [n] : e.tries || []) of(k).crashed++;
+    if ('win' in e) { if (i >= first) of(n).won = 1; n++; }
+  });
+  for (const [key, [, , times = 1, mind = 0]] of Object.entries(results)) { const q = of(Math.floor(key)); q.won = key.includes('.') ? q.won + times : Math.max(q.won, times); q.mind += mind; }   // whole numbers come first
+  for (const [k, times] of Object.entries(lost)) of(k).crashed += times;
+  return at;
+}
 // How often tired defense helped: tries that ran cooler, and levels won in one of them.
 export function eased(log) {
   let n = 1, tired = TIRED, tries = 0, won = 0;
@@ -116,6 +128,7 @@ export const lookOf = opts => opts.look || LOOK;
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };   // blocked or broken storage: start over
 export const underway = id => { const { game } = read(`pwned.${id}`) || {}; return !!game?.run && (id !== 'daily' || game.day === daily().day); };   // a mode with a game that is not over yet
 export const mainLog = () => read(MAIN)?.game?.log || [];
+export const mainResults = () => read(MAIN)?.game?.results;
 export const mainBest = () => read(MAIN)?.best || { level: 1, score: 0 };
 export function load() {
   const own = read(KEY), today = DAILY && daily();
@@ -125,7 +138,7 @@ export function load() {
   if (KEY !== MAIN) save.opts = read(MAIN)?.opts || save.opts;   // sound settings follow the main game
   if (KEY !== MAIN && !GOD) save.awards = read(MAIN)?.awards || [];   // earned only there, shown everywhere
   const { margin, colour, ...opts } = save.opts;   // from before there was a look. Whoever changed one of them keeps both
-  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, messages: true, motion: 100, alarm: 30, asks: true, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
+  save.opts = { musicVol: 70, sfxVol: 70, vibrate: true, slow: true, messages: true, motion: 100, alarm: 30, rest: 30, asks: true, tempo: opts.turbo ? 200 : 100, ...((margin > 0 || colour < 100) && { look: { margin, colour } }), ...opts };
   if (save.game.run?.stack) save.game.run = null;   // a module drop, the bonus game before soldering
   for (const run of [save.game.run, save.game.last, save.game.replay?.run]) if (run?.zero && zerodayAt(run.level)?.id !== run.zero.id) delete run.zero;   // the 0days have moved to other levels since then
   for (const slot of [save.game, save.game.replay]) if (slot?.run?.raid === 1 && !DAILY && !CHALLENGE) {   // a mirrored board from before V2.108 goes on with the new rules and less to do. What is still open stays open, one tile at least
@@ -177,8 +190,8 @@ export function fromCode(text) {   // returns null unless every part is valid
     return Object.keys(e).length === 1 && (e.node < MAX_NODES || inWorld(before.filter(q => 'win' in q).length + 1)) && !current.slice(current.findLastIndex(q => 'side' in q || q.back) + 1).some(q => 'node' in q);
   });
   const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v)) && amount(e) && deal(e);
-  // Best results: { level: [moves, heat, wins] }, only for levels below the highest one reached. 'level.k' is a node beside the way, which can also lie next to the current level.
-  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?$/.test(n) && (n.includes('.') ? Math.floor(n) <= top && n >= FORK_FROM : n < top) && Array.isArray(q) && (q.length === 2 || q.length === 3 && q[2] > 0 && q[2] < 1e5) && q.every(whole) && q[0] < 1e5 && q[1] < 100));   // codes from before V2.78 have no wins
+  // Best results: { level: [moves, heat, wins, wins with the AGI] }, only for levels below the highest one reached. 'level.k' is a node beside the way, which can also lie next to the current level.
+  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?$/.test(n) && (n.includes('.') ? Math.floor(n) <= top && n >= FORK_FROM : n < top) && Array.isArray(q) && (q.length === 2 || [3, 4].includes(q.length) && q[2] > 0 && q[2] < 1e5 && !(q.length === 4 && !(q[3] > 0 && q[3] <= q[2]))) && q.every(whole) && q[0] < 1e5 && q[1] < 100));   // codes from before V2.78 have no wins, and the last one is only there if it is not 0
   try {
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;
