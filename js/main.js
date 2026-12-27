@@ -32,7 +32,7 @@ import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon, wins } from './replay.js';
+import { rigOn, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon, wins } from './replay.js';
 import { STAYS, GIFT_FROM, RETIRED } from './secrets.js';
 import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
 import { trail as trailArt } from './trail.js';
@@ -66,7 +66,7 @@ let god = null, later, due, wish, install = null, busy = false, reading = null, 
 const slot = () => save.game.replay || save.game;
 const S = () => slot().run;
 const past = () => save.game.replay ? before(save.game.log, save.game.replay.level) : save.game.log;
-const progress = () => derive(past());
+const progress = () => ({ ...derive(past()), ...(save.game.replay?.rig && rigOn(save.game.log, save.game.replay.level)) });
 const told = id => derive(save.game.log).met.includes(id);   // what is explained only once. From the whole log: that of a replay ends before the explanation
 const built = p => DAILY ? typical(p.level) : p.built;   // daily level: the same workshop for everybody
 const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(hasSwitch(s) ? [SWITCH] : []), ...(hasAI(s) ? [AI] : []), ...(E.count(s, 'compiler') && !E.bonus(s) ? [E.COMPILER] : [])];
@@ -101,9 +101,9 @@ function ask(s) {
 }
 // The left and the middle of the upper row, on the board and on every page. s: the running level, there is none between two levels of the main game.
 function whereabouts(s, p) {
-  const level = s?.level ?? p.level, spot = node(p), { replay: r, results = {} } = save.game, best = r && !r.shared && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(level));
+  const level = s?.level ?? p.level, spot = node(p), { replay: r, results = {} } = save.game, best = r && !r.shared && results[resultKey(r.level, r.k, r.rig)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(level));
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
-  const [name, detail] = r?.max ? [`Level ${level} in VR`, 'Score Maxxing'] : r ? [`${r.shared ? 'Shared' : r.k === undefined ? 'Replay' : 'Practice'}: level ${level}`, r.shared ? 'Just for fun' : s?.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(level, spot)}`, s?.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r?.max ? [`Level ${level} in VR`, 'Score Maxxing'] : r ? [`${r.shared ? 'Shared' : r.rig ? 'My rig' : r.k === undefined ? 'Replay' : 'Practice'}: level ${level}`, r.shared ? 'Just for fun' : s?.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(level, spot)}`, s?.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   return `<b>${name}</b><span>${detail}</span>`;
 }
 const scored = (s, p) => BOOK ? `<b>${book().solved.size}</b>solved` : MINI ? `<b>${minutes(save.game.used)}</b>time` : `<b>${num(s?.table ? arena.total(s) : CHALLENGE ? s.score : p.score + (s?.score || 0))}</b>${s?.table?.fields ? 'fields' : 'points'}`;
@@ -375,7 +375,7 @@ function putIn(s, mapped) {   // the cards go into the new level
   }).then(() => { busy = false; rest(); greet(s, mapped); });
 }
 // The 0days of a level flicker once, as soon as the board is free. The very first one can hardly be missed. trail: the wins that make them easier to see, as long as they are not found.
-const trail = s => s.zero && !save.awards.includes(s.zero.id) ? timesWon(save.game, s.level, save.game.replay?.k) : 0;
+const trail = s => s.zero && !save.awards.includes(s.zero.id) ? [0, 1].reduce((n, rig) => n + timesWon(save.game, s.level, save.game.replay?.k, rig), 0) : 0;
 // The first 0day is a gift: Atto explains it, and from then on it stays marked.
 const gift = s => s.level >= GIFT_FROM && !earned(HIDDEN, save.awards);
 const gifted = s => gift(s) && derive(save.game.log).met.includes('zero');
@@ -431,10 +431,10 @@ function openMap() {   // only looking: the level on the screen stays as it is
   clearTimeout(idle);
   atlas.open(() => { close(); rest(); });
 }
-function replay(n, cheat, k) {
+function replay(n, cheat, k, rig) {
   if (!canReplay(save.game, n, k)) return;
   clearTimeout(later); guide.close();
-  delete save.game.parked; startReplay(save.game, n, cheat, k); store(save); enter();
+  delete save.game.parked; startReplay(save.game, n, cheat, k, rig); store(save); enter();
 }
 function shared(level, board) {   // the board of somebody else, see startShared()
   clearTimeout(later); guide.close();
@@ -445,8 +445,12 @@ function follow({ level, shared: board }) {
   const p = derive(save.game.log), back = title, bar = go => `<div class="bar"><button data-do="back">Back</button><button class="go" data-do="go">${go}</button></div>`;
   if (!knows(save.game, level)) return screen(`<h2>Level ${level} is locked</h2><p>Links only open levels you have played already. You are at level ${p.level}.</p>${bar(going())}`, { back, go: resume });
   if (board) return screen(`<h2>Level ${level}</h2><p>Somebody shared this board with you, in ${board.story ? 'story' : 'arcade'} mode. You play it with your own cards and rig, just for fun: no coins, and nothing is lost.</p>${bar('Play')}`, { back, go: () => leaving(() => shared(level, board), back, true) });
-  if (level > wins(save.game.log)) return title();   // the level that runs
-  screen(`<h2>Level ${level}</h2><p>Play it again, on your own board of that time, in ${storyOf(before(save.game.log, level)) ? 'story' : 'arcade'} mode.</p>${bar('Replay')}`, { back, go: () => leaving(() => replay(level), back, true) });
+  level > wins(save.game.log) ? title() : offerReplay(level, back);   // the level that runs
+}
+const RIG = 'With my rig', THEN = 'As back then';
+function offerReplay(n, back) {
+  const go = rig => () => leaving(() => replay(n, undefined, undefined, rig), back, true);
+  screen(`<h2>Level ${n}</h2><p>Play it again, in ${storyOf(before(save.game.log, n)) ? 'story' : 'arcade'} mode. As back then: with the cards and parts you had. With my rig: with everything you own today.</p><div class="bar"><button data-do="back">Back</button><button data-do="rig">${RIG}</button><button class="go" data-do="go">${THEN}</button></div>`, { back, rig: go(1), go: go() });
 }
 function sendLevel() {
   const link = shareLevel(save.game, address()), { level, story } = S();
@@ -472,7 +476,7 @@ function maxOver(s) {
   const { log } = save.game;
   save.game.replay.run = null; store(save); clearTimeout(idle); audio.play('crash');
   const done = () => screen(`<h2>Back to reality</h2><p>${num(s.score)} points in ${s.moves} ${s.moves === 1 ? 'move' : 'moves'}. ${s.score >= maxBest(s) ? 'Your best run on this level!' : `Best: ${num(maxBest(s))}.`}</p><p>That was only virtual: no backup lost.</p>
-    <div class="bar"><button data-do="back">Back</button>${entry(s.level < wins(log), 'onward', `Replay level ${s.level + 1}`)}<button data-do="again">Play again</button><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`, { back: backToMenu, onward: () => leaving(() => replay(s.level + 1), done, true), again: maxx, go: backToGame });
+    <div class="bar"><button data-do="back">Back</button>${entry(s.level < wins(log), 'onward', `Replay level ${s.level + 1}`)}<button data-do="again">Play again</button><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`, { back: backToMenu, onward: () => leaving(() => replay(s.level + 1, undefined, undefined, s.rig), done, true), again: maxx, go: backToGame });
   soon(done, 1100);
 }
 function toGame() {   // leaves the replay, which waits if it is not over
@@ -487,16 +491,16 @@ function leaving(go, back, other) {   // asks before a board is gone, see inWay(
 }
 function backToGame() { toGame(); next(); }
 function backToMenu() { toGame(); title(); }
-const luckyReplay = () => replay(any(Array.from({ length: wins(save.game.log) }, (_, k) => k + 1)));
+const anyWon = () => any(Array.from({ length: wins(save.game.log) }, (_, k) => k + 1));
 const banner = () => $('case').classList.toggle('again', !!save.game.replay);   // tells during the whole replay that it is one
 function replayMenu() {
-  const { replay: { level, k, max, shared: board }, log } = save.game;
-  menu(max ? 'Score Maxxing' : board ? `Shared level ${level}` : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins.</p>` : board ? '<p>The board of somebody else, with your own cards. Just for fun.</p>' : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts.</p>`,
+  const { replay: { level, k, max, rig, shared: board }, log } = save.game;
+  menu(max ? 'Score Maxxing' : board ? `Shared level ${level}` : rig ? `Level ${level} with my rig` : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins.</p>` : board ? '<p>The board of somebody else, with your own cards. Just for fun.</p>' : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts.</p>`,
     { restart: key(1, 'again', max ? 'Start over' : 'Restart level', signs.restart), share: key(!max && S(), 'link', 'Share level', signs.share), more: key(!max && wins(log), 'another', 'Another one', signs.dice), modes: key(modes().length, 'modes', 'Game modes', signs.modes) }, '<button data-do="back">Back</button>',
-    { ...ABOUT, go: () => S() ? enter() : ahead(), again: max ? maxx : board ? () => shared(level, board) : () => replay(level, S()?.cheat, k), another: () => leaving(luckyReplay, title, true), link: sendLevel, modes: modeMenu, back: () => leaving(backToMenu, title) });
+    { ...ABOUT, go: () => S() ? enter() : ahead(), again: max ? maxx : board ? () => shared(level, board) : () => replay(level, S()?.cheat, k, rig), another: () => leaving(() => replay(anyWon(), undefined, undefined, rig), title, true), link: sendLevel, modes: modeMenu, back: () => leaving(backToMenu, title) });
 }
 function replayOver(s) {
-  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k), old = results[key], won = E.won(s), asking = asks(s);
+  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k, r.rig), old = results[key], won = E.won(s), asking = asks(s);
   if (asking) { ask(s); keepLast(s); }
   if (!r.shared) record(save.game, s);
   if (!won && !r.shared) remember(d => lostReplay(d, s.level));
@@ -507,8 +511,8 @@ function replayOver(s) {
   const best = !r.shared && save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
   const done = () => screen(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
     <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${best ? `<p>Best: ${resultText(best, s)}${clean(best) ? ', a clean win' : ''}.</p>` : ''}
-    <div class="bar"><button data-do="back">Back</button>${entry(s.level < wins(log), 'onward', `Replay level ${s.level + 1}`)}<div class="grid"><button data-do="again">Play again</button><button data-do="another">Random level</button></div><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`,
-  { back: backToMenu, onward: () => replay(s.level + 1), another: luckyReplay, again: () => r.shared ? shared(s.level, r.shared) : replay(s.level, s.cheat, r.k), go: backToGame });
+    <div class="bar"><button data-do="back">Back</button>${entry(s.level < wins(log), 'onward', `Replay level ${s.level + 1}`)}<div class="grid three"><button data-do="again">Play again</button>${entry(!r.shared, 'other', r.rig ? THEN : RIG)}<button data-do="another">Random level</button></div><button class="go" data-do="go">Continue level ${derive(log).level}</button></div>`,
+  { back: backToMenu, onward: () => replay(s.level + 1, undefined, undefined, r.rig), another: () => replay(anyWon(), undefined, undefined, r.rig), other: () => replay(s.level, s.cheat, r.k, !r.rig), again: () => r.shared ? shared(s.level, r.shared) : replay(s.level, s.cheat, r.k, r.rig), go: backToGame });
   if (asking) { due = done; $('on').focus({ preventScroll: true }); } else soon(done, code ? 1900 : 1100);
 }
 
@@ -906,7 +910,7 @@ const badges = () => `<section class="badges"><h3>Achievements</h3><p>${earned(A
 function showBadge(id) {
   const a = [...AWARDS, ...HIDDEN, ...RETIRED].find(q => q.id === id), veiled = a.secret && !awarded(a);
   for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
-  $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for ${a.cells > 1 ? `${a.cells} flickers` : 'a flicker'} when the level starts, and match exactly there${a.cells > 1 ? ', all in one try' : ''}. Chain reactions do not count. Every win of the level makes it last longer, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}`;
+  $('over').querySelector('.about').innerHTML = veiled ? `<b>Which level is it?</b><br>${a.hint}<br>There, look for ${a.cells > 1 ? `${a.cells} flickers` : 'a flicker'} when the level starts, and match exactly there${a.cells > 1 ? ', all in one try' : ''}. Chain reactions do not count. Every win of the level makes it last longer, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}${a.level ? `<br>Level ${a.level}: ${a.hint}` : ''}`;
 }
 async function share(canvas, link) {   // to any app the phone knows, or as a file where that does not work
   const blob = await new Promise(r => canvas.toBlob(r)), file = new File([blob], 'pwned.png', { type: 'image/png' });
@@ -1075,7 +1079,7 @@ function modeMenu() {
   screen(`<h2>Game modes</h2><div class="modes">${lucky.length ? item(['', 'Surprise me', 'Any game, any settings.', modeArt.dice], 'surprise', false) : ''}${wins(log) ? item(['', 'Random replay', r ? `Level ${r.level} waits where you left it.` : 'Any level you have won, once more.', modeArt.again], 'again', !!r) : ''}${modes().map(q => item(q)).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, {
     take: id => goTo(id), back: title,
     surprise: () => { const free = lucky.filter(id => !underway(id)); goTo(any(free.length ? free : lucky), 'surprise'); },   // a game that still runs is never thrown away
-    again: () => !r ? leaving(luckyReplay, modeMenu, true) : r === save.game.replay ? title() : leaving(() => { unpark(save.game); store(save); banner(); title(); }, modeMenu),
+    again: () => !r ? offerReplay(anyWon(), modeMenu) : r === save.game.replay ? title() : leaving(() => { unpark(save.game); store(save); banner(); title(); }, modeMenu),
   });
 }
 const LOOP_TEXT = `Zip bomb: match it, and the falling tiles fit together ${E.LOOP} times.`;
@@ -1160,7 +1164,7 @@ function help(back) {
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
     ${progress().found ? li(cartridge, 'Trainer module (attic, mystery nodes): one cheat for one level. Not a clean win.') : ''}
     ${progress().built.includes(SWITCH.id) ? li(stages.ai, HELPER.ai.text) : ''}
-    ${[...progress().built, ...(S()?.built || [])].includes(AI.id) ? li(toolArt.mind, `AGI: mine ${FULL} coins in a level to charge it. A program counts as one move.`) : ''}
+    ${progress().built.includes(AI.id) ? li(toolArt.mind, `AGI: mine ${FULL} coins in a level to charge it. A program counts as one move.`) : ''}
     ${level < E.FROM.lock ? '' : li(tiles[E.TAPE], 'Grey tiles are locked. A match opens them.')}
     ${level < E.FROM.raid ? '' : li(tiles[E.DISK], RAID_TEXT)}
     ${level < E.FROM.side ? '' : li(tiles[E.JOY], 'New tiles can come from any side, or from behind.')}
@@ -1231,14 +1235,14 @@ function workshop(back) {
   const { log } = save.game, open = trades();
   if (open && !derive(log).built.length) log.push({ build: STAGES[0][0].id });   // opened from the menu before Atto explained it
   if (open && filled(derive(log))) return finishParts(() => workshop(back));
-  const p = progress(), idle = save.game.replay && p.level < SWEEP ? minds(derive(log).built) : [], brought = minds(S()?.built || []).filter(id => !p.built.includes(id)), own = [...built(p), ...brought, ...idle], stage = open && nextStage(p.built, p.level), solder = own.findLast(id => part(id).solder), have = [...new Set(p.cards)];
+  const p = progress(), idle = save.game.replay?.rig && p.level < SWEEP ? minds(derive(log).built) : [], own = [...built(p), ...idle], stage = open && nextStage(p.built, p.level), solder = own.findLast(id => part(id).solder), have = [...new Set(p.cards)];
   store(save);
   const detail = id => {
     const c = comboOf(id, p.cards), auto = id === 'fan' && inMain() && !save.game.replay && E.hasAuto(p.level, p.cards);
     markSlot(id);
     $('over').querySelector('.about').innerHTML = `<b>${card(id).name}, ${rankOf(p.cards, id)}:</b> ${cardText(id, levelOf(p.cards, id))}${c ? c.on ? ` <em>${c.name} with ${card(c.partner).name}: ${c.text}</em>` : ` <em class="off">Pairs with ${card(c.partner).name}.</em>` : ''}${auto ? ` <em>Thermostat: ${AUTO_TEXT}</em><button data-do="auto" aria-pressed="${!!p.auto}">Thermostat: ${p.auto ? 'on' : 'off'}</button>` : ''}`;
   };
-  screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? `<p>As it was back then${brought.length ? ', but your AGI comes along' : ''}.</p>` : ''}
+  screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? `<p>${save.game.replay.rig ? 'What you own today.' : 'As it was back then.'}</p>` : ''}
     <section class="room"><h3>Cards<small>${have.length} of ${p.slots} slots used</small></h3>${rackOf(p, have, true)}${have.length ? '<p class="about" role="status">Tap a card to see what it does.</p>' : ''}</section>${own.length ? `<section class="room"><h3>Parts${open ? `<small>${pic(coin)}${num(p.code)}</small>` : ''}</h3>${stage ? `<div class="shop">${pic(stages[stage[0].id])}<span>Next: ${stage.map(q => q.name).join(' or ')}, ${num(p.code)} of ${stage[0].cost}</span><i class="life"><i style="width:${Math.min(1, p.code / stage[0].cost) * 100}%"></i></i></div>` : ''}${ladder(own)}
     <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${idle.includes(id) ? `Only from level ${SWEEP} on. Before that there are no coins to charge it.` : effect(part(id), own)}</span></li>`).join('')}</ul></section>` : ''}${open ? gallery(p) : ''}
     <div id="about" popover>${open ? `<p>${stage ? `Coins buy the next part on their own.${stage.length > 1 ? ' You will pick one of the two.' : ''}` : 'You own every part there is.'}</p>` : ''}<p>A card comes every second level up to 100. The same card again ranks it up.</p>${p.slots < MAX_SLOTS ? `<p>Boss ${sectorOf(p.level) * SECTOR} adds one more slot.</p>` : ''}<button popovertarget="about" popovertargetaction="hide">Got it</button></div>

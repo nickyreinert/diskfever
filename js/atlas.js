@@ -66,7 +66,7 @@ export function createAtlas(over, game) {
   const facts = (node, n, p) => sheet(['mystery', 'bonus'].includes(node.kind) ? null : build(n, node.seed, p.cards, p.built, node), node, n, p, game.attacks);
   const won = (n, k) => n < state().p.level && here(n) === k || state().sides.has(`${n}.${k}`);
   const missed = (n, k) => n < state().p.level && here(n) !== k;   // not taken, can be played for practice
-  const result = (n, k) => state().results[resultKey(n, k === here(n) && n < state().p.level ? undefined : k)];
+  const result = (n, k, rig) => state().results[resultKey(n, k === here(n) && n < state().p.level ? undefined : k, rig)];
   const last = ({ n, k, j }) => j === stepAt(state().seed, n).nodes[k].legs - 1;
   // What a node is right now. done, now: the player is in it. open: to be picked next. far: still ahead. missed: passed by.
   function status({ n, k, j }) {
@@ -78,9 +78,10 @@ export function createAtlas(over, game) {
   }
   // A won level, or a node beside it: what it was like at that time, the best result, and the tiles there.
   function memory(node, n, k) {
-    const { log } = state(), best = result(n, k), heat = node.kind !== 'bonus' && n >= FROM.heat;
+    const { log } = state(), best = result(n, k), mine = result(n, k, 1), heat = node.kind !== 'bonus' && n >= FROM.heat;
     return chips(node.kind === 'mystery' && won(n, k) ? opened(node, n, k) : facts(armed(before(log, n), n, node), n, derive(before(log, n))).slice(0, -1), secret) + [['Best', best ? `<span>${resultText(best, { heatStep: heat })}</span>${clean(best) ? `<span>${pic(tick)}Clean win</span>` : ''}` : won(n, k) && helped(log).has(n) ? `<span>${pic(cartridge)}Won with trainer</span>` : '<span>No result yet</span>'],
       ...(best ? [['Won', `<span>${timesText(best)}</span>`]] : []),
+      ...(mine ? [['My rig', `<span>${resultText(mine, { heatStep: heat })}</span><span>${timesText(mine)}</span>`]] : []),
       ...(node.kind === 'bonus' ? [] : [['Tiles', kinds(n).map(t => `<img src="${url(tiles[t])}" alt="${NAME[t]}" title="${NAME[t]}">`).join('')]])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
   // A mystery node that was visited keeps no secrets: its real rows, and what was inside.
@@ -102,9 +103,10 @@ export function createAtlas(over, game) {
     }
     box.scrollTop = 0;
     const go = $('[data-do=ok]'), done = !!marked && n < p.level, free = done && (here(n) === k ? last(marked) : !j);   // a replay of a long way is its last level, practice its first one
-    $('[data-do=again]').hidden = !free;
+    for (const id of ['again', 'rig']) $(`[data-do=${id}]`).hidden = !free;
+    $('[data-do=rig]').textContent = marked && `Level ${label(n, legOf(stepAt(seed, n).nodes[k], j))} with my rig`;
     $('[data-do=again]').textContent = marked && `${won(n, k) ? 'Replay' : 'Practice'} level ${label(n, legOf(stepAt(seed, n).nodes[k], j))}`;
-    if (free) game.tell('replay', '[data-do=again]', 'Replay: play an old level again, with the cards you had then. Win it, and the coins you mine go home. Losing costs nothing.');
+    if (free) game.tell('replay', '[data-do=again]', 'Replay: play an old level again, with the cards you had then or with your rig of today. Win it, and the coins you mine go home. Losing costs nothing.');
     $('.bar .go:not([data-do=again])').hidden = free;   // one button there, whatever is marked
     $('[data-do=trainer]').hidden = !(done ? free && p.found : next && !settled && !(look && !state().ready) && p.trainers) || !options(marked.n).length;
     if (go) { go.disabled = !next; go.textContent = open.length > 1 ? inWorld(p.level) ? 'Infiltrate' : 'Confirm' : `Start level ${label(p.level, legOf(stepAt(seed, p.level).nodes[open[0]], pos.leg))}`; }
@@ -247,8 +249,8 @@ export function createAtlas(over, game) {
     game.screen(`<div class="crown"><div class="head"><i></i><button class="tool" data-do="page" data-id="${page ? 0 : now}" aria-label="${page ? 'Office' : 'Map'}" title="${page ? 'Office' : 'Map'}">${pic(page ? signs.office : icons.map)}</button></div><div class="top">${page ? pic(picOf(page)) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page && !world ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page, storyAt(span(page)[1])).face))}</button>` : ''}</div></div>
       <div class="board">${world ? '<div class="globe">' : ''}<canvas aria-hidden="true"></canvas>${world ? REGIONS.map(region).join('') : page ? steps.flatMap(s => s.nodes.flatMap((q, k) => q.at.map((_, j) => node(s, tuned(storyAt(s.n), s.n, q), k, j)))).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(hacker, 'class="token"') : ''}${world ? '</div>' : ''}</div>
       <div class="side"><div class="info" aria-live="polite"></div>${page && news(page, p.story).length ? `<p class="news">${newsList(page)}</p>` : ''}${world ? `<p class="news"><span>${pic(signs.world)}${new Set(taken).size} of ${REGIONS.length} regions${helps.length ? `: ${helps.join(', ')}` : ''}</span></p>` : ''}${page === SERVER.area ? `<p class="news"><span>${pic(stages.silicon)}${mining(p.level) / CPU} of ${size(page)} CPUs mine for you${p.level > SERVER.first ? `: +${mining(p.level)} coins a win` : ''}</span></p>` : ''}<div class="extras">${page ? '' : `<span class="inside"></span>${now > SECTOR ? `<button data-do="page" data-id="${SERVER.area}">The server</button>${now === WORLD.area ? `<button data-do="page" data-id="${WORLD.area}">The world</button>` : ''}` : ''}`}<button data-do="trainer" hidden>Trainer</button>${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}</div>
-        <div class="bar"><button data-do="back">Back</button>${look && !ready ? `<button class="go" data-do="resume">${game.going()}</button>` : mine ? `<button class="go" data-do="ok" disabled>${world ? 'Infiltrate' : 'Confirm'}</button>` : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}${page ? '<button class="go" data-do="again" hidden>Replay</button>' : ''}</div></div>`, {
-      back: mine ? leave : () => open(page ? 0 : now, look), resume: quit(game.resume), deal: game.deal, shop: () => game.shop(() => open(page, look)), ok: quit(ok), again: quit(() => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined), true), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(areaOf(m.n), look); marked = m; drawArea(); details(); }); },
+        <div class="bar"><button data-do="back">Back</button>${look && !ready ? `<button class="go" data-do="resume">${game.going()}</button>` : mine ? `<button class="go" data-do="ok" disabled>${world ? 'Infiltrate' : 'Confirm'}</button>` : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}${page ? '<button data-do="rig" hidden></button><button class="go" data-do="again" hidden>Replay</button>' : ''}</div></div>`, {
+      back: mine ? leave : () => open(page ? 0 : now, look), resume: quit(game.resume), deal: game.deal, shop: () => game.shop(() => open(page, look)), ok: quit(ok), again: quit(() => again(), true), rig: quit(() => again(1), true), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(areaOf(m.n), look); marked = m; drawArea(); details(); }); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside
       chief: () => { marked = { n: span(page)[1], k: 0, j: 0 }; game.audio.play('select'); $('.board').scrollTop = 0; drawArea(); details(); },   // on small screens the boss can be out of sight
       about: text => { game.audio.play('select'); $('.about').textContent = text; for (const b of all('.chip')) b.setAttribute('aria-pressed', b.dataset.id === text); $('.info').scrollTop = 0; },
@@ -275,6 +277,7 @@ export function createAtlas(over, game) {
     const m = marked, area = page;
     game.leaving(go, () => { open(area, look); if (m) { marked = m; drawArea(); details(); } }, other);
   };
+  const again = rig => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined, rig);   // see startReplay()
   async function ok() {
     const { pos } = state(), { n, k, j } = marked, token = $('.token');
     if (going) return;

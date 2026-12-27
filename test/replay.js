@@ -104,14 +104,19 @@ for (let seed = 1; seed <= 12; seed++) {
   assert.equal(sentHome(open.slice(0, -1), S), 0, 'closed workshop');
   assert.deepEqual([derive([...open, { mine: 16 }]).code, derive([...open, { mine: 16 }]).score, derive([...open, { mine: 16 }]).level], [had + 16, derive(open).score, 41]);
 }
-// The AGI of today comes along, the other parts are those of that time
+// Two ways: as back then, or with the rig of today on the same node and goals. Results are kept apart
 {
-  const log = history(93, true, 5), game = { ...fresh(), seed: 5, log }, all = ['sand', 'silicon', 'chip', 'board', 'pc', 'ai', 'mind', 'mind2'];
-  for (const n of [18, 27, 30, 66]) {
-    game.log = log.filter(e => !('build' in e)); startReplay(game, n); const old = game.replay.run;
-    game.log = [...game.log, ...all.map(build => ({ build }))]; startReplay(game, n);
-    assert.deepEqual(game.replay.run, { ...old, built: n === 30 || n === 66 ? ['mind', 'mind2'] : [] }, `level ${n}`);
+  const all = ['sand', 'silicon', 'chip', 'board', 'pc', 'ai', 'mind', 'mind2'], game = { ...fresh(), seed: 5, log: [...history(93, true, 5), ...all.map(build => ({ build }))] }, now = derive(game.log);
+  for (const n of [1, 5, 18, 30, 66, 85]) {
+    startReplay(game, n); const old = game.replay; startReplay(game, n, undefined, undefined, 1); const { run, rig } = game.replay;
+    assert(rig && !old.rig && !old.run.rig && !old.run.built.length, 'back then there were no parts');
+    assert.deepEqual([run.cards, run.built, run.level, run.goals.map(g => [g.k, g.t]), run.tilt], [now.cards, n < 19 ? all.slice(0, 6) : all, n, old.run.goals.map(g => [g.k, g.t]), old.run.tilt], `level ${n}`);
   }
+  const done = { level: 6, moves: 2, heat: 1, goals: [] };
+  record(game, { ...done, moves: 9 }, undefined, undefined); record({ ...game, results: game.results }, done, undefined, 1);
+  assert.deepEqual(game.results, { '6r': [2, 1, 2] }); delete game.replay; record(game, { ...done, moves: 9 });
+  assert.deepEqual([game.results[6], timesWon(game, 6), timesWon(game, 6, undefined, 1)], [[9, 1, 1], 1, 2]);
+  assert(fromCode(toCode({ game, best: { level: 93, score: 1 }, awards: [] })).game.results['6r'] && !fromCode(toCode({ game: { ...game, results: { '95r': [1, 1, 1] } }, best: { level: 93, score: 1 }, awards: [] })));
 }
 // A replay waits while the real game goes on. Only another replay takes its place, and Score Maxxing never waits
 {
