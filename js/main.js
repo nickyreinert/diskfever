@@ -1259,7 +1259,7 @@ function choose() {
   const side = 'side' in save.game.log.findLast(cleared), at = side ? p.level : p.level - 1, seed = hash(save.game.seed, p.level, side ? 98 : 99), list = shuffled(at, p.cards, seed, p.shuffles);   // side: a dead end held the card
   const price = shufflePrice(p.shuffles), more = p.built.length && offers(at, p.cards, seed, Infinity).length > list.length;   // more: there are coins, and cards that are not on offer
   const replaces = id => full && !!id && !have.includes(id), slot = () => $('over').querySelector('.rack [aria-pressed=true]').dataset.id;
-  const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); audio.play('card'); show(earn(), 900); next(); };
+  const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); store(save); audio.play('card'); show(earn(), 900); next(); };
   const pairing = id => {
     const c = comboOf(id, p.cards);
     if (!c) return '';
@@ -1274,7 +1274,7 @@ function choose() {
     <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
     ${p.cards.length ? '' : note('Take one! The same card again ranks it up.')}<h3 class="part">Install one</h3>`,
   `${list.map(c => btn(c.id, levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Install nothing</button>`, more ? `<button data-do="shuffle" aria-label="Other cards for ${price} coins" ${price > p.code ? 'disabled' : ''}>Shuffle: ${pic(coin)} ${price}</button>` : '', id => {
-    if (!id) { save.game.log.push({ skip: 1 }); return next(); }
+    if (!id) { save.game.log.push({ skip: 1 }); store(save); return next(); }
     put(id, replaces(id) ? slot() : undefined);
   }, choose, {
     shuffle: () => {

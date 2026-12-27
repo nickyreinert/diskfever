@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.115', 'The card you pick after a level is saved at once. Reloading on the map no longer offers the cards again.'],
   ['2.114', 'Shortcuts and overclocked levels with a mirrored screen want fewer tiles.'],
   ['2.113', 'Zip bombs are rarer: only a chain of five that your match builds by itself leaves one. What blasts and other effects set off no longer counts.'],
   ['2.112', 'The menu shows your points only once, at the top, with those of the running level.'],
