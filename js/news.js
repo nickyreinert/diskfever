@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.98', 'The window after a win says what Score Maxxing is. It is the only place for it now, the map no longer offers it. Settings, After a win turns the window off.'],
   ['2.97', 'NFTs can be sold now, and the market opens with the fourth part of the workshop. Every level you win brings a new offer, mostly a bad one. The top row is the same everywhere: level, points, workshop, map. Game modes is back above the settings, and numbers have plus and minus buttons.'],
   ['2.96', 'The NFTs have a market now: every price changes every second, from a few coins to a fortune, and sometimes to a number you know. You pay what the screen shows when you tap Buy.'],
   ['2.95', 'NFTs in the workshop: ten pictures that do nothing at all. Save them for free, or buy a certificate once every part of the workshop is yours.'],

@@ -89,10 +89,10 @@ const ATTACK = {
   drain: ['Energy drain', n => `Takes ${n} energy from your tools.`], turn: ['Gravity turn', () => 'Tiles then come from another side.'], fire: ['Fire', n => `Sets ${many(n)} on fire.`],
   mail: ['Log files', n => `Writes up to ${n} log files.`], popup: ['Warnings', n => `Opens up to ${n} warning windows.`],
 };
-// After a win in the main game: a window over the tools asks where to go on. The chains go on behind it. It is there for every level Score Maxxing is possible with, and not before the map is.
+// After a win in the main game: a window over the tools asks where to go on. The chains go on behind it. It is there for every level Score Maxxing is possible with, and not before the map is. It is the only chance for it: the map does not offer it again.
 const asks = s => E.won(s) && (opts.asks || !$('won').hidden) && mode() === 'main' && !DAILY && !BOOK && !save.game.replay && !E.bonus(s) && s.level >= MAP_FROM && node(progress())?.kind !== 'mystery';
 function ask(s) {
-  if ($('won').hidden) { $('won').querySelector('.gain').textContent = ''; $('never').checked = false; }
+  if ($('won').hidden) $('won').querySelector('.gain').textContent = '';
   $('won').hidden = false;
   $('won').querySelector('h2').textContent = s.boss ? 'Boss defeated' : `Level ${label(s.level, node(progress()))} cleared`;
   $('won').querySelector('p').textContent = `${num(s.score)} points`;
@@ -311,12 +311,12 @@ function onward() {
 const visit = () => !DAILY && trading(save.game.seed, save.game.log) ? trader() : onward();
 let seen = null;
 const atlas = createAtlas($('over'), {
-  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, maxx, shop: workshop, going, tell,
+  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, shop: workshop, going, tell,
   state: () => {   // drawing a map asks for this many times: the progress is worked out once per redraw
     const { seed, log, run, results = {} } = save.game;
     if (seen?.log !== log || seen.size !== log.length) { seen = { log, size: log.length, p: derive(log), pos: position(seed, log), way: route(seed, log), sides: visited(seed, log) }; queueMicrotask(() => { seen = null; }); }
     const settled = !!run || seen.p.started;
-    return { ...seen, seed, results, max: !settled && canMax(save.game) && save.game.last.level >= seen.p.level - 1, settled, ready: !settled && !waits(seen.p) };   // max: only right after a level, not while the next one is running. ready: the next level can start from the map, also from a replay
+    return { ...seen, seed, results, settled, ready: !settled && !waits(seen.p) };   // ready: the next level can start from the map, also from a replay
   },   // of the real game, also during a replay
   attic: back => attic.open(back),
   trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back),
@@ -1537,7 +1537,6 @@ $('help').addEventListener('click', meta(() => {
 $('onward').addEventListener('click', meta(() => { clearTimeout(later); ahead(); }));
 $('on').addEventListener('click', meta(ahead));
 $('stay').addEventListener('click', meta(maxx));
-$('never').addEventListener('change', e => { opts.asks = !e.target.checked; storeOpts(save); });
 $('rig').addEventListener('click', meta(() => { if (!locked()) { clearTimeout(idle); workshop(() => { close(); rest(); }); } }));
 $('menu').addEventListener('click', meta(() => { if ($('over').hidden) { roll.paused = true; title(); } }));
 if (CHALLENGE && !MINI) { $('help').hidden = watching() || CHALLENGE === 'duel'; $('help').lastChild.data = 'Coach'; $('help').ariaLabel = 'Coach: marks the best move'; $('help').setAttribute('aria-pressed', !!save.coach); }   // no goal to hint at
@@ -1566,16 +1565,6 @@ addEventListener('keydown', e => { if (e.key.toLowerCase() === 'm' && !e.ctrlKey
 // ---------- App ----------
 const tapped = on => document.documentElement.classList.toggle('tap', on);
 tapped(matchMedia('(pointer: coarse)').matches);
-// Buttons with data-help say what they do when they are held for a moment. The mouse gets the same text from title.
-$('over').addEventListener('pointerdown', e => {
-  const b = e.target.closest('[data-help]');
-  if (!b || e.pointerType === 'mouse') return;
-  const later = setTimeout(() => { b.insertAdjacentHTML('beforeend', `<span class="bubble" role="status">${b.dataset.help}</span>`); addEventListener('click', stop, true); }, 450);
-  const stop = c => { c.preventDefault(); c.stopPropagation(); };   // letting go is no tap
-  const end = () => { clearTimeout(later); b.querySelector('.bubble')?.remove(); for (const t of ['pointerup', 'pointercancel']) removeEventListener(t, end, true); setTimeout(() => removeEventListener('click', stop, true), 50); };
-  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, end, true);
-});
-$('over').addEventListener('contextmenu', e => { if (e.target.closest('[data-help]')) e.preventDefault(); });
 addEventListener('pointerdown', () => tapped(true), true);
 addEventListener('keydown', () => tapped(false), true);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if ($('over').querySelector('[data-do=code]')) settings(); });
