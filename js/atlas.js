@@ -230,7 +230,7 @@ export function createAtlas(over, game) {
     const { p, seed } = state(), now = areaOf(p.level), { name } = bossOf(seed, a);
     for (const b of all('.place')) b.setAttribute('aria-pressed', +b.dataset.id === a);
     $('.info').innerHTML = `<h3>${pic(picOf(a), 'class="spot"')}${sectorName(a)}</h3><p>${about(a)}</p><p class="news">${newsList(a)}</p><p class="small">Level ${span(a).join(' to ')}. ${a < now ? `You beat ${name} here. Clean wins: ${cleanIn(a)} of ${size(a)}.` : a === now ? `${name} guards the way out.` : 'A security program guards the way out.'}</p>`;
-    $('.inside').innerHTML = `<button ${look ? 'class="go"' : ''} data-do="page" data-id="${a}">Look inside</button>`;
+    $('.inside').innerHTML = `<button data-do="page" data-id="${a}">Look inside</button>`;
   }
   function open(to, only) {
     const { p, seed, log, settled, pos, max, ready } = state(), now = areaOf(p.level), help = text => `title="${text}" data-help="${text}"`;

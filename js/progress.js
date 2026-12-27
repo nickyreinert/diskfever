@@ -7,6 +7,7 @@ import { pick, FROM, SERVER, WORLD, NEW, PIXEL } from './engine.js';
 import { AWARDS, HIDDEN } from './awards.js';
 import { PICTURES } from './secrets.js';
 import { shop, inOrder, part, MAX_CODE } from './workshop.js';
+import { MINIS } from './minis.js';
 import { stock, allowed, CHEATS } from './trainer.js';
 import { REGIONS, inWorld } from './world.js';
 import { MAX_NODES, LEGS, FORK_FROM, TRADE } from './map.js';
@@ -15,8 +16,9 @@ const HELPERS = ['rewind', 'ai', 'mind', 'compiler', 'loop', 'tired'];   // late
 export const GOD = globalThis.location?.hash === '#god';   // test mode, see god.js
 export const DAILY = globalThis.location?.hash === '#daily';
 export const BOOK = ['#puzzles', '#god-puzzles'].includes(globalThis.location?.hash);   // puzzle book, see book.js. The second one is for testing: all puzzles open
-export const CHALLENGE = { '#endless': 'endless', '#timed': 'timed', '#free': 'free', '#minis': 'minis', '#tape': 'tape', '#duel': 'duel' }[globalThis.location?.hash.split('=')[0]];   // see challenge.js. tape: a recording to watch or to play against, see record.js. duel: can have a code behind it, see arena.js
-const MAIN = 'pwned.v1', KEY = GOD ? 'pwned.god' : DAILY ? 'pwned.daily' : CHALLENGE ? `pwned.${CHALLENGE}` : BOOK ? `pwned.${location.hash.slice(1)}` : MAIN;
+export const MINI = Object.keys(MINIS).find(k => globalThis.location?.hash === `#${k}`);   // a mini-game on its own, each with a saved game of its own, see playroom.js
+export const CHALLENGE = MINI ? 'minis' : { '#endless': 'endless', '#timed': 'timed', '#free': 'free', '#tape': 'tape', '#duel': 'duel' }[globalThis.location?.hash.split('=')[0]];   // see challenge.js. tape: a recording to watch or to play against, see record.js. duel: can have a code behind it, see arena.js
+const MAIN = 'pwned.v1', KEY = GOD ? 'pwned.god' : DAILY ? 'pwned.daily' : CHALLENGE ? `pwned.${MINI || CHALLENGE}` : BOOK ? `pwned.${location.hash.slice(1)}` : MAIN;
 export const FINAL = 100, BACKUPS = 3, SAVE_POINT = 5;   // backups refill every SAVE_POINT levels
 export const saves = n => n % SAVE_POINT === 0 || n >= SERVER.last;   // in the world with every region, so none is ever lost
 

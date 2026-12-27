@@ -1,9 +1,9 @@
 // Connects logic, display, sound and storage.
 import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_SLOTS, MAX_TIRED } from './levels.js';
-import { card, offers, shuffled, shufflePrice, rankPrice, RANK_STEP, levelOf, topped, comboOf, gifts } from './cards.js';
+import { card, offers, shuffled, shufflePrice, levelOf, topped, comboOf, gifts } from './cards.js';
 import { cleared } from './log.js';
-import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, underway, DAILY, DAILY_FROM, BOOK, CHALLENGE, mainLog, mainBest } from './progress.js';
+import { derive, eased, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, underway, DAILY, DAILY_FROM, BOOK, CHALLENGE, MINI, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
 import { NEWS } from './news.js';
 import { MODES, board, minutes } from './challenge.js';
@@ -70,7 +70,6 @@ const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(hasSwit
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
 const node = p => DAILY || BOOK || CHALLENGE ? undefined : save.game.replay?.k !== undefined ? stepAt(save.game.seed, p.level).nodes[save.game.replay.k] : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const TAPE = CHALLENGE === 'tape', against = () => save.game.against, watching = () => TAPE && !!save.game.watch;   // against: the recording to watch, or the ghost to play against
-const MINI = CHALLENGE === 'minis';   // the mini-games on their own, see playroom.js
 const mode = () => TAPE ? against()?.mode : CHALLENGE || 'main';
 const timeUp = () => S() && mode() === 'timed' && save.game.used >= MODES.timed.limit;
 const locked = () => busy || watching() || guide.open || !$('over').hidden || !S() || timeUp() || (CHALLENGE === 'duel' && !arena.mayMove(S()));
@@ -222,7 +221,7 @@ function screen(html, handlers, look = '') {
 const close = () => { $('over').hidden = true; $('board').focus({ preventScroll: true }); };
 
 // ---------- The two rows of every page ----------
-// Every button is where the thumb expects it. Above: the workshop, one action of the page, the map. Below: Back and going on. A place without use stays empty.
+// Every button is where the thumb expects it. Above: the workshop, one action of the page, the map. Below: Back, on the start page the game modes, and going on. A place without use stays empty.
 // A page without Back only leads on, so it has no upper row, except where it brings its own .head. What a page puts in there comes after the workshop: its action, and what it has in place of the map.
 const inMain = () => mode() === 'main' && !DAILY && !BOOK;   // also in its replays
 const mapped = () => inMain() && derive(save.game.log).level >= MAP_FROM;
@@ -230,7 +229,7 @@ const corner = (id, name, art) => `<button class="tool" data-do="${id}">${pic(ar
 function going() {   // what goes on at the bottom right. Empty while a mode has no game
   const { replay: r, log } = save.game, { level } = progress();
   if (inMain()) return r ? `Continue level ${r.level}${r.max ? ' in VR' : ''}` : log.length || S() ? `Continue level ${S() ? label(level, node(progress())) : level}` : 'Dial in';
-  return !S() || TAPE || CHALLENGE === 'duel' ? '' : `Continue ${DAILY ? 'daily level' : BOOK ? `puzzle ${S().puzzle.n}` : MODES[CHALLENGE].name}`;
+  return !S() || TAPE || CHALLENGE === 'duel' ? '' : `Continue ${DAILY ? 'daily level' : BOOK ? `puzzle ${S().puzzle.n}` : MINI ? MINI_NAME[MINI] : MODES[CHALLENGE].name}`;
 }
 function frame(o) {
   const bar = o.querySelector('.bar'), back = bar?.querySelector('[data-do=back]'), own = o.querySelector('.head'), empty = '<i></i>';
@@ -532,15 +531,14 @@ function freeTitle() {
   board.paint();
 }
 // ---------- Mini-games ----------
-function miniTitle(old = S()?.setup || save.game.result?.setup || FIRST) {   // also shows how the last one went
-  const { result } = save.game, games = Object.keys(MINIS).filter(k => mainBest().level >= E.FROM[k]), k = games.includes(old.k) ? old.k : games[0];
+function miniTitle() {   // also shows how the last one went
+  const { result } = save.game, k = MINI, old = S()?.setup || result?.setup || { ...FIRST, k };
   const list = (id, label, options, now) => `<div class="field"><label for="mini-${id}">${label}</label><select id="mini-${id}">${options.map(([v, name]) => `<option value="${v}" ${v === now ? 'selected' : ''}>${name}</option>`).join('')}</select></div>`, count = n => [n, n], at = (q, i) => [i, q];
-  const picked = () => k === 'scan' ? { ...old, k, w: +$('mini-w').value, h: +$('mini-h').value, share: +$('mini-share').value, tries: +$('mini-tries').value, ups: Object.keys(UPGRADES).filter(id => $(`mini-${id}`).checked) } : { ...old, k, step: +$('mini-step').value };
-  modePage(MODES.minis.name, `<p>${result ? `${result.won ? 'Solved' : 'Not solved'}: ${MINI_NAME[result.setup.k]}, ${result.moves} moves, ${minutes(result.used)}.` : MODES.minis.text}</p>${list('game', 'Game', games.map(id => [id, MINI_NAME[id]]), k)}<p>${MINI_RULE[k]}</p>${k === 'scan' ? `
+  const picked = () => k === 'scan' ? { ...old, w: +$('mini-w').value, h: +$('mini-h').value, share: +$('mini-share').value, tries: +$('mini-tries').value, ups: Object.keys(UPGRADES).filter(id => $(`mini-${id}`).checked) } : { ...old, step: +$('mini-step').value };
+  modePage(MINI_NAME[k], `${result ? `<p>${result.won ? 'Solved' : 'Not solved'}: ${result.moves} moves, ${minutes(result.used)}.</p>` : ''}<p>${MINI_RULE[k]}</p>${k === 'scan' ? `
     ${list('w', 'Columns', SIDES.map(count), old.w)}${list('h', 'Rows', SIDES.map(count), old.h)}${list('share', 'Bad ones', SHARES.map(([name]) => name).map(at), old.share)}${list('tries', 'Tries', TRIES.map(count), old.tries)}<h3>Upgrades</h3>
     <div class="ups">${Object.entries(UPGRADES).map(([id, [name, text]]) => `<label><input type="checkbox" id="mini-${id}" ${old.ups.includes(id) ? 'checked' : ''}><span><b>${name}</b>${text}</span></label>`).join('')}</div>` : list('step', 'Size', MINIS[k].sizes.map(at), old.step)}`,
   S() ? `<button class="go" data-do="go">${going()}</button>` : `<button class="go" data-do="fresh">Start ${MINI_NAME[k]}</button>`, { go: next, fresh: () => startChallenge(picked()) }, { restart: S() && `<button data-do="fresh">${pic(signs.restart)}<span>New board</span></button>` });
-  $('mini-game').onchange = e => { miniTitle({ ...picked(), k: e.target.value }); $('mini-game').focus(); };
 }
 function miniOver(s) {
   const won = E.won(s);
@@ -644,7 +642,7 @@ function bigData() {
   const cells = Array.from({ length: 84 }, (_, k) => { const day = new Date(first); day.setDate(day.getDate() + k); const key = dayOf(day), s = d.days[key]; return `<i ${s ? `class="d${Math.ceil(s / busiest * 4)}"` : day > today && key !== dayOf(today) ? 'class="next"' : ''} data-tip="${date(key)}: ${s ? span(s) : 'not a single tile'}"></i>`; });
   return `<h2>Big data</h2><p>You like big data? We have big data for you.</p>
     ${facts([[all('tiles'), 'tiles'], [all('moves'), 'moves'], [all('time') && span(all('time')), 'played'], [p.level - 1, 'levels won'], [p.allCrashes, p.allCrashes === 1 ? 'crash' : 'crashes'], [p.mined, 'coins mined']])}
-    ${days.length ? `<p class="aside">Everything below has been counted since ${date(days[0])}.</p>` : `<p>From now on every tile, every zip bomb and every hour counts. Come back after a level.</p>`}
+    ${days.length ? `<p class="aside">Everything below has been counted since ${date(days[0])}.</p>` : `<p>Not enough data yet.</p>`}
     ${haul.length ? `<h3>The haul</h3><ul class="bars">${haul.map(([t, name, n]) => `<li>${pic(tiles[t])}<span>${name}</span><i><i style="width:${n / most * 100}%"></i></i><b>${num(n)}</b></li>`).join('')}</ul>${floppies >= 100 && tapes >= 48 ? `<p class="aside">Your floppies hold ${floppies < 700 ? `${num(Math.round(floppies * 1.44))} MB` : `${num(floppies * 1.44 / 1000)} GB`} and make a stack of ${num(floppies * .0033)} m. Your tapes play for ${num(Math.floor(tapes / 24))} days, at 60 minutes each.</p>` : ''}
     <h3>Specials</h3><table class="versus"><tr><td></td><th>Made</th><th>Set off</th></tr>${special.map(([img, name, made, fired]) => `<tr><th>${pic(img)}${name}</th><td>${num(made)}</td><td>${num(fired)}</td></tr>`).join('')}</table>` : ''}
     ${chains.some(q => q[1]) ? `<h3>Chains</h3>${columns(chains.map(([n, v]) => [v, `<b>${short(v)}</b>`]), Math.max(...chains.map(q => q[1])))}<div class="axis even">${chains.map(([n]) => `<span>×${n}${n === 8 ? '+' : ''}</span>`).join('')}</div>` : ''}
@@ -943,7 +941,7 @@ function modes() {
     level > SECTOR && ['endless', MODES.endless.name, 'It gets hotter until the crash.'],
     level > SECTOR && ['timed', MODES.timed.name, 'As many points as you can in three minutes.'],
     level > SECTOR && ['free', MODES.free.name, 'No heat, no end, timed orders.'],
-    mainBest().level >= E.FROM.bonus && ['minis', MODES.minis.name, MODES.minis.text],
+    ...Object.entries({ bonus: 'Connect the power with the lamp.', defrag: 'Line up each file in order.', scan: 'Open all good sectors.', chain: 'The same symbol, or one higher or lower.' }).map(([k, text]) => mainBest().level >= E.FROM[k] && [k, MINI_NAME[k], text]),
     level > SECTOR && SERVER && ['duel', MODES.duel.name, MODES.duel.text],
     Math.max(level, save.best.level) >= E.FROM.puzzle && [GOD ? 'god-puzzles' : 'puzzles', 'Puzzle book', 'Clear the board with a few swaps.'],
   ].filter(Boolean);
@@ -968,10 +966,10 @@ function askRestart() {
 }
 // The start page: a page of a game like all others, see base(), with what only the main game has above the keys, as far as does has something for it.
 const ABOUT = { stats: () => statistics(title) };   // of the main game
-function menu(head, text, keys, does) {
+function menu(head, text, keys, side, does) {   // side: the button at the bottom left, where other pages have Back
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
     ${text}${base(does, keys)}
-    <div class="bar"><button class="go" data-do="go">${going()}</button></div>`, { help: () => help(title), settings, ...does });
+    <div class="bar">${side}<button class="go" data-do="go">${going()}</button></div>`, { help: () => help(title), settings, ...does });
 }
 function title() {
   if (DAILY) return save.game.result ? dailyResult() : dailyTitle();
@@ -983,9 +981,9 @@ function title() {
   const p = progress(), begun = save.game.log.length || S();
   const s = S(), keys = {
     explain: s && key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain),
-    restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart), more: key(modes().length, 'modes', 'Game modes', signs.modes),
+    restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart),
   };
-  menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, {
+  menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, entry(modes().length, 'modes', 'Game modes'), {
     ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu });
 }
 function aboutLevel() {
@@ -1053,7 +1051,7 @@ function help(back) {
     ${level < E.FROM.defrag ? '' : li(minis.defrag, 'Defrag: line up each file in order. Win: a card.')}
     ${level < E.FROM.scan ? '' : li(minis.scan, 'Sector scan: open all good ones. Numbers count bad neighbours.')}
     ${level < E.FROM.chain ? '' : li(minis.chain, 'Daisy Chain: the next card needs the same symbol, or a number exactly one higher or lower.')}
-    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.${level > E.FROM.workshop ? ' Coins buy ranks in the workshop.' : ''}`)}
+    ${level <= E.FROM.cards ? '' : li(tiles[E.CHIP], `A card every second level up to 100, a slot per boss (max ${MAX_SLOTS}). Gold frame: active combo.`)}
     ${level < FORK_FROM ? '' : li(nodeArt.hot, 'Map: the long way brings more points and coins, a shortcut saves time. Dead ends hold something special, and a crash there costs no backup.')}
     ${level < E.FROM.heat ? '' : li(tiles[E.DISK], `A crash costs a backup. Save point and refill every ${SAVE_POINT} levels${level < E.WORLD.first ? '' : ', in the world after every region'}.`)}
     </ul>${soon ? `<p>${soon[0]} unlock${soon[0].endsWith('s') ? '' : 's'} at level ${soon[1]}.</p>` : ''}<p>Keyboard: arrows and space, 1 to ${toolsOf(S() || { level, built: progress().built, cards: progress().cards }).length} for tools, M for the map, Escape to go back.</p><div class="bar"><button data-do="back">Back</button></div>`, { back });
@@ -1093,30 +1091,19 @@ function pickPart(then) {
   select(`<h2>Your next part</h2>${ladder(own)}<p>You have the ${list[0].cost} coins. Which one do you buy? You cannot change it later.</p>`, list.map(q => `<button data-do="take" data-id="${q.id}">${pic(stages[q.id])}<b>${q.name}</b><span>${q.from}</span><em>${effect(q, own)}</em></button>`).join(''), '', id => { save.game.log.push({ build: id }); finishParts(then, [id]); });
 }
 const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
-// The workshop: the cards, which coins buy ranks for, and the parts. In a replay and on the daily level only to look at. back: what happens on leaving.
+// The workshop: the cards and the parts, to look at. Coins buy the parts on their own, ranks only come with a card that is picked. back: what happens on leaving.
 function workshop(back) {
   const { log } = save.game, open = trades();
   if (open && !derive(log).built.length) log.push({ build: STAGES[0][0].id });   // opened from the menu before Atto explained it
   if (open && filled(derive(log))) return finishParts(() => workshop(back));
   const p = progress(), own = built(p), stage = open && nextStage(p.built, p.level), solder = own.findLast(id => part(id).solder), have = [...new Set(p.cards)];
   store(save);
-  const buy = id => { if (!open || topped(p.cards, id)) return ''; const cost = rankPrice(p.cards, id), n = levelOf(p.cards, id) + 1; return `<button class="rank" data-do="rank" data-id="${id}" aria-label="${card(id).name}: rank ${n} for ${cost} coins" ${cost > p.code ? 'disabled' : ''}><b>Rank ${n}<i>${pic(coin)}${cost}</i></b><span>${card(id).text(n)}</span></button>`; };
-  const li = id => { const c = comboOf(id, p.cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(p.cards, id)}</b><span>${cardText(id, levelOf(p.cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}${buy(id)}</li>`; };
-  screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? '<p>As it was back then. A replay sells nothing.</p>' : ''}
+  const li = id => { const c = comboOf(id, p.cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(p.cards, id)}</b><span>${cardText(id, levelOf(p.cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}</li>`; };
+  screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? '<p>As it was back then.</p>' : ''}
     <h3>${own.length ? 'Cards, ' : ''}${have.length} of ${p.slots} slots used</h3><ul class="cards">${have.map(li).join('')}</ul>${own.length ? `<h3>Parts</h3>${ladder(own)}
     <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), own)}</span></li>`).join('')}</ul>` : ''}
-    <div id="about" popover>${open ? `<p>${stage ? `Coins buy the next part on their own.${stage.length > 1 ? ' You will pick one of the two.' : ''}` : 'You own every part there is.'}</p><p>${stage ? 'Or you spend them' : 'Spend your coins'} on ranks for your cards. A rank costs ${RANK_STEP} coins times its number and counts from the next board on.</p>` : '<p>A card comes every second level. The same card again ranks it up.</p>'}${p.slots < MAX_SLOTS ? `<p>Boss ${sectorOf(p.level) * SECTOR} adds one more slot.</p>` : ''}<button popovertarget="about" popovertargetaction="hide">Got it</button></div>
-    <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover(), rank: id => {
-    const top = $('over').scrollTop, s = S();
-    save.game.log.push({ card: id, coins: rankPrice(p.cards, id) });
-    if (s && untouched(s) && !E.bonus(s)) {   // nothing has happened on this board yet: the same one again, with the new rank
-      const next = save.game.run = begin(save.game.seed, save.game.log);
-      if (save.game.rec) save.game.rec = beginTape(next, mode(), labelOf(next), save.coach);
-      view.show(next); hud(next);
-    }
-    store(save); audio.play('card'); show(earn(), 900); workshop(back);
-    $('over').scrollTop = top;
-  } });
+    <div id="about" popover>${open ? `<p>${stage ? `Coins buy the next part on their own.${stage.length > 1 ? ' You will pick one of the two.' : ''}` : 'You own every part there is.'}</p>` : ''}<p>A card comes every second level up to 100. The same card again ranks it up.</p>${p.slots < MAX_SLOTS ? `<p>Boss ${sectorOf(p.level) * SECTOR} adds one more slot.</p>` : ''}<button popovertarget="about" popovertargetaction="hide">Got it</button></div>
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover() });
   $('over').querySelector('.head .shop')?.setAttribute('aria-current', 'page');
 }
 // After a win: the coins fly from the board to the part they are for, and its bar fills.
@@ -1583,7 +1570,7 @@ if (TAPE && !against()) goTo('');   // no recording put in
 else {
   if (CHALLENGE === 'duel') save.game.run = null;   // the other player is gone after a reload
   if (BOOK && !allOpen && S()?.puzzle.n > book().last) save.game.run = null;   // from before the next ten puzzles had to be opened
-  const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, running(derive(mainLog()))) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
+  const p = progress(), s = S() || (TAPE ? against().start : BOOK ? make(book().next) : CHALLENGE ? board(CHALLENGE, save.game.seed, derive(mainLog()).cards, running(derive(mainLog())), MINI && { ...FIRST, k: MINI }) : begin(save.game.seed, save.game.log, DAILY && { built: built(p) }));
   view.show(s); hud(s); say(defaultTip(s));
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   const rival = fromLink(location.hash), first = { modes: modeMenu, stats: () => statistics(title) }[window.history.state?.view];   // rival: somebody's code was scanned. first: see goTo()

@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.93', 'Coins no longer buy ranks for your cards: a rank only comes with the card you pick every second level. Ranks you have bought stay. Every mini-game has a button of its own under Game modes, and Game modes is at the bottom left of the start page.'],
   ['2.92', 'On the board the workshop and the map are at the top now, as on every other page, also in a replay. Music, Menu and Hint are left below. Cards and parts share one page in the workshop.'],
   ['2.91', 'The start page is tidy. Save code, New game and What\'s new are at the end of the settings, and the achievements are a part of the statistics.'],
   ['2.90', 'Two rows are the same on every page now. At the top: the workshop, and the map or the office. At the bottom: Back at the left, and at the right the button that goes on with your level. Game modes shows which games are still running, and Endless and Time attack can be restarted.'],

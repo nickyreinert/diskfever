@@ -5,7 +5,7 @@ import { slotsAt, build } from '../js/levels.js';
 import { derive, fallBack, history, toCode, fromCode, daily } from '../js/progress.js';
 import { begin } from '../js/replay.js';
 import { FULL } from '../js/ai.js';
-import { offers, shuffled, shufflePrice, rankPrice, RANK_STEP } from '../js/cards.js';
+import { offers, shuffled, shufflePrice } from '../js/cards.js';
 import { STAGES, SWEEP, TYPICAL, MAX_CODE, part, nextStage, filled, assemble, inOrder, solderText, typical, sealed, running, flipAI, hasSwitch } from '../js/workshop.js';
 import { onTape, rewind } from '../js/rewind.js';
 
@@ -29,10 +29,9 @@ assert.equal(derive([...wins(59), ...builds(['sand', 'silicon'])]).code, (59 - S
   assert.equal(derive([...wins(SWEEP - 1), ...builds(all), { lost: 1, tries: [19], code: cost(all) + 20 }, ...wins(1, 30)]).code, 50);
   assert.equal(derive([...wins(SWEEP - 1), ...wins(1, cost(all) + now + 40), ...builds([...all, 'ai']), { shuffle: 10 }, ...wins(1, 5)]).code, 35);
 }
-{   // Coins buy ranks for cards that are in: aside from the way, paid from the same coins, and they stay after a fall back as long as the card does
-  const rank = (card, coins) => ({ card, coins }), base = [...wins(3, 0), { win: 1 }, { card: 'sink' }, ...wins(20, 20), ...builds(['sand'])], p = derive(base), log = [...base, rank('sink', rankPrice(p.cards, 'sink'))], q = derive(log);
-  assert.deepEqual([[], ['sink'], ['sink', 'fan', 'sink']].map(c => rankPrice(c, 'sink')), [1, 2, 3].map(n => n * RANK_STEP));
-  assert.deepEqual([q.cards, p.code - q.code, q.level, q.choosing], [['sink', 'sink'], 2 * RANK_STEP, p.level, p.choosing]);
+{   // Ranks bought with coins from V2.76 to V2.92 stay: aside from the way, paid from the same coins, and they stay after a fall back as long as the card does
+  const rank = (card, coins) => ({ card, coins }), base = [...wins(3, 0), { win: 1 }, { card: 'sink' }, ...wins(20, 20), ...builds(['sand'])], p = derive(base), log = [...base, rank('sink', 30)], q = derive(log);
+  assert.deepEqual([q.cards, p.code - q.code, q.level, q.choosing], [['sink', 'sink'], 30, p.level, p.choosing]);
   assert.equal(derive([...wins(24, 20), ...builds(['sand']), { card: 'sink', coins: 15 }]).choosing, true, 'no pick is lost');
   assert.deepEqual(begin(5, log).grid, begin(5, base).grid, 'the same board');
   const at25 = [...base, ...wins(1, 20), { skip: 1 }], after = [rank('sink', 30), ...wins(1, 20), { card: 'fan' }, rank('fan', 30), { crash: 1 }, { crash: 1 }, { crash: 1 }], back = derive(fallBack([...at25, ...after]));
