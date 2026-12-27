@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import * as E from '../js/engine.js';
 import { build, isBonus, isBoss } from '../js/levels.js';
-import { ZERODAYS, PICTURES, zerodayAt } from '../js/secrets.js';
+import { ZERODAYS, PICTURES, RETIRED, zerodayAt } from '../js/secrets.js';
 import { AWARDS, HIDDEN, earned } from '../js/awards.js';
 import { FORK_FROM, stepAt } from '../js/map.js';
 import { derive, toCode, fromCode } from '../js/progress.js';
@@ -10,7 +10,7 @@ import { program } from '../js/ai.js';
 import { startMax } from '../js/replay.js';
 
 const { N, W } = E, at = (S, ...cells) => ({ ...S, zero: { id: 'ping', cells, open: [] } }), zero = q => q.steps.filter(s => s.k === 'zero');
-assert.equal(new Set([...AWARDS, ...HIDDEN].map(a => a.id).concat(PICTURES)).size, AWARDS.length + ZERODAYS.length + PICTURES.length);
+assert.equal(new Set([...AWARDS, ...HIDDEN].concat(RETIRED).map(a => a.id).concat(PICTURES)).size, AWARDS.length + ZERODAYS.length + RETIRED.length + PICTURES.length);
 for (const s of ZERODAYS) {
   assert(!isBonus(s.level) && !isBoss(s.level) && s.art.every(r => r.length === s.art[0].length), s.id);
   for (let seed = 1; seed <= 60; seed++) for (const node of s.level >= FORK_FROM ? stepAt(seed, s.level).nodes.filter(q => q.kind !== 'bonus') : [undefined]) {
@@ -57,6 +57,7 @@ assert(own > 100 && later > 20 && blasts > 100);
   const save = { game: { seed: 7, log: [{ win: 1 }], run: null }, best: { level: 2, score: 5 }, awards: ['spark', 'pi', 'ping'] };
   assert.deepEqual(fromCode(toCode(save)), save);
   assert.equal(fromCode(toCode({ ...save, awards: ['nope'] })), null);
+  assert(fromCode(toCode({ ...save, awards: ['race'] })) && !earned(HIDDEN, ['race']) && !zerodayAt(71), 'a retired one stays, but does not count');
   assert(fromCode(toCode({ ...save, game: { ...save.game, log: [...save.game.log, { met: 'zero' }] } })), 'the gift is remembered in a save code');
 }
 assert.deepEqual([earned(AWARDS, ['spark', 'pi', 'ping']), earned(HIDDEN, ['spark', 'pi', 'ping']), derive([]).level], [1, 1, 1]);

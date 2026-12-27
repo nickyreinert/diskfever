@@ -32,7 +32,7 @@ import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
 import { begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, clean, resultText, pays, sentHome, timesWon } from './replay.js';
-import { STAYS, ZERODAYS } from './secrets.js';
+import { STAYS, GIFT_FROM, RETIRED } from './secrets.js';
 import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
 import { trail as trailArt } from './trail.js';
 import { data, keepData, tally, won as wonMini, clock as clockIn, streak, span, dayOf } from './data.js';
@@ -288,6 +288,7 @@ function startLevel(mapped) {
   const p = progress();
   if (!DAILY && sealed(p)) return needAGI();
   save.game.run = begin(save.game.seed, save.game.log, DAILY && { built: built(p) });
+  if (DAILY) delete save.game.run.zero;   // badges are only earned in the main game
   store(save);
   enter(mapped === true);
 }
@@ -342,7 +343,7 @@ function trader() {
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
-  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = true; view.ui.best = null; view.ui.drag = null; view.ui.shift = null; view.ui.spots = s.zero && (trail(s) >= STAYS || gifted()) ? s.zero.cells : null;
+  due = undefined; reading = null; tool = null; view.ui.sel = -1; view.ui.turns = {}; view.ui.hint = null; view.ui.mark = true; view.ui.best = null; view.ui.drag = null; view.ui.shift = null; view.ui.spots = s.zero && (trail(s) >= STAYS || gifted(s)) ? s.zero.cells : null;
   audio.compose(hash(save.game.seed, s.level, 5), isBoss(s.level) && !BOOK, s.level); player();
   if (untouched(s) || (TAPE && !slot().rec)) slot().rec = GOD || DAILY || BOOK || MINI || CHALLENGE === 'duel' || s.cheat ? undefined : beginTape(s, mode(), TAPE ? against().label : labelOf(s), save.coach);
   view.show(s); hud(s); say(defaultTip(s)); guide.close(); close(); rest();
@@ -371,12 +372,13 @@ function putIn(s, mapped) {   // the cards go into the new level
 }
 // The 0days of a level flicker once, as soon as the board is free. The very first one can hardly be missed. trail: the wins that make them easier to see, as long as they are not found.
 const trail = s => s.zero && !save.awards.includes(s.zero.id) ? timesWon(save.game, s.level, save.game.replay?.k) : 0;
-// The first 0day stays marked as soon as Atto has explained it.
-const gifted = () => !earned(HIDDEN, save.awards) && derive(save.game.log).met.includes('zero');
+// The first 0day is a gift: Atto explains it, and from then on it stays marked.
+const gift = s => s.level >= GIFT_FROM && !earned(HIDDEN, save.awards);
+const gifted = s => gift(s) && derive(save.game.log).met.includes('zero');
 let flash;
 function present(s) {   // Atto explains the first flicker, once the board is free
   const now = S();
-  if (!now?.zero || now.level !== s.level || earned(HIDDEN, save.awards)) return;
+  if (!now?.zero || now.level !== s.level || !gift(s)) return;
   if (locked()) { flash = setTimeout(() => present(s), 200); return; }
   clearTimeout(idle);
   guide.show(now, [GIFT], () => { save.game.log.push({ met: 'zero' }); store(save); view.ui.spots = now.zero.cells; rest(); $('board').focus({ preventScroll: true }); });
@@ -386,7 +388,7 @@ function flicker(s, free = 0) {
   if (s.zero && S()?.zero === s.zero) flash = setTimeout(() => free > 2 ? show0day(s) : flicker(s, locked() ? 0 : free + 1), 200);
 }
 function show0day(s) {
-  const first = !earned(HIDDEN, save.awards);
+  const first = gift(s);
   view.flicker(s.zero.cells, first, trail(s));
   if (first) flash = setTimeout(() => present(s), 2000);
 }
@@ -832,10 +834,11 @@ function show(got, wait = 0) {
 const awarded = a => save.awards.includes(a.id);
 const badges = () => `<section class="badges"><h3>Achievements</h3><p>${earned(AWARDS, save.awards)} of ${AWARDS.length} earned.${GOD ? ' They do not count in god mode.' : ''}</p>
     <div class="awards">${AWARDS.map(a => `<button class="${awarded(a) ? '' : 'open'}" data-do="about" data-id="${a.id}" aria-label="${a.name}${awarded(a) ? '' : ', not earned'}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>
-    <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><p>Holes that nobody knows yet, in ten levels. Match where a tile flickers when the level starts, and the badge is yours. Every time you win the level, replays too, the flicker lasts longer. After ${STAYS} wins the spot stays marked.</p><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${awarded(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(awarded(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
+    <h3>0days: ${earned(HIDDEN, save.awards)} of ${HIDDEN.length}</h3><p>Holes that nobody knows yet, in ten levels whose number means something. Match where a tile flickers when the level starts, and the badge is yours. Every time you win the level, replays too, the flicker lasts longer. After ${STAYS} wins the spot stays marked.</p><div class="awards">${HIDDEN.map(a => `<button data-do="about" data-id="${a.id}" aria-label="${awarded(a) ? a.name : '0day, not found'}" aria-pressed="false">${pic(awarded(a) ? badge[a.id] : unknown)}</button>`).join('')}</div>
+    ${RETIRED.some(awarded) ? `<p>Retired, but still yours:</p><div class="awards">${RETIRED.filter(awarded).map(a => `<button data-do="about" data-id="${a.id}" aria-label="${a.name}" aria-pressed="false">${pic(badge[a.id])}</button>`).join('')}</div>` : ''}
     <p class="about" role="status">Tap one to see what it is for.</p></section>`;
 function showBadge(id) {
-  const a = [...AWARDS, ...HIDDEN].find(q => q.id === id), veiled = a.secret && !awarded(a);
+  const a = [...AWARDS, ...HIDDEN, ...RETIRED].find(q => q.id === id), veiled = a.secret && !awarded(a);
   for (const b of $('over').querySelectorAll('.awards button')) b.setAttribute('aria-pressed', b.dataset.id === id);
   $('over').querySelector('.about').innerHTML = veiled ? `<b>?</b><br>${a.hint}<br>Look for ${a.cells > 1 ? `${a.cells} flickers` : 'a flicker'} when the level starts, and match exactly there${a.cells > 1 ? ', all in one try' : ''}. Chain reactions do not count. Every win of the level makes it last longer, after ${STAYS} it stays.` : `<b>${a.name}</b><br>${a.text}`;
 }
@@ -1054,7 +1057,7 @@ function help(back) {
     ${level < E.FROM.virus ? '' : li(tiles[E.SCANNER], `Match next to a scanner to delete it. Every ${E.SLOW} moves (after level ${E.CALM_SCANNER}: every move) the marked tile becomes one.`)}
     ${level < E.FROM.sector ? '' : li(sector[0], 'Firewall: match on top of the bricks to break them.')}
     ${Object.keys(E.NEW).filter(k => level >= E.FROM[k]).map(k => li(tiles[E.NEW[k]], TILE[E.NEW[k]])).join('')}
-    ${level < ZERODAYS[0].level ? '' : li(unknown, '0days: in some levels a tile flickers at the start. Make a match of your own right there for a badge. Every time you win the level, the flicker lasts longer.')}
+    ${level < GIFT_FROM ? '' : li(unknown, '0days: in some levels a tile flickers at the start. Make a match of your own right there for a badge. Every time you win the level, the flicker lasts longer.')}
     ${level < E.FROM.workshop ? '' : li(stages.pc, 'Workshop: your coins buy parts that make you stronger for good.')}
     ${level < REWIND_FROM ? '' : li(toolArt.rewind, REWIND.text)}
     ${progress().found ? li(cartridge, 'Trainer module (attic, mystery nodes): one cheat for one level. Not a clean win.') : ''}

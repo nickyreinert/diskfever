@@ -1,7 +1,7 @@
 // All graphics are drawn from rectangles on 24×24 pixel sheets, no image files.
 import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, OLD_CODE, PIXEL, STONE, OFF, QUBIT } from './engine.js';
 import { AWARDS } from './awards.js';
-import { ZERODAYS } from './secrets.js';
+import { ZERODAYS, RETIRED } from './secrets.js';
 import { MEMES, MEME } from './memes.js';
 export const PX = 24;
 
@@ -367,7 +367,7 @@ export const badge = Object.fromEntries(AWARDS.map(({ id, metal }) => [id, sheet
 
 // Secrets: the finished picture on a green screen, and a question mark for one that was not found yet.
 const glow = draw => sheet(PX, p => { p('#0a3d24', 0, 0, 24, 24); p('#1fa35a', 1, 1, 22, 22); p('#06170e', 3, 3, 18, 18); draw(p); });
-for (const { id, art } of ZERODAYS) badge[id] = glow(p => { const list = art.flatMap((row, y) => [...row].flatMap((c, x) => c === '#' ? [[x, y]] : [])), w = Math.max(...list.map(c => c[0])) + 1, h = Math.max(...list.map(c => c[1])) + 1, z = Math.floor(16 / Math.max(w, h)); for (const [x, y] of list) p('#6bffb0', 12 - (w * z >> 1) + x * z, 12 - (h * z >> 1) + y * z, z, z); });
+for (const { id, art } of [...ZERODAYS, ...RETIRED]) badge[id] = glow(p => { const list = art.flatMap((row, y) => [...row].flatMap((c, x) => c === '#' ? [[x, y]] : [])), w = Math.max(...list.map(c => c[0])) + 1, h = Math.max(...list.map(c => c[1])) + 1, z = Math.floor(16 / Math.max(w, h)); for (const [x, y] of list) p('#6bffb0', 12 - (w * z >> 1) + x * z, 12 - (h * z >> 1) + y * z, z, z); });
 export const unknown = glow(p => { for (const [x, y, w, h] of [[9, 5, 6, 2], [7, 7, 2, 3], [15, 7, 2, 4], [13, 11, 2, 2], [11, 13, 2, 2], [11, 17, 2, 2]]) p('#1fa35a', x, y, w, h); });
 
 // Expansion cards: every card has its own picture, none looks like a tile on the board.
