@@ -35,6 +35,8 @@ Matching three mice gives a line drag, up to two can be kept. Tap the mouse belo
 
 ## Level card
 
+Story mode is a much easier game next to the full one, arcade mode. New players pick one in front of the first board, whoever plays already is asked once by Atto at the start of the next boss fight, and the settings have a switch. In story mode the PC heats up half as much, firewalls have one layer, and none of the `HAZARDS` in `js/levels.js` come up: tilting gravity, burning tiles, padlocks, scanners, log files, warning windows, power cuts, hot swaps, quantum blocks, SCSI cables. Nothing keeps the player from swapping tiles. All bosses are there, with half the energy, and they only heat the PC and drain energy, half as strong (`MILD` in `js/engine.js`). The map stays the same, a node without its new trouble is like any other (`tuned()` in `js/map.js`). The mode is in the log (`{ story: 1 }`), so a replay is played as the level was. A level without a move changes at once, any other with the next board. Daily level, puzzles and challenges stay as they are.
+
 Tired defense: every crash in a level takes 3 % off the heat of the next try, also in boss fights and after a fall back to the save point. Winning the level ends it. A slider in the settings goes from off to 10 %, the first level that needs a third try points it out, and the statistics count how often it helped. All of it comes from the log, see `failed` and `tired` in `js/progress.js`.
 
 Every level is described by the same four rows: goal, heat, rules, reward. Red entries make it harder, green ones help. On the map a tap on an entry explains it. Before a level with a special rule, or with more or less heat than usual, the card opens with all explanations, but only on the way in from the map (and in the daily level), and not where Atto explains the level. The menu shows it at any time (Level card).
@@ -268,6 +270,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 `node test/server.js` checks act two: power cuts, hot swaps, the coins of the CPUs and the map of the server.
 
 `node test/secrets.js` checks the 0days: where they are, and that only a match of the player's own finds them.
+
+`node test/story.js` checks story mode: what is left out, the switch in the log, replays and links.
 
 `node test/versus.js` checks the comparison: links, who is ahead, QR codes.
 

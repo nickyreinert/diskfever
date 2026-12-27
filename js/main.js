@@ -26,7 +26,7 @@ import { UPGRADES } from './scan.js';
 import { SIDES, SHARES, TRIES, FIRST } from './playroom.js';
 import { any, anyBoard, anyMini } from './surprise.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, RAID_TEXT, TILE, HELPER, VR, GIFT, ZERODAY, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
+import { createGuide, RAID_TEXT, TILE, HELPER, STORY, VR, GIFT, ZERODAY, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { fly } from './city.js';
 import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
@@ -406,13 +406,16 @@ function greet(s, mapped) {   // jingle, name of the level and what Atto has to 
   const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.map(meet)];
   const helper = DAILY || intro.length ? undefined : toolsOf(s).map(t => t.id).find(id => HELPER[id] && !progress().met.includes(id));   // also in a level that is already running
   if (helper) { intro.push(HELPER[helper]); strange.push(helper); }
+  const offer = s.boss && !s.moves && !DAILY && !BOOK && !save.game.log.some(e => 'story' in e);   // from before there was a choice
+  if (offer) intro.push(STORY);
+  const known = () => { if (strange.length) { save.game.log.push(...strange.map(t => ({ met: t }))); store(save); } };
   const opens = !E.bonus(s) && !DAILY && progress().level >= E.FROM.workshop && !progress().built.length && (s.moves || !tour(s).length);   // one new thing at a time
   if (intro.length) guide.show(s, intro, spots => {
-    if (strange.length) { save.game.log.push(...strange.map(t => ({ met: t }))); store(save); }
+    known(); if (offer) setStory(0);
     if (opens) return openWorkshop(s);
     if (s.level === 1 && spots.length) view.ui.hint = spots;
     rest(); $('board').focus({ preventScroll: true });
-  });
+  }, offer && ['Story mode', () => { known(); setStory(1); enter(); }]);
   else if (opens) openWorkshop(s);
   else if (E.bonus(s)) view.announce(s.mini ? MINI_NAME[s.mini.k] : BOOK ? `${isMaster(s.puzzle.n) ? 'Master puzzle' : 'Puzzle'} ${s.puzzle.n}` : 'Puzzle');
   else if (s.cheat) view.announce(`Trainer: ${cheatName(s.cheat)}`);
@@ -960,8 +963,20 @@ function wireLook() {
   $('colour').addEventListener('input', e => { set({ colour: +e.target.value }); $('tint').textContent = `${e.target.value}%`; dye(); });
   fit();
 }
+// Story or arcade mode. Like tired defense it belongs to the game and is in the log. A level without a move starts in the new mode at once, any other stays as it is.
+function setStory(on) {
+  const { log, seed } = save.game;
+  if ('story' in (log.at(-1) || {})) log.pop();
+  log.push({ story: on });
+  if (save.game.run && untouched(save.game.run)) save.game.run = begin(seed, log);
+  store(save);
+}
+const MODE = ['Arcade is the full game: heat, strong bosses and new trouble all the way.', 'Story is much easier: half the heat, weak bosses, and nothing that blocks your tiles.'];
 function chooseLook(done) {   // once, in front of the first board
-  screen(`<div class="frame"><h2>How do you like your tiles?</h2><div class="options">${lookRows()}</div><p>You can change this at any time: Menu, Settings.</p><div class="bar"><button class="go" data-do="go">Looks good</button></div></div>`, { go: () => { opts.look = lookOf(opts); storeOpts(save); done(); } }, 'brief');
+  const main = inMain() && !save.game.log.some(e => 'story' in e);
+  screen(`<div class="frame">${main ? `<h2>How do you want to play?</h2><div class="grid">${['Arcade', 'Story'].map((name, k) => `<button data-do="play" data-id="${k}" aria-pressed="${!k}">${name}</button>`).join('')}</div><p id="mode" role="status">${MODE[0]}</p>` : ''}<h2>How do you like your tiles?</h2><div class="options">${lookRows()}</div><p>You can change this at any time: Menu, Settings.</p><div class="bar"><button class="go" data-do="go">Looks good</button></div></div>`, {
+    play: id => { for (const b of $('over').querySelectorAll('[data-do=play]')) b.setAttribute('aria-pressed', b.dataset.id === id); $('mode').textContent = MODE[id]; },
+    go: () => { opts.look = lookOf(opts); storeOpts(save); if (main) setStory(+$('over').querySelector('[data-do=play][aria-pressed=true]').dataset.id); done(); } }, 'brief');
   wireLook();
 }
 // Tired defense, in the settings and once after a crash. It belongs to the game and not to the device, so it is in the log.
@@ -975,20 +990,26 @@ function wireTired() {
   });
   show();
 }
+const storyRow = () => '<label for="story">Story mode</label><span>Much easier</span><button id="story" data-do="story" aria-label="Story mode"></button><span class="wide" id="calmer"></span>';
+function showStory() {
+  const { story } = derive(save.game.log), { run } = save.game;
+  $('story').setAttribute('aria-pressed', !!story); $('story').textContent = story ? 'On' : 'Off';
+  $('calmer').textContent = `Half the heat, weak bosses, and no padlocks, scanners or anything else that blocks your tiles.${run && !untouched(run) && !!run.story !== !!story ? ' Starts with the next board.' : ' Off is arcade mode, the full game.'}`;
+}
 function settings() {
   let taps = 0;   // nine on the version turn god mode on, or off again
   if (roll.fast) { roll.fast = false; opts.tempo = roll.tempo; }   // a playback at double speed is no setting
   const row = (id, name, what) => `<label for="${what ? id : `${id}Vol`}">${name}</label>${what ? `<span>${what}</span>` : `<input id="${id}Vol" type="range" min="0" max="100" step="5" value="${opts[`${id}Vol`]}" aria-label="${name}, volume">`}<button id="${id}" data-do="flip" data-id="${id}" aria-label="${name}"></button>`;
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const main = !DAILY && !BOOK && !CHALLENGE, ids = ['music', 'sfx', 'messages', 'slow', ...(canBuzz ? ['vibrate'] : []), ...(main ? ['asks'] : [])];
-  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('messages', 'Messages', 'What a move did, on the board')}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? tiredRow() : ''}</div>${main && !save.game.replay ? `<h3><button class="version" data-do="version">Pwned V${VERSION}</button></h3>
+  screen(`<h2>Settings</h2><div class="options">${row('music', 'Music')}${row('sfx', 'Effects')}<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><span class="wide">A reminder after that long without a break.</span>${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('messages', 'Messages', 'What a move did, on the board')}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}${main ? storyRow() + tiredRow() : ''}</div>${main && !save.game.replay ? `<h3><button class="version" data-do="version">Pwned V${VERSION}</button></h3>
     <div class="grid three"><button data-do="code">Save code</button>${entry(save.game.log.length || S(), 'reset', 'New game')}<button data-do="news">What's new</button>${entry(install, 'install', 'Install app')}</div>` : ''}<div class="bar"><button data-do="back">Back</button></div>`, {
-    back: title, code: saveCode, reset: askReset, news: () => whatsNew(NEWS, settings),
+    back: title, code: saveCode, reset: askReset, news: () => whatsNew(NEWS, settings), story: () => { setStory(+!derive(save.game.log).story); showStory(); },
     version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } },
     install: () => { install.prompt(); install = null; settings(); },
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
-  ids.forEach(show); wireLook(); if (main) wireTired();
+  ids.forEach(show); wireLook(); if (main) { wireTired(); showStory(); }
   $('tempo').addEventListener('input', e => { roll.tempo = opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
   $('motion').addEventListener('input', e => { opts.motion = +e.target.value; $('much').textContent = `${opts.motion}%`; storeOpts(save); });
   const alarm = () => { $('after').textContent = opts.alarm ? `${opts.alarm} min` : 'Off'; };
@@ -1034,7 +1055,7 @@ function levelHelp(s) {
   const hello = isEntry(s.level) && theme(areaOf(s.level)).hello;
   return [...(hello ? [{ text: hello }] : []), ...tour(s), ...(s.raid && s.level !== E.FROM.raid ? [{ text: RAID_TEXT }] : []), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet), ...(s.grid.some(c => c?.s === 'loop') ? [loopHelp()] : [])];
 }
-const askReset = () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Delete</button></div>`, { back: settings, yes: () => { const game = fresh(); const given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given] : [] }; store(save); next(); } });
+const askReset = () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Delete</button></div>`, { back: settings, yes: () => { const game = fresh(); const kept = save.game.log.filter(e => 'story' in e).slice(-1), given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given, ...kept] : kept }; store(save); next(); } });
 function askRestart() {
   const dead = !!KINDS[node(progress())?.kind]?.dead, { k } = position(save.game.seed, save.game.log);
   screen(`<h2>Restart level?</h2><p>A new board. It costs ${dead ? 'no' : 'one'} backup.</p><div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Restart level ${label(S().level, node(progress()))}</button></div>`, { back: title, yes: () => {

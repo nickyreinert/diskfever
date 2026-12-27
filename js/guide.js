@@ -3,6 +3,7 @@ import { SERVER, WORLD, BAY, THINK, NEW, PATCH, SPEAKER, TAB, MONITOR, WORM, BUF
 import { strong } from './workshop.js';
 import { REWIND_FROM } from './rewind.js';
 import { source, isBonus, bonusKind } from './levels.js';
+import { missing } from './map.js';
 import { MINIS } from './minis.js';
 import { cells as diskCells } from './defrag.js';
 import { solve as provable } from './scan.js';
@@ -106,7 +107,7 @@ const TOUR = {
   [FROM.finale]: [
     { text: 'Level 100: the admin sits right in front of the PC. They do not know about our AGI!', point: 'goals' },
     { text: `${FINALE.length} parts. The PC cools down between them.`, point: 'goals' },
-    { text: 'Drop the log files into the trash to hurt them.' },
+    { text: 'Drop the log files into the trash to hurt them.', arcade: 1 },
   ],
   [SERVER.first]: [
     { text: 'Every CPU you take over mines for us with every win. The coins make our AGI stronger.' },
@@ -154,8 +155,10 @@ const PARTS = [[], [
   { text: 'The last part: the admin reaches for the plug! Clear both sides, open the vents, and finish this!', look: S => S.pipe.cells },
 ]];
 export const partTour = S => PARTS[phase(S)];
-export const tour = S => S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
+export const tour = S => missing(S.level, S.story) ? [] : S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).filter(q => !S.story || !q.arcade).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
+// Offered once, at the start of a boss fight, to whoever has not picked a mode yet.
+export const STORY = { text: 'Too hot, too many attacks? In story mode the PC heats up half as much, bosses are half as strong, and whatever blocks your tiles is gone: padlocks, scanners, warnings and the like. Arcade mode is the full game. You can switch at any time in the settings.' };
 // The very first 0day is a gift, see secrets.js: Atto says what flickered there and marks it.
 export const GIFT = { text: 'Did you see that flicker? A 0day: a hole that nobody knows yet. The first one is a gift, I mark it for you. Make a match of your own right there. Chain reactions and tools do not count.', look: S => S.zero.cells.filter(i => !S.zero.open.includes(i)) };
 // After it is found.

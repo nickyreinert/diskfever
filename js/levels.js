@@ -1,6 +1,6 @@
 // Level generator: same number + same seed = same level.
 import { zerodayAt } from './secrets.js';
-import { SERVER, WORLD, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, HOLE, QUBIT, FINALE, newTile, settle, aimVirus, nextIntent, pick, rnd, count, groups, FROM, ATTACKS, capacity, active, logsFit, openPopup, entangle, layPipe } from './engine.js';
+import { SERVER, WORLD, GLOW, shine, area, moves, nextBay, blocked, CALM_SCANNER, NEW, KIN, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, N, W, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, HOLE, QUBIT, FINALE, newTile, settle, aimVirus, nextIntent, MILD, pick, rnd, count, groups, FROM, ATTACKS, capacity, active, logsFit, openPopup, entangle, layPipe } from './engine.js';
 import { generate } from './puzzle.js';
 import { MINIS } from './minis.js';
 import { holes } from './shapes.js';
@@ -68,7 +68,7 @@ const virusTurn = n => (n - FROM.virus) % 3 === 0;   // scanners only every thir
 const isFirst = n => Object.values(FROM).includes(n);   // something is new here
 
 // Later features of a level. A new one comes alone. From the mouse world on there are at most two hazards and one helper, those of the same world more often.
-const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup', 'dark', 'bay', 'quant', 'cable'], HELPERS = ['trial', 'isdn', 'pipe'];
+export const HAZARDS = ['flip', 'hot', 'lock', 'virus', 'mail', 'popup', 'dark', 'bay', 'quant', 'cable'], HELPERS = ['trial', 'isdn', 'pipe'];
 const some = (S, n, list, amount) => list.filter(k => FROM[k] <= n && (k !== 'virus' || virusTurn(n))).map(k => ({ k, r: rnd(S) + (block(FROM[k]) === block(n) ? 0.5 : 0) })).sort((a, b) => b.r - a.r).slice(0, amount).map(q => q.k);
 function mix(S, n) {
   if (newTileAt(n)) return [];
@@ -88,11 +88,14 @@ const GENTLE = [[2.7, 3.7], [2.5, 2.4], [2.55, 2.7], [2.08, 1.92], [2.45, 1.94],
 const HEAT = 0.75;   // share of that heat every level gets, so cooling needs attention less often
 const climb = n => n > 100 ? 1 : 0.5;   // how much of the wave the heat follows. With all of it the levels before a boss took three tries
 const gentle = n => GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
-export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0, bots = {} } = {}, crashes = 0, tired = TIRED) {
+// Story mode: that share of the heat and of a boss, firewalls with one layer, and none of the HAZARDS. Nothing keeps the player from swapping tiles.
+const STORY = { heat: 0.5, boss: 0.5 };
+export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0, bots = {}, story } = {}, crashes = 0, tired = TIRED) {
   const D = { rng: hash(plan, n, 3) };
   const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, code: 0, score: 0, goals: [], boss: null, target: 0,
     heatStep: n < FROM.heat ? 0 : Math.round((HEAT * (mice(n) ? WARMER : 1) * hotter(n) * (n >= SERVER.first ? RANKED : 1) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * climb(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5) / (1 + more(n) / 8)) };
+  if (story) S.story = 1;
   if (isPuzzle(n)) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
@@ -112,7 +115,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   for (let i = 0; i < N; i++) S.grid[i] = newTile(S);
   for (let g; (g = groups(S.grid)).length;) for (const r of g) S.grid[r.cells[1]] = newTile(S);
 
-  const parts = mix(D, n), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe', 'dark', 'bay'].some(has);   // too much to read on two layers
+  const parts = mix(D, n).filter(k => !story || !HAZARDS.includes(k)), has = k => parts.includes(k), flat = (n >= FROM.mail && wave(n) > 2) || ['mail', 'flip', 'popup', 'pipe', 'dark', 'bay'].some(has);   // too much to read on two layers
   // Where new tiles come from: sideways and from behind each have a first level, from any side after that
   const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.side || isFirst(n) ? 'down' : n < FROM.depth ? pick(D, ['down', 'right']) : pick(D, ['down', 'up', 'left', 'right', ...(flat ? [] : ['back'])]));
   if (has('flip') && !has('mail')) S.flip = true;   // log files need a tray that stays where it is
@@ -159,11 +162,12 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
       Object.assign(S.boss, { finale: 1, hp: FINALE_HP, max: FINALE_HP, name: 'The Admin', acts: FINALE[0].acts, plan: nextIntent(FINALE[0].acts) });
       S.mail = 1;
     }
+    if (story) { Object.assign(S.boss, { hp: S.boss.max * STORY.boss, max: S.boss.max * STORY.boss, acts: MILD, plan: nextIntent(MILD, undefined, rank) }); delete S.mail; }
     S.goals.push({ k: 'boss' });
   } else {
     const calm = newTileAt(n) || (n >= FROM.mail && isFirst(n));   // plain goals next to a new rule
-    const kinds = ['collect', 'collect', ...(n >= FROM.sector && !calm && !S.pipe ? ['sector', 'sector'] : []), ...(n >= FROM.virus && n < FROM.mail && virusTurn(n) ? ['virus', 'virus'] : [])];
-    const fresh = has('virus') ? 'virus' : { [FROM.sector]: 'sector', [FROM.virus]: 'virus' }[n];   // a new mechanic is guaranteed the first time
+    const kinds = ['collect', 'collect', ...(n >= FROM.sector && !calm && !S.pipe ? ['sector', 'sector'] : []), ...(n >= FROM.virus && n < FROM.mail && virusTurn(n) && !story ? ['virus', 'virus'] : [])];
+    const fresh = has('virus') ? 'virus' : { [FROM.sector]: 'sector', [FROM.virus]: story ? undefined : 'virus' }[n];   // a new mechanic is guaranteed the first time
     const want = Math.min(3, n < 12 ? 1 : n < 45 || calm ? 2 : n >= FROM.mail ? 2 + (wave(n) > 0) : 2 + Math.round(rnd(D)));
     const colours = S.types.filter(t => t !== FAN && t !== BAT && t !== BUFFER);
     for (let k = S.goals.length; k < want; k++) {
@@ -175,11 +179,11 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
       } else S.goals.push({ k: kind });
       if (kind === 'sector') {
         const free = [...Array(N).keys()].filter(i => !S.cable?.includes(i) && ![HOLE, QUBIT].includes(S.grid[i].t));
-        for (let a = Math.min(48, Math.round((long(n) + more(n)) * (6 + block(n) * 3 + wave(n) * 2))); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = n >= 34 && rnd(S) < (n < FROM.mail ? 0.35 : 0.5) ? 2 : 1;
+        for (let a = Math.min(48, Math.round((long(n) + more(n)) * (6 + block(n) * 3 + wave(n) * 2))); a > 0; a--) S.floor[free.splice(Math.floor(rnd(S) * free.length), 1)[0]] = !story && n >= 34 && rnd(S) < (n < FROM.mail ? 0.35 : 0.5) ? 2 : 1;
       }
       if (kind === 'virus') place(Math.min(9, n > CALM_SCANNER ? 1 + block(n) : block(n)), i => { S.grid[i] = { id: S.grid[i].id, t: SCANNER }; });
     }
-    if (has('lock') || n === FROM.lock || (!isFirst(n) && n > FROM.lock && n < FROM.mail && rnd(D) < 0.5)) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
+    if (!story && (has('lock') || n === FROM.lock || (!isFirst(n) && n > FROM.lock && n < FROM.mail && rnd(D) < 0.5))) place(Math.min(16, 4 + block(n)), i => { S.grid[i].lock = n >= FROM.twin && (n === FROM.twin || rnd(S) < 0.4) ? 2 : 1; });
   }
   // The PCs of the world that work for us: a cooler level, more energy, less to do
   const less = (v, k) => Math.round(v * (1 - (bots[k] || 0) * WORTH[k] / 100));
@@ -197,7 +201,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   if (active(cards, 'overkill')) place(1, i => { S.grid[i] = { id: S.grid[i].id, t: MAGNET }; });
   place(count(S, 'boot'), i => { S.grid[i].s = pick(S, ['row', 'col', 'bomb']); });
   if (n === FROM.finale) S.code = FULL;   // the AGI has waited for this day: charged from the first move
-  if (n === FROM.hot) place(4, i => { S.grid[i].hot = 1; });
+  if (n === FROM.hot && !story) place(4, i => { S.grid[i].hot = 1; });
   if (n === FROM.special) {   // one of each to try out
     place(1, i => { S.grid[i].s = 'row'; });
     place(1, i => { S.grid[i].s = 'bomb'; });
@@ -213,9 +217,10 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   if (has('dark')) { S.lit = Array(N).fill(-GLOW); shine(S, area(pick(S, moves(S))[0], 2)); }   // one move is in the light from the start
   if (S.raid) {   // a match clears both halves, so there is more to do: measured with test/human.js, to last as long as the levels around it
     for (const g of S.goals) if (g.k === 'collect') g.need = Math.round(g.need * MIRRORED.goal);
-    S.floor = S.floor.map(f => f && 2);
+    if (!story) S.floor = S.floor.map(f => f && 2);
     S.heatStep = Math.round(S.heatStep * MIRRORED.heat);
   }
+  if (story) S.heatStep = Math.round(S.heatStep * STORY.heat);
   if (S.heatStep && crashes) S.heatStep = Math.max(2, Math.round(S.heatStep * (1 - tired / 100) ** crashes * 100) / 100);   // not whole degrees: heatPerMove() spreads them over the moves
   return S;
 }
