@@ -104,7 +104,7 @@ From level 116 on (`WORLD` in `js/engine.js`) the map is the world with 30 regio
 
 As soon as a level is won, Continue lies at the bottom right (`#onward`), also while a chain or a zip bomb still plays out. It ends the animation and goes on at once. The move is worked out before it is shown, so nothing is lost.
 
-In the main game a window lies there instead (`#won`): the points, the coins on their way to the workshop, and two buttons, Score Maxxing on the left and Go on on the right. It comes with every level Score Maxxing is possible with, so not before the map and not after a bonus game or a mystery. Never ask again turns it off, After a win in the settings turns it on again.
+In the main game a window lies there instead (`#won`): the points, the coins on their way to the workshop, and two buttons, Score Maxxing on the left and Go on on the right. It comes with every level Score Maxxing is possible with, so not before the map and not after a bonus game or a mystery. One line explains Score Maxxing. After a win in the settings turns the window off and on.
 
 In Sector scan a tap marks a sector and holding it opens it (`dig()` in `js/main.js`). Open and Mark swap the two, the right mouse button does the same as holding.
 
@@ -156,7 +156,7 @@ An expansion card from level 12 on. It adds a tool that takes one kind of tile o
 
 ## Score Maxxing
 
-The button on the map goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. The button only shows between two levels, not once the next one has begun. The map in there, and in every replay, can start the next level as well (`ready` in `js/main.js`). On the way in the tiles grow into a city and the camera flies through it (`js/city.js`). As long as nobody has scored in there, Atto explains it. 100,000 points in there earn an achievement, the only one with `vr`.
+The button in the window after a win goes on with the level won last, in virtual reality: same board and score, no goals, no boss, no cards and no coins. Every ten moves it gets hotter, and the crash at the end costs nothing. The best score per level is kept. See `startMax()` in `js/replay.js`. That window is the only chance, the map does not offer it again. The map in there, and in every replay, can start the next level as well (`ready` in `js/main.js`). On the way in the tiles grow into a city and the camera flies through it (`js/city.js`). As long as nobody has scored in there, Atto explains it. 100,000 points in there earn an achievement, the only one with `vr`.
 
 ## 0days
 

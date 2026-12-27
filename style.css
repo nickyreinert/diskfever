@@ -160,12 +160,11 @@ nav > #help { justify-self: end; }
 nav > button:not(#note) { padding-inline: 12px; }
 #onward { position: absolute; right: 12px; bottom: 8px; width: calc(50% - 12px - var(--gap) / 2); height: var(--bar); }   /* where going on is on every page */
 #onward[hidden] { display: none; }
-#won { position: fixed; inset: auto 0 0; z-index: 3; margin: 0 auto; max-width: 440px; padding: 14px 12px 12px; display: grid; gap: 10px; text-align: center; background: var(--dark); color: var(--glow); border-top: 4px solid #8f7aa8; border-radius: 6px 6px 0 0; box-shadow: 0 -4px 0 #0d081c59; }   /* after a win, over the tools */
+#won { position: fixed; inset: auto 0 0; z-index: 3; margin: 0 auto; max-width: 460px; padding: 14px 12px 12px; display: grid; gap: 10px; text-align: center; background: var(--dark); color: var(--glow); border-top: 4px solid #8f7aa8; border-radius: 6px 6px 0 0; box-shadow: 0 -4px 0 #0d081c59; }   /* after a win, over the tools */
 #won[hidden], #won .gain:empty { display: none; }
 .god #won { bottom: 46px; }
 #won :is(h2, p) { margin: 0; }
-#won label { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 32px; font-size: var(--small); }
-#won input { width: 24px; height: 24px; margin: 0; accent-color: #1b7065; }
+#won .why { font-size: var(--small); color: var(--quiet); text-wrap: balance; }
 #won .bar { position: static; margin: 0; padding: 0; }
 #won #stay { grid-column: 1; order: 0; }
 #won .bar button { min-height: var(--bar); }
@@ -533,8 +532,6 @@ dd { margin: 0; text-align: right; color: #ffd447; }
 .extras button { width: 100%; min-height: 44px; padding: 4px; }
 .extras .inside:empty { display: none; }
 .extras:has(button:not([hidden])) { padding-top: 6px; }
-.extras .maxx { background: #1d6d7a; color: #fff; border-color: #5bd8e8 #0c3b44 #0c3b44 #5bd8e8; }
-[data-help] { position: relative; touch-action: manipulation; user-select: none; -webkit-touch-callout: none; }
 .bubble { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5; width: max-content; max-width: 220px; padding: 6px 10px; border: 3px solid var(--ink); border-radius: 6px; background: #e4f5ee; color: var(--ink); font-size: var(--small); line-height: 1.05; text-align: left; pointer-events: none; }
 .head .bubble { bottom: auto; top: calc(100% + 8px); }
 .new { animation: call .5s steps(1) 6; }   /* somebody should look here */
