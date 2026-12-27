@@ -47,10 +47,9 @@ export function rigOn(log, level) {
   const { cards, slots, built, ai, auto } = derive(log);
   return { cards, slots, ai, auto, built: level < SWEEP ? built.filter(id => !minds(built).includes(id)) : built };
 }
-// The switch between the two ways, with what the chosen one means. fixed: says why there is nothing to choose right now.
-export const WAYS = [['My rig', 'With everything you own today.', 1], ['Back then', 'With the cards and parts you had then.', 0]];
-export const switchOf = (id, list, on, off = false) => `<div class="switch" role="group">${list.map(([v, name]) => `<button data-do="${id}" data-id="${v}" aria-pressed="${v === on}" ${off ? 'disabled' : ''}>${name}</button>`).join('')}</div>`;
-export const waySwitch = (rig, fixed) => `${switchOf('way', WAYS.map(([name, , v]) => [v, name]), fixed ? undefined : +!!rig, !!fixed)}<p class="way" role="status">${fixed || WAYS.find(q => q[2] === +!!rig)[1]}</p>`;
+// The switch between the two ways, with what the chosen one means.
+export const WAYS = [['My rig', 'With everything you own today.'], ['Back then', 'With the cards and parts you had then.']];
+export const waySwitch = rig => `<div class="switch" role="group">${WAYS.map(([name], i) => `<button data-do="way" data-id="${1 - i}" aria-pressed="${!!rig === !i}">${name}</button>`).join('')}</div><p class="way" role="status">${WAYS[+!rig][1]}</p>`;
 export const canReplay = ({ seed, log }, n, k) => Number.isInteger(n) && n > 0 && n <= wins(log) && (k === undefined || k !== route(seed, log)[n - 1] && Number.isInteger(k) && !!stepAt(seed, n).nodes[k]);
 export function startReplay(game, n, cheat, k, rig) {   // the running level stays in game.run. A replay has only the cheat that was picked for it
   if (!canReplay(game, n, k)) return;
