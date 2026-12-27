@@ -290,7 +290,7 @@ export function createView(canvas, audio, opts, covered) {
       say(`Vents −${PIPE_COOL}°`, SIZE / 2, SIZE / 2, '#8df1fb', 26);
       S = next; await wait(420);
     },
-    async bundle() { audio.play('digital'); say(`Bundled! −${BUNDLE_COOL}°`, SIZE / 2, SIZE / 2 - 20, '#a5f0c5', 24); await wait(350); },
+    async bundle() { audio.play('digital'); say(`Duplex! −${BUNDLE_COOL}°`, SIZE / 2, SIZE / 2 - 20, '#a5f0c5', 24); await wait(350); },
     async phase(q, next) {
       audio.play('phase'); buzz(opts, [60, 40, 120]);
       nudge(12);

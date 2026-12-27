@@ -1142,7 +1142,7 @@ function help(back) {
     ${level < E.FROM.mail ? '' : li(tiles[E.LOG], `Log files: drop them into the trash (${E.LOG_COOL}° cooler). One copies itself every ${E.COPY} moves.`)}
     ${level < E.FROM.trial ? '' : li(tiles[E.CD], `Driver CD: swap it, then matches leave read heads for ${E.TRIAL} moves.`)}
     ${level < E.FROM.popup ? '' : li(popup, `Warnings: you cannot swap the tiles below. Clear next to one to close it. As long as one is open, another one opens every ${E.POPUP} moves, up to ${E.MAX_POPUPS}.`)}
-    ${level < E.FROM.isdn ? '' : li(rules.isdn, `Duplex: ${E.CHANNEL}+ tiles left and right in one move: -${E.BUNDLE_COOL}°, +${E.BUNDLE_ENERGY} energy.`)}
+    ${level < E.FROM.isdn ? '' : li(rules.isdn, `Duplex: ${E.CHANNEL}+ tiles left and right in one move: -${E.BUNDLE_COOL}°, +${E.BUNDLE_ENERGY} energy. The green lamps at the top count along for each half.`)}
     ${level < E.FROM.twin ? '' : li(lockedArt[E.CHIP][1], 'Two padlocks: this tile needs two matches.')}
     ${level < E.FROM.pipe ? '' : li(rules.pipe, `Vents: open all ${E.PIPE} slats to lose ${E.PIPE_COOL}°.`)}
     ${level < E.FROM.finale ? '' : li(bossArt(7), `The admin has ${E.FINALE.length} parts.`)}

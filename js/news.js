@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.117', 'Duplex explains its green lamps: they count the tiles a move clears on each half. A long press on the top row tells more.'],
   ['2.116', 'The second fan has a thermostat: from rank 3 and level 81 on it uses the ice spray by itself before the PC overheats, for a bit more energy. The switch is in the workshop, where your cards are now small slots: tap one to see what it does. And shortcuts and overclocked levels from 81 to 100 want fewer tiles.'],
   ['2.115', 'The card you pick after a level is saved at once. Reloading on the map no longer offers the cards again.'],
   ['2.114', 'Shortcuts and overclocked levels with a mirrored screen want fewer tiles.'],

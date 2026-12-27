@@ -17,7 +17,7 @@ export const FEATURE = {
   flip: ['Turning gravity', attackArt.turn, `Every ${FLIP} moves the tiles come from another side.`], hot: ['Burning tiles', attackArt.fire, 'Each burning tile adds 1° to every move until you clear it.'],
   mail: ['Log files', tiles[LOG], `They record us. Bring them to the trash, ${LOG_COOL}° cooler each. One copies itself every ${COPY} moves.`], popup: ['Warnings', popup, `You cannot swap the tiles below. Clear next to one to close it. Until all are closed, one more every ${POPUP} moves, up to ${MAX_POPUPS}.`],
   cable: ['SCSI cable', tiles[TERM], `Each tile cleared on it adds ${LINK_HEAT}°. Blast a terminator off to stop that.`], trial: ['Driver CDs', tiles[CD], `Swap one: for ${TRIAL} moves every match leaves a read head.`],
-  isdn: ['Duplex', rules.isdn, `Both sides of the sheet: clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy.`], pipe: ['Vents', rules.pipe, `Clear a tile on all ${PIPE} slats to lose ${PIPE_COOL}°.`],
+  isdn: ['Duplex', rules.isdn, `Both sides of the sheet: clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy. The green lamps at the top count along for each half.`], pipe: ['Vents', rules.pipe, `Clear a tile on all ${PIPE} slats to lose ${PIPE_COOL}°.`],
   dark: ['Power cut', rules.dark, 'You only see what is close to your last moves. Tap a tile to look around there.'], bay: ['Hot swap', rules.bay, `Every ${BAY} moves the marked row slides out and comes back with new tiles.`],
   quant: ['Quantum computer', tiles[QUBIT], 'Its blocks stand in the way and nothing breaks them. But a line can jump over one.'],
   raid: ['Mirrored screen', swaps, RAID_TEXT.replace('Mirrored screen: w', 'W')],
