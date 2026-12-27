@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.121', 'A replay waits while you go on with your own game: Random replay in the game modes shows that it is running. The game asks before another replay takes its place. The menu is the same in a replay, Back always leads there, and the start page only leads on. The settings have four groups now: Sound, Display, Game and Time.'],
   ['2.120', 'The statistics show where you play: wins, crashes, tiles, cooled heat and time for each area, and the levels you played most, replays and wins with the AGI included. The screen time goes on when you close the game for a moment, and the settings say how long a break has to be. Atto explains the thermostat only once, also in replays.'],
   ['2.119', 'The card Second fan says when you pick it that it cools by itself later on.'],
   ['2.118', 'Duplex sounds softer: two short notes instead of the long beep of the ISDN line.'],

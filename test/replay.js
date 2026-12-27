@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { won, crashed, bonus, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
-import { shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
+import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
 import { build } from '../js/levels.js';
 import { MAX_CODE } from '../js/workshop.js';
 
@@ -103,6 +103,19 @@ for (let seed = 1; seed <= 12; seed++) {
   assert.deepEqual([S, { ...S, code: 999 }, { ...S, cheat: 'cool' }, { ...S, level: 12 }, { ...S, goals: build(30, 1, [], []).goals }].map(s => sentHome(open, s)), [16, MAX_CODE, 0, 0, 0]);
   assert.equal(sentHome(open.slice(0, -1), S), 0, 'closed workshop');
   assert.deepEqual([derive([...open, { mine: 16 }]).code, derive([...open, { mine: 16 }]).score, derive([...open, { mine: 16 }]).level], [had + 16, derive(open).score, 41]);
+}
+// A replay waits while the real game goes on. Only another replay takes its place, and Score Maxxing never waits
+{
+  const game = { ...fresh(), seed: 5, log: history(9, true, 5), run: { id: 'own' } };
+  startReplay(game, 6); const { replay } = game;
+  assert.deepEqual([inWay(game), inWay(game, true)], [undefined, 'replay']);
+  park(game); assert(game.parked === replay && !('replay' in game) && game.run.id === 'own');
+  assert.deepEqual([inWay(game), inWay(game, true)], [undefined, 'parked']);
+  game.log = [...game.log, { win: 1 }]; park(game); assert(game.parked === replay, 'still there after more levels');
+  game.replay = { level: 9, run: {}, max: 1 }; assert.deepEqual([inWay(game), inWay(game, true)], ['replay', 'replay']);
+  park(game); assert(game.parked === replay && !game.replay, 'Score Maxxing ends');
+  unpark(game); assert(game.replay === replay && !('parked' in game));
+  game.replay = { ...replay, run: null }; assert(!inWay(game, true)); park(game); assert(!game.parked && !game.replay, 'nothing waits once it is over');
 }
 // No points and no cards to farm: play the same level again and again, only the best result stays
 {

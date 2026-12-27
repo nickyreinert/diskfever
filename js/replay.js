@@ -1,6 +1,6 @@
 // Replays: any level that was won can be played again for fun, on the same board, with the cards, tools and node of that time.
 // The nodes on the way that were not taken can be played too, as practice under the same rules. Then the replay also has k, the index of that node.
-// Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run, k },
+// Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run, k }. While the player goes on with the real game it waits in game.parked, see park(),
 // and never writes to the log: no points, cards, backups or achievements. The one exception are the coins, see sentHome(). It only records the best result per level, separately for a node that was not taken.
 import { bonus, capacity, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
@@ -12,6 +12,18 @@ export const CLEAN = 30;   // a clean win: the PC stayed below that many degrees
 // Time spent in earlier levels makes the player stronger: the coins of a won replay go home, once the workshop is open. pays: does that level bring any?
 export const pays = (log, level) => level >= SWEEP && derive(log).built.length > 0;
 export const sentHome = (log, S) => won(S) && !S.cheat && pays(log, S.level) ? Math.min(MAX_CODE, S.code || 0) : 0;
+// Back to the real game. A replay that is not over waits, there is room for one. Score Maxxing ends.
+export function park(game) {
+  const { replay: r } = game;
+  if (r?.run && !r.max) game.parked = r;
+  delete game.replay;
+}
+export function unpark(game) {
+  game.replay = game.parked;
+  delete game.parked;
+}
+// The game that has to end before another one can start. other: that one is a replay, too. Without it the player goes on with the real game, and only Score Maxxing is in the way.
+export const inWay = ({ replay: r, parked }, other) => r?.run && (r.max || other) ? 'replay' : other && parked ? 'parked' : undefined;
 export const wins = log => log.filter(e => 'win' in e).length;
 // The log as it was while level n was played.
 export function before(log, n) {
