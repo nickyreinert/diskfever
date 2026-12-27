@@ -144,7 +144,7 @@ The AI has a switch among the tools. Its position is in the log (`{ ai: 0 }` or 
 
 The log keeps `{ build: id }` for each finished part. The ids are older than the names. Parts and coins survive a fall back to the save point, and so does the card picked for the level of the save point.
 
-At the end of the workshop hang ten NFTs (`js/memes.js`), jokes that do nothing. Everybody can save the pictures for free. They are on sale once every part is there, AGI XP included, so nobody slows down the AGI. A buyer gets a certificate (`{ nft: id }` in the log), and a second later it is worth next to nothing. They stay after a fall back to the save point.
+At the end of the workshop hang ten NFTs (`js/memes.js`), jokes that do nothing. Everybody can save the pictures for free. They are on sale once every part is there, AGI XP included, so nobody slows down the AGI. The prices change every second, from a few coins to a fortune. Now and then one stands at a well-known number for five seconds, from 42 to a googolplex. They follow from the clock (`quote()`), so they are the same for everybody and nothing is stored. A buyer pays what is on the screen and gets a certificate (`{ nft: id, coins: price }` in the log). There is no way to sell. They stay after a fall back to the save point.
 
 ## Zip bomb
 

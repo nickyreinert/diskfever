@@ -8,7 +8,7 @@ import { FULL } from '../js/ai.js';
 import { offers, shuffled, shufflePrice } from '../js/cards.js';
 import { STAGES, SWEEP, TYPICAL, MAX_CODE, part, nextStage, filled, assemble, inOrder, solderText, typical, sealed, running, flipAI, hasSwitch } from '../js/workshop.js';
 import { onTape, rewind } from '../js/rewind.js';
-import { MEMES, resale } from '../js/memes.js';
+import { MEMES, quote } from '../js/memes.js';
 
 const SOLDER = E.TOOLS.find(t => t.id === 'solder'), START = E.FROM.workshop;
 const wins = (n, code) => Array.from({ length: n }, () => ({ win: 10, ...(code !== undefined && { code }) }));
@@ -41,15 +41,20 @@ assert.equal(derive([...wins(59), ...builds(['sand', 'silicon'])]).code, (59 - S
   assert(load(log) && [{ coins: 30 }, { card: 'sink', coins: 0 }, { card: 'sink', coins: '30' }, { card: 'sink', coins: 30, out: 'fan' }, { win: 1, coins: 3 }].every(e => !load([...base, e])));
 }
 {   // NFTs: paid from the coins, aside from the way, kept in a fall back and in a save code
-  const base = [...wins(SWEEP - 1), ...wins(90, 40), ...builds(MAIN)], { id, price } = MEMES[0], log = [...base, { nft: id }], p = derive(base), q = derive(log);
-  assert.deepEqual([q.nfts, p.code - q.code, q.level, q.choosing, q.mined], [[id], price, p.level, p.choosing, p.mined]);
+  const base = [...wins(SWEEP - 1), ...wins(90, 40), ...builds(MAIN)], { id } = MEMES[0], log = [...base, { nft: id, coins: 95 }], p = derive(base), q = derive(log);
+  assert.deepEqual([q.nfts, p.code - q.code, q.level, q.choosing, q.mined, q.cards], [[{ nft: id, coins: 95 }], 95, p.level, p.choosing, p.mined, p.cards]);
   assert.deepEqual(begin(5, log).grid, begin(5, base).grid, 'the same board');
   const back = derive(fallBack([...log, { crash: 1 }, { crash: 1 }, { crash: 1 }]));
-  assert.deepEqual([back.nfts, back.code], [[id], q.code], 'neither the picture nor its price comes back');
+  assert.deepEqual([back.nfts, back.code], [q.nfts, q.code], 'neither the picture nor its price comes back');
   const load = l => fromCode(toCode({ game: { seed: 5, log: l, run: null }, best: { level: 30, score: 9 }, awards: [] }));
-  assert(load(log) && [{ nft: 'no' }, { nft: 1 }, { nft: id, coins: 5 }, { win: 1, nft: id }].every(e => !load([...base, e])));
+  assert(load(log) && [{ nft: 'no', coins: 5 }, { nft: id }, { nft: id, coins: 0 }, { nft: id, coins: 5, card: 'fan' }, { win: 1, nft: id, coins: 5 }].every(e => !load([...base, e])));
   assert.equal(new Set(MEMES.map(m => m.id)).size, MEMES.length);
-  assert(MEMES.every((m, i) => resale(m) < m.price && (!i || m.price > MEMES[i - 1].price)), 'never worth it, and dearer each time');
+  // the market of a day: whole coins, always moving, cheap and dear next to each other
+  const day = Array.from({ length: 1440 }, (_, t) => MEMES.map((_, k) => quote(k, 1.8e9 + t * 60))), spread = day.map(l => Math.max(...l) / Math.min(...l)).sort((a, b) => a - b);
+  assert(day.flat().every(v => v === Infinity || Number.isInteger(v) && v > 0) && Math.min(...day.flat()) < 10 && spread[720] > 100);
+  assert([42, 1337, 9001, Infinity].every(v => day.flat().includes(v)), 'numbers everybody knows');
+  const minute = Array.from({ length: 60 }, (_, t) => quote(3, 1.8e9 + t));
+  assert(new Set(minute).size > 30 && minute.every((v, t) => v === quote(3, 1.8e9 + t)));
 }
 // Stages: one more each time, the first is free, prices rise, both boards cost the same
 assert.equal(part('sand').cost, 0);

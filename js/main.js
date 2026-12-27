@@ -21,7 +21,7 @@ import { solve } from './puzzle.js';
 import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINIS, MINI_NAME, MINI_RULE } from './minis.js';
-import { MEMES, MEME, meme, resale } from './memes.js';
+import { MEMES, MEME, quote } from './memes.js';
 import { UPGRADES } from './scan.js';
 import { SIDES, SHARES, TRIES, FIRST } from './playroom.js';
 import { createMini, facts, buttons } from './minigame.js';
@@ -1107,21 +1107,36 @@ function workshop(back) {
     <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover(),
     keep: id => { const a = document.createElement('a'); a.href = url(pixels(MEME * 10, (p, g) => { g.imageSmoothingEnabled = false; g.drawImage(memeArt[id], 0, 0, MEME, MEME, 0, 0, MEME * 10, MEME * 10); })); a.download = `${id}.png`; a.click(); },
     mint: id => {
-      const top = $('over').scrollTop, m = meme(id);
-      log.push({ nft: id }); store(save); audio.play('card'); workshop(back);
-      const now = $('over').querySelector(`[data-worth=${id}]`);
-      $('over').scrollTop = top; now.textContent = num(m.price);
-      setTimeout(() => { now.textContent = resale(m); if (now.isConnected) audio.play('nope'); }, 1200);
+      const top = $('over').scrollTop;
+      log.push({ nft: id, coins: +$('over').querySelector(`[data-do=mint][data-id=${id}]`).dataset.price }); store(save); audio.play('card'); workshop(back);   // the price that was on the screen
+      $('over').scrollTop = top;
     } });
+  market(p.code);
   $('over').querySelector('.head .shop')?.setAttribute('aria-current', 'page');
 }
-// Pictures without any use, see memes.js. On sale once every part is there, so nobody slows down the AGI.
+// Pictures without any use, see memes.js. On sale once every part is there, so nobody slows down the AGI. market() fills in the prices.
 function gallery(p) {
   const sale = p.built.length === STAGES.length;
-  const li = m => `<li class="${p.nfts.includes(m.id) ? 'mine' : ''}"><i class="meme${m.frames && opts.motion ? ' dances' : ''}" style="--n:${m.frames || 1};background-image:url(${url(memeArt[m.id])})"></i><b>${m.name}</b><span>${m.text}</span>
-    ${p.nfts.includes(m.id) ? `<em>Certificate No. ${Math.abs(hash(save.game.seed, m.price)) % 9000 + 1000}<br>Paid ${num(m.price)}, now worth <b data-worth="${m.id}">${resale(m)}</b></em>` : ''}
-    <div><button data-do="keep" data-id="${m.id}" aria-label="${m.name}: ${m.save || 'Save as'}, free">${m.save || 'Save as\u2026'}</button>${sale && !p.nfts.includes(m.id) ? `<button data-do="mint" data-id="${m.id}" aria-label="Buy ${m.name} for ${m.price} coins" ${m.price > p.code ? 'disabled' : ''}>${pic(coin)}${num(m.price)}</button>` : ''}</div></li>`;
-  return `<h3>NFTs, ${MEMES.filter(m => p.nfts.includes(m.id)).length} of ${MEMES.length} yours</h3><p>${sale ? 'They do nothing. Buy one and you get a certificate. The picture is free for everybody.' : 'Not on sale yet, the AGI needs your coins first. Saving the picture is free, of course.'}</p><ul class="memes">${MEMES.map(li).join('')}</ul>`;
+  const li = (m, k) => {
+    const mine = p.nfts.find(e => e.nft === m.id);
+    return `<li class="${mine ? 'mine' : ''}"><i class="meme${m.frames && opts.motion ? ' dances' : ''}" style="--n:${m.frames || 1};background-image:url(${url(memeArt[m.id])})"></i><b>${m.name}</b><span>${m.text}</span>
+    ${mine ? `<em>Certificate No. ${Math.abs(hash(save.game.seed, k)) % 9000 + 1000}<br>Paid ${num(mine.coins)}, now worth:</em>` : ''}<p class="rate">${pic(coin)}<b></b><span></span></p>
+    <div><button data-do="keep" data-id="${m.id}" aria-label="${m.name}: ${m.save || 'Save as'}, free">${m.save || 'Save as\u2026'}</button>${sale && !mine ? `<button data-do="mint" data-id="${m.id}" aria-label="Buy ${m.name}">Buy</button>` : ''}</div></li>`;
+  };
+  return `<h3>NFTs, ${MEMES.filter(m => p.nfts.some(e => e.nft === m.id)).length} of ${MEMES.length} yours</h3><p>${sale ? 'They do nothing. Buy one and you get a certificate. The picture is free for everybody.' : 'Not on sale yet, the AGI needs your coins first. Saving the picture is free, of course.'}</p><ul class="memes">${MEMES.map(li).join('')}</ul>`;
+}
+function market(coins) {   // a new price every second while the page is open, and what the last minute has made of it
+  const list = $('over').querySelector('.memes'), show = () => {
+    const now = Math.floor(Date.now() / 1000);
+    [...list.children].forEach((li, k) => {
+      const cost = quote(k, now), gain = Math.round((cost / quote(k, now - 60) - 1) * 100) || 0, rate = li.querySelector('.rate'), buy = li.querySelector('[data-do=mint]');
+      rate.className = `rate ${gain < 0 ? 'down' : 'up'}`; rate.querySelector('b').textContent = cost === Infinity ? 'Googolplex' : num(cost); rate.querySelector('span').textContent = `${gain < 0 ? '' : '+'}${gain.toLocaleString('en-US', { notation: 'compact' })}%`;
+      if (buy) { buy.dataset.price = cost; buy.disabled = cost > coins; }
+    });
+  };
+  if (!list) return;
+  show();
+  const timer = setInterval(() => list.isConnected && !$('over').hidden ? show() : clearInterval(timer), 1000);
 }
 // After a win: the coins fly from the board to the part they are for, and its bar fills.
 function flow(code) {   // in the window after a win it stays

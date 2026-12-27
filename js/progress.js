@@ -48,7 +48,7 @@ export function derive(log) {
     choosing: 'win' in last && picksCard(wins) || cleared(last) && !!last.prize,   // prize: bonus game won, or found in a dead end
     shuffles: log.slice(lastDone + 1).filter(e => e.shuffle).length,   // how often the cards of this pick were changed for coins
     built, mined, code, ...stock(log),
-    nfts: log.flatMap(e => e.nft || []),   // pictures from the workshop, see memes.js
+    nfts: log.filter(e => e.nft),   // pictures from the workshop, see memes.js
     met: log.flatMap(e => e.met || []),   // tiles and late tools Atto has explained
     charged: lastDone >= 0 && log.slice(lastDone).some(e => e.charge),   // the current level starts with more energy
     started: log.slice(lastWin + 1).reduce((on, e) => 'node' in e || e.crash && !e.back ? true : cleared(e) || e.back ? false : on, false),   // the node of the current level is settled. back: a crash in a dead end, the player stands before it again
@@ -140,7 +140,7 @@ export function fromCode(text) {   // returns null unless every part is valid
   const kinds = { win: whole, leg: whole, side: whole, skip: one, crash: one, card: known, lost: whole, start: whole, buy: v => whole(v) && v > 0, pay: v => whole(v) && v > 0, shuffle: v => whole(v) && v > 0, node: v => whole(v) && v < REGIONS.length, build: v => !!part(v), nft: v => !!meme(v), find: v => whole(v) && v > 0, mine: v => whole(v) && v > 0 && v <= MAX_CODE, plug: v => CHEATS.some(c => c.id === v), met: v => [...Object.values(NEW), ...HELPERS].includes(v), tired: v => whole(v) && v <= MAX_TIRED, ai: v => v === 0 || v === 1 }, extras = { tries: v => Array.isArray(v) && v.every(n => whole(n) && n > 0), back: one, prize: one, end: one, fix: one, charge: one, trainer: one, out: known, coins: v => whole(v) && v > 0, code: whole, chips: whole };   // chips: what the workshop took before there was code
   const valid = { ...kinds, ...extras };
   const amount = e => e.code === undefined || 'lost' in e || (cleared(e) && e.code <= MAX_CODE) || ('pay' in e && e.code === TRADE);
-  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('shuffle' in e || 'nft' in e || 'tired' in e || 'ai' in e) || Object.keys(e).length === 1) && (!('coins' in e) || 'card' in e && Object.keys(e).length === 2) && (!('tries' in e) || e.tries.length <= e.lost) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
+  const deal = e => (!('fix' in e) || 'win' in e || 'side' in e) && (!('charge' in e) || 'win' in e || 'side' in e || 'pay' in e) && (!('back' in e) || 'crash' in e && Object.keys(e).length === 2) && (!('nft' in e) || 'coins' in e) && (!('shuffle' in e || 'tired' in e || 'ai' in e) || Object.keys(e).length === 1) && (!('coins' in e) || ('card' in e || 'nft' in e) && Object.keys(e).length === 2) && (!('tries' in e) || e.tries.length <= e.lost) && (!('pay' in e) || Object.keys(e).length === 2 && ['card', 'code', 'charge'].some(k => k in e));
   // Choices on the map: one per level and another after a dead end, none before the traces split. At most one dead end and all but the last leg of a long way next to a number. Whether the node exists is up to route() in map.js, because the map may change with new features.
   const once = log => log.every((e, i) => {
     if (!('node' in e || 'leg' in e || 'side' in e)) return true;
