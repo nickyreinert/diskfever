@@ -14,7 +14,7 @@ import { playHall } from './hall.js';
 import { playWorld } from './planet.js';
 import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, boltArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, boltArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, modeArt, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
@@ -933,21 +933,21 @@ function settings() {
 
 // Levels a new game may start from: 1 and the level after every save point reached so far.
 const starts = () => Array.from({ length: Math.floor((save.best.level - 1) / SAVE_POINT) + 1 }, (_, i) => i * SAVE_POINT + 1);
-// The other ways to play, as far as the main game has opened them: [hash, name, what it is].
+// The other ways to play, as far as the main game has opened them: [hash, name, what it is, picture].
 function modes() {
   const { level } = progress();
   return [
-    level >= DAILY_FROM && ['daily', 'Daily level', 'The same board for everybody, one try.'],
-    level > SECTOR && ['endless', MODES.endless.name, 'It gets hotter until the crash.'],
-    level > SECTOR && ['timed', MODES.timed.name, 'As many points as you can in three minutes.'],
-    level > SECTOR && ['free', MODES.free.name, 'No heat, no end, timed orders.'],
-    ...Object.entries({ bonus: 'Connect the power with the lamp.', defrag: 'Line up each file in order.', scan: 'Open all good sectors.', chain: 'The same symbol, or one higher or lower.' }).map(([k, text]) => mainBest().level >= E.FROM[k] && [k, MINI_NAME[k], text]),
-    level > SECTOR && SERVER && ['duel', MODES.duel.name, MODES.duel.text],
-    Math.max(level, save.best.level) >= E.FROM.puzzle && [GOD ? 'god-puzzles' : 'puzzles', 'Puzzle book', 'Clear the board with a few swaps.'],
+    level >= DAILY_FROM && ['daily', 'Daily level', 'The same board for everybody, one try.', modeArt.daily],
+    level > SECTOR && ['endless', MODES.endless.name, 'It gets hotter until the crash.', modeArt.endless],
+    level > SECTOR && ['timed', MODES.timed.name, 'As many points as you can in three minutes.', modeArt.timed],
+    level > SECTOR && ['free', MODES.free.name, 'No heat, no end, timed orders.', modeArt.free],
+    ...Object.entries({ bonus: 'Connect the power with the lamp.', defrag: 'Line up each file in order.', scan: 'Open all good sectors.', chain: 'The same symbol, or one higher or lower.' }).map(([k, text]) => mainBest().level >= E.FROM[k] && [k, MINI_NAME[k], text, minis[k]]),
+    level > SECTOR && SERVER && ['duel', MODES.duel.name, MODES.duel.text, modeArt.duel],
+    Math.max(level, save.best.level) >= E.FROM.puzzle && [GOD ? 'god-puzzles' : 'puzzles', 'Puzzle book', 'Clear the board with a few swaps.', modeArt.puzzles],
   ].filter(Boolean);
 }
 function modeMenu() {
-  screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text]) => `<button data-do="take" data-id="${id}"><b>${name}</b>${underway(id) ? '<i>Running</i>' : ''}<span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
+  screen(`<h2>Game modes</h2><div class="modes">${modes().map(([id, name, text, art]) => `<button data-do="take" data-id="${id}">${pic(art)}<b>${name}</b>${underway(id) ? '<i>Running</i>' : ''}<span>${text}</span></button>`).join('')}</div><div class="bar"><button data-do="back">Back</button></div>`, { take: goTo, back: title });
 }
 const LOOP_TEXT = `Zip bomb: match it, and the falling tiles fit together ${E.LOOP} times.`;
 const loopHelp = () => ({ text: `A chain of ${E.LOOP_CHAIN}! ${LOOP_TEXT}`, look: loops });
