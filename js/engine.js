@@ -306,7 +306,8 @@ export function aimVirus(S) {
 // Attacks a boss may know, with the level from which the player has seen the effect.
 export const ATTACKS = { heat: FROM.boss, drain: FROM.boss, virus: FROM.virus, lock: FROM.lock, turn: FROM.flip, fire: FROM.hot, popup: FROM.popup };
 // How strong an attack is: degrees, energy or number of tiles.
-export const force = (S, act) => act === 'heat' ? 10 + Math.min(12, S.boss.rank * 2) : act === 'drain' ? S.boss.rank > 8 ? 10 : 6
+export const MILD = ['heat', 'drain'];   // what bosses do in story mode, half as strong: nothing that blocks tiles
+export const force = (S, act) => S.story ? Math.ceil(force({ ...S, story: 0 }, act) / 2) : act === 'heat' ? 10 + Math.min(12, S.boss.rank * 2) : act === 'drain' ? S.boss.rank > 8 ? 10 : 6
   : act === 'popup' ? 2 : act === 'mail' ? 3 : (act === 'virus' ? 1 : 3) + Math.min(3, Math.ceil(S.boss.rank / 2));
 // The attacks take turns, so every one is seen. A boss with a heat wave opens with it. The first two bosses leave more time between them.
 export const nextIntent = (acts, last, rank = Infinity) => ({ act: last ? acts[(acts.indexOf(last) + 1) % acts.length] : acts.includes('heat') ? 'heat' : acts[0], in: Math.max(3, 6 - rank) });
@@ -368,7 +369,7 @@ export function clear(S, turn, hits, made = [], start = [], did = []) {   // did
     if ((c.t === LOG || blocked(S, i)) && !(c.t === LOG && S.mail && tray(S).includes(i)) && blasts.some(b => b.k !== 'magnet' && b.cells.includes(i))) continue;   // log files and tiles below an warning window survive blasts
     if (c.t === STONE || c.t === QUBIT || (c.t === OFF && wait)) continue;
     done.add(i);
-    if (S.raid && !blocked(S, mirror(i))) queue.push(mirror(i));   // what goes on one disk goes on the other
+    if (S.raid && (turn.chain === 1 || S.raid === 1) && !blocked(S, mirror(i))) queue.push(mirror(i));   // what goes on one disk goes on the other, but chain reactions stay where they are: mirrored as well they hardly end and leave one zip bomb after the other. raid: 1 is a recording from before that
     if (c.lock) { S.grid[i] = { ...c, lock: c.lock - 1 }; gone.push({ i, t: 'lock' }); continue; }
     gone.push({ i, t: c.t });
     if (c.s === 'loop') S.loop = LOOP;
@@ -536,11 +537,11 @@ function change(S, turn) {
   S.heat = Math.min(S.heat, 20); S.popups = []; S.mail = 0; S.target = 0;
   S.grid = S.grid.map(c => [LOG, SCANNER].includes(c.t) ? { id: c.id, t: pick(S, S.types) } : c.lock ? { ...c, lock: 0 } : c);
   const place = (amount, made) => { for (; amount > 0; amount--) { const i = pick(S, logsFit(S)); S.grid[i] = made(S.grid[i]); } };
-  if (n === 1) { openPopup(S); openPopup(S); place(2, c => ({ id: c.id, t: CD })); }
-  if (n === 2) { S.isdn = 1; S.pipe = layPipe(S); place(3, c => ({ ...c, hot: 1 })); }
+  if (n === 1) { if (!S.story) { openPopup(S); openPopup(S); } place(2, c => ({ id: c.id, t: CD })); }
+  if (n === 2) { S.isdn = 1; S.pipe = layPipe(S); if (!S.story) place(3, c => ({ ...c, hot: 1 })); }
   if (groups(S.grid).length) settle(S);
   B.weak = pick(S, S.types.filter(t => t !== B.weak));
-  B.acts = FINALE[n].acts; B.plan = nextIntent(B.acts);
+  B.acts = S.story ? MILD : FINALE[n].acts; B.plan = nextIntent(B.acts);
   snap(S, turn, { k: 'phase', n });
   return true;
 }
@@ -658,6 +659,7 @@ export const spare = S => S.types.length <= FEW_KINDS || compiles(S) === 0 ? [] 
 export const compiles = S => Math.max(0, count(S, 'compiler') - (S.compiled || []).length);   // uses left. S.compiled: the kinds taken out in this level
 export function canUse(S, tool, i) {
   if (S.energy < toolCost(S, tool)) return false;
+  if (tool.id === 'spray') return Math.round(S.heat) > 0;   // nothing to cool at 0°
   if (tool.id === 'compiler') return tool.aim ? spare(S).includes(S.grid[i]?.t) : spare(S).length > 0;
   return !tool.aim || (tool.id === 'pick' ? !!S.grid[i] && ![TERM, HOLE, QUBIT].includes(S.grid[i].t) : reach(S, i).length > 0);
 }

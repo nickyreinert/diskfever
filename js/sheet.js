@@ -20,7 +20,7 @@ export const FEATURE = {
   isdn: ['Duplex', rules.isdn, `Both sides of the sheet: clear ${CHANNEL} tiles left and right in one move: ${BUNDLE_COOL}° cooler, ${BUNDLE_ENERGY} energy.`], pipe: ['Vents', rules.pipe, `Clear a tile on all ${PIPE} slats to lose ${PIPE_COOL}°.`],
   dark: ['Power cut', rules.dark, 'You only see what is close to your last moves. Tap a tile to look around there.'], bay: ['Hot swap', rules.bay, `Every ${BAY} moves the marked row slides out and comes back with new tiles.`],
   quant: ['Quantum computer', tiles[QUBIT], 'Its blocks stand in the way and nothing breaks them. But a line can jump over one.'],
-  raid: ['Mirrored screen', swaps, RAID_TEXT.replace('Mirrored screen: the', 'The')],
+  raid: ['Mirrored screen', swaps, RAID_TEXT.replace('Mirrored screen: w', 'W')],
 };
 const GOOD = ['trial', 'isdn', 'pipe', 'raid'];
 export const nameOf = (node, n) => node.region !== undefined ? REGIONS[node.region].name + (node.kind === 'region' ? '' : `, ${nameOf({ kind: node.kind }, n).toLowerCase()}`) : inServer(n) && node.kind === 'normal' ? `CPU ${n - SERVER.first + 1}` : node.kind === 'bonus' ? { puzzle: 'Puzzle' }[bonusKind(n)] || MINI_NAME[bonusKind(n)] : KINDS[node.kind]?.name || { new: 'Something new', boss: 'Boss' }[node.kind];

@@ -35,6 +35,8 @@ Matching three mice gives a line drag, up to two can be kept. Tap the mouse belo
 
 ## Level card
 
+Story mode is a much easier game next to the full one, arcade mode. New players pick one in front of the first board, whoever plays already is asked once by Atto at the start of the next boss fight, and the settings have a switch. In story mode the PC heats up half as much, firewalls have one layer, and none of the `HAZARDS` in `js/levels.js` come up: tilting gravity, burning tiles, padlocks, scanners, log files, warning windows, power cuts, hot swaps, quantum blocks, SCSI cables. Nothing keeps the player from swapping tiles. All bosses are there, with half the energy, and they only heat the PC and drain energy, half as strong (`MILD` in `js/engine.js`). The map stays the same, a node without its new trouble is like any other (`tuned()` in `js/map.js`). The mode is in the log (`{ story: 1 }`), so a replay is played as the level was. A level without a move changes at once, any other with the next board. Daily level, puzzles and challenges stay as they are.
+
 Tired defense: every crash in a level takes 3 % off the heat of the next try, also in boss fights and after a fall back to the save point. Winning the level ends it. A slider in the settings goes from off to 10 %, the first level that needs a third try points it out, and the statistics count how often it helped. All of it comes from the log, see `failed` and `tired` in `js/progress.js`.
 
 Every level is described by the same four rows: goal, heat, rules, reward. Red entries make it harder, green ones help. On the map a tap on an entry explains it. Before a level with a special rule, or with more or less heat than usual, the card opens with all explanations, but only on the way in from the map (and in the daily level), and not where Atto explains the level. The menu shows it at any time (Level card).
@@ -160,6 +162,10 @@ The button in the window after a win goes on with the level won last, in virtual
 
 ## 0days
 
+Share level in the menu makes a link to the board on the screen, also as a QR code. `#level=83` opens the player's own board of level 83 as a replay, `#level=83.fill.plan.tilt` a certain board, played with the own cards and workshop of that time (`shareLevel()`, `linkedLevel()` and `startShared()` in `js/replay.js`). Links open only levels the player has won, or the current one once a move was made in it (`knows()`), so nobody can skip a level with them. A shared board brings no coins, no points, no best result and no 0days.
+
+On mirrored boards (`S.raid`, twice in every ten levels from 76 on) a match of the player's own clears both halves. Chain reactions stay on their side: mirrored as well they fed themselves, 16 % of the moves in level 83 cleared eight times or more and there were three zip bombs per game. `MIRRORED` in `js/levels.js` says how much more there is to do and how much hotter it gets.
+
 Ten levels whose number means something hide 0days (`js/secrets.js`: 3 pi, 8 ping, 14 goto fail, 23, 42, 51 Area 51, 63 off by one, 83 WarGames, 96 Smashing the Stack, 99 the year before 2000): one to three cells flicker for a moment when the level starts, as soon as nothing covers the board. A match of the player's own on exactly that cell finds the 0day (`S.zero`). Chain reactions, blasts, tools and the AGI do not count, and no move of the starting board can hit one by chance. All cells of a level have to be found in the same try. As long as none is found, they flicker three times and bright from level 8 on (`GIFT_FROM`), then Atto explains it and it stays marked until it is found (`present()` in `js/main.js`, `{ met: 'zero' }` in the log): the first one is a gift. After that they only show for less than half a second. Every win of the level, replays included, makes the flicker longer and brighter, and after 7 wins (`STAYS`) the cells keep a frame until the 0day is found. The wins are the third number of the best result of a level (`timesWon()` in `js/replay.js`); a node that was not taken has a board and a count of its own. The achievements have a hint for each. The list is kept with the achievements in the save, and replays can earn 0days, too. Three from before V2.102 are retired: whoever has them keeps them, but they do not count. A simulated player who remembers every spot and goes for them first finds all of them in at least eight of ten tries.
 
 ## Comparing players
@@ -265,6 +271,8 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 
 `node test/secrets.js` checks the 0days: where they are, and that only a match of the player's own finds them.
 
+`node test/story.js` checks story mode: what is left out, the switch in the log, replays and links.
+
 `node test/versus.js` checks the comparison: links, who is ahead, QR codes.
 
 `node test/awards.js` checks the achievements, the save codes and when the closing scene shows.
@@ -293,7 +301,7 @@ With `ONLY=65,75` in front it plays just these levels and counts all others as w
 - `js/log.js`: which events of the log end a level
 - `js/map.js`: rules of the map: areas, traces, nodes, rewards, trader. `js/atlas.js` draws it, `js/mapart.js` holds its pictures.
 - `js/office.js`: the office as a picture: the map of the whole way, and the closing scene
-- `js/replay.js`: boards of earlier levels, best results
+- `js/replay.js`: boards of earlier levels, best results, links to a level
 - `js/memes.js`: the NFTs of the workshop: names, prices and pictures
 - `js/workshop.js`: the workshop, from microcontroller to AGI: parts, costs, coins
 - `js/hall.js`: the closing scene of act two

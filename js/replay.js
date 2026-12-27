@@ -5,7 +5,7 @@
 import { bonus, capacity, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';
-import { nodeAt, stepAt, route, CHARGE } from './map.js';
+import { nodeAt, stepAt, route, armed, CHARGE } from './map.js';
 import { running, SWEEP, MAX_CODE } from './workshop.js';
 
 export const CLEAN = 30;   // a clean win: the PC stayed below that many degrees at the end
@@ -19,10 +19,12 @@ export function before(log, n) {
   const at = log.findIndex(e => 'win' in e && ++k === n);
   return at < 0 ? log : log.slice(0, at);
 }
+// What fills the board of that level, and its node.
+const boardOf = (seed, log, k) => ({ fill: hash(seed, derive(log).crashes, log.filter(e => !aside(e)).length), node: k === undefined ? nodeAt(seed, log, derive(log).level) : armed(log, derive(log).level, stepAt(seed, derive(log).level).nodes[k]) });
 // The board of the level that comes after this log. Things that can also happen during a level (a stage built, a tile explained, a trainer module plugged in)
 // do not count for the seed, so the same board can be built again later. fixed: workshop and node of the daily level. k: another node than the one on the way.
 export function begin(seed, log, fixed, k) {
-  const p = derive(log), S = build(p.level, hash(seed, p.crashes, log.filter(e => !aside(e)).length), p.cards, fixed ? fixed.built : running(p), fixed ? undefined : k === undefined ? nodeAt(seed, log, p.level) : stepAt(seed, p.level).nodes[k], p.failed, p.tired);
+  const p = derive(log), { fill, node } = boardOf(seed, log, k), S = build(p.level, fill, p.cards, fixed ? fixed.built : running(p), fixed ? undefined : node, p.failed, p.tired);
   if (p.charged) S.energy = Math.min(capacity(S), S.energy + CHARGE);
   if (p.cheat && !fixed) S.cheat = p.cheat;
   return S;
@@ -32,6 +34,27 @@ export function startReplay(game, n, cheat, k) {   // the running level stays in
   if (!canReplay(game, n, k)) return;
   const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k);
   game.replay = { level: n, run: { ...run, ...(cheat && { cheat }) }, ...(k !== undefined && { k }) };
+}
+// Links to a level: #level=83 is the player's own board, #level=83.fill.plan.tilt the board of somebody else, played with the own cards and workshop of that time.
+// They only open what the player has played already, so nobody skips a level with them. A shared board is just for fun: no coins, no best result, no 0days, as the link would give those away.
+// It lives in game.replay like a replay, with shared: { fill, plan, tilt, story }. The last number of a link is the tilt, and 4 more for story mode.
+const LINK = '#level=', TILTS = [-1, 0, 1, 2];
+export function shareLevel({ seed, log, run, replay: r }, page) {   // of the board on the screen
+  const level = r?.level ?? derive(log).level, { fill, plan, tilt, story = (r ? r.run : run)?.story } = r?.shared || (({ fill, node }) => ({ fill: fill >>> 0, plan: node.seed, tilt: node.tilt || 0 }))(boardOf(seed, r ? before(log, level) : log, r?.k));
+  return page + LINK + [level, fill.toString(36), plan.toString(36), TILTS.indexOf(tilt) + (story ? TILTS.length : 0)].join('.');
+}
+export function linkedLevel(text) {   // { level, shared }, null for anything else
+  const [, level, fill, plan, tilt] = /^#level=([1-9]\d{0,4})(?:\.([0-9a-z]{1,7})\.([0-9a-z]{1,7})\.([0-7]))?$/.exec(text) || [];
+  return level ? { level: +level, ...(fill && { shared: { fill: parseInt(fill, 36) >>> 0, plan: parseInt(plan, 36) >>> 0, tilt: TILTS[tilt % TILTS.length], story: +(tilt >= TILTS.length) } }) } : null;
+}
+export function knows({ log, run }, n) {   // won, or begun
+  const { level, failed } = derive(log);
+  return n <= wins(log) || n === level && (failed > 0 || run?.level === n && run.moves > 0);
+}
+export function startShared(game, level, shared) {
+  if (!knows(game, level)) return;
+  const log = before(game.log, level), p = derive(log), { zero, ...run } = build(level, shared.fill, p.cards, running(p), { ...armed(log, level, { seed: shared.plan, tilt: shared.tilt }), story: shared.story });
+  game.replay = { level, run, shared };
 }
 // Score Maxxing: the level won last goes on in virtual reality, for fun. The board stays as it is and so do the points, but there are no goals and no boss, and every ten moves it gets hotter.
 // It ends with a crash that costs nothing. It lives in game.replay like a replay, with max: 1. game.last is the board at the end of that level.

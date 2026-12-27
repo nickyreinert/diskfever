@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { won, crashed, bonus, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
-import { before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
+import { shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
 import { build } from '../js/levels.js';
 import { MAX_CODE } from '../js/workshop.js';
 
@@ -37,6 +37,29 @@ for (let seed = 1; seed <= 12; seed++) {
   const back = { seed, log: fallBack([...log, { crash: 1 }]), run: null };
   startReplay(back, 40);
   assert.deepEqual({ ...copy(back.replay.run), built: 0 }, { ...boards[40], built: 0 });
+}
+
+// Links to a level: the same board for the same cards, only for levels that were played, and nothing of it reaches the own game
+{
+  const game = { ...fresh(), seed: 5, log: history(84, true, 5), run: null }, page = 'https://pwned.institut-fdh.de/', was = copy(game);
+  for (const n of [1, 40, 76, 83]) {
+    startReplay(game, n);
+    const { zero, ...own } = copy(game.replay.run), link = shareLevel(game, page), { level, shared } = linkedLevel(new URL(link).hash);
+    startShared(game, level, shared);
+    assert.equal(level, n);
+    if (!derive(before(game.log, n)).failed && !derive(before(game.log, n)).charged) assert.deepEqual(copy(game.replay.run), own, `level ${n} from a link`);
+    assert.equal(shareLevel(game, page), link, 'a shared board can be shared again');
+    delete game.replay;
+    assert.deepEqual(copy(game), was);
+  }
+  const { shared } = linkedLevel('#level=84.a.b.1');
+  for (const [n, run, ok] of [[83, null, true], [84, null, false], [84, { level: 84, moves: 0 }, false], [84, { level: 84, moves: 1 }, true], [85, { level: 84, moves: 1 }, false], [120, null, false]]) {
+    const g = { ...game, run };
+    startShared(g, n, shared);
+    assert.deepEqual([knows(g, n), 'replay' in g], [ok, ok], `link to level ${n}`);
+  }
+  assert.deepEqual(linkedLevel('#level=83'), { level: 83 });
+  for (const bad of ['', '#level=', '#level=0', '#level=-3', '#level=8.5', '#level=83.a', '#level=83.a.b.9', '#level=83.a.b.1<b>', '#vs=Bob.1.2.3']) assert.equal(linkedLevel(bad), null, bad);
 }
 
 // Only levels that were won

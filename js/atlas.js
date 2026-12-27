@@ -1,10 +1,11 @@
 // Draws the map and handles its input. What the map looks like and what is allowed on it: map.js. Pictures: mapart.js.
 import { FROM, SERVER, WORLD, left, CD } from './engine.js';
 import { build, kinds, areaOf, span, isEntry, sectorName, hash, SECTOR } from './levels.js';
-import { plan, stepAt, conquered, armed, legOf, label, trading, KINDS, COLUMNS, SLOTS, MAP_FROM } from './map.js';
+import { plan, stepAt, conquered, armed, tuned, missing, legOf, label, trading, KINDS, COLUMNS, SLOTS, MAP_FROM } from './map.js';
 import { nodes as nodeArt, places, sockets, tick, hatch, cartridge, PLACE_W, PLACE_H, SOCKET_W, SOCKET_H } from './mapart.js';
 import { mining, CPU } from './workshop.js';
 import { derive } from './progress.js';
+import { storyOf } from './log.js';
 import { before, resultKey, clean, resultText } from './replay.js';
 import { waiting, helped, options, TRAINER_FROM } from './trainer.js';
 import { theme, WORLDS } from './themes.js';
@@ -42,12 +43,12 @@ const QUIPS = {   // picked by the seed of the node. What a node wants and pays 
 };
 export const quip = node => REGIONS[node.region]?.quip || QUIPS[node.kind]?.[node.seed % QUIPS[node.kind].length] || '';
 // Everything the player meets for the first time in an area: [first level, name, picture].
-const news = a => [...(a > SECTOR ? [] : WORLDS[a - 1]?.news || []).map(q => [q.first, NAME[q.t], tiles[q.t]]), ...Object.entries(FEATURE).filter(([k]) => areaOf(FROM[k]) === a).map(([k, [name, art]]) => [FROM[k], name, art])].sort((p, q) => p[0] - q[0]);
-const NEWS = [...places.map((_, i) => i + 1), SERVER.area].flatMap(news);
+const news = (a, story) => [...(a > SECTOR ? [] : WORLDS[a - 1]?.news || []).map(q => [q.first, NAME[q.t], tiles[q.t]]), ...Object.entries(FEATURE).filter(([k]) => areaOf(FROM[k]) === a && !missing(FROM[k], story)).map(([k, [name, art]]) => [FROM[k], name, art])].sort((p, q) => p[0] - q[0]);
+const NEWS = [...places.map((_, i) => i + 1), SERVER.area].flatMap(a => news(a));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const pic = (c, more = '') => `<img src="${url(c)}" alt="" ${more}>`;
 const bosses = new Map();   // building a boss level is work, and the map asks for all ten
-const bossOf = (seed, a) => { const id = `${seed},${a}`; if (!bosses.has(id)) bosses.set(id, build(span(a)[1], 1, [], [], stepAt(seed, span(a)[1]).nodes[0]).boss); return bosses.get(id); };
+const bossOf = (seed, a, story) => { const id = `${seed},${a},${story}`; if (!bosses.has(id)) bosses.set(id, build(span(a)[1], 1, [], [], tuned(story, span(a)[1], stepAt(seed, span(a)[1]).nodes[0])).boss); return bosses.get(id); };
 
 // game, from main.js: screen(), audio, opts, attacks (names), note(), start(node), resume(): on with the level that runs, or with what comes before the next one, menu(), deal(), replay(level, cheat, k), attic(back), trainer({ n, k, again, missed, choice }, back), shop(back), going(): what the button that goes on says, always about the real game, leaving(go, back): asks before a running replay ends, tell(id, at, text): once,
 // state(): seed, log, progress p, best results, settled: is the current level already chosen or running? pos: position() on the map, way: route(), sides: visited().
@@ -59,7 +60,8 @@ export function createAtlas(over, game) {
   // ---------- Details ----------
   const seen = first => first < state().p.level || (first === state().p.level && state().settled);
   const secret = ({ art }) => !!art && NEWS.some(([first, , c]) => c === art && !seen(first));
-  const newsList = a => { const list = news(a); return list.length ? `<b>New here</b>${list.map(([first, name, art]) => `<span ${seen(first) ? '' : 'class="secret"'}>${pic(art)}${seen(first) ? name : '?'}</span>`).join('')}` : ''; };
+  const storyAt = n => storyOf(n < state().p.level ? before(state().log, n) : state().log);   // what level n was played in, or will be
+  const newsList = a => { const list = news(a, state().p.story); return list.length ? `<b>New here</b>${list.map(([first, name, art]) => `<span ${seen(first) ? '' : 'class="secret"'}>${pic(art)}${seen(first) ? name : '?'}</span>`).join('')}` : ''; };
   const facts = (node, n, p) => sheet(['mystery', 'bonus'].includes(node.kind) ? null : build(n, node.seed, p.cards, p.built, node), node, n, p, game.attacks);
   const won = (n, k) => n < state().p.level && here(n) === k || state().sides.has(`${n}.${k}`);
   const missed = (n, k) => n < state().p.level && here(n) !== k;   // not taken, can be played for practice
@@ -76,7 +78,7 @@ export function createAtlas(over, game) {
   // A won level, or a node beside it: what it was like at that time, the best result, and the tiles there.
   function memory(node, n, k) {
     const { log } = state(), best = result(n, k), heat = node.kind !== 'bonus' && n >= FROM.heat;
-    return chips(node.kind === 'mystery' && won(n, k) ? opened(node, n, k) : facts(armed(log, n, node), n, derive(before(log, n))).slice(0, -1), secret) + [['Best', best ? `<span>${resultText(best, { heatStep: heat })}</span>${clean(best) ? `<span>${pic(tick)}Clean win</span>` : ''}` : won(n, k) && helped(log).has(n) ? `<span>${pic(cartridge)}Won with trainer</span>` : '<span>No result yet</span>'],
+    return chips(node.kind === 'mystery' && won(n, k) ? opened(node, n, k) : facts(armed(before(log, n), n, node), n, derive(before(log, n))).slice(0, -1), secret) + [['Best', best ? `<span>${resultText(best, { heatStep: heat })}</span>${clean(best) ? `<span>${pic(tick)}Clean win</span>` : ''}` : won(n, k) && helped(log).has(n) ? `<span>${pic(cartridge)}Won with trainer</span>` : '<span>No result yet</span>'],
       ...(node.kind === 'bonus' ? [] : [['Tiles', kinds(n).map(t => `<img src="${url(tiles[t])}" alt="${NAME[t]}" title="${NAME[t]}">`).join('')]])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
   // A mystery node that was visited keeps no secrets: its real rows, and what was inside.
@@ -88,7 +90,7 @@ export function createAtlas(over, game) {
       if (page === WORLD.area) box.innerHTML = look && !open.length ? `<p>${about(page)}</p>` : game.note(p.level > WORLD.last ? 'All ours. Infiltrate any region again, just for fun.' : 'Pick a region. Any order will do.');
       else if (page !== SERVER.area) box.innerHTML += `<ul class="legend">${['short', 'hot', 'repair', 'trader', 'mystery'].map(q => `<li>${pic(nodeArt[q])}${KINDS[q].name.replace(' node', '')}</li>`).join('')}</ul>`;
     } else {
-      const node = legOf(stepAt(seed, n).nodes[k], j), boss = node.kind === 'boss' && build(n, 1, [], [], node).boss, fresh = news(areaOf(n)).find(([first]) => first === n);
+      const node = legOf(tuned(storyAt(n), n, stepAt(seed, n).nodes[k]), j), boss = node.kind === 'boss' && build(n, 1, [], [], node).boss, fresh = news(areaOf(n), p.story).find(([first]) => first === n);
       const text = boss && !inWorld(n) ? `${boss.name}, ${boss.max} energy.` : node.kind === 'new' ? seen(n) && fresh ? `You met them here first: ${fresh[1]}.` : 'No way around this one.' : node.kind === 'bonus' && !inWorld(n) ? 'Shall we play a game?' : quip(node.legs > 1 ? { ...node, kind: 'long' } : node);
       const again = n < p.level, hidden = boss && page > areaOf(p.level), where = at === 'done' ? again && last(marked) ? 'Done. Play it again, Sam.' : 'Done.' : at === 'missed' ? 'The road not taken.' : at === 'now' ? 'You are here.' : '';
       const intro = n === MAP_FROM && next && !look;
@@ -227,7 +229,7 @@ export function createAtlas(over, game) {
   const size = a => span(a)[1] - span(a)[0] + 1;
   const cleanIn = a => Array.from({ length: size(a) }, (_, i) => state().results[span(a)[0] + i]).filter(clean).length;
   function tell(a) {   // a place on the overview was tapped
-    const { p, seed } = state(), now = areaOf(p.level), { name } = bossOf(seed, a);
+    const { p, seed } = state(), now = areaOf(p.level), { name } = bossOf(seed, a, storyAt(span(a)[1]));
     for (const b of all('.place')) b.setAttribute('aria-pressed', +b.dataset.id === a);
     $('.info').innerHTML = `<h3>${pic(picOf(a), 'class="spot"')}${sectorName(a)}</h3><p>${about(a)}</p><p class="news">${newsList(a)}</p><p class="small">Level ${span(a).join(' to ')}. ${a < now ? `You beat ${name} here. Clean wins: ${cleanIn(a)} of ${size(a)}.` : a === now ? `${name} guards the way out.` : 'A security program guards the way out.'}</p>`;
     $('.inside').innerHTML = `<button data-do="page" data-id="${a}">Look inside</button>`;
@@ -240,9 +242,9 @@ export function createAtlas(over, game) {
     const node = (s, q, k, j) => { const best = q.legs - 1 === j && result(s.n, k), helper = !k && used.has(s.n), done = status({ n: s.n, k, j }) === 'done'; return `<button class="node${page > now && q.kind === 'boss' ? ' veiled' : ''}" data-do="mark" data-id="${s.n},${k},${j}" aria-label="Level ${label(s.n, legOf(q, j))}, ${nameOf(q, s.n)}${done ? `, won${!clean(best) && helper ? ', with trainer' : ''}` : missed(s.n, k) ? ', not taken' : ''}${best ? `, best ${resultText(best)}` : ''}${clean(best) ? ', clean' : ''}">${clean(best) ? pic(tick, 'class="tick"') : done && helper ? pic(cartridge, 'class="tick"') : ''}${q.kind === 'boss' ? pic(bossArt(build(s.n, 1, [], [], q).boss.face), 'class="face"') : pic(page === SERVER.area && done && q.kind !== 'bonus' ? stages.silicon : nodeArt[q.kind])}${KINDS[q.kind]?.dead ? '' : `<i class="num">${label(s.n, legOf(q, j))}</i>`}</button>`; };
     const region = ({ name }, k) => { const done = taken.lastIndexOf(k), n = done >= 0 && !ways.includes(k) ? WORLD.first + done : p.level; return `<button class="node" data-do="mark" data-id="${n},${k},0" aria-label="${name}, ${done >= 0 ? 'ours' : 'not ours yet'}"></button>`; };
     const force = bots(taken), helps = Object.keys(WORTH).filter(k => force[k]).map(k => gift(k, force[k]));
-    game.screen(`<div class="crown"><div class="head"><i></i><button class="tool" data-do="page" data-id="${page ? 0 : now}" aria-label="${page ? 'Office' : 'Map'}" title="${page ? 'Office' : 'Map'}">${pic(page ? signs.office : icons.map)}</button></div><div class="top">${page ? pic(picOf(page)) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page && !world ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page).face))}</button>` : ''}</div></div>
-      <div class="board">${world ? '<div class="globe">' : ''}<canvas aria-hidden="true"></canvas>${world ? REGIONS.map(region).join('') : page ? steps.flatMap(s => s.nodes.flatMap((q, k) => q.at.map((_, j) => node(s, q, k, j)))).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(hacker, 'class="token"') : ''}${world ? '</div>' : ''}</div>
-      <div class="side"><div class="info" aria-live="polite"></div>${page && news(page).length ? `<p class="news">${newsList(page)}</p>` : ''}${world ? `<p class="news"><span>${pic(signs.world)}${new Set(taken).size} of ${REGIONS.length} regions${helps.length ? `: ${helps.join(', ')}` : ''}</span></p>` : ''}${page === SERVER.area ? `<p class="news"><span>${pic(stages.silicon)}${mining(p.level) / CPU} of ${size(page)} CPUs mine for you${p.level > SERVER.first ? `: +${mining(p.level)} coins a win` : ''}</span></p>` : ''}<div class="extras">${page ? '' : `<span class="inside"></span>${now > SECTOR ? `<button data-do="page" data-id="${SERVER.area}">The server</button>${now === WORLD.area ? `<button data-do="page" data-id="${WORLD.area}">The world</button>` : ''}` : ''}`}<button data-do="trainer" hidden>Trainer</button>${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}</div>
+    game.screen(`<div class="crown"><div class="head"><i></i><button class="tool" data-do="page" data-id="${page ? 0 : now}" aria-label="${page ? 'Office' : 'Map'}" title="${page ? 'Office' : 'Map'}">${pic(page ? signs.office : icons.map)}</button></div><div class="top">${page ? pic(picOf(page)) : ''}<h2>${page ? sectorName(page) : 'The office'}</h2>${page && !world ? `<button class="chief${page > now ? ' veiled' : ''}" data-do="chief" aria-label="Boss of this area">${pic(bossArt(bossOf(seed, page, storyAt(span(page)[1])).face))}</button>` : ''}</div></div>
+      <div class="board">${world ? '<div class="globe">' : ''}<canvas aria-hidden="true"></canvas>${world ? REGIONS.map(region).join('') : page ? steps.flatMap(s => s.nodes.flatMap((q, k) => q.at.map((_, j) => node(s, tuned(storyAt(s.n), s.n, q), k, j)))).join('') : PC() + (p.level >= TRAINER_FROM ? `<button class="attic" data-do="attic" aria-label="A hatch in the roof">${pic(hatch(waiting(log).length))}</button>` : '')}${mine ? pic(hacker, 'class="token"') : ''}${world ? '</div>' : ''}</div>
+      <div class="side"><div class="info" aria-live="polite"></div>${page && news(page, p.story).length ? `<p class="news">${newsList(page)}</p>` : ''}${world ? `<p class="news"><span>${pic(signs.world)}${new Set(taken).size} of ${REGIONS.length} regions${helps.length ? `: ${helps.join(', ')}` : ''}</span></p>` : ''}${page === SERVER.area ? `<p class="news"><span>${pic(stages.silicon)}${mining(p.level) / CPU} of ${size(page)} CPUs mine for you${p.level > SERVER.first ? `: +${mining(p.level)} coins a win` : ''}</span></p>` : ''}<div class="extras">${page ? '' : `<span class="inside"></span>${now > SECTOR ? `<button data-do="page" data-id="${SERVER.area}">The server</button>${now === WORLD.area ? `<button data-do="page" data-id="${WORLD.area}">The world</button>` : ''}` : ''}`}<button data-do="trainer" hidden>Trainer</button>${!look && mine && trading(seed, log) ? '<button data-do="deal">Trader</button>' : ''}</div>
         <div class="bar"><button data-do="back">Back</button>${look && !ready ? `<button class="go" data-do="resume">${game.going()}</button>` : mine ? `<button class="go" data-do="ok" disabled>${world ? 'Infiltrate' : 'Confirm'}</button>` : `<button class="go" data-do="page" data-id="${now}">To level ${p.level}</button>`}${page ? '<button class="go" data-do="again" hidden>Replay</button>' : ''}</div></div>`, {
       back: mine ? leave : () => open(page ? 0 : now, look), resume: quit(game.resume), deal: game.deal, shop: () => game.shop(() => open(page, look)), ok: quit(ok), again: quit(() => game.replay(marked.n, undefined, missed(marked.n, marked.k) ? marked.k : undefined)), attic: () => game.attic(() => open(0, look)), trainer: () => { const m = marked; game.trainer({ ...m, again: m.n < p.level, missed: missed(m.n, m.k), choice: ways.length > 1 }, () => { open(areaOf(m.n), look); marked = m; drawArea(); details(); }); },
       page: id => { game.audio.play('select'); open(+id, look); }, place: id => { game.audio.play('select'); $(`.place[data-id="${id}"]`).ariaPressed === 'true' ? open(+id, look) : tell(+id); },   // a second tap goes inside

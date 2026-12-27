@@ -2,12 +2,12 @@
 // shortcut around them, and next to it lie dead ends: one extra level with something special in it, then back to where it branched off.
 // The map follows from the seed of the game, the way through it from the log: { node: k } is a choice, see log.js for what follows it.
 import { FROM, SERVER, WORLD, CD, QUBIT, rnd } from './engine.js';
-import { SECTOR, areaOf, span, isBoss, isBonus, picksCard, hash } from './levels.js';
+import { SECTOR, HAZARDS, areaOf, span, isBoss, isBonus, picksCard, hash } from './levels.js';
 import { offers, card, levelOf } from './cards.js';
 import { holdsTrainer } from './trainer.js';
 import { BACKUPS } from './progress.js';
 import { SWEEP, MAX_CODE, nextStage } from './workshop.js';
-import { cleared } from './log.js';
+import { cleared, storyOf } from './log.js';
 import { REGIONS, CENTRES, bots, inWorld } from './world.js';
 
 export const MAP_FROM = 6, FORK_FROM = 11;   // first level with a map, first level with a choice
@@ -166,7 +166,10 @@ export function nodeAt(seed, log, n) {
 }
 
 // A region together with the help of those taken before level n.
-export const armed = (log, n, node) => inWorld(n) ? { ...node, bots: bots(conquered(log).slice(0, n - WORLD.first)) } : node;
+export const armed = (log, n, node) => tuned(storyOf(log), n, inWorld(n) ? { ...node, bots: bots(conquered(log).slice(0, n - WORLD.first)) } : node);
+// Story mode: the same map, but a node without its new trouble is like any other.
+export const missing = (n, story) => !!story && [...HAZARDS, 'twin'].some(k => FROM[k] === n);
+export const tuned = (story, n, node) => story ? { ...node, story, ...(missing(n, story) && { kind: 'normal' }) } : node;
 
 // ---------- Rewards ----------
 // What a bonus game gives. No card: the levels before and after it bring one already. The first one comes before the tools, so it repairs.
