@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.103', 'The hint now says what the move does for your goals, for example: 3 speakers and 2 firewall layers.'],
   ['2.102', 'The 0days have moved: every one now sits in a level whose number means something, and the hints are riddles about it. Those you have found stay yours. Three are new, and three retired: whoever has them keeps them.'],
   ['2.101', 'Atto no longer gives a hint by accident: a double tap on Continue also hit the Hint button below it.'],
   ['2.100', 'How to play and the statistics now also say that the flicker of a 0day lasts longer every time you win its level.'],
