@@ -232,6 +232,7 @@ export const signs = {
   help: sheet(PX, p => { p('#2a1f1a', 2, 2, 20, 20); p('#fff8e6', 3, 3, 18, 18); for (const [x, y, w, h] of [[8, 5, 8, 3], [7, 6, 3, 3], [13, 8, 3, 4], [10, 10, 3, 5], [13, 10, 2, 3], [10, 17, 3, 3]]) p('#d8361f', x, y, w, h); }),
   settings: sheet(PX, p => { for (const y of [5, 11, 17]) p('#2a1f1a', 2, y, 20, 3); for (const [x, y, c] of [[5, 2, '#d8361f'], [13, 8, '#3f6df0'], [7, 14, '#1b7065']]) { p('#2a1f1a', x, y, 6, 8); p(c, x + 1, y + 1, 4, 6); } }),
   modes: sheet(PX, p => { p('#2a1f1a', 3, 6, 18, 12); p('#2a1f1a', 1, 9, 22, 11); p('#8b98b8', 4, 7, 16, 10); p('#8b98b8', 2, 10, 20, 7); p('#8b98b8', 2, 17, 5, 2); p('#8b98b8', 17, 17, 5, 2); p('#2a1f1a', 6, 9, 2, 6); p('#2a1f1a', 4, 11, 6, 2); p('#d8361f', 17, 9, 3, 3); p('#3f6df0', 14, 12, 3, 3); }),   // a gamepad
+  dice: sheet(PX, p => { p('#2a1f1a', 2, 2, 20, 20); p('#d8361f', 3, 3, 18, 18); p('#ff8a70', 3, 3, 18, 1); for (const [x, y] of [[6, 6], [15, 6], [10, 10], [6, 15], [15, 15]]) p('#fff8e6', x, y, 4, 4); }),
   // for the upper row, on a dark ground
   ask: sheet(PX, p => { for (const [x, y, w, h] of [[7, 3, 10, 3], [5, 5, 4, 4], [15, 5, 4, 6], [15, 10, 2, 4], [12, 10, 3, 4], [10, 12, 4, 4], [10, 18, 4, 4]]) p('#fff8e6', x, y, w, h); }),
   share: sheet(PX, p => { for (const [x, y, w, h] of [[9, 9, 3, 2], [11, 6, 4, 3], [9, 14, 3, 3], [11, 16, 4, 3]]) p('#fff8e6', x, y, w, h); for (const [x, y, c] of [[14, 1, '#d8361f'], [2, 8, '#3f6df0'], [14, 15, '#1b7065']]) { p('#fff8e6', x, y, 8, 8); p(c, x + 1, y + 1, 6, 6); } }),
@@ -244,6 +245,7 @@ export const signs = {
 
 // The game modes in their list: calendar, a loop without an end, stopwatch, gamepad, crossed swords, a piece of a puzzle. The mini-games have theirs above.
 export const modeArt = {
+  dice: signs.dice, again: signs.restart,
   daily: sheet(PX, p => { p('#2a1f1a', 1, 3, 22, 20); p('#fff8e6', 2, 9, 20, 13); p('#d8361f', 2, 4, 20, 5); p('#ff8a70', 2, 4, 20, 1); for (const x of [6, 15]) { p('#2a1f1a', x, 0, 3, 7); p('#c9d3e6', x + 1, 1, 1, 5); } for (const y of [11, 15, 19]) for (const x of [4, 8, 12, 16]) p('#b9ad8c', x, y, 3, 2); p('#d8361f', 11, 14, 5, 4); }),
   endless: sheet(PX, p => { for (const [c, d] of [['#2a1f1a', 1], ['#d8361f', 0]]) { for (const [x, y, w, h] of [[3, 6, 4, 2], [1, 8, 2, 7], [3, 15, 4, 2], [17, 6, 4, 2], [21, 8, 2, 7], [17, 15, 4, 2]]) p(c, x - d, y - d, w + d * 2, h + d * 2); for (let k = 0; k < 9; k++) for (const x of [7 + k, 15 - k]) p(c, x - d, 7 + k - d, 2 + d * 2, 2 + d * 2); } for (const x of [3, 17]) p('#ff8a70', x, 6, 4, 1); }),
   timed: sheet(PX, p => { p('#2a1f1a', 9, 0, 6, 3); p('#d8361f', 10, 1, 4, 2); p('#2a1f1a', 11, 3, 2, 2); p('#2a1f1a', 18, 4, 3, 3); for (const [c, d] of [['#2a1f1a', 0], ['#8d9aa0', 1], ['#fff8e6', 3]]) for (const [x, y, w, h] of [[7, 4, 10, 20], [4, 6, 16, 16], [2, 9, 20, 10]]) p(c, x + d, y + d, w - d * 2, h - d * 2); for (const [x, y] of [[11, 8], [11, 19], [6, 13], [17, 13]]) p('#6d624c', x, y, 2, 1); p('#d8361f', 11, 9, 2, 6); p('#d8361f', 13, 13, 3, 2); }),

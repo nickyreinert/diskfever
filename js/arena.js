@@ -1,5 +1,6 @@
 // The duel on the screen: host or join, wait for each other, play, result. Rules: match.js, and turns.js for the games in turns. Line between the two: net.js.
 import { SERVER, connect, newCode, newId, cleanCode } from './net.js';
+import { anyRules } from './surprise.js';
 import { MODES, RULES, TIMES, TURNS, fits, readRules, duelBoard, report, readReport, junkOf, readJunk, suffer, judge, LOCKED, JUNK_CHAIN } from './match.js';
 import { CARDS, EDITION, start, act, allowed, over, total, winner, played, readGame, aims } from './turns.js';
 import { W, HOLE, MOUSE, covered } from './engine.js';
@@ -27,7 +28,7 @@ const CARD_ART = { row: tiles[MOUSE], bomb: tools.solder, lock: attackArt.lock, 
 const canPush = 'PushManager' in window && 'Notification' in window;
 
 // game: what the page keeps, see main.js. form: the choice of the board, shared with free play.
-export function createArena({ $, screen, modePage, help, settings, close, opts, storeOpts, num, form, pic, game, leave }) {
+export function createArena({ $, screen, modePage, help, settings, close, opts, storeOpts, num, form, pic, dice, game, leave }) {
   // duel, a race: { rules, until, theirs, mine: set once it is over here, ready: the other side has seen the end, too }. turns: the game in turns, see turns.js. waiting: draws the screen that waits for the other side
   let link = null, code = '', host = false, rival = null, duel = null, turns = null, inbox = [], waiting = null, endpoint = null, seen = null;   // endpoint: where notifications go. seen: seed of the game whose result was shown
   const side = () => host ? 0 : 1, board = () => turns && game.S()?.table ? game.S() : null;
@@ -75,10 +76,10 @@ export function createArena({ $, screen, modePage, help, settings, close, opts, 
       ${form.html(old.setup)}<div class="field" id="race-rules"><label for="limit">Time</label><div class="rules">${select('limit', TIMES.map(t => [t, minutes(t)]), old.limit)}${box('heat', 'Heat')}${box('junk', 'Attacks')}</div></div>
       <div class="field" id="turn-rules"><label for="turns">Turns each</label><div class="rules">${select('turns', TURNS.map(t => [t, t]), old.turns)}${box('cards', 'Actions')}</div></div><p id="setup-best" role="status"></p>
       `, `<button id="setup-new" class="go" data-do="go">${link ? 'Start' : 'Create code'}</button>`, {
-      tile: id => shape.tile(id), help: () => { game.keepRules(picked()); help(); }, settings: () => { game.keepRules(picked()); settings(); }, back: () => { if (!link) return leave(); hang(); lobby(); },
+      tile: id => shape.tile(id), surprise, help: () => { game.keepRules(picked()); help(); }, settings: () => { game.keepRules(picked()); settings(); }, back: () => { if (!link) return leave(); hang(); lobby(); },
       join: () => { const to = cleanCode($('their-code').value); if (to) { open(to, false); room(); } else $('result').textContent = 'Type the six characters the other player sees.'; },
       go: () => { game.keepRules(picked()); if (link) return launch(); open(newCode(), true); if (mode() !== 'race') deal(); room(); },
-    });
+    }, { more: dice() });
     if (!link) {
       $('name').value = opts.name || '';
       $('name').addEventListener('input', () => { opts.name = cleanName($('name').value); storeOpts(); });
@@ -89,6 +90,12 @@ export function createArena({ $, screen, modePage, help, settings, close, opts, 
       $('race-rules').hidden = !race; $('turn-rules').hidden = race;
       $('setup-best').textContent = problem; $('setup-new').disabled = !!problem;
     };
+    function surprise() {   // only fills in the page: the other player is not here yet
+      const now = anyRules();
+      for (const id of ['mode', 'limit', 'turns']) { $(id).value = now[id]; $(id).dispatchEvent(new Event('change')); }
+      for (const id of ['heat', 'junk', 'cards']) $(`${id}-on`).checked = now[id];
+      shape.fill(now.setup);
+    }
     const shape = form.wire(old.setup, check);
     for (const id of ['mode', 'heat-on', 'junk-on']) $(id).onchange = check;
     shape.paint();
