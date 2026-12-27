@@ -14,13 +14,14 @@ import { playHall } from './hall.js';
 import { playWorld } from './planet.js';
 import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, boltArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, modeArt, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, boltArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, sheet as pixels, NAME, swaps, minis, modeArt, memeArt, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
 import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINIS, MINI_NAME, MINI_RULE } from './minis.js';
+import { MEMES, MEME, quote } from './memes.js';
 import { UPGRADES } from './scan.js';
 import { SIDES, SHARES, TRIES, FIRST } from './playroom.js';
 import { createMini, facts, buttons } from './minigame.js';
@@ -1091,7 +1092,7 @@ function pickPart(then) {
   select(`<h2>Your next part</h2>${ladder(own)}<p>You have the ${list[0].cost} coins. Which one do you buy? You cannot change it later.</p>`, list.map(q => `<button data-do="take" data-id="${q.id}">${pic(stages[q.id])}<b>${q.name}</b><span>${q.from}</span><em>${effect(q, own)}</em></button>`).join(''), '', id => { save.game.log.push({ build: id }); finishParts(then, [id]); });
 }
 const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
-// The workshop: the cards and the parts, to look at. Coins buy the parts on their own, ranks only come with a card that is picked. back: what happens on leaving.
+// The workshop: the cards and the parts, to look at. Coins buy the parts on their own, ranks only come with a card that is picked. Below them the NFTs, for coins that no part needs any more. back: what happens on leaving.
 function workshop(back) {
   const { log } = save.game, open = trades();
   if (open && !derive(log).built.length) log.push({ build: STAGES[0][0].id });   // opened from the menu before Atto explained it
@@ -1101,10 +1102,41 @@ function workshop(back) {
   const li = id => { const c = comboOf(id, p.cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(p.cards, id)}</b><span>${cardText(id, levelOf(p.cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}</li>`; };
   screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? '<p>As it was back then.</p>' : ''}
     <h3>${own.length ? 'Cards, ' : ''}${have.length} of ${p.slots} slots used</h3><ul class="cards">${have.map(li).join('')}</ul>${own.length ? `<h3>Parts</h3>${ladder(own)}
-    <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), own)}</span></li>`).join('')}</ul>` : ''}
+    <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), own)}</span></li>`).join('')}</ul>` : ''}${open ? gallery(p) : ''}
     <div id="about" popover>${open ? `<p>${stage ? `Coins buy the next part on their own.${stage.length > 1 ? ' You will pick one of the two.' : ''}` : 'You own every part there is.'}</p>` : ''}<p>A card comes every second level up to 100. The same card again ranks it up.</p>${p.slots < MAX_SLOTS ? `<p>Boss ${sectorOf(p.level) * SECTOR} adds one more slot.</p>` : ''}<button popovertarget="about" popovertargetaction="hide">Got it</button></div>
-    <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover() });
+    <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover(),
+    keep: id => { const a = document.createElement('a'); a.href = url(pixels(MEME * 10, (p, g) => { g.imageSmoothingEnabled = false; g.drawImage(memeArt[id], 0, 0, MEME, MEME, 0, 0, MEME * 10, MEME * 10); })); a.download = `${id}.png`; a.click(); },
+    mint: id => {
+      const top = $('over').scrollTop;
+      log.push({ nft: id, coins: +$('over').querySelector(`[data-do=mint][data-id=${id}]`).dataset.price }); store(save); audio.play('card'); workshop(back);   // the price that was on the screen
+      $('over').scrollTop = top;
+    } });
+  market(p.code);
   $('over').querySelector('.head .shop')?.setAttribute('aria-current', 'page');
+}
+// Pictures without any use, see memes.js. On sale once every part is there, so nobody slows down the AGI. market() fills in the prices.
+function gallery(p) {
+  const sale = p.built.length === STAGES.length;
+  const li = (m, k) => {
+    const mine = p.nfts.find(e => e.nft === m.id);
+    return `<li class="${mine ? 'mine' : ''}"><i class="meme${m.frames && opts.motion ? ' dances' : ''}" style="--n:${m.frames || 1};background-image:url(${url(memeArt[m.id])})"></i><b>${m.name}</b><span>${m.text}</span>
+    ${mine ? `<em>Certificate No. ${Math.abs(hash(save.game.seed, k)) % 9000 + 1000}<br>Paid ${num(mine.coins)}, now worth:</em>` : ''}<p class="rate">${pic(coin)}<b></b><span></span></p>
+    <div><button data-do="keep" data-id="${m.id}" aria-label="${m.name}: ${m.save || 'Save as'}, free">${m.save || 'Save as\u2026'}</button>${sale && !mine ? `<button data-do="mint" data-id="${m.id}" aria-label="Buy ${m.name}">Buy</button>` : ''}</div></li>`;
+  };
+  return `<h3>NFTs, ${MEMES.filter(m => p.nfts.some(e => e.nft === m.id)).length} of ${MEMES.length} yours</h3><p>${sale ? 'They do nothing. Buy one and you get a certificate. The picture is free for everybody.' : 'Not on sale yet, the AGI needs your coins first. Saving the picture is free, of course.'}</p><ul class="memes">${MEMES.map(li).join('')}</ul>`;
+}
+function market(coins) {   // a new price every second while the page is open, and what the last minute has made of it
+  const list = $('over').querySelector('.memes'), show = () => {
+    const now = Math.floor(Date.now() / 1000);
+    [...list.children].forEach((li, k) => {
+      const cost = quote(k, now), gain = Math.round((cost / quote(k, now - 60) - 1) * 100) || 0, rate = li.querySelector('.rate'), buy = li.querySelector('[data-do=mint]');
+      rate.className = `rate ${gain < 0 ? 'down' : 'up'}`; rate.querySelector('b').textContent = cost === Infinity ? 'Googolplex' : num(cost); rate.querySelector('span').textContent = `${gain < 0 ? '' : '+'}${gain.toLocaleString('en-US', { notation: 'compact' })}%`;
+      if (buy) { buy.dataset.price = cost; buy.disabled = cost > coins; }
+    });
+  };
+  if (!list) return;
+  show();
+  const timer = setInterval(() => list.isConnected && !$('over').hidden ? show() : clearInterval(timer), 1000);
 }
 // After a win: the coins fly from the board to the part they are for, and its bar fills.
 function flow(code) {   // in the window after a win it stays

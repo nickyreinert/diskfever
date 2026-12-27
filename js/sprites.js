@@ -2,6 +2,7 @@
 import { NEW, MAX_CHARGE, PATCH, SPEAKER, TAB, MONITOR, WORM, BUFFER, PAUSE, JOKER, MOUSE, DISK, CHIP, JOY, TAPE, FAN, BAT, SCANNER, MAGNET, TERM, LOG, CD, CODE, OLD_CODE, PIXEL, STONE, OFF, QUBIT } from './engine.js';
 import { AWARDS } from './awards.js';
 import { ZERODAYS } from './secrets.js';
+import { MEMES, MEME } from './memes.js';
 export const PX = 24;
 
 export function sheet(size, draw, height = size) {
@@ -475,6 +476,9 @@ export const outline = Object.fromEntries([DISK, CHIP, JOY, TAPE, FAN, BAT, ...O
   for (const [x, y] of [[0, 2], [4, 2], [2, 0], [2, 4], [1, 1], [3, 1], [1, 3], [3, 3]]) g.drawImage(tiles[t], x, y);
   g.globalCompositeOperation = 'source-in'; p('#ffffff', 0, 0, PX + 4, PX + 4);
 })]));
+
+// The pictures of the workshop, frame next to frame.
+export const memeArt = Object.fromEntries(MEMES.map(({ id, frames = 1, draw }) => [id, sheet(MEME * frames, p => { for (let f = 0; f < frames; f++) draw((c, x, y, w, h) => p(c, x + f * MEME, y, w, h), f); }, MEME)]));
 
 const urls = new WeakMap();
 export function url(c) { if (!urls.has(c)) urls.set(c, c.toDataURL()); return urls.get(c); }

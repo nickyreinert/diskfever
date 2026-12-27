@@ -1,5 +1,7 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.96', 'The NFTs have a market now: every price changes every second, from a few coins to a fortune, and sometimes to a number you know. You pay what the screen shows when you tap Buy.'],
+  ['2.95', 'NFTs in the workshop: ten pictures that do nothing at all. Save them for free, or buy a certificate once every part of the workshop is yours.'],
   ['2.94', 'Every game mode and every mini-game has a picture in the list now.'],
   ['2.93', 'Coins no longer buy ranks for your cards: a rank only comes with the card you pick every second level. Ranks you have bought stay. Every mini-game has a button of its own under Game modes, and Game modes is at the bottom left of the start page.'],
   ['2.92', 'On the board the workshop and the map are at the top now, as on every other page, also in a replay. Music, Menu and Hint are left below. Cards and parts share one page in the workshop.'],
