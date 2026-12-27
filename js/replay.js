@@ -6,7 +6,7 @@ import { bonus, capacity, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';
 import { nodeAt, stepAt, route, armed, CHARGE } from './map.js';
-import { running, SWEEP, MAX_CODE } from './workshop.js';
+import { running, minds, SWEEP, MAX_CODE } from './workshop.js';
 
 export const CLEAN = 30;   // a clean win: the PC stayed below that many degrees at the end
 // Time spent in earlier levels makes the player stronger: the coins of a won replay go home, once the workshop is open. pays: does that level bring any?
@@ -42,11 +42,13 @@ export function begin(seed, log, fixed, k) {
   if (p.cheat && !fixed) S.cheat = p.cheat;
   return S;
 }
+// The one part that is not of that time: the AGI the player owns today comes along, to be used or not. Before SWEEP a level has no coins to charge it.
+const withAGI = ({ log }, run) => run.level < SWEEP || bonus(run) ? run : { ...run, built: [...new Set([...run.built, ...minds(derive(log).built)])] };
 export const canReplay = ({ seed, log }, n, k) => Number.isInteger(n) && n > 0 && n <= wins(log) && (k === undefined || k !== route(seed, log)[n - 1] && Number.isInteger(k) && !!stepAt(seed, n).nodes[k]);
 export function startReplay(game, n, cheat, k) {   // the running level stays in game.run. A replay has only the cheat that was picked for it
   if (!canReplay(game, n, k)) return;
   const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k);
-  game.replay = { level: n, run: { ...run, ...(cheat && { cheat }) }, ...(k !== undefined && { k }) };
+  game.replay = { level: n, run: { ...withAGI(game, run), ...(cheat && { cheat }) }, ...(k !== undefined && { k }) };
 }
 // Links to a level: #level=83 is the player's own board, #level=83.fill.plan.tilt the board of somebody else, played with the own cards and workshop of that time.
 // They only open what the player has played already, so nobody skips a level with them. A shared board is just for fun: no coins, no best result, no 0days, as the link would give those away.
@@ -67,7 +69,7 @@ export function knows({ log, run }, n) {   // won, or begun
 export function startShared(game, level, shared) {
   if (!knows(game, level)) return;
   const log = before(game.log, level), p = derive(log), { zero, ...run } = build(level, shared.fill, p.cards, running(p), { ...armed(log, level, { seed: shared.plan, tilt: shared.tilt }), story: shared.story });
-  game.replay = { level, run: { ...run, auto: p.auto }, shared };
+  game.replay = { level, run: { ...withAGI(game, run), auto: p.auto }, shared };
 }
 // Score Maxxing: the level won last goes on in virtual reality, for fun. The board stays as it is and so do the points, but there are no goals and no boss, and every ten moves it gets hotter.
 // It ends with a crash that costs nothing. It lives in game.replay like a replay, with max: 1. game.last is the board at the end of that level.

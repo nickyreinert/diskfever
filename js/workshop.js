@@ -30,6 +30,7 @@ export const CHILL = 25;
 export const MARKET = STAGES.findIndex(s => s.some(p => p.id === 'board')) + 1;   // the NFTs are on sale from that many parts on
 export const part = id => STAGES.flat().find(p => p.id === id);
 export const inOrder = built => built.every((id, i) => STAGES[i]?.some(p => p.id === id));
+export const minds = built => built.filter(id => id.startsWith(AGI));   // the AGI and its later versions
 // The admin sits in front of the PC in level 100. Without the AGI that level stays closed.
 export const sealed = p => p.level === FROM.finale && !p.built.includes(AGI);
 // level: the current one, because the last stages belong to the second act.

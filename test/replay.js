@@ -104,6 +104,15 @@ for (let seed = 1; seed <= 12; seed++) {
   assert.equal(sentHome(open.slice(0, -1), S), 0, 'closed workshop');
   assert.deepEqual([derive([...open, { mine: 16 }]).code, derive([...open, { mine: 16 }]).score, derive([...open, { mine: 16 }]).level], [had + 16, derive(open).score, 41]);
 }
+// The AGI of today comes along, the other parts are those of that time
+{
+  const log = history(93, true, 5), game = { ...fresh(), seed: 5, log }, all = ['sand', 'silicon', 'chip', 'board', 'pc', 'ai', 'mind', 'mind2'];
+  for (const n of [18, 27, 30, 66]) {
+    game.log = log.filter(e => !('build' in e)); startReplay(game, n); const old = game.replay.run;
+    game.log = [...game.log, ...all.map(build => ({ build }))]; startReplay(game, n);
+    assert.deepEqual(game.replay.run, { ...old, built: n === 30 || n === 66 ? ['mind', 'mind2'] : [] }, `level ${n}`);
+  }
+}
 // A replay waits while the real game goes on. Only another replay takes its place, and Score Maxxing never waits
 {
   const game = { ...fresh(), seed: 5, log: history(9, true, 5), run: { id: 'own' } };
