@@ -14,14 +14,14 @@ import { playHall } from './hall.js';
 import { playWorld } from './planet.js';
 import { REGIONS } from './world.js';
 import { BOARDS, TILES, FEWEST, tilesOf, DEFAULT, second, worth, holesOf, LEAST, SMALL_BOARD } from './free.js';
-import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, boltArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, sheet as pixels, NAME, swaps, minis, modeArt, memeArt, popup, rules, programs, icons } from './sprites.js';
+import { coin, unknown, tiles, zip, stages, locked as lockedArt, headArt, boltArt, tiltArt, tools as toolArt, sector, boss as bossArt, attackArt, machine, atto, badge, cardArt, intruder, signs, url, NAME, swaps, minis, modeArt, memeArt, popup, rules, programs, icons } from './sprites.js';
 import { theme } from './themes.js';
 import { createAudio } from './audio.js';
 import { solve } from './puzzle.js';
 import { make, notes, isMaster, CHAPTER, TWISTS } from './book.js';
 import { createView, buzz, canBuzz } from './view.js';
 import { MINIS, MINI_NAME, MINI_RULE } from './minis.js';
-import { MEMES, MEME, quote } from './memes.js';
+import { MEMES, quote, offer } from './memes.js';
 import { UPGRADES } from './scan.js';
 import { SIDES, SHARES, TRIES, FIRST } from './playroom.js';
 import { createMini, facts, buttons } from './minigame.js';
@@ -40,7 +40,7 @@ import { nodes as nodeArt, cartridge } from './mapart.js';
 import { createAtlas, quip } from './atlas.js';
 import { about, curious } from './about.js';
 import { loot, sheet, page, remarkable, nameOf } from './sheet.js';
-import { STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI } from './workshop.js';
+import { STAGES, mining, part, nextStage, filled, assemble, solderText, typical, strong, sealed, running, SWITCH, hasSwitch, AGI, MARKET } from './workshop.js';
 import { AI, PROGRAMS, FULL, hasAI, charge, ready, spent, mess, program } from './ai.js';
 import { createAttic } from './attic.js';
 import { cheatName, options } from './trainer.js';
@@ -97,6 +97,14 @@ function ask(s) {
   $('won').querySelector('h2').textContent = s.boss ? 'Boss defeated' : `Level ${label(s.level, node(progress()))} cleared`;
   $('won').querySelector('p').textContent = `${num(s.score)} points`;
 }
+// The left and the middle of the upper row, on the board and on every page. s: the running level, there is none between two levels of the main game.
+function whereabouts(s, p) {
+  const level = s?.level ?? p.level, spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(level));
+  const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
+  const [name, detail] = r?.max ? [`Level ${level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${level}`, s?.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(level, spot)}`, s?.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  return `<b>${name}</b><span>${detail}</span>`;
+}
+const scored = (s, p) => BOOK ? `<b>${book().solved.size}</b>solved` : MINI ? `<b>${minutes(save.game.used)}</b>time` : `<b>${num(s?.table ? arena.total(s) : CHALLENGE ? s.score : p.score + (s?.score || 0))}</b>${s?.table?.fields ? 'fields' : 'points'}`;
 function hud(s, chain = 0) {
   const asking = asks(s);
   if (asking) ask(s); else $('won').hidden = true;
@@ -107,15 +115,12 @@ function hud(s, chain = 0) {
   $('face').src = face;
   const look = theme(areaOf(s.level));
   $('screen').style.backgroundImage = `url(${look.frame})`;
-  const spot = node(p), { replay: r, results = {} } = save.game, best = r && results[resultKey(r.level, r.k)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(s.level));
-  const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
-  const [name, detail] = r?.max ? [`Level ${s.level} in VR`, 'Score Maxxing'] : r ? [`${r.k === undefined ? 'Replay' : 'Practice'}: level ${s.level}`, s.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, s.level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(s.level, spot)}`, s.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
-  $('where').innerHTML = `<b>${name}</b><span>${detail}</span>`;
-  $('points').innerHTML = BOOK ? `<b>${book().solved.size}</b>solved` : MINI ? `<b>${minutes(save.game.used)}</b>time` : `<b>${num(s.table ? arena.total(s) : CHALLENGE ? s.score : p.score + s.score)}</b>${s.table?.fields ? 'fields' : 'points'}`;
+  const { replay: r } = save.game;
+  $('where').innerHTML = whereabouts(s, p); $('points').innerHTML = scored(s, p);
   if (TAPE && !watching()) ghost(s); else $('mhz').innerHTML = clock(chain);
   const goods = stock();
   $('rig').hidden = !goods; $('map').hidden = !mapped();
-  if (goods) { $('rig').title = $('rig').ariaLabel = goods.name; $('rig').innerHTML = pic(goods.art) + (goods.stage ? `<i class="life"><i style="width:${goods.full * 100}%"></i></i>` : ''); }
+  if (goods) { $('rig').title = $('rig').ariaLabel = goods.name; $('rig').innerHTML = rigOf(goods); }
   const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s) && !watching() && !s.table?.hands;
@@ -213,7 +218,7 @@ const defaultTip = s => s.table ? arena.tip(s) : s.order ? `Wanted: ${NAME[s.ord
 function screen(html, handlers, look = '') {
   const o = $('over');
   o.className = look;
-  o.innerHTML = html; frame(o); o.hidden = false; o.scrollTop = 0;
+  o.innerHTML = html; frame(o); steppers(o); o.hidden = false; o.scrollTop = 0;
   const does = { on: resume, shop: () => workshop(title), map: () => atlas.open(title), ...handlers };   // the two rows, where a page has nothing of its own for them
   o.onclick = e => { const b = e.target.closest('button'); if (b) { audio.start(); does[b.dataset.do]?.(b.dataset.id); } };
   if (GOD) scrollTo(0, 0);
@@ -222,23 +227,23 @@ function screen(html, handlers, look = '') {
 const close = () => { $('over').hidden = true; $('board').focus({ preventScroll: true }); };
 
 // ---------- The two rows of every page ----------
-// Every button is where the thumb expects it. Above: the workshop, one action of the page, the map. Below: Back, on the start page the game modes, and going on. A place without use stays empty.
-// A page without Back only leads on, so it has no upper row, except where it brings its own .head. What a page puts in there comes after the workshop: its action, and what it has in place of the map.
+// Every button is where the thumb expects it. Above, as on the board: the level, the points, the workshop, one action of the page, the map. Below: Back and going on. A place without use stays empty.
+// A page without Back only leads on, so it has no upper row, except where it brings its own .head. What a page puts in there: its action, which comes before the workshop, and what it has in place of the map.
 const inMain = () => mode() === 'main' && !DAILY && !BOOK;   // also in its replays
 const mapped = () => inMain() && derive(save.game.log).level >= MAP_FROM;
-const corner = (id, name, art) => `<button class="tool" data-do="${id}">${pic(art)}${name}</button>`;
+const corner = (id, name, art) => `<button class="tool" data-do="${id}" aria-label="${name}" title="${name}">${pic(art)}</button>`;
 function going() {   // what goes on at the bottom right. Empty while a mode has no game
   const { replay: r, log } = save.game, { level } = progress();
   if (inMain()) return r ? `Continue level ${r.level}${r.max ? ' in VR' : ''}` : log.length || S() ? `Continue level ${S() ? label(level, node(progress())) : level}` : 'Dial in';
   return !S() || TAPE || CHALLENGE === 'duel' ? '' : `Continue ${DAILY ? 'daily level' : BOOK ? `puzzle ${S().puzzle.n}` : MINI ? MINI_NAME[MINI] : MODES[CHALLENGE].name}`;
 }
 function frame(o) {
-  const bar = o.querySelector('.bar'), back = bar?.querySelector('[data-do=back]'), own = o.querySelector('.head'), empty = '<i></i>';
+  const bar = o.querySelector('.bar'), back = bar?.querySelector('[data-do=back]'), own = o.querySelector('.head');
   if (!bar || o.className === 'watched') return;
   if (back && going() && !bar.querySelector('.go, .quiet')) bar.insertAdjacentHTML('beforeend', `<button class="go" data-do="on">${going()}</button>`);
   if (!own && !(inMain() && (back || o.querySelector('.logo')))) return;
-  const head = own || document.createElement('div'), [act = empty, place = mapped() ? corner('map', 'Map', icons.map) : empty] = [...head.children].map(b => b.outerHTML);
-  head.className = 'head'; head.innerHTML = `${shopButton() || empty}${act}${place}`;
+  const head = own || document.createElement('div'), [act = '', place = mapped() ? corner('map', 'Map', icons.map) : ''] = [...head.children].map(b => b.matches('button') ? b.outerHTML : '');
+  head.className = 'head'; head.innerHTML = `${inMain() ? `<p class="where">${whereabouts(S(), progress())}</p><p class="points">${scored(S(), progress())}</p>` : ''}<div class="ways">${act}${shopButton()}${place}</div>`;
   if (!own) o.prepend(head);
 }
 // Told once in a game, at the button it is about, for a few seconds.
@@ -257,12 +262,20 @@ function stock() {
   if (TAPE || MINI || CHALLENGE === 'duel' || p.level <= E.FROM.cards) return;
   return { name: parts ? 'Workshop' : 'Cards', art: stage ? stages[stage[0].id] : parts ? stages.pc : signs.cards, stage, code: p.code, full: stage && Math.min(1, p.code / stage[0].cost) };
 }
+const rigOf = ({ art, stage, full }) => pic(art) + (stage ? `<i class="life"><i style="width:${full * 100}%"></i></i>` : '');
 function shopButton() {
-  const { name, art, stage, code, full } = stock() || {};
-  if (!name || !inMain()) return '';
-  if (!stage) return `<button class="shop" data-do="shop">${pic(art)}<span>${name}${trades() ? `: ${num(code)} coins` : ''}</span></button>`;
-  const { cost } = stage[0], has = `${num(Math.min(cost, code))}\u00a0of\u00a0${cost}`;
-  return `<button class="shop" data-do="shop" aria-label="Workshop. ${stage.map(q => q.name).join(' or ')}: ${has} coins">${pic(art)}<span>Workshop: ${stage[0].name} ${has}</span><i class="life"><i style="width:${full * 100}%"></i></i></button>`;
+  const goods = inMain() && stock();
+  return goods ? `<button class="tool" data-do="shop" aria-label="${goods.name}" title="${goods.name}">${rigOf(goods)}</button>` : '';
+}
+// Numbers to pick from get a minus and a plus. A choice of words stays as it is.
+function steppers(o) {
+  for (const list of o.querySelectorAll('select')) {
+    if (![...list.options].every(q => /^[\d:]+$/.test(q.text))) continue;
+    const box = document.createElement('span'), step = (by, sign, name) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = sign; b.ariaLabel = name; b.onclick = () => { list.selectedIndex += by; list.dispatchEvent(new Event('change', { bubbles: true })); }; return b; };
+    const less = step(-1, '\u2212', 'Less'), more = step(1, '+', 'More'), ends = () => { less.disabled = list.selectedIndex <= 0; more.disabled = list.selectedIndex >= list.options.length - 1; };
+    box.className = 'step'; list.replaceWith(box); box.append(less, list, more);
+    list.addEventListener('change', ends); queueMicrotask(ends);   // a page sets the first value right after it is drawn
+  }
 }
 
 // ---------- Flow ----------
@@ -496,9 +509,9 @@ function startChallenge(setup = S()?.setup) {
   store(save); enter();
 }
 const entry = (on, id, name) => on ? `<button data-do="${id}">${name}</button>` : '', key = (on, id, name, art) => entry(on, id, `${pic(art)}<span>${name}</span>`);   // for the menu
-// The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in three slots,
-// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, more }, a slot stays empty where a game has no use for it.
-const base = (does, keys = {}) => `<div class="base"><div class="keys">${Object.values(keys).some(Boolean) ? ['explain', 'restart', 'more'].map(k => keys[k] || '<i></i>').join('') : ''}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
+// The lower part of every page of a game, in the main game and in all modes. Every button has its place, so it is where the thumb expects it: the keys for this game in the middle,
+// below them statistics, help and settings, and then the bar with Back on the left and going on on the right. keys: { explain, restart, more }, as far as a game has a use for them.
+const base = (does, keys = {}) => `<div class="base"><div class="keys">${Object.values(keys).some(Boolean) ? `<div class="extra">${['explain', 'restart', 'more'].map(k => keys[k] || '').join('')}</div>` : ''}${key(does.stats, 'stats', 'Statistics', signs.stats) || '<i></i>'}${key(1, 'help', 'How to play', signs.help)}${key(1, 'settings', 'Settings', signs.settings)}</div></div>`;
 // The choice of the board, for free play and for a duel. tell: called after every change, with what is picked.
 const form = {
   now: old => old.board === SMALL_BOARD ? { ...old, board: 0, cols: 6, rows: 6 } : { ...DEFAULT, ...old },
@@ -873,7 +886,7 @@ function player() {   // name of the track, whether it plays, and the list of al
   $('track').textContent = list.find(t => t.on)?.name || 'Music';
   $('tracks').innerHTML = list.map(({ name, on, hidden, last }, n) => `<div class="${hidden ? 'hidden' : ''}"><button data-pick="${n}" aria-pressed="${on}">${name}</button><button data-hide="${n}" aria-pressed="${hidden}" aria-label="Never play ${name}" ${last ? 'disabled' : ''}>${pic(signs[hidden ? 'unseen' : 'seen'])}</button></div>`).join('');
   $('sound').innerHTML = pic(signs[opts.music ? 'on' : 'off']); $('sound').setAttribute('aria-pressed', opts.music);
-  $('note').firstElementChild.src = url(signs[opts.music ? 'on' : 'off']);
+  $('note').firstElementChild.src = url(signs[opts.music ? 'on' : 'off']); $('note').classList.toggle('on', opts.music);
 }
 // ---------- Settings ----------
 const dye = () => { const { colour } = lookOf(opts); document.documentElement.style.filter = colour < 100 ? `saturate(${colour}%)` : ''; };   // on the root: anywhere else a filter would move what is position: fixed
@@ -967,7 +980,7 @@ function askRestart() {
 }
 // The start page: a page of a game like all others, see base(), with what only the main game has above the keys, as far as does has something for it.
 const ABOUT = { stats: () => statistics(title) };   // of the main game
-function menu(head, text, keys, side, does) {   // side: the button at the bottom left, where other pages have Back
+function menu(head, text, keys, side, does) {   // side: the button at the bottom left. Back leads to what was there before the start page: the board, or what comes between two levels
   screen(`<p class="logo">Pwned</p><img class="big" src="${url(intruder)}" alt="Somebody in a black hoodie behind a laptop">${head && `<h2>${head}</h2>`}
     ${text}${base(does, keys)}
     <div class="bar">${side}<button class="go" data-do="go">${going()}</button></div>`, { help: () => help(title), settings, ...does });
@@ -983,9 +996,10 @@ function title() {
   const s = S(), keys = {
     explain: s && key(!E.bonus(s) || levelHelp(s).length, 'explain', E.bonus(s) ? 'Level help' : 'Level card', signs.explain),
     restart: s && key(s.moves && !E.bonus(s), 'restart', 'Restart level', signs.restart),
+    more: key(modes().length, 'modes', 'Game modes', signs.modes),
   };
-  menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, entry(modes().length, 'modes', 'Game modes'), {
-    ...ABOUT, go: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu });
+  menu(begun ? `Level ${p.level}` : '', begun ? `<p>${sectorName(areaOf(p.level))} · ${num(p.score)} points · ${p.backups} ${p.backups === 1 ? 'backup' : 'backups'} left</p>` : '<p>Get in from outside and take over the PC.</p>', keys, entry(begun, 'back', 'Back'), {
+    ...ABOUT, go: resume, back: resume, restart: askRestart, explain: aboutLevel, modes: modeMenu });
 }
 function aboutLevel() {
   const s = S(), tips = () => { close(); guide.show(s, levelHelp(s), () => { rest(); $('board').focus({ preventScroll: true }); }); };
@@ -1092,7 +1106,7 @@ function pickPart(then) {
   select(`<h2>Your next part</h2>${ladder(own)}<p>You have the ${list[0].cost} coins. Which one do you buy? You cannot change it later.</p>`, list.map(q => `<button data-do="take" data-id="${q.id}">${pic(stages[q.id])}<b>${q.name}</b><span>${q.from}</span><em>${effect(q, own)}</em></button>`).join(''), '', id => { save.game.log.push({ build: id }); finishParts(then, [id]); });
 }
 const rankOf = (cards, id) => `rank ${levelOf(cards, id)}${topped(cards, id) ? ', max' : ''}`;
-// The workshop: the cards and the parts, to look at. Coins buy the parts on their own, ranks only come with a card that is picked. Below them the NFTs, for coins that no part needs any more. back: what happens on leaving.
+// The workshop: the cards and the parts, to look at. Coins buy the parts on their own, ranks only come with a card that is picked. Below them the NFTs. back: what happens on leaving.
 function workshop(back) {
   const { log } = save.game, open = trades();
   if (open && !derive(log).built.length) log.push({ build: STAGES[0][0].id });   // opened from the menu before Atto explained it
@@ -1101,37 +1115,39 @@ function workshop(back) {
   store(save);
   const li = id => { const c = comboOf(id, p.cards); return `<li>${pic(cardArt[id])}<b>${card(id).name}, ${rankOf(p.cards, id)}</b><span>${cardText(id, levelOf(p.cards, id))}</span>${c ? c.on ? `<em class="hit">${c.name}: ${c.text}</em>` : `<em>Pairs with ${card(c.partner).name}.</em>` : ''}</li>`; };
   screen(`<div class="head">${corner('about', 'Help', signs.ask)}</div><h2>${stock().name}</h2>${save.game.replay ? '<p>As it was back then.</p>' : ''}
-    <h3>${own.length ? 'Cards, ' : ''}${have.length} of ${p.slots} slots used</h3><ul class="cards">${have.map(li).join('')}</ul>${own.length ? `<h3>Parts</h3>${ladder(own)}
-    <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), own)}</span></li>`).join('')}</ul>` : ''}${open ? gallery(p) : ''}
+    <section class="room"><h3>Cards<small>${have.length} of ${p.slots} slots used</small></h3><ul class="cards">${have.map(li).join('')}</ul></section>${own.length ? `<section class="room"><h3>Parts${open ? `<small>${pic(coin)}${num(p.code)}</small>` : ''}</h3>${stage ? `<div class="shop">${pic(stages[stage[0].id])}<span>Next: ${stage.map(q => q.name).join(' or ')}, ${num(p.code)} of ${stage[0].cost}</span><i class="life"><i style="width:${Math.min(1, p.code / stage[0].cost) * 100}%"></i></i></div>` : ''}${ladder(own)}
+    <ul class="parts">${own.filter(id => !part(id).solder || id === solder).map(id => `<li>${pic(stages[id])}<span><b>${part(id).name}</b><br>${effect(part(id), own)}</span></li>`).join('')}</ul></section>` : ''}${open ? gallery(p) : ''}
     <div id="about" popover>${open ? `<p>${stage ? `Coins buy the next part on their own.${stage.length > 1 ? ' You will pick one of the two.' : ''}` : 'You own every part there is.'}</p>` : ''}<p>A card comes every second level up to 100. The same card again ranks it up.</p>${p.slots < MAX_SLOTS ? `<p>Boss ${sectorOf(p.level) * SECTOR} adds one more slot.</p>` : ''}<button popovertarget="about" popovertargetaction="hide">Got it</button></div>
     <div class="bar"><button data-do="back">Back</button></div>`, { back, shop: () => workshop(back), about: () => $('about').showPopover(),
-    keep: id => { const a = document.createElement('a'); a.href = url(pixels(MEME * 10, (p, g) => { g.imageSmoothingEnabled = false; g.drawImage(memeArt[id], 0, 0, MEME, MEME, 0, 0, MEME * 10, MEME * 10); })); a.download = `${id}.png`; a.click(); },
-    mint: id => {
-      const top = $('over').scrollTop;
-      log.push({ nft: id, coins: +$('over').querySelector(`[data-do=mint][data-id=${id}]`).dataset.price }); store(save); audio.play('card'); workshop(back);   // the price that was on the screen
-      $('over').scrollTop = top;
-    } });
-  market(p.code);
-  $('over').querySelector('.head .shop')?.setAttribute('aria-current', 'page');
+    mint: id => deal({ nft: id, coins: +$('over').querySelector(`[data-do=mint][data-id=${id}]`).dataset.price }),   // the price that was on the screen
+    sell: id => deal({ sell: id, coins: bid(p, id) }) });
+  function deal(e) {
+    const top = $('over').scrollTop;
+    log.push(e); store(save); audio.play('card'); workshop(back);
+    $('over').scrollTop = top;
+  }
+  market(p);
+  $('over').querySelector('.head [data-do=shop]')?.setAttribute('aria-current', 'page');
 }
-// Pictures without any use, see memes.js. On sale once every part is there, so nobody slows down the AGI. market() fills in the prices.
+// Pictures without any use, see memes.js. On sale from the fourth part on: whoever buys one waits longer for the next part. market() fills in the prices.
+const bid = (p, id) => { const { coins, held } = p.nfts.find(e => e.nft === id); return offer(coins, held, MEMES.findIndex(m => m.id === id), save.game.seed, p.level); };
 function gallery(p) {
-  const sale = p.built.length === STAGES.length;
+  const sale = p.built.length >= MARKET;
   const li = (m, k) => {
-    const mine = p.nfts.find(e => e.nft === m.id);
+    const mine = p.nfts.find(e => e.nft === m.id), now = mine && bid(p, m.id);
     return `<li class="${mine ? 'mine' : ''}"><i class="meme${m.frames && opts.motion ? ' dances' : ''}" style="--n:${m.frames || 1};background-image:url(${url(memeArt[m.id])})"></i><b>${m.name}</b><span>${m.text}</span>
-    ${mine ? `<em>Certificate No. ${Math.abs(hash(save.game.seed, k)) % 9000 + 1000}<br>Paid ${num(mine.coins)}, now worth:</em>` : ''}<p class="rate">${pic(coin)}<b></b><span></span></p>
-    <div><button data-do="keep" data-id="${m.id}" aria-label="${m.name}: ${m.save || 'Save as'}, free">${m.save || 'Save as\u2026'}</button>${sale && !mine ? `<button data-do="mint" data-id="${m.id}" aria-label="Buy ${m.name}">Buy</button>` : ''}</div></li>`;
+    ${mine ? `<em>Certificate No. ${Math.abs(hash(save.game.seed, k)) % 9000 + 1000}<br>Paid ${num(mine.coins)}, list price:</em>` : ''}<p class="rate">${pic(coin)}<b></b><span></span></p>
+    <div>${mine ? `<button data-do="sell" data-id="${m.id}" ${now ? `aria-label="Sell ${m.name} for ${num(now)} coins">Sell for ${num(now)}` : 'disabled>No offer yet'}</button>` : `<button data-do="mint" data-id="${m.id}" aria-label="Buy ${m.name}" ${sale ? '' : 'disabled'}>Buy</button>`}</div></li>`;
   };
-  return `<h3>NFTs, ${MEMES.filter(m => p.nfts.some(e => e.nft === m.id)).length} of ${MEMES.length} yours</h3><p>${sale ? 'They do nothing. Buy one and you get a certificate. The picture is free for everybody.' : 'Not on sale yet, the AGI needs your coins first. Saving the picture is free, of course.'}</p><ul class="memes">${MEMES.map(li).join('')}</ul>`;
+  return `<section class="room"><h3>NFTs<small>${p.nfts.length} of ${MEMES.length} yours</small></h3><p>${sale ? 'They do nothing. Every level you win brings a new offer for yours, mostly a bad one. It follows what you paid, not the list price. Coins you spend here are missing for the next part.' : `On sale once you own this part: ${STAGES[MARKET - 1].map(q => q.name).join(' or ')}.`}</p><ul class="memes">${MEMES.map(li).join('')}</ul></section>`;
 }
-function market(coins) {   // a new price every second while the page is open, and what the last minute has made of it
-  const list = $('over').querySelector('.memes'), show = () => {
+function market({ code: coins, built }) {   // a new price every second while the page is open, and what the last minute has made of it
+  const list = $('over').querySelector('.memes'), sale = built.length >= MARKET, show = () => {
     const now = Math.floor(Date.now() / 1000);
     [...list.children].forEach((li, k) => {
       const cost = quote(k, now), gain = Math.round((cost / quote(k, now - 60) - 1) * 100) || 0, rate = li.querySelector('.rate'), buy = li.querySelector('[data-do=mint]');
       rate.className = `rate ${gain < 0 ? 'down' : 'up'}`; rate.querySelector('b').textContent = cost === Infinity ? 'Googolplex' : num(cost); rate.querySelector('span').textContent = `${gain < 0 ? '' : '+'}${gain.toLocaleString('en-US', { notation: 'compact' })}%`;
-      if (buy) { buy.dataset.price = cost; buy.disabled = cost > coins; }
+      if (buy) { buy.dataset.price = cost; buy.disabled = !sale || cost > coins; }
     });
   };
   if (!list) return;
@@ -1618,7 +1634,7 @@ function goBack() {
   const o = $('over');
   (!o.hidden ? o.querySelector('[data-do=back]') : guide.open ? $('guide').querySelector('[data-go=skip]') || $('guide').querySelector('[data-go=next]') : $('menu'))?.click();
 }
-const leaves = () => matchMedia('(display-mode: browser)').matches && !$('over').hidden && !!$('over').querySelector('.version');
+const leaves = () => matchMedia('(display-mode: browser)').matches && !$('over').hidden && !!$('over').querySelector('.logo');
 if ('CloseWatcher' in self) {   // Chrome: hears both, the gesture and Escape. One use each
   let watcher;
   const listen = () => {

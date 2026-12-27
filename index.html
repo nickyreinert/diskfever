@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Pwned is a match-3 puzzle game styled as a 1990s PC. You break in over the ISDN line and hack your way to the monitor. Swap floppies, chips, joysticks and tapes, keep the machine cool, dodge virus scanners, beat security programs, and install expansion cards as perks. Generated levels get harder, and tiles can also arrive from the side or from behind. A paper clip named Atto explains each new feature. Chiptune music. Similar to: tile-matching, jewel game, roguelite.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A retro match-3 game. Get in from outside and take over the PC.">
-<meta name="theme-color" content="#cbbf9f">
+<meta name="theme-color" content="#1d1428">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pwned">
 <meta property="og:description" content="A retro match-3 game. Get in from outside, dodge the scanners and take over the PC.">
@@ -24,11 +24,13 @@
   <header>
     <h1>Pwned</h1>
     <img id="face" alt="" width="44" height="44">
-    <p id="where"></p>
-    <button id="rig" aria-label="Workshop" title="Workshop" hidden></button>
-    <p id="mhz" class="clock" aria-hidden="true"></p>
-    <p id="points"></p>
-    <button id="map" aria-label="Map" title="Map" aria-keyshortcuts="m" hidden></button>
+    <p id="where" class="where"></p>
+    <p id="points" class="points"></p>
+    <div class="ways">
+      <p id="mhz" class="clock" aria-hidden="true"></p>
+      <button id="rig" class="tool" aria-label="Workshop" title="Workshop" hidden></button>
+      <button id="map" class="tool" aria-label="Map" title="Map" aria-keyshortcuts="m" hidden></button>
+    </div>
   </header>
 
   <section id="goals" aria-label="Goals"></section>

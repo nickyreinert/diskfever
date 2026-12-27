@@ -27,6 +27,7 @@ export const STAGES = [
   [{ id: 'mind4', name: 'AGI XP', cost: 650, act: SERVER.first, from: 'Green hills, blue sky, total control.', text: () => `Runs as often as you charge it. Every run also cools the PC by ${CHILL}°.` }],
 ];
 export const CHILL = 25;
+export const MARKET = STAGES.findIndex(s => s.some(p => p.id === 'board')) + 1;   // the NFTs are on sale from that many parts on
 export const part = id => STAGES.flat().find(p => p.id === id);
 export const inOrder = built => built.every((id, i) => STAGES[i]?.some(p => p.id === id));
 // The admin sits in front of the PC in level 100. Without the AGI that level stays closed.
@@ -43,7 +44,7 @@ export function shop(log) {
   let level = 0, mined = 0, paid = 0;   // paid: for parts, for other cards (shuffle), for pictures and for ranks (both coins)
   for (const e of log) {
     if ('win' in e) paid = Math.min(paid, mined);   // a price can have gone up since a part was bought: nobody paid more than there was
-    paid += (part(e.build)?.cost || 0) + (e.shuffle || 0) + (e.coins || 0);
+    paid += (part(e.build)?.cost || 0) + (e.shuffle || 0) + (e.sell ? -e.coins : e.coins || 0);   // a sold picture gives coins back
     if (!('win' in e)) mined += e.code || e.mine || 0;   // code kept after a fall back to the save point, or mined in a replay
     else if (++level >= SWEEP) mined += (e.code ?? TYPICAL) + mining(level);
   }
