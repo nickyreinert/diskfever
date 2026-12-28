@@ -1,5 +1,10 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.132', 'New in the settings: Extras. Turn off what you do not enjoy: new tiles from below, power cuts, mini-games. A normal level comes instead, points and rewards stay the same. The game asks once, at the next level that has one of them. And level 102 runs hotter, it was too easy.'],
+  ['2.131', 'Nodes you passed by now pay in full when you win them later, once: points, coins and what lies in them, be it a card, a backup, a trainer module or a deal with the trader. Those you have won already pay with the next win. And underground a timer shows how long your break still takes. A mystery node with a card inside no longer gets stuck.'],
+  ['2.130', 'The admin in level 100 puts up a real fight: more than twice the energy, with a bit less heat per move.'],
+  ['2.129', 'A dead end or shortcut you passed by is no longer practice: you play it like any other level, with your rig of today, and then it gets its green check. Every level of a long way has a check and a replay of its own. The check now means won, a clean win is in the details. And levels 81 to 99 last longer: more to collect, a little less heat. The game now says when you have found all 0days of a level: on the board, at its next start and on the map.'],
+  ['2.128', 'My rig works in the first levels, too: your cards and tools are there from level 1 on, and where there are no batteries you start with full energy.'],
   ['2.127', 'After a replay there are two ways on: the next level, played the same way, or out of the replays. My rig or back then is picked once, at the start.'],
   ['2.126', 'Replays are easier to choose: a switch between my rig and back then tells what each one means, and only the red button starts.'],
   ['2.125', 'After a replay you see all your wins of that level side by side: when, how many moves, heat, time, points, and whether the AGI helped. The best of each column is yellow.'],

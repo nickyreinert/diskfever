@@ -389,7 +389,7 @@ export function createView(canvas, audio, opts, covered) {
       const { cells: all, open } = next.zero;
       audio.play('award'); buzz(opts, [30, 50, 30]); ui.look = id ? all : cells;
       for (const i of ui.look) burst(i, S.grid[i].t, 14);
-      speak(id ? '0day found!' : `0day ${open.length} of ${all.length}`, SIZE / 2, py(cells[0]) < SIZE / 2 ? SIZE * 0.85 : SIZE * 0.15, '#6bffb0', 28);
+      speak(id ? all.length > 1 ? `All ${all.length} 0days found!` : '0day found!' : `0day ${open.length} of ${all.length}`, SIZE / 2, py(cells[0]) < SIZE / 2 ? SIZE * 0.85 : SIZE * 0.15, '#6bffb0', 28);
       await wait(id ? 1500 : 800); ui.look = null;
     },
     async flip() { audio.play('spread'); say('Gravity turns!', SIZE / 2, SIZE / 2, '#ffd447', 24); await wait(300); },

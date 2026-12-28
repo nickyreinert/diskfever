@@ -1,9 +1,10 @@
 // Replays: same board as back then, the real game untouched, only coins to farm, best results and save codes. Usage: node test/replay.js
 import assert from 'node:assert/strict';
-import { won, crashed, bonus, moves, move } from '../js/engine.js';
+import { won, crashed, bonus, capacity, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
-import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
+import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, untried, owing, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
+import { hasRewind } from '../js/rewind.js';
 import { build } from '../js/levels.js';
 import { MAX_CODE } from '../js/workshop.js';
 
@@ -59,7 +60,7 @@ for (let seed = 1; seed <= 12; seed++) {
     assert.deepEqual([knows(g, n), 'replay' in g], [ok, ok], `link to level ${n}`);
   }
   assert.deepEqual(linkedLevel('#level=83'), { level: 83 });
-  for (const bad of ['', '#level=', '#level=0', '#level=-3', '#level=8.5', '#level=83.a', '#level=83.a.b.9', '#level=83.a.b.1<b>', '#vs=Bob.1.2.3']) assert.equal(linkedLevel(bad), null, bad);
+  for (const bad of ['', '#level=', '#level=0', '#level=-3', '#level=8.5', '#level=83.a', '#level=83.a.b.1s', '#level=83.a.b.1<b>', '#vs=Bob.1.2.3']) assert.equal(linkedLevel(bad), null, bad);
 }
 
 // Only levels that were won
@@ -96,6 +97,62 @@ for (let seed = 1; seed <= 12; seed++) {
   assert(tried > 100, `${tried} nodes`);
 }
 
+// The levels of a long way one by one, also those of the way the player is on, and nodes beside it: new until they are won
+{
+  const seed = 5, n = Array.from({ length: 40 }, (_, i) => 41 + i).find(n => stepAt(seed, n).nodes[0].legs > 1), log = history(n, true, seed), boards = [];
+  for (let j = 0; j < 3; j++) { boards.push(copy(begin(seed, log))); log.push(j < 2 ? { leg: 5 } : { win: 5 }); if (j === 0) log.push({ crash: 1 }); if (j === 1) {
+    const game = { ...fresh(), seed, log: copy(log) };
+    assert.deepEqual([0, 1, 2, undefined].map(j => canReplay(game, n, undefined, j)), [true, true, false, false], 'on the way');
+    assert(!canReplay(game, n, 1), 'the shortcut is still ahead');
+  } }
+  const game = { ...fresh(), seed, log };
+  for (const j of [0, 1, undefined]) {
+    startReplay(game, n, undefined, undefined, undefined, j);
+    assert.deepEqual({ ...copy(game.replay.run), failed: 0 }, { ...boards[j ?? 2], failed: 0 }, `leg ${j}`);
+    assert(!untried(game, game.replay)); record(game, { ...game.replay.run, goals: [], boss: null, moves: 9, heat: 20 });
+  }
+  assert.deepEqual(Object.keys(game.results).sort(), [`${n}`, `${n}a`, `${n}b`]);
+  assert.deepEqual([canReplay(game, n, undefined, 2), canReplay(game, n, 1, 1)], [false, false]);
+  startReplay(game, n, undefined, 1, 1); assert(untried(game, game.replay), 'the shortcut is new');
+  record(game, { ...game.replay.run, goals: [], boss: null, moves: 9, heat: 20 }); assert(!untried(game, game.replay), 'until it is won');
+  const short = { ...fresh(), seed, log: [...history(n, true, seed), { node: 1 }, { win: 5 }] }, plans = [undefined, 1, 2].map(j => { startReplay(short, n, undefined, 0, 1, j); assert(untried(short, short.replay)); return JSON.stringify(short.replay.run.goals); });
+  assert.equal(new Set(plans).size, 3, 'the long way has three levels');
+  record(short, { ...short.replay.run, goals: [], boss: null, moves: 9, heat: 20 }); assert.deepEqual(Object.keys(short.results), [`${n}.0cr`]);
+  for (const g of [game, short]) assert(fromCode(toCode({ game: g, best: { level: n + 1, score: 1 }, awards: [] })), 'in a save code');
+  const m = Array.from({ length: 40 }, (_, i) => 41 + i).find(n => stepAt(seed, n).nodes[1]?.kind && stepAt(seed, n).nodes[1].kind !== 'short'), there = { ...fresh(), seed, log: [...history(m, true, seed), { node: 1 }, { side: 5 }] };
+  assert(canReplay(there, m, 1) && !untried(there, { level: m, k: 1 }) && !canReplay(there, m), 'a dead end that is done, before the level next to it');
+}
+
+// A node that was passed by pays once: points, coins and what is in it. It changes no board and no place on the map
+{
+  const kinds = {}, seen = new Set();
+  for (let seed = 1; seed <= 30; seed++) {
+    const log = [...history(94, true, seed), { build: 'sand' }, { crash: 1 }], game = { ...fresh(), seed, log }, was = derive(log), board = JSON.stringify(begin(seed, log).grid), place = JSON.stringify(position(seed, log));
+    for (let n = 11; n < 94; n++) {
+      const node = stepAt(seed, n).nodes[1];
+      if (!node) continue;
+      const at = { level: n, k: 1 }, S = { level: n, score: 100, code: 9 }, gain = spoils(node, S, 50, derive(game.log), `${n}.1`);
+      assert(owing(game, at) && untried(game, at) && !('win' in gain || 'side' in gain || 'leg' in gain || gain.charge));
+      assert(node.kind === 'short' || node.kind === 'trader' || gain.prize || gain.fix || gain.trainer || gain.code > 9, `${node.kind} holds something`);
+      const { score, choosing } = derive(game.log); game.log = [...game.log, gain]; const p = derive(game.log);
+      assert.equal(p.score, score + (node.kind === 'repair' ? 100 : 150)); assert(!owing(game, at) && !untried(game, at));
+      assert.equal(p.gift, gain.prize ? `${n}.1` : undefined);
+      if (gain.prize) { game.log = [...game.log, n % 2 ? { card: 'fan', gift: 1 } : { skip: 1, gift: 1 }]; assert(!choosing && !derive(game.log).choosing); }
+      if (node.kind === 'trader') game.log = [...game.log, { pay: 5, code: 20, gift: 1 }];
+      kinds[node.kind] = 1; seen.add(Object.keys(gain).sort().join());
+      if (was.level !== derive(game.log).level) assert.fail('the level stays');
+    }
+    assert.deepEqual([JSON.stringify(position(seed, game.log)), derive(game.log).crashes], [place, 1]);
+    assert.equal(JSON.stringify(begin(seed, game.log.filter(e => !e.card || !e.gift)).grid.map(c => c.t)), JSON.stringify(JSON.parse(board).map(c => c.t)), 'the same board');
+    assert.deepEqual(fromCode(toCode({ game, best: { level: 94, score: 1 }, awards: [] }))?.game.log, game.log, 'in a save code');
+    assert(!fallBack(game.log).some(e => 'late' in e || e.gift) && !derive(fallBack(game.log)).gift, 'gone with what came after the save point, and to be had again');
+  }
+  assert.deepEqual(Object.keys(kinds).sort(), ['hot', 'mystery', 'repair', 'short', 'trader']); assert(seen.size >= 4);
+  for (const bad of [{ late: 5 }, { of: '20.1' }, { late: 5, of: '20' }, { late: 5, of: '20.1', charge: 1 }, { late: 5, of: '20.1', win: 5 }, { gift: 1 }, { crash: 1, gift: 1 }]) assert(!fromCode(toCode({ game: { seed: 1, log: [...history(30, true, 1), bad] }, best: { level: 30, score: 1 }, awards: [] })), JSON.stringify(bad));
+  const both = [...history(20, true, 1), { win: 5 }]; assert(derive(both).due && !derive(both).gift);   // a card for the way waits as well: the late one comes first
+  const two = [...both, { late: 1, of: '15.1', prize: 1 }]; assert.equal(derive(two).gift, '15.1');
+  assert.deepEqual([derive([...two, { card: 'fan', gift: 1 }]), derive([...two, { card: 'fan', gift: 1 }, { skip: 1 }])].map(p => [p.gift, p.choosing]), [[undefined, true], [undefined, false]]);
+}
 // The coins of a won replay go home, once the workshop is open: never with a cheat, never from a level before coins, never more than a level can give
 {
   const open = [...Array.from({ length: 40 }, () => ({ win: 1 })), { build: 'sand' }], S = { ...build(30, 1, [], []), goals: [], code: 16 }, had = derive(open).code;
@@ -111,6 +168,13 @@ for (let seed = 1; seed <= 12; seed++) {
     startReplay(game, n); const old = game.replay; startReplay(game, n, undefined, undefined, 1); const { run, rig } = game.replay;
     assert(rig && !old.rig && !old.run.rig && !old.run.built.length, 'back then there were no parts');
     assert.deepEqual([run.cards, run.built, run.level, run.goals.map(g => [g.k, g.t]), run.tilt], [now.cards, n < 19 ? all.slice(0, 6) : all, n, old.run.goals.map(g => [g.k, g.t]), old.run.tilt], `level ${n}`);
+  }
+  // The tools of today work where there were none, but only those the player has reached
+  for (const [own, tools, tape] of [[8, false, false], [10, true, false], [60, true, true]]) for (const n of [1, 6]) {
+    const g = { ...fresh(), seed: 5, log: history(own, true, 5) };
+    startReplay(g, n, undefined, undefined, 1); const { run } = g.replay;
+    assert.deepEqual([run.rig, run.energy === capacity(run), hasRewind(run)], [own, tools, tape], `level ${n} with the rig of level ${own}`);
+    startReplay(g, n); assert(g.replay.run.energy < capacity(g.replay.run) && !hasRewind(g.replay.run), 'not back then');
   }
   const done = { level: 6, moves: 2, heat: 1, goals: [] };
   record(game, { ...done, moves: 9 }, undefined, undefined); record({ ...game, results: game.results }, done, undefined, 1);

@@ -34,3 +34,4 @@ export const PICTURES = ['spot', 'glider', 'pi', 'answer', 'pnp', 'lambda', 'loo
 export const STAYS = 7;   // every win of a level makes its flicker longer and brighter, and after that many it stays until the 0day is found
 export const GIFT_FROM = 8;   // from here on Atto explains and marks the first one. In level 3 there is enough to learn already
 export const zerodayAt = level => ZERODAYS.find(s => s.level === level);
+export const allFound = ({ cells }) => cells > 1 ? `All ${cells} found` : 'Found';   // on the map and at the start of the level
