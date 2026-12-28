@@ -42,7 +42,7 @@ export function begin(seed, log, fixed, k, rig) {
   if (p.cheat && !fixed) S.cheat = p.cheat;
   return S;
 }
-// A replay comes in two ways: with the cards and parts of that time, or with rig: 1 and what the player owns today. What the rig brings. Before SWEEP a level has no coins to charge the AGI, so it stays out.
+// A replay comes in two ways: with the cards and parts of that time, or with rig: 1 and what the player owns today. What the rig brings. Before SWEEP a level has no coins to charge the AGI, so it stays out. run.rig is the level the player has reached: it tells which tools are there.
 export function rigOn(log, level) {
   const { cards, slots, built, ai, auto } = derive(log);
   return { cards, slots, ai, auto, built: level < SWEEP ? built.filter(id => !minds(built).includes(id)) : built };
@@ -53,8 +53,9 @@ export const waySwitch = rig => `<div class="switch" role="group">${WAYS.map(([n
 export const canReplay = ({ seed, log }, n, k) => Number.isInteger(n) && n > 0 && n <= wins(log) && (k === undefined || k !== route(seed, log)[n - 1] && Number.isInteger(k) && !!stepAt(seed, n).nodes[k]);
 export function startReplay(game, n, cheat, k, rig) {   // the running level stays in game.run. A replay has only the cheat that was picked for it
   if (!canReplay(game, n, k)) return;
-  const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k, rig && rigOn(game.log, n));
-  game.replay = { level: n, run: { ...run, ...(cheat && { cheat }), ...(rig && { rig: 1 }) }, ...(k !== undefined && { k }), ...(rig && { rig: 1 }) };
+  const { cheat: old, ...run } = begin(game.seed, before(game.log, n), undefined, k, rig && rigOn(game.log, n)), own = derive(game.log).level;
+  if (rig && own >= FROM.tools && n < FROM.tools) run.energy = capacity(run);   // the first levels have no batteries, so the tools would never work
+  game.replay = { level: n, run: { ...run, ...(cheat && { cheat }), ...(rig && { rig: own }) }, ...(k !== undefined && { k }), ...(rig && { rig: 1 }) };
 }
 // Links to a level: #level=83 is the player's own board, #level=83.fill.plan.tilt the board of somebody else, played with the own cards and workshop of that time.
 // They only open what the player has played already, so nobody skips a level with them. A shared board is just for fun: no coins, no best result, no 0days, as the link would give those away.

@@ -1,9 +1,10 @@
 // Replays: same board as back then, the real game untouched, only coins to farm, best results and save codes. Usage: node test/replay.js
 import assert from 'node:assert/strict';
-import { won, crashed, bonus, moves, move } from '../js/engine.js';
+import { won, crashed, bonus, capacity, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
 import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
+import { hasRewind } from '../js/rewind.js';
 import { build } from '../js/levels.js';
 import { MAX_CODE } from '../js/workshop.js';
 
@@ -111,6 +112,13 @@ for (let seed = 1; seed <= 12; seed++) {
     startReplay(game, n); const old = game.replay; startReplay(game, n, undefined, undefined, 1); const { run, rig } = game.replay;
     assert(rig && !old.rig && !old.run.rig && !old.run.built.length, 'back then there were no parts');
     assert.deepEqual([run.cards, run.built, run.level, run.goals.map(g => [g.k, g.t]), run.tilt], [now.cards, n < 19 ? all.slice(0, 6) : all, n, old.run.goals.map(g => [g.k, g.t]), old.run.tilt], `level ${n}`);
+  }
+  // The tools of today work where there were none, but only those the player has reached
+  for (const [own, tools, tape] of [[8, false, false], [10, true, false], [60, true, true]]) for (const n of [1, 6]) {
+    const g = { ...fresh(), seed: 5, log: history(own, true, 5) };
+    startReplay(g, n, undefined, undefined, 1); const { run } = g.replay;
+    assert.deepEqual([run.rig, run.energy === capacity(run), hasRewind(run)], [own, tools, tape], `level ${n} with the rig of level ${own}`);
+    startReplay(g, n); assert(g.replay.run.energy < capacity(g.replay.run) && !hasRewind(g.replay.run), 'not back then');
   }
   const done = { level: 6, moves: 2, heat: 1, goals: [] };
   record(game, { ...done, moves: 9 }, undefined, undefined); record({ ...game, results: game.results }, done, undefined, 1);

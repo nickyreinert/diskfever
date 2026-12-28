@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.128', 'My rig works in the first levels, too: your cards and tools are there from level 1 on, and where there are no batteries you start with full energy.'],
   ['2.127', 'After a replay there are two ways on: the next level, played the same way, or out of the replays. My rig or back then is picked once, at the start.'],
   ['2.126', 'Replays are easier to choose: a switch between my rig and back then tells what each one means, and only the red button starts.'],
   ['2.125', 'After a replay you see all your wins of that level side by side: when, how many moves, heat, time, points, and whether the AGI helped. The best of each column is yellow.'],

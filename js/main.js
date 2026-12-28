@@ -123,7 +123,7 @@ function hud(s, chain = 0) {
   const goods = stock();
   $('rig').hidden = !goods; $('map').hidden = !mapped();
   if (goods) { $('rig').title = $('rig').ariaLabel = goods.name; $('rig').innerHTML = rigOf(goods); }
-  const add = E.heatPerMove(s), tooled = s.level >= E.FROM.tools && !E.bonus(s);
+  const add = E.heatPerMove(s), tooled = (s.level >= E.FROM.tools || s.rig >= E.FROM.tools) && !E.bonus(s);
   $('heat').hidden = !s.heatStep;
   $('tools').hidden = !tooled && !E.bonus(s) && !watching() && !s.table?.hands;
   const wave = s.boss?.plan.act === 'heat' && s.boss.plan.in === 1 && s.cheat !== 'calm' ? E.force(s, 'heat') : 0, live = add && s.cable && E.linkUp(s) ? 3 * E.LINK_HEAT : 0;   // live: a match on the cable
@@ -261,8 +261,8 @@ function tell(id, at, text) {
 const trades = () => inMain() && !save.game.replay && progress().level >= E.FROM.workshop;
 // What the button to the workshop shows: the part in the works and how much of it is paid. Before the workshop opens it leads to the cards, and there is none without any.
 function stock() {
-  const p = progress(), stage = trades() && p.built.length ? nextStage(p.built, p.level) : undefined, parts = p.level >= E.FROM.workshop;
-  if (TAPE || MINI || CHALLENGE === 'duel' || p.level <= E.FROM.cards) return;
+  const p = progress(), stage = trades() && p.built.length ? nextStage(p.built, p.level) : undefined, own = save.game.replay?.rig ? derive(save.game.log).level : p.level, parts = own >= E.FROM.workshop;
+  if (TAPE || MINI || CHALLENGE === 'duel' || own <= E.FROM.cards) return;
   return { name: parts ? 'Workshop' : 'Cards', art: stage ? stages[stage[0].id] : parts ? stages.pc : signs.cards, stage, code: p.code, full: stage && Math.min(1, p.code / stage[0].cost) };
 }
 const rigOf = ({ art, stage, full }) => pic(art) + (stage ? `<i class="life"><i style="width:${full * 100}%"></i></i>` : '');
