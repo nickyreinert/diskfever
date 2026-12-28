@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.134', 'The first levels of the world, 116 to 119, have even more to collect, as a complete AGI clears a lot there.'],
   ['2.133', 'Levels after 100 last longer: about twice as much to collect, and a bit less heat per move to make up for it. The BOFH in level 115 has more energy, too. Your AGI stays as strong as it is.'],
   ['2.132', 'New in the settings: Extras. Turn off what you do not enjoy: new tiles from below, power cuts, mini-games. A normal level comes instead, points and rewards stay the same. The game asks once, at the next level that has one of them. And level 102 runs hotter, it was too easy.'],
   ['2.131', 'Nodes you passed by now pay in full when you win them later, once: points, coins and what lies in them, be it a card, a backup, a trainer module or a deal with the trader. Those you have won already pay with the next win. And underground a timer shows how long your break still takes. A mystery node with a card inside no longer gets stuck.'],
