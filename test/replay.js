@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { won, crashed, bonus, capacity, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
-import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
+import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, untried, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
 import { hasRewind } from '../js/rewind.js';
 import { build } from '../js/levels.js';
 import { MAX_CODE } from '../js/workshop.js';
@@ -95,6 +95,32 @@ for (let seed = 1; seed <= 12; seed++) {
     for (const k of [-1, 3, 0.5, NaN, null, '1', 'length', '__proto__']) assert(!canReplay(game, 20, k), String(k));
   }
   assert(tried > 100, `${tried} nodes`);
+}
+
+// The levels of a long way one by one, also those of the way the player is on, and nodes beside it: new until they are won
+{
+  const seed = 5, n = Array.from({ length: 40 }, (_, i) => 41 + i).find(n => stepAt(seed, n).nodes[0].legs > 1), log = history(n, true, seed), boards = [];
+  for (let j = 0; j < 3; j++) { boards.push(copy(begin(seed, log))); log.push(j < 2 ? { leg: 5 } : { win: 5 }); if (j === 0) log.push({ crash: 1 }); if (j === 1) {
+    const game = { ...fresh(), seed, log: copy(log) };
+    assert.deepEqual([0, 1, 2, undefined].map(j => canReplay(game, n, undefined, j)), [true, true, false, false], 'on the way');
+    assert(!canReplay(game, n, 1), 'the shortcut is still ahead');
+  } }
+  const game = { ...fresh(), seed, log };
+  for (const j of [0, 1, undefined]) {
+    startReplay(game, n, undefined, undefined, undefined, j);
+    assert.deepEqual({ ...copy(game.replay.run), failed: 0 }, { ...boards[j ?? 2], failed: 0 }, `leg ${j}`);
+    assert(!untried(game, game.replay)); record(game, { ...game.replay.run, goals: [], boss: null, moves: 9, heat: 20 });
+  }
+  assert.deepEqual(Object.keys(game.results).sort(), [`${n}`, `${n}a`, `${n}b`]);
+  assert.deepEqual([canReplay(game, n, undefined, 2), canReplay(game, n, 1, 1)], [false, false]);
+  startReplay(game, n, undefined, 1, 1); assert(untried(game, game.replay), 'the shortcut is new');
+  record(game, { ...game.replay.run, goals: [], boss: null, moves: 9, heat: 20 }); assert(!untried(game, game.replay), 'until it is won');
+  const short = { ...fresh(), seed, log: [...history(n, true, seed), { node: 1 }, { win: 5 }] }, plans = [undefined, 1, 2].map(j => { startReplay(short, n, undefined, 0, 1, j); assert(untried(short, short.replay)); return JSON.stringify(short.replay.run.goals); });
+  assert.equal(new Set(plans).size, 3, 'the long way has three levels');
+  record(short, { ...short.replay.run, goals: [], boss: null, moves: 9, heat: 20 }); assert.deepEqual(Object.keys(short.results), [`${n}.0cr`]);
+  for (const g of [game, short]) assert(fromCode(toCode({ game: g, best: { level: n + 1, score: 1 }, awards: [] })), 'in a save code');
+  const m = Array.from({ length: 40 }, (_, i) => 41 + i).find(n => stepAt(seed, n).nodes[1]?.kind && stepAt(seed, n).nodes[1].kind !== 'short'), there = { ...fresh(), seed, log: [...history(m, true, seed), { node: 1 }, { side: 5 }] };
+  assert(canReplay(there, m, 1) && !untried(there, { level: m, k: 1 }) && !canReplay(there, m), 'a dead end that is done, before the level next to it');
 }
 
 // The coins of a won replay go home, once the workshop is open: never with a cheat, never from a level before coins, never more than a level can give

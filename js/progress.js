@@ -72,7 +72,7 @@ export function visits(log, results = {}, lost = {}) {
     for (const k of e.crash ? [n] : e.tries || []) of(k).crashed++;
     if ('win' in e) { if (i >= first) of(n).won = 1; n++; }
   });
-  for (const [key, [, , times = 1, mind = 0]] of Object.entries(results)) { const q = of(Math.floor(parseFloat(key))); q.won = /[.r]/.test(key) ? q.won + times : Math.max(q.won, times); q.mind += mind; }   // whole numbers come first
+  for (const [key, [, , times = 1, mind = 0]] of Object.entries(results)) { const q = of(Math.floor(parseFloat(key))); q.won = /[.abcr]/.test(key) ? q.won + times : Math.max(q.won, times); q.mind += mind; }   // whole numbers come first
   for (const [k, times] of Object.entries(lost)) of(k).crashed += times;
   return at;
 }
@@ -190,8 +190,8 @@ export function fromCode(text) {   // returns null unless every part is valid
     return Object.keys(e).length === 1 && (e.node < MAX_NODES || inWorld(before.filter(q => 'win' in q).length + 1)) && !current.slice(current.findLastIndex(q => 'side' in q || q.back) + 1).some(q => 'node' in q);
   });
   const event = e => e && Object.keys(e).some(k => Object.hasOwn(kinds, k)) && Object.entries(e).every(([k, v]) => Object.hasOwn(valid, k) && valid[k](v)) && amount(e) && deal(e);
-  // Best results: { level: [moves, heat, wins, wins with the AGI] }, only for levels below the highest one reached. 'level.k' is a node beside the way, which can also lie next to the current level. An r at the end: won with the rig of today.
-  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?r?$/.test(n) && (n.includes('.') ? Math.floor(parseFloat(n)) <= top && parseFloat(n) >= FORK_FROM : parseFloat(n) < top) && Array.isArray(q) && (q.length === 2 || [3, 4].includes(q.length) && q[2] > 0 && q[2] < 1e5 && !(q.length === 4 && !(q[3] > 0 && q[3] <= q[2]))) && q.every(whole) && q[0] < 1e5 && q[1] < 100));   // codes from before V2.78 have no wins, and the last one is only there if it is not 0
+  // Best results: { level: [moves, heat, wins, wins with the AGI] }, only for levels below the highest one reached. 'level.k' is a node beside the way, which can also lie next to the current level, an a, b or c after it a level of a long way. An r at the end: won with the rig of today.
+  const scores = (v, top) => v === undefined || (!!v && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(([n, q]) => /^[1-9]\d{0,5}(\.[0-2])?[abc]?r?$/.test(n) && (/[.abc]/.test(n) ? Math.floor(parseFloat(n)) <= top && parseFloat(n) >= FORK_FROM : parseFloat(n) < top) && Array.isArray(q) && (q.length === 2 || [3, 4].includes(q.length) && q[2] > 0 && q[2] < 1e5 && !(q.length === 4 && !(q[3] > 0 && q[3] <= q[2]))) && q.every(whole) && q[0] < 1e5 && q[1] < 100));   // codes from before V2.78 have no wins, and the last one is only there if it is not 0
   try {
     const clean = text.replace(/\s/g, '');
     if (!clean.startsWith(PREFIX)) return null;

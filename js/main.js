@@ -31,9 +31,9 @@ import { fly } from './city.js';
 import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
-import { nodeAt, stepAt, position, route, visited, conquered, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { rigOn, WAYS, waySwitch, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, startMax, canMax, resultKey, record, resultText, pays, sentHome, timesWon, wins } from './replay.js';
-import { STAYS, GIFT_FROM, RETIRED } from './secrets.js';
+import { nodeAt, stepAt, position, route, visited, conquered, legOf, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
+import { rigOn, WAYS, waySwitch, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, untried, startMax, canMax, resultKey, record, resultText, pays, sentHome, timesWon, wins } from './replay.js';
+import { STAYS, GIFT_FROM, RETIRED, zerodayAt, allFound } from './secrets.js';
 import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
 import { trail as trailArt } from './trail.js';
 import { data, keepData, tally, won as wonMini, lost as lostReplay, noteRun, bestOf, clock as clockIn, streak, span, dayOf } from './data.js';
@@ -65,13 +65,13 @@ let god = null, later, due, wish, install = null, busy = false, reading = null, 
 // The level on the screen: the running one, or a replay of an earlier one next to it. A replay sees the log of its time.
 const slot = () => save.game.replay || save.game;
 const S = () => slot().run;
-const past = () => save.game.replay ? before(save.game.log, save.game.replay.level) : save.game.log;
+const past = () => save.game.replay ? before(save.game.log, save.game.replay.level, save.game.replay.k === undefined ? save.game.replay.j : undefined) : save.game.log;
 const progress = () => ({ ...derive(past()), ...(save.game.replay?.rig && rigOn(save.game.log, save.game.replay.level)) });
 const told = id => derive(save.game.log).met.includes(id);   // what is explained only once. From the whole log: that of a replay ends before the explanation
 const built = p => DAILY ? typical(p.level) : p.built;   // daily level: the same workshop for everybody
 const toolsOf = s => [...E.TOOLS, ...(hasRewind(s) ? [REWIND] : []), ...(hasSwitch(s) ? [SWITCH] : []), ...(hasAI(s) ? [AI] : []), ...(E.count(s, 'compiler') && !E.bonus(s) ? [E.COMPILER] : [])];
 const toolText = (s, t) => t.id === 'solder' ? solderText(s) : t.text;
-const node = p => DAILY || BOOK || CHALLENGE || save.game.replay?.shared ? undefined : save.game.replay?.k !== undefined ? stepAt(save.game.seed, p.level).nodes[save.game.replay.k] : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
+const node = p => DAILY || BOOK || CHALLENGE || save.game.replay?.shared ? undefined : save.game.replay?.k !== undefined ? legOf(stepAt(save.game.seed, p.level).nodes[save.game.replay.k], save.game.replay.j || 0) : nodeAt(save.game.seed, past(), p.level);   // where the player is on the map
 const TAPE = CHALLENGE === 'tape', against = () => save.game.against, watching = () => TAPE && !!save.game.watch;   // against: the recording to watch, or the ghost to play against
 const mode = () => TAPE ? against()?.mode : CHALLENGE || 'main';
 const timeUp = () => S() && mode() === 'timed' && save.game.used >= MODES.timed.limit;
@@ -101,9 +101,9 @@ function ask(s) {
 }
 // The left and the middle of the upper row, on the board and on every page. s: the running level, there is none between two levels of the main game.
 function whereabouts(s, p) {
-  const level = s?.level ?? p.level, spot = node(p), { replay: r, results = {} } = save.game, best = r && !r.shared && results[resultKey(r.level, r.k, r.rig)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(level));
+  const level = s?.level ?? p.level, spot = node(p), { replay: r, results = {} } = save.game, best = r && !r.shared && results[resultKey(r.level, r.k, r.rig, r.j)], place = REGIONS[spot?.region]?.name || sectorName(areaOf(level));
   const special = KINDS[spot?.kind]?.tilt || KINDS[spot?.kind]?.dead;
-  const [name, detail] = r?.max ? [`Level ${level} in VR`, 'Score Maxxing'] : r ? [`${r.shared ? 'Shared' : r.rig ? 'My rig' : r.k === undefined ? 'Replay' : 'Practice'}: level ${level}`, r.shared ? 'Just for fun' : s?.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(level, spot)}`, s?.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
+  const [name, detail] = r?.max ? [`Level ${level} in VR`, 'Score Maxxing'] : r && !untried(save.game, r) ? [`${r.shared ? 'Shared' : r.rig ? 'My rig' : 'Replay'}: level ${label(level, spot)}`, r.shared ? 'Just for fun' : s?.cheat ? 'With trainer' : best ? `Best: ${resultText(best, s)}` : pays(save.game.log, level) ? 'Your coins go home' : 'Just for fun'] : TAPE ? [watching() ? 'Playback' : 'Race', against().label] : MINI ? [MINI_NAME[s.mini.k], 'Mini-game'] : CHALLENGE ? [MODES[CHALLENGE].name, s.setup ? setupName(s.setup) : 'Challenge'] : BOOK ? [`${isMaster(s.puzzle.n) ? 'Master' : 'Puzzle'} ${s.puzzle.n}`, 'Puzzle book'] : DAILY ? ['Daily level', save.game.day] : [`Level ${label(level, spot)}`, s?.raid ? 'Mirrored' : special ? pic(nodeArt[spot.kind]) + KINDS[spot.kind].name : place];
   return `<b>${name}</b><span>${detail}</span>`;
 }
 const scored = (s, p) => BOOK ? `<b>${book().solved.size}</b>solved` : MINI ? `<b>${minutes(save.game.used)}</b>time` : `<b>${num(s?.table ? arena.total(s) : CHALLENGE ? s.score : p.score + (s?.score || 0))}</b>${s?.table?.fields ? 'fields' : 'points'}`;
@@ -315,7 +315,7 @@ function onward() {
 const visit = () => !DAILY && trading(save.game.seed, save.game.log) ? trader() : onward();
 let seen = null;
 const atlas = createAtlas($('over'), {
-  screen, audio, opts, attacks: ATTACK, note, menu: title, deal: trader, replay, shop: workshop, tell,
+  screen, audio, opts, attacks: ATTACK, owns: id => save.awards.includes(id), note, menu: title, deal: trader, replay, shop: workshop, tell,
   going: () => { const { seed, log, run } = save.game, { level } = derive(log); return `Continue level ${run ? label(level, nodeAt(seed, log, level)) : level}`; },
   leaving,
   state: () => {   // drawing a map asks for this many times: the progress is worked out once per redraw
@@ -325,7 +325,7 @@ const atlas = createAtlas($('over'), {
     return { ...seen, seed, results, settled, ready: !settled && !waits(seen.p) };   // ready: the next level can start from the map, also from a replay
   },   // of the real game, also during a replay
   attic: back => attic.open(back),
-  trainer: ({ n, k, again, missed, choice }, back) => attic.menu(n, again, id => leaving(() => again ? replay(n, id, missed ? k : undefined) : plugIn(id, choice ? k : undefined), back, again), back),
+  trainer: ({ n, k, j, again, missed, choice }, back) => attic.menu(n, again, id => leaving(() => again ? replay(n, id, missed ? k : undefined, undefined, j) : plugIn(id, choice ? k : undefined), back, again), back),
   resume: () => { if (save.game.replay) toGame(); resume(); },
   start: k => { toGame(); if (k !== undefined) save.game.log.push({ node: k }); startLevel(true); },
 });
@@ -375,7 +375,7 @@ function putIn(s, mapped) {   // the cards go into the new level
   }).then(() => { busy = false; rest(); greet(s, mapped); });
 }
 // The 0days of a level flicker once, as soon as the board is free. The very first one can hardly be missed. trail: the wins that make them easier to see, as long as they are not found.
-const trail = s => s.zero && !save.awards.includes(s.zero.id) ? [0, 1].reduce((n, rig) => n + timesWon(save.game, s.level, save.game.replay?.k, rig), 0) : 0;
+const trail = s => s.zero && !save.awards.includes(s.zero.id) ? [0, 1].reduce((n, rig) => n + timesWon(save.game, s.level, save.game.replay?.k, rig, save.game.replay?.j), 0) : 0;
 // The first 0day is a gift: Atto explains it, and from then on it stays marked.
 const gift = s => s.level >= GIFT_FROM && !earned(HIDDEN, save.awards);
 const gifted = s => gift(s) && derive(save.game.log).met.includes('zero');
@@ -394,13 +394,14 @@ function flicker(s, free = 0) {
 function show0day(s) {
   const first = gift(s);
   view.flicker(s.zero.cells, first, trail(s));
+  if (save.awards.includes(s.zero.id)) say(`0days: ${allFound(zerodayAt(s.level))} already.`);
   if (first) flash = setTimeout(() => present(s), 2000);
 }
 function greet(s, mapped) {   // jingle, name of the level and what Atto has to say
   if (!s.moves && !view.ui.spots) flicker(s);
   if (CHALLENGE) { audio.play('boot'); return view.announce(TAPE ? 'Race the ghost!' : MINI ? MINI_NAME[s.mini.k] : MODES[CHALLENGE].name); }
   if (save.game.replay?.max && !s.moves) return putOnGlasses(s);
-  if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.shared ? 'Shared level' : save.game.replay.k === undefined ? 'Replay' : 'Practice'); }   // no explanations, nothing new to unlock
+  if (save.game.replay) { audio.play('boot'); return view.announce(save.game.replay.max ? 'Score Maxxing' : s.cheat ? `Trainer: ${cheatName(s.cheat)}` : save.game.replay.shared ? 'Shared level' : untried(save.game, save.game.replay) ? `Level ${label(s.level, node(progress()))}` : 'Replay'); }   // no explanations, nothing new to unlock
   const opening = !BOOK && !s.moves && isEntry(s.level) && theme(areaOf(s.level));   // first level of a sector
   audio.play(opening && !mapped ? 'sector' : 'boot', opening || {});   // the map has already played the jingle
   const strange = s.moves || E.bonus(s) || DAILY ? [] : strangers(s, progress().met);
@@ -431,10 +432,10 @@ function openMap() {   // only looking: the level on the screen stays as it is
   clearTimeout(idle);
   atlas.open(() => { close(); rest(); });
 }
-function replay(n, cheat, k, rig) {
-  if (!canReplay(save.game, n, k)) return;
+function replay(n, cheat, k, rig, j) {
+  if (!canReplay(save.game, n, k, j)) return;
   clearTimeout(later); guide.close();
-  delete save.game.parked; startReplay(save.game, n, cheat, k, rig); store(save); enter();
+  delete save.game.parked; startReplay(save.game, n, cheat, k, rig || +untried(save.game, { level: n, k, j }), j); store(save); enter();
 }
 function shared(level, board) {   // the board of somebody else, see startShared()
   clearTimeout(later); guide.close();
@@ -452,8 +453,8 @@ function offerReplay(n, back, rig = opts.rig) {   // the way is picked first and
     { back, way: id => { rig = +id; $('over').querySelector('.rigs').innerHTML = waySwitch(rig); $('over').querySelector(`.rigs [data-id="${id}"]`).focus({ preventScroll: true }); }, go: () => { opts.rig = rig; store(save); leaving(() => replay(n, undefined, undefined, rig), back, true); } });
 }
 // After a replay: on to the next level in the same way, or out of the replays. again: plays the same one once more, where that is what comes next
-function afterReplay(html, s, rig, again, extra = '') {
-  const { log } = save.game, next = s.level < wins(log), page = () => screen(`${html}<div class="bar"><button data-do="back">${next || again ? 'Leave replay' : 'Back'}</button>${extra}<button class="go" data-do="go">${again ? 'Play again' : next ? `Replay level ${s.level + 1}` : `Continue level ${derive(log).level}`}</button></div>`,
+function afterReplay(html, s, rig, again, extra = '', first) {   // first: a node beside the way was played for the first time, the own game goes on after it
+  const { log } = save.game, next = !first && s.level < wins(log), page = () => screen(`${html}<div class="bar"><button data-do="back">${!first && (next || again) ? 'Leave replay' : 'Back'}</button>${extra}<button class="go" data-do="go">${again ? 'Play again' : next ? `Replay level ${s.level + 1}` : `Continue level ${derive(log).level}`}</button></div>`,
     { back: backToMenu, again: maxx, go: again || (next ? () => leaving(() => replay(s.level + 1, undefined, undefined, rig), page, true) : backToGame) });
   page();
 }
@@ -489,35 +490,35 @@ function toGame() {   // leaves the replay, which waits if it is not over
 function leaving(go, back, other) {   // asks before a board is gone, see inWay()
   const at = inWay(save.game, other);
   if (!at) return go();
-  const r = save.game[at], what = r.max ? 'Score Maxxing' : r.k === undefined ? 'replay' : 'practice';
+  const r = save.game[at], name = `level ${label(r.level, r.j === undefined ? undefined : { leg: r.j })}`, what = r.max ? 'Score Maxxing' : untried(save.game, r) ? name : 'replay';
   screen(`<h2>End ${what}?</h2><p>Level ${r.level} is still running. This board is gone then, your own game stays as it is.</p><div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">End ${what}</button></div>`, { back, yes: () => { delete save.game[at]; store(save); banner(); leaving(go, back, other); } });
 }
 function backToGame() { toGame(); next(); }
 function backToMenu() { toGame(); title(); }
 const anyWon = () => any(Array.from({ length: wins(save.game.log) }, (_, k) => k + 1));
-const banner = () => $('case').classList.toggle('again', !!save.game.replay);   // tells during the whole replay that it is one
+const banner = () => $('case').classList.toggle('again', !!save.game.replay && !untried(save.game, save.game.replay));   // tells during the whole replay that it is one
 function replayMenu() {
-  const { replay: { level, k, max, rig, shared: board }, log } = save.game;
-  menu(max ? 'Score Maxxing' : board ? `Shared level ${level}` : rig ? `Level ${level} with my rig` : `${k === undefined ? 'Replay' : 'Practice'} of level ${level}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins.</p>` : board ? '<p>The board of somebody else, with your own cards. Just for fun.</p>' : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts.</p>`,
+  const { replay: { level, k, j, max, rig, shared: board }, log } = save.game, name = label(level, node(progress())), first = untried(save.game, save.game.replay);
+  menu(max ? 'Score Maxxing' : board ? `Shared level ${level}` : first ? `Level ${name}` : rig ? `Level ${name} with my rig` : `Replay of level ${name}`, max ? `<p>Level ${level} in virtual reality. Only points, no cards and no coins.</p>` : board ? '<p>The board of somebody else, with your own cards. Just for fun.</p>' : `<p>${pays(log, level) ? 'Win it, and the coins you mine go home.' : 'Just for fun.'} Your best result counts.</p>`,
     { restart: key(1, 'again', max ? 'Start over' : 'Restart level', signs.restart), share: key(!max && S(), 'link', 'Share level', signs.share), more: key(!max && wins(log), 'another', 'Another one', signs.dice), modes: key(modes().length, 'modes', 'Game modes', signs.modes) }, '<button data-do="back">Back</button>',
-    { ...ABOUT, go: () => S() ? enter() : ahead(), again: max ? maxx : board ? () => shared(level, board) : () => replay(level, S()?.cheat, k, rig), another: () => leaving(() => replay(anyWon(), undefined, undefined, rig), title, true), link: sendLevel, modes: modeMenu, back: () => leaving(backToMenu, title) });
+    { ...ABOUT, go: () => S() ? enter() : ahead(), again: max ? maxx : board ? () => shared(level, board) : () => replay(level, S()?.cheat, k, rig, j), another: () => leaving(() => replay(anyWon(), undefined, undefined, rig), title, true), link: sendLevel, modes: modeMenu, back: () => leaving(backToMenu, title) });
 }
 // All won games of a level side by side, kept in the big data. In yellow the best of each column.
 function keepRun(s, key, old) {
   if (E.won(s) && !s.cheat && !E.bonus(s) && !GOD) remember(d => noteRun(d, key, { at: Date.now(), moves: s.moves, heat: Math.max(0, Math.floor(s.heat)), s: slot().rec?.t, score: s.score, ...(s.mind && { agi: 1 }) }, old));
 }
-function runsOf(s, { k, rig }, won) {   // the way that was played comes first. won: its latest run is the one that just ended
+function runsOf(s, { k, j, rig }, won) {   // the way that was played comes first. won: its latest run is the one that just ended
   const { runs } = data(), when = at => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(',', '');
   const cols = [['Moves', 'moves', Math.min, num], ...(s.heatStep ? [['Heat', 'heat', Math.min, v => `${v}°`]] : []), ['Time', 's', Math.min, minutes], ['Points', 'score', Math.max, num]];
   return [!!rig, !rig].map((mine, i) => {
-    const list = runs[resultKey(s.level, k, mine)];
+    const list = runs[resultKey(s.level, k, mine, j)];
     if (!list) return '';
     const tops = cols.map(([, id, least]) => bestOf(list, id, least));
     return `<h3>${WAYS[+!mine][0]}</h3><table class="versus runs"><tr><td></td>${cols.map(([name]) => `<th>${name}</th>`).join('')}</tr>${list.toReversed().map((q, n) => `<tr${!i && !n && won && !s.cheat ? ' class="latest"' : ''}><th>${q.at ? when(q.at) : q.n > 1 ? `Best of ${q.n}` : 'Before'}${q.agi ? `<img src="${url(toolArt.mind)}" alt="with the AGI" title="With the AGI">` : ''}</th>${cols.map(([, id, , show], c) => `<td${q[id] === tops[c] && list.length > 1 ? ' class="best"' : ''}>${q[id] === undefined ? '–' : show(q[id])}</td>`).join('')}</tr>`).join('')}</table>`;
   }).join('');
 }
 function replayOver(s) {
-  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k, r.rig), old = results[key], won = E.won(s), asking = asks(s);
+  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k, r.rig, r.j), old = results[key], won = E.won(s), asking = asks(s), first = untried(save.game, r), name = label(s.level, node(progress()));
   if (asking) { ask(s); keepLast(s); }
   if (!r.shared) { record(save.game, s); keepRun(s, key, old); }
   if (!won && !r.shared) remember(d => lostReplay(d, s.level));
@@ -526,9 +527,9 @@ function replayOver(s) {
   if (code) log.push({ mine: code });
   store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash'); flow(code);
   const best = !r.shared && save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
-  const done = () => afterReplay(`<h2>${won ? `Level ${s.level} cleared${r.k === undefined ? ' again' : ''}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
-    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : 'Only practice.'}</p>${r.shared ? '' : runsOf(s, r, won)}`, s,
-    r.rig, r.shared ? () => shared(s.level, r.shared) : won ? undefined : () => replay(s.level, s.cheat, r.k, r.rig));
+  const done = () => afterReplay(`<h2>${won ? `Level ${name} cleared${first ? '' : ' again'}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
+    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : first ? 'No backup lost.' : 'Only practice.'}</p>${r.shared ? '' : runsOf(s, r, won)}`, s,
+    r.rig, r.shared ? () => shared(s.level, r.shared) : won ? undefined : () => replay(s.level, s.cheat, r.k, r.rig, r.j), '', first);
   if (asking) { due = done; $('on').focus({ preventScroll: true }); } else soon(done, code ? 1900 : 1100);
 }
 
@@ -1383,7 +1384,8 @@ function finish() {
   if (MINI) return miniOver(s);
   if (CHALLENGE) return challengeOver(s);
   const spot = node(progress()), dead = !!KINDS[spot?.kind]?.dead, k = position(save.game.seed, save.game.log).k;
-  if (!spot?.more) { const key = resultKey(s.level, dead ? k : undefined), old = save.game.results?.[key]; record(save.game, s, dead ? k : undefined); keepRun(s, key, old); }
+  const leg = spot?.more ? spot.leg : undefined, key = resultKey(s.level, dead ? k : undefined, 0, leg), old = save.game.results?.[key];
+  record(save.game, s, dead ? k : undefined, 0, leg); keepRun(s, key, old);
   save.game.run = null;
   if (E.won(s) || E.bonus(s)) {   // a bonus game never costs a backup
     const asking = asks(s);

@@ -30,8 +30,8 @@ const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.
 const goalTilt = (n, tilt) => 1 + tilt * (tilt < 0 ? 0.15 : isRaid(n) ? 0.1 : 0.2);   // mirrored levels have more to do already, see MIRRORED
 // How much longer a level lasts: more to do and as much less heat per move. Level 1 stays short, from level 9 on it is the full length.
 const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   // the last boss stays as it was
-// In late levels one move does a lot, as cards and tiles pile up. So from level 71 on there is more to do, or they are over after a few moves. Bosses and the server last long enough. Measured with test/human.js.
-const more = n => isBoss(n) || inServer(n) ? 0 : Math.max(0, Math.min(n - 70, 30)) / 30 * 0.8;
+// In late levels one move does a lot, as cards and tiles pile up. So from level 71 on there is more to do, or they are over after a few moves. From 81 to 99 cards and workshop are nearly complete, so they want another 0.6. Bosses and the server last long enough. Measured with test/human.js.
+const more = n => isBoss(n) || inServer(n) ? 0 : Math.max(0, Math.min(n - 70, 30)) / 30 * 0.8 + (full(n) ? 0.6 : 0);
 // Line drags do a lot, so levels with mice want more and run warmer. Measured with test/human.js, with and without drags.
 const mice = n => kinds(n).includes(MOUSE), MORE = 1.35, WARMER = 1.12;
 export const inServer = n => n >= SERVER.first && n <= SERVER.last;
