@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.131', 'Nodes you passed by now pay in full when you win them later, once: points, coins and what lies in them, be it a card, a backup, a trainer module or a deal with the trader. Those you have won already pay with the next win. And underground a timer shows how long your break still takes. A mystery node with a card inside no longer gets stuck.'],
   ['2.130', 'The admin in level 100 puts up a real fight: more than twice the energy, with a bit less heat per move.'],
   ['2.129', 'A dead end or shortcut you passed by is no longer practice: you play it like any other level, with your rig of today, and then it gets its green check. Every level of a long way has a check and a replay of its own. The check now means won, a clean win is in the details. And levels 81 to 99 last longer: more to collect, a little less heat. The game now says when you have found all 0days of a level: on the board, at its next start and on the map.'],
   ['2.128', 'My rig works in the first levels, too: your cards and tools are there from level 1 on, and where there are no batteries you start with full energy.'],

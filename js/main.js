@@ -32,7 +32,7 @@ import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
 import { shot, drawCode } from './shot.js';
 import { nodeAt, stepAt, position, route, visited, conquered, legOf, label, spoils, bonusGift, deals, trading, single, KINDS, MAP_FROM, FORK_FROM } from './map.js';
-import { rigOn, WAYS, waySwitch, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, untried, startMax, canMax, resultKey, record, resultText, pays, sentHome, timesWon, wins } from './replay.js';
+import { rigOn, WAYS, waySwitch, park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, begin, before, startReplay, canReplay, untried, owing, startMax, canMax, resultKey, record, resultText, pays, sentHome, timesWon, wins } from './replay.js';
 import { STAYS, GIFT_FROM, RETIRED, zerodayAt, allFound } from './secrets.js';
 import { touch, due as agentsDue, visit as agentsVisit, hunter } from './agents.js';
 import { trail as trailArt } from './trail.js';
@@ -336,14 +336,14 @@ function plugIn(id, k) {   // a trainer module goes in, and the level starts
   save.game.log.push({ plug: id }); audio.play('card');
   startLevel(true);
 }
-function trader() {
-  const { seed, log } = save.game, p = progress(), list = deals(seed, p);
-  select(`<h2>Trader</h2><p>${quip(trading(seed, log))}</p><p>One deal. You have ${num(p.score)} points.</p>`, list.map(d => `<button data-do="take" data-id="${d.id}" ${d.pay > p.score ? 'disabled' : ''}>${pic(d.card ? cardArt[d.card] : d.code ? coin : tiles[E.BAT])}<b>${d.name}</b><span>${d.text}</span><em>${num(d.pay)} points</em></button>`).join(''), '<button data-do="pass">No deal</button>', id => {
+function trader(late) {   // late: the node of a trader the player had passed by, see owing(). A charge is for the next level on the way, so there is none
+  const { seed, log } = save.game, p = derive(log), list = deals(seed, p).filter(d => !late || !d.charge);
+  select(`<h2>Trader</h2><p>${quip(late || trading(seed, log))}</p><p>One deal. You have ${num(p.score)} points.</p>`, list.map(d => `<button data-do="take" data-id="${d.id}" ${d.pay > p.score ? 'disabled' : ''}>${pic(d.card ? cardArt[d.card] : d.code ? coin : tiles[E.BAT])}<b>${d.name}</b><span>${d.text}</span><em>${num(d.pay)} points</em></button>`).join(''), '<button data-do="pass">No deal</button>', id => {
     const { pay, card, code, charge } = list.find(d => d.id === id);
-    log.push({ pay, ...(card && { card }), ...(code && { code }), ...(charge && { charge }) });
+    log.push({ pay, ...(card && { card }), ...(code && { code }), ...(charge && { charge }), ...(late && { gift: 1 }) });
     store(save); show(earn(), 900); audio.play('card');
-    next();
-  }, undefined, { pass: onward });
+    late ? backToGame() : next();
+  }, undefined, { pass: late ? backToGame : onward });
 }
 function enter(mapped) {   // show the current level, new or loaded
   const s = S();
@@ -518,19 +518,22 @@ function runsOf(s, { k, j, rig }, won) {   // the way that was played comes firs
   }).join('');
 }
 function replayOver(s) {
-  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k, r.rig, r.j), old = results[key], won = E.won(s), asking = asks(s), first = untried(save.game, r), name = label(s.level, node(progress()));
+  const { replay: r, results = {}, log } = save.game, key = resultKey(s.level, r.k, r.rig, r.j), old = results[key], won = E.won(s), asking = asks(s), first = untried(save.game, r), spot = node(progress()), name = label(s.level, spot);
+  const gain = won && !s.cheat && !r.shared && owing(save.game, r) && spoils(spot, s, Math.round((100 - s.heat) * 5 * s.level), derive(log), resultKey(s.level, r.k, 0, r.j));   // the first win of a node that was passed by
   if (asking) { ask(s); keepLast(s); }
   if (!r.shared) { record(save.game, s); keepRun(s, key, old); }
   if (!won && !r.shared) remember(d => lostReplay(d, s.level));
   r.run = null;
-  const code = r.shared ? 0 : sentHome(log, s);
-  if (code) log.push({ mine: code });
+  const code = gain ? derive(log).built.length && gain.code || 0 : r.shared ? 0 : sentHome(log, s);
+  if (gain) { log.push(gain); save.best = { ...save.best, score: Math.max(save.best.score, derive(log).score) }; if (asking) $('won').querySelector('p').textContent = `${num(gain.late)} points`; }
+  else if (code) log.push({ mine: code });
   store(save); clearTimeout(idle); audio.play(won ? 'win' : 'crash'); flow(code);
   const best = !r.shared && save.game.results?.[key], better = won && old && (best[0] < old[0] || best[1] < old[1]);
   const done = () => afterReplay(`<h2>${won ? `Level ${name} cleared${first ? '' : ' again'}` : E.crashed(s) ? 'Plug pulled' : 'Not this time'}</h2>
-    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : first ? 'No backup lost.' : 'Only practice.'}</p>${r.shared ? '' : runsOf(s, r, won)}`, s,
-    r.rig, r.shared ? () => shared(s.level, r.shared) : won ? undefined : () => replay(s.level, s.cheat, r.k, r.rig, r.j), '', first);
-  if (asking) { due = done; $('on').focus({ preventScroll: true }); } else soon(done, code ? 1900 : 1100);
+    <p>${won ? `${resultText([s.moves, Math.floor(s.heat)], s)}. ${better ? 'A new best!' : ''}${code ? ` ${code} coins sent home.` : ''}` : first ? 'No backup lost.' : 'Only practice.'}</p>${gain ? `<p>${num(gain.late)} points are yours.${gain.prize ? ' And a card: pick it when you go on.' : gain.fix ? ' And one of your lost backups is back.' : ''}</p>` : ''}${r.shared ? '' : runsOf(s, r, won)}`, s,
+    r.rig, r.shared ? () => shared(s.level, r.shared) : won ? undefined : () => replay(s.level, s.cheat, r.k, r.rig, r.j), '', first || !!gain);
+  const after = gain && spot.kind === 'trader' ? () => trader(spot) : gain && spot.kind === 'mystery' ? () => surprise(gain, backToGame) : done;
+  if (asking) { due = after; $('on').focus({ preventScroll: true }); } else soon(after, code ? 1900 : 1100);
 }
 
 // Atto opens the workshop once, with the microcontroller as the first part. Its entry in the log says that the workshop is open.
@@ -1314,10 +1317,10 @@ function flow(code) {   // in the window after a win it stays
 }
 function choose() {
   const p = progress(), have = [...new Set(p.cards)], full = have.length >= p.slots;
-  const side = 'side' in save.game.log.findLast(cleared), at = side ? p.level : p.level - 1, seed = hash(save.game.seed, p.level, side ? 98 : 99), list = shuffled(at, p.cards, seed, p.shuffles);   // side: a dead end held the card
+  const { gift } = p, from = parseInt(gift), side = gift || 'side' in save.game.log.findLast(cleared), at = gift ? from : side ? p.level : p.level - 1, seed = gift ? hash(save.game.seed, from, 97) : hash(save.game.seed, p.level, side ? 98 : 99), list = shuffled(at, p.cards, seed, p.shuffles);   // side: a dead end held the card. gift: one that was won late
   const price = shufflePrice(p.shuffles), more = p.built.length && offers(at, p.cards, seed, Infinity).length > list.length;   // more: there are coins, and cards that are not on offer
   const replaces = id => full && !!id && !have.includes(id), slot = () => $('over').querySelector('.rack [aria-pressed=true]').dataset.id;
-  const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }) }); store(save); audio.play('card'); show(earn(), 900); next(); };
+  const put = (id, out) => { save.game.log.push({ card: id, ...(out && { out }), ...(gift && { gift: 1 }) }); store(save); audio.play('card'); show(earn(), 900); next(); };
   const pairing = id => {
     const c = comboOf(id, p.cards);
     if (!c) return '';
@@ -1332,7 +1335,7 @@ function choose() {
     <h3 class="part">Your slots, ${have.length} of ${p.slots} used</h3>${rack}
     ${p.cards.length ? '' : note('Take one! The same card again ranks it up.')}<h3 class="part">Install one</h3>`,
   `${list.map(c => btn(c.id, levelOf(p.cards, c.id) + 1)).join('')}<button class="none" data-do="take" data-id="">Install nothing</button>`, more ? `<button data-do="shuffle" aria-label="Other cards for ${price} coins" ${price > p.code ? 'disabled' : ''}>Shuffle: ${pic(coin)} ${price}</button>` : '', id => {
-    if (!id) { save.game.log.push({ skip: 1 }); store(save); return next(); }
+    if (!id) { save.game.log.push({ skip: 1, ...(gift && { gift: 1 }) }); store(save); return next(); }
     put(id, replaces(id) ? slot() : undefined);
   }, choose, {
     shuffle: () => {
@@ -1356,10 +1359,10 @@ function choose() {
     },
   });
 }
-function surprise(gain) {   // a mystery node opens
+function surprise(gain, go = next) {   // a mystery node opens
   const { art, name, text } = loot(gain);
   audio.play('made');
-  screen(`<h2>Mystery solved!</h2><div class="ready">${pic(art)}</div><h3>${gain.prize ? 'A card for you' : name}</h3><p>${gain.prize ? 'Pick one of three.' : text}</p><div class="bar"><button class="go" data-do="go">${gain.prize ? 'Show me' : 'Take it'}</button></div>`, { go: next });
+  screen(`<h2>Mystery solved!</h2><div class="ready">${pic(art)}</div><h3>${gain.prize ? 'A card for you' : name}</h3><p>${gain.prize ? 'Pick one of three.' : text}</p><div class="bar"><button class="go" data-do="go">${gain.prize ? 'Show me' : 'Take it'}</button></div>`, { go });
 }
 function finish() {
   const s = S();
@@ -1731,7 +1734,14 @@ setInterval(() => {
 }, 1000);
 function hangUp() {   // closes the game. Only the installed app may do that, a browser keeps the page: then the line is dead until the player comes back
   store(save); shift.set(null); audio.sleep(); window.close();
-  screen('<h2>Underground</h2><p>The line is dead, and nobody finds you here. Everything is saved, so you can close this window.</p><p>First some grass has to grow over it. Go and see how it is doing.</p><div class="bar"><button class="go" data-do="go">Dial in again</button></div>', { go: title }, 'watched');
+  screen('<h2>Underground</h2><p>The line is dead, and nobody finds you here. Everything is saved, so you can close this window.</p><p class="grass">First some grass has to grow over it. Go and see how it is doing.</p><p class="cooling" role="timer"></p><div class="bar"><button class="go" data-do="go">Dial in again</button></div>', { go: title }, 'watched');
+  const clock = $('over').querySelector('.cooling'), until = Date.now() + opts.rest * 60e3, count = () => {   // the break from the settings. By the clock, as a page in the background is slow
+    const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+    clock.textContent = minutes(left);
+    if (!left) $('over').querySelector('.grass').textContent = 'The grass has grown. Nobody is looking for you any more.';
+    if (!left || !clock.isConnected) clearInterval(timer);
+  }, timer = setInterval(count, 1000);
+  count();
 }
 $('map').addEventListener('click', meta(openMap));
 $('earned').addEventListener('click', e => { const b = e.target.closest('button'); if (b?.dataset.id === UPDATE.id) location.reload(); else if (b) { noticeOver(); readAbout(b.dataset.id); } });

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { won, crashed, bonus, capacity, moves, move } from '../js/engine.js';
 import { derive, fallBack, history, fresh, toCode, fromCode } from '../js/progress.js';
 import { nodeAt, stepAt, route, position, spoils } from '../js/map.js';
-import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, untried, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
+import { park, unpark, inWay, shareLevel, linkedLevel, knows, startShared, before, begin, wins, canReplay, startReplay, untried, owing, record, clean, resultText, CLEAN, sentHome, timesWon } from '../js/replay.js';
 import { hasRewind } from '../js/rewind.js';
 import { build } from '../js/levels.js';
 import { MAX_CODE } from '../js/workshop.js';
@@ -123,6 +123,36 @@ for (let seed = 1; seed <= 12; seed++) {
   assert(canReplay(there, m, 1) && !untried(there, { level: m, k: 1 }) && !canReplay(there, m), 'a dead end that is done, before the level next to it');
 }
 
+// A node that was passed by pays once: points, coins and what is in it. It changes no board and no place on the map
+{
+  const kinds = {}, seen = new Set();
+  for (let seed = 1; seed <= 30; seed++) {
+    const log = [...history(94, true, seed), { build: 'sand' }, { crash: 1 }], game = { ...fresh(), seed, log }, was = derive(log), board = JSON.stringify(begin(seed, log).grid), place = JSON.stringify(position(seed, log));
+    for (let n = 11; n < 94; n++) {
+      const node = stepAt(seed, n).nodes[1];
+      if (!node) continue;
+      const at = { level: n, k: 1 }, S = { level: n, score: 100, code: 9 }, gain = spoils(node, S, 50, derive(game.log), `${n}.1`);
+      assert(owing(game, at) && untried(game, at) && !('win' in gain || 'side' in gain || 'leg' in gain || gain.charge));
+      assert(node.kind === 'short' || node.kind === 'trader' || gain.prize || gain.fix || gain.trainer || gain.code > 9, `${node.kind} holds something`);
+      const { score, choosing } = derive(game.log); game.log = [...game.log, gain]; const p = derive(game.log);
+      assert.equal(p.score, score + (node.kind === 'repair' ? 100 : 150)); assert(!owing(game, at) && !untried(game, at));
+      assert.equal(p.gift, gain.prize ? `${n}.1` : undefined);
+      if (gain.prize) { game.log = [...game.log, n % 2 ? { card: 'fan', gift: 1 } : { skip: 1, gift: 1 }]; assert(!choosing && !derive(game.log).choosing); }
+      if (node.kind === 'trader') game.log = [...game.log, { pay: 5, code: 20, gift: 1 }];
+      kinds[node.kind] = 1; seen.add(Object.keys(gain).sort().join());
+      if (was.level !== derive(game.log).level) assert.fail('the level stays');
+    }
+    assert.deepEqual([JSON.stringify(position(seed, game.log)), derive(game.log).crashes], [place, 1]);
+    assert.equal(JSON.stringify(begin(seed, game.log.filter(e => !e.card || !e.gift)).grid.map(c => c.t)), JSON.stringify(JSON.parse(board).map(c => c.t)), 'the same board');
+    assert.deepEqual(fromCode(toCode({ game, best: { level: 94, score: 1 }, awards: [] }))?.game.log, game.log, 'in a save code');
+    assert(!fallBack(game.log).some(e => 'late' in e || e.gift) && !derive(fallBack(game.log)).gift, 'gone with what came after the save point, and to be had again');
+  }
+  assert.deepEqual(Object.keys(kinds).sort(), ['hot', 'mystery', 'repair', 'short', 'trader']); assert(seen.size >= 4);
+  for (const bad of [{ late: 5 }, { of: '20.1' }, { late: 5, of: '20' }, { late: 5, of: '20.1', charge: 1 }, { late: 5, of: '20.1', win: 5 }, { gift: 1 }, { crash: 1, gift: 1 }]) assert(!fromCode(toCode({ game: { seed: 1, log: [...history(30, true, 1), bad] }, best: { level: 30, score: 1 }, awards: [] })), JSON.stringify(bad));
+  const both = [...history(20, true, 1), { win: 5 }]; assert(derive(both).due && !derive(both).gift);   // a card for the way waits as well: the late one comes first
+  const two = [...both, { late: 1, of: '15.1', prize: 1 }]; assert.equal(derive(two).gift, '15.1');
+  assert.deepEqual([derive([...two, { card: 'fan', gift: 1 }]), derive([...two, { card: 'fan', gift: 1 }, { skip: 1 }])].map(p => [p.gift, p.choosing]), [[undefined, true], [undefined, false]]);
+}
 // The coins of a won replay go home, once the workshop is open: never with a cheat, never from a level before coins, never more than a level can give
 {
   const open = [...Array.from({ length: 40 }, () => ({ win: 1 })), { build: 'sand' }], S = { ...build(30, 1, [], []), goals: [], code: 16 }, had = derive(open).code;

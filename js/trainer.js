@@ -43,5 +43,5 @@ export function allowed(log, i) {
   const e = log[i], past = log.slice(0, i), alone = Object.keys(e).length === 1;
   if ('find' in e) return alone && waiting(past).includes(e.find);
   if ('plug' in e) return alone && stock(past).trainers > 0 && !stock(past).cheat && options(wins(past) + 1).some(c => c.id === e.plug);
-  return !('trainer' in e) || ('win' in e || 'side' in e) && wins(past) + 1 >= TRAINER_FROM && !isBonus(wins(past) + 1) && !isBoss(wins(past) + 1);
+  return !('trainer' in e) || ('win' in e || 'side' in e || 'late' in e) && (level => level >= TRAINER_FROM && !isBonus(level) && !isBoss(level))('late' in e ? parseInt(e.of) : wins(past) + 1);
 }

@@ -174,9 +174,10 @@ export const tuned = (story, n, node) => story ? { ...node, story, ...(missing(n
 // ---------- Rewards ----------
 // What a bonus game gives. No card: the levels before and after it bring one already. The first one comes before the tools, so it repairs.
 export const bonusGift = n => n < FROM.tools ? { fix: 1 } : { charge: 1 };
-// What a node gives on top of points and code. p is the derived progress. cards: how many to pick from, 0 for none.
-export function reward(node, n, p) {
-  const dead = !!KINDS[node.kind]?.dead, due = !dead && !node.more && picksCard(n), open = n >= SWEEP && !!nextStage(p.built, p.level), gift = holdsTrainer(node, n) ? 'trainer' : node.gift === 'fix' && p.backups >= BACKUPS ? 'charge' : node.gift !== 'code' || open ? node.gift : node.kind === 'hot' ? 'cards' : 'charge';
+// What a node gives on top of points and code. p is the derived progress. cards: how many to pick from, 0 for none. late: the node was passed by and won later. There is no next level to charge then, so it holds something else.
+export function reward(node, n, p, late) {
+  const dead = !!KINDS[node.kind]?.dead, due = !late && !dead && !node.more && picksCard(n), open = n >= SWEEP && !!nextStage(p.built, p.level), full = p.backups >= BACKUPS, rest = late ? open ? 'code' : 'cards' : 'charge';
+  const gift = holdsTrainer(node, n) ? 'trainer' : node.gift === 'fix' && full || node.gift === 'charge' ? rest : node.gift !== 'code' || open ? node.gift : node.kind === 'hot' ? 'cards' : rest;
   return {
     cards: gift === 'cards' || due ? 3 : 0,
     code: node.kind === 'repair' ? 0 : 1,     // share of the mined code that reaches the workshop
@@ -185,11 +186,11 @@ export function reward(node, n, p) {
     charge: gift === 'charge', fix: node.kind === 'repair' || gift === 'fix', trainer: gift === 'trainer',
   };
 }
-// The entry in the log for a level that was won. points: bonus for a cool PC.
-export function spoils(node, S, points, p) {
-  const r = reward(node, S.level, p), dead = !!KINDS[node.kind]?.dead;
-  return { [dead ? 'side' : node.more ? 'leg' : 'win']: S.score + Math.round(points * r.points), ...(S.code >= 0 && { code: Math.min(MAX_CODE, Math.floor(S.code * r.code) + r.extra) }),
-    ...(r.cards && (dead || !picksCard(S.level)) && { prize: 1 }), ...(r.fix && { fix: 1 }), ...(r.charge && { charge: 1 }), ...(r.trainer && { trainer: 1 }) };
+// The entry in the log for a level that was won. points: bonus for a cool PC. late: the key of a node that was passed by.
+export function spoils(node, S, points, p, late) {
+  const r = reward(node, S.level, p, !!late), dead = !!KINDS[node.kind]?.dead;
+  return { ...(late && { of: late }), [late ? 'late' : dead ? 'side' : node.more ? 'leg' : 'win']: S.score + Math.round(points * r.points), ...(S.code >= 0 && { code: Math.min(MAX_CODE, Math.floor(S.code * r.code) + r.extra) }),
+    ...(r.cards && (late || dead || !picksCard(S.level)) && { prize: 1 }), ...(r.fix && { fix: 1 }), ...(r.charge && { charge: 1 }), ...(r.trainer && { trainer: 1 }) };
 }
 
 // ---------- Trader ----------

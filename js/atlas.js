@@ -6,7 +6,7 @@ import { nodes as nodeArt, places, sockets, tick, hatch, cartridge, PLACE_W, PLA
 import { mining, CPU } from './workshop.js';
 import { derive } from './progress.js';
 import { storyOf } from './log.js';
-import { waySwitch, before, untried, resultKey, clean, resultText } from './replay.js';
+import { waySwitch, before, untried, owing, resultKey, clean, resultText } from './replay.js';
 import { waiting, helped, options, TRAINER_FROM } from './trainer.js';
 import { theme, WORLDS } from './themes.js';
 import { zerodayAt, allFound } from './secrets.js';
@@ -69,6 +69,7 @@ export function createAtlas(over, game) {
   const missed = (n, k) => n < state().p.level && here(n) !== k;   // not taken, can still be played
   const aside = (n, k) => missed(n, k) || state().sides.has(`${n}.${k}`);   // a node beside the way: replays need its k
   const beaten = (n, k, j) => aside(n, k) && !untried(state(), { level: n, k, j: j || undefined });
+  const waits = (n, k, j) => aside(n, k) && owing(state(), { level: n, k, j: j || undefined });   // won before that paid anything
   const legKey = (n, k, j) => aside(n, k) ? j || undefined : n < state().p.level && last({ n, k, j }) ? undefined : stepAt(state().seed, n).nodes[k].legs > 1 ? j : undefined;   // see replay.js
   const result = (n, k, rig, j) => state().results[resultKey(n, aside(n, k) ? k : undefined, rig, legKey(n, k, j))];
   const last = ({ n, k, j }) => j === stepAt(state().seed, n).nodes[k].legs - 1;
@@ -89,7 +90,7 @@ export function createAtlas(over, game) {
       ...(node.kind === 'bonus' ? [] : [['Tiles', kinds(n).map(t => `<img src="${url(tiles[t])}" alt="${NAME[t]}" title="${NAME[t]}">`).join('')]])].map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
   }
   // A mystery node that was visited keeps no secrets: its real rows, and what was inside.
-  const opened = (node, n, k) => [...sheet(build(n, node.seed, state().p.cards, state().p.built, node), node, n, state().p, game.attacks).slice(0, -1), ...(state().sides.has(`${n}.${k}`) ? [{ title: 'Found', items: [loot(state().sides.get(`${n}.${k}`))] }] : [])];
+  const opened = (node, n, k) => [...sheet(build(n, node.seed, state().p.cards, state().p.built, node), node, n, state().p, game.attacks).slice(0, -1), ...[state().sides.get(`${n}.${k}`) || state().log.find(e => e.of === `${n}.${k}`)].filter(Boolean).map(e => ({ title: 'Found', items: [loot(e)] }))];
   const holes = n => { const zero = zerodayAt(n); return zero && game.owns(zero.id) ? `<dt>0days</dt><dd><span>${pic(tick)}${allFound(zero)}</span></dd>` : ''; };   // says nothing about those that are still hidden
   function details() {
     const { p, seed, log, settled, pos } = state(), box = $('.info'), { n, k, j } = marked || {}, open = pos.open, at = marked && status(marked), next = at === 'open';
@@ -100,7 +101,7 @@ export function createAtlas(over, game) {
     } else {
       const node = legOf(tuned(storyAt(n), n, stepAt(seed, n).nodes[k]), j), boss = node.kind === 'boss' && build(n, 1, [], [], node).boss, fresh = news(areaOf(n), p.story).find(([first]) => first === n);
       const text = boss && !inWorld(n) ? `${boss.name}, ${boss.max} energy.` : node.kind === 'new' ? seen(n) && fresh ? `You met them here first: ${fresh[1]}.` : 'No way around this one.' : node.kind === 'bonus' && !inWorld(n) ? 'Shall we play a game?' : quip(node.legs > 1 ? { ...node, kind: 'long' } : node);
-      const again = n < p.level, hidden = boss && page > areaOf(p.level), where = at === 'done' ? 'Done. Play it again, Sam.' : at === 'missed' ? 'The road not taken.' : at === 'now' ? 'You are here.' : '';
+      const again = n < p.level, hidden = boss && page > areaOf(p.level), where = at === 'done' ? waits(n, k, j) ? 'Done, but what is in here still waits for you.' : 'Done. Play it again, Sam.' : at === 'missed' ? 'The road not taken.' : at === 'now' ? 'You are here.' : '';
       const intro = n === MAP_FROM && next && !look;
       if (hidden) box.innerHTML = `<h3>Level ${n}: Boss</h3><p>A security program guards the way out.</p>`;
       else box.innerHTML = `${intro ? game.note('Follow the trace. A boss waits at the end.') : ''}<h3>${pic(boss ? bossArt(boss.face) : nodeArt[node.kind] || signs.world)}Level ${label(n, node)}: ${nameOf(node, n)}</h3>

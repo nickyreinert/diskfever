@@ -9,7 +9,7 @@ import { CARDS } from '../js/cards.js';
 // sprites.js draws its pictures when it loads: a stand-in for the canvas is enough here
 const pen = new Proxy({}, { get: () => () => pen, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => pen, toDataURL: () => '' }) };
-const { sheet, FEATURE, remarkable } = await import('../js/sheet.js');
+const { sheet, loot, FEATURE, remarkable } = await import('../js/sheet.js');
 const { about } = await import('../js/about.js');
 
 const attacks = new Proxy({}, { get: (_, k) => [k, n => `${k} ${n}`] }), moods = { hot: 0, short: 0 };
@@ -61,4 +61,6 @@ assert(moods.hot && moods.short, 'harder nodes are marked');
   assert(lines({ t: CHIP, s: 'row' }, ['gfx'])[1].includes('three rows'));
   assert(lines({ t: CHIP }, ['cache'])[1].startsWith('Write cache: ') && lines({ t: WORM }, ['toner', 'toner'])[1].includes('5 tiles'));
 }
+// Everything a node can hold has a picture, the screen for a solved mystery needs it
+for (const e of [{ trainer: 1 }, { fix: 1 }, { charge: 1 }, { prize: 1 }, { code: 1 }]) assert(loot(e).art, JSON.stringify(e));
 console.log(`${cards} level cards, ${moods.hot} marked hot, ${moods.short} shortcuts: ok`);

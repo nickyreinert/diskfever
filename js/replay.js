@@ -2,11 +2,12 @@
 // The nodes on the way that were not taken can be played too. Then the replay also has k, the index of that node. Until it is won it is a level like any other, with the rig of today, see untried().
 // Each level of a long way can be played on its own: j is its leg. It is missing for the one that ends the way of the player, and for the first one of a long way that was not taken.
 // Everything about that time is derived from the log. A replay lives next to the running level in the save, as game.replay = { level, run, k }. While the player goes on with the real game it waits in game.parked, see park(),
-// and never writes to the log: no points, cards, backups or achievements. The one exception are the coins, see sentHome(). It only records the best result per level, separately for a node that was not taken.
+// and never writes to the log: no points, cards, backups or achievements. The exceptions are the coins, see sentHome(), and the first win of a node that was passed by: it pays like any other level, once, see owing(). It only records the best result per level, separately for a node that was not taken.
 import { FROM, bonus, capacity, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';
 import { nodeAt, stepAt, route, armed, position, visited, legOf, CHARGE } from './map.js';
+import { inWorld } from './world.js';
 import { running, minds, SWEEP, MAX_CODE } from './workshop.js';
 
 export const CLEAN = 30;   // a clean win: the PC stayed below that many degrees at the end
@@ -57,8 +58,10 @@ export function canReplay({ seed, log }, n, k, j) {
   const { nodes } = stepAt(seed, n), way = route(seed, log)[n - 1], leg = (from, to) => j === undefined || Number.isInteger(j) && j >= from && j < to;
   return k === undefined ? leg(0, nodes[way].legs - 1) : k !== way && Number.isInteger(k) && !!nodes[k] && leg(1, nodes[k].legs);
 }
-// A node beside the way that was never won. Wins with a trainer do not count.
-export const untried = (game, { level, k, j }) => k !== undefined && !visited(game.seed, game.log).has(`${level}.${k}`) && ![0, 1].some(rig => timesWon(game, level, k, rig, j));
+// A node beside the way that still has its points and what lies in it. It can have been won before V2.131, when that paid only coins.
+export const owing = ({ seed, log }, { level, k, j }) => k !== undefined && !inWorld(level) && !log.some(e => e.of === resultKey(level, k, 0, j)) && !visited(seed, log).has(`${level}.${k}`);
+// The same, and it was never won. Wins with a trainer do not count.
+export const untried = (game, { level, k, j }) => owing(game, { level, k, j }) && ![0, 1].some(rig => timesWon(game, level, k, rig, j));
 export function startReplay(game, n, cheat, k, rig, j) {   // the running level stays in game.run. A replay has only the cheat that was picked for it
   if (!canReplay(game, n, k, j)) return;
   const { cheat: old, ...run } = begin(game.seed, before(game.log, n, k === undefined ? j : undefined), undefined, k, rig && rigOn(game.log, n), j), own = derive(game.log).level;
