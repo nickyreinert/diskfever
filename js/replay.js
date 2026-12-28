@@ -6,6 +6,7 @@
 import { FROM, bonus, capacity, clone, settle, won } from './engine.js';
 import { build, hash } from './levels.js';
 import { derive, aside } from './progress.js';
+import { GIMMICKS } from './log.js';
 import { nodeAt, stepAt, route, armed, position, visited, legOf, CHARGE } from './map.js';
 import { inWorld } from './world.js';
 import { running, minds, SWEEP, MAX_CODE } from './workshop.js';
@@ -70,15 +71,15 @@ export function startReplay(game, n, cheat, k, rig, j) {   // the running level 
 }
 // Links to a level: #level=83 is the player's own board, #level=83.fill.plan.tilt the board of somebody else, played with the own cards and workshop of that time.
 // They only open what the player has played already, so nobody skips a level with them. A shared board is just for fun: no coins, no best result, no 0days, as the link would give those away.
-// It lives in game.replay like a replay, with shared: { fill, plan, tilt, story }. The last number of a link is the tilt, and 4 more for story mode.
+// It lives in game.replay like a replay, with shared: { fill, plan, tilt, story, off }. The end of a link is the tilt, 4 more for story mode, and 8, 16 and 32 more for the GIMMICKS that are off.
 const LINK = '#level=', TILTS = [-1, 0, 1, 2];
 export function shareLevel({ seed, log, run, replay: r }, page) {   // of the board on the screen
-  const level = r?.level ?? derive(log).level, { fill, plan, tilt, story = (r ? r.run : run)?.story } = r?.shared || (({ fill, node }) => ({ fill: fill >>> 0, plan: node.seed, tilt: node.tilt || 0 }))(boardOf(seed, r ? before(log, level, r.k === undefined ? r.j : undefined) : log, r?.k, r?.j));
-  return page + LINK + [level, fill.toString(36), plan.toString(36), TILTS.indexOf(tilt) + (story ? TILTS.length : 0)].join('.');
+  const level = r?.level ?? derive(log).level, { fill, plan, tilt, story = (r ? r.run : run)?.story, off = (r ? r.run : run)?.off || [] } = r?.shared || (({ fill, node }) => ({ fill: fill >>> 0, plan: node.seed, tilt: node.tilt || 0 }))(boardOf(seed, r ? before(log, level, r.k === undefined ? r.j : undefined) : log, r?.k, r?.j));
+  return page + LINK + [level, fill.toString(36), plan.toString(36), (TILTS.indexOf(tilt) + (story ? TILTS.length : 0) + GIMMICKS.reduce((sum, k, i) => sum + (off.includes(k) ? 8 << i : 0), 0)).toString(36)].join('.');
 }
 export function linkedLevel(text) {   // { level, shared }, null for anything else
-  const [, level, fill, plan, tilt] = /^#level=([1-9]\d{0,4})(?:\.([0-9a-z]{1,7})\.([0-9a-z]{1,7})\.([0-7]))?$/.exec(text) || [];
-  return level ? { level: +level, ...(fill && { shared: { fill: parseInt(fill, 36) >>> 0, plan: parseInt(plan, 36) >>> 0, tilt: TILTS[tilt % TILTS.length], story: +(tilt >= TILTS.length) } }) } : null;
+  const [, level, fill, plan, tilt] = /^#level=([1-9]\d{0,4})(?:\.([0-9a-z]{1,7})\.([0-9a-z]{1,7})\.([0-7]|[0-9a-z]{1,2}))?$/.exec(text) || [], rules = tilt ? parseInt(tilt, 36) : 0;
+  return level && rules < 8 << GIMMICKS.length ? { level: +level, ...(fill && { shared: { fill: parseInt(fill, 36) >>> 0, plan: parseInt(plan, 36) >>> 0, tilt: TILTS[rules % 4], story: rules >> 2 & 1, off: GIMMICKS.filter((_, i) => rules & 8 << i) } }) } : null;
 }
 export function knows({ log, run }, n) {   // won, or begun
   const { level, failed } = derive(log);
@@ -86,7 +87,7 @@ export function knows({ log, run }, n) {   // won, or begun
 }
 export function startShared(game, level, shared) {
   if (!knows(game, level)) return;
-  const log = before(game.log, level), p = derive(log), { zero, ...run } = build(level, shared.fill, p.cards, running(p), { ...armed(log, level, { seed: shared.plan, tilt: shared.tilt }), story: shared.story });
+  const log = before(game.log, level), p = derive(log), { zero, ...run } = build(level, shared.fill, p.cards, running(p), { ...armed(log, level, { seed: shared.plan, tilt: shared.tilt }), story: shared.story, off: shared.off });
   game.replay = { level, run: { ...run, auto: p.auto }, shared };
 }
 // Score Maxxing: the level won last, also in a replay, goes on in virtual reality, for fun. The board stays as it is and so do the points, but there are no goals and no boss, and every ten moves it gets hotter.

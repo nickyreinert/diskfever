@@ -60,7 +60,7 @@ for (let seed = 1; seed <= 12; seed++) {
     assert.deepEqual([knows(g, n), 'replay' in g], [ok, ok], `link to level ${n}`);
   }
   assert.deepEqual(linkedLevel('#level=83'), { level: 83 });
-  for (const bad of ['', '#level=', '#level=0', '#level=-3', '#level=8.5', '#level=83.a', '#level=83.a.b.9', '#level=83.a.b.1<b>', '#vs=Bob.1.2.3']) assert.equal(linkedLevel(bad), null, bad);
+  for (const bad of ['', '#level=', '#level=0', '#level=-3', '#level=8.5', '#level=83.a', '#level=83.a.b.1s', '#level=83.a.b.1<b>', '#vs=Bob.1.2.3']) assert.equal(linkedLevel(bad), null, bad);
 }
 
 // Only levels that were won

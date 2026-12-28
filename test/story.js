@@ -67,6 +67,6 @@ for (const n of [10, 40, 90, FROM.finale, SERVER.last, 130, WORLD.last]) {
 {
   const kind = (n, ...log) => armed([...history(n, true, 3), ...log], n, stepAt(3, n).nodes[0]).kind;
   assert.deepEqual([kind(40), kind(40, { story: 1 }), kind(100, { story: 1 }), kind(FROM.mail), kind(FROM.mail, { story: 1 }), kind(FROM.depth, { story: 1 }), kind(130), kind(130, { story: 1 })], ['boss', 'boss', 'boss', 'new', 'normal', 'new', 'boss', 'boss']);
-  assert(!missing(FROM.mail, 0) && missing(FROM.mail, 1) && !missing(40, 1) && !missing(FROM.sector, 1));
+  assert(!missing(FROM.mail, {}) && missing(FROM.mail, { story: 1 }) && !missing(40, { story: 1 }) && !missing(FROM.sector, { story: 1 }));
 }
 console.log('Story mode: no trouble, weak bosses, less heat, the log and the map: ok');

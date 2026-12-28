@@ -2,7 +2,7 @@
 import * as E from './engine.js';
 import { isBoss, isEntry, areaOf, sectorOf, sectorName, hash, source, SECTOR, MAX_SLOTS, MAX_TIRED } from './levels.js';
 import { card, offers, shuffled, shufflePrice, levelOf, topped, comboOf, gifts } from './cards.js';
-import { cleared, storyOf } from './log.js';
+import { cleared, storyOf, offIn, GIMMICKS } from './log.js';
 import { derive, eased, visits, mainResults, wonIn, fresh, history, played, load, lookOf, store, storeOpts, toCode, fromCode, fallBack, FINAL, BACKUPS, SAVE_POINT, saves, GOD, branch, underway, DAILY, DAILY_FROM, BOOK, CHALLENGE, MINI, mainLog, mainBest } from './progress.js';
 import { VERSION } from './version.js';
 import { NEWS } from './news.js';
@@ -26,7 +26,7 @@ import { UPGRADES } from './scan.js';
 import { SIDES, SHARES, TRIES, FIRST } from './playroom.js';
 import { any, anyBoard, anyMini } from './surprise.js';
 import { createMini, facts, buttons } from './minigame.js';
-import { createGuide, RAID_TEXT, TILE, HELPER, STORY, VR, GIFT, ZERODAY, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
+import { createGuide, RAID_TEXT, TILE, HELPER, STORY, OFFERS, VR, GIFT, ZERODAY, strangers, meet, tour, WORKSHOP, partTour, advice, upcoming } from './guide.js';
 import { fly } from './city.js';
 import { AWARDS, HIDDEN, earned } from './awards.js';
 import { facts as factsOf, toLink, fromLink, compare, cleanName } from './versus.js';
@@ -408,16 +408,16 @@ function greet(s, mapped) {   // jingle, name of the level and what Atto has to 
   const intro = s.moves || (BOOK && book().solved.has(s.puzzle.n)) ? [] : [...(opening?.hello ? [{ text: opening.hello }] : []), ...tour(s), ...strange.map(meet)];
   const helper = DAILY || intro.length ? undefined : toolsOf(s).map(t => t.id).find(id => HELPER[id] && !progress().met.includes(id));   // also in a level that is already running
   if (helper) { intro.push(HELPER[helper]); strange.push(helper); }
-  const offer = s.boss && !s.moves && !DAILY && !BOOK && !save.game.log.some(e => 'story' in e);   // from before there was a choice
-  if (offer) intro.push(STORY);
+  const asked = k => save.game.log.some(e => k in e), offer = s.moves || DAILY || BOOK ? undefined : s.boss && !asked('story') ? { ...STORY, of: 'story', keep: 0, name: 'Story mode' } : OFFERS.filter(q => q.fits(s) && !asked(q.of)).map(q => ({ ...q, keep: 1, name: 'Turn it off' }))[0];   // story: from before there was a choice
+  if (offer) intro.push({ ...offer, text: offer.text.call ? offer.text(s) : offer.text });
   const known = () => { if (strange.length) { save.game.log.push(...strange.map(t => ({ met: t }))); store(save); } };
   const opens = !E.bonus(s) && !DAILY && progress().level >= E.FROM.workshop && !progress().built.length && (s.moves || !tour(s).length);   // one new thing at a time
   if (intro.length) guide.show(s, intro, spots => {
-    known(); if (offer) setStory(0);
+    known(); if (offer) setRule(offer.of, offer.keep);
     if (opens) return openWorkshop(s);
     if (s.level === 1 && spots.length) view.ui.hint = spots;
     rest(); $('board').focus({ preventScroll: true });
-  }, offer && ['Story mode', () => { known(); setStory(1); enter(); }]);
+  }, offer && [offer.name, () => { known(); setRule(offer.of, +!offer.keep); enter(); }]);
   else if (opens) openWorkshop(s);
   else if (E.bonus(s)) view.announce(s.mini ? MINI_NAME[s.mini.k] : BOOK ? `${isMaster(s.puzzle.n) ? 'Master puzzle' : 'Puzzle'} ${s.puzzle.n}` : 'Puzzle');
   else if (s.cheat) view.announce(`Trainer: ${cheatName(s.cheat)}`);
@@ -1010,11 +1010,11 @@ function wireLook() {
   $('colour').addEventListener('input', e => { set({ colour: +e.target.value }); $('tint').textContent = `${e.target.value}%`; dye(); });
   fit();
 }
-// Story or arcade mode. Like tired defense it belongs to the game and is in the log. A level without a move starts in the new mode at once, any other stays as it is.
-function setStory(on) {
+// Story or arcade mode, and each of the GIMMICKS in log.js. Like tired defense it belongs to the game and is in the log. A level without a move starts in the new mode at once, any other stays as it is.
+function setRule(key, on) {
   const { log, seed } = save.game;
-  if ('story' in (log.at(-1) || {})) log.pop();
-  log.push({ story: on });
+  if (key in (log.at(-1) || {})) log.pop();
+  log.push({ [key]: on });
   if (save.game.run && untouched(save.game.run)) save.game.run = begin(seed, log);
   store(save);
 }
@@ -1023,7 +1023,7 @@ function chooseLook(done) {   // once, in front of the first board
   const main = inMain() && !save.game.log.some(e => 'story' in e);
   screen(`<div class="frame">${main ? `<h2>How do you want to play?</h2><div class="grid">${['Arcade', 'Story'].map((name, k) => `<button data-do="play" data-id="${k}" aria-pressed="${!k}">${name}</button>`).join('')}</div><p id="mode" role="status">${MODE[0]}</p>` : ''}<h2>How do you like your tiles?</h2><div class="options">${lookRows()}</div><p>You can change this at any time: Menu, Settings.</p><div class="bar"><button class="go" data-do="go">Looks good</button></div></div>`, {
     play: id => { for (const b of $('over').querySelectorAll('[data-do=play]')) b.setAttribute('aria-pressed', b.dataset.id === id); $('mode').textContent = MODE[id]; },
-    go: () => { opts.look = lookOf(opts); storeOpts(save); if (main) setStory(+$('over').querySelector('[data-do=play][aria-pressed=true]').dataset.id); done(); } }, 'brief');
+    go: () => { opts.look = lookOf(opts); storeOpts(save); if (main) setRule('story', +$('over').querySelector('[data-do=play][aria-pressed=true]').dataset.id); done(); } }, 'brief');
   wireLook();
 }
 // Tired defense, in the settings and once after a crash. It belongs to the game and not to the device, so it is in the log.
@@ -1043,7 +1043,15 @@ function showStory() {
   $('story').setAttribute('aria-pressed', !!story); $('story').textContent = story ? 'On' : 'Off';
   $('calmer').textContent = `Half the heat, weak bosses, and no padlocks, scanners or anything else that blocks your tiles.${run && !untouched(run) && !!run.story !== !!story ? ' Starts with the next board.' : ' Off is arcade mode, the full game.'}`;
 }
-const GROUPS = ['Sound', 'Display', 'Game', 'Time'];
+// What not everybody likes and nobody needs: each can be left out, see GIMMICKS in log.js.
+const EXTRAS = { minis: ['Mini-games', 'Off: a normal level instead'], dark: ['Power cuts', 'You only see part of the board'], below: ['From below', 'New tiles that rise'] };
+const extraRows = () => `${GIMMICKS.toReversed().map(id => `<label for="${id}">${EXTRAS[id][0]}</label><span>${EXTRAS[id][1]}</span><button id="${id}" data-do="gimmick" data-id="${id}" aria-label="${EXTRAS[id][0]}"></button>`).join('')}<span class="wide" id="without"></span>`;
+function showExtras() {
+  const off = offIn(save.game.log), { run } = save.game, stays = run && !untouched(run) && GIMMICKS.some(k => off.includes(k) !== !!run.off?.includes(k));
+  for (const id of GIMMICKS) { $(id).setAttribute('aria-pressed', !off.includes(id)); $(id).textContent = off.includes(id) ? 'Off' : 'On'; }
+  $('without').textContent = `Points and rewards stay the same without them.${stays ? ' Starts with the next board.' : ''}`;
+}
+const GROUPS = ['Sound', 'Display', 'Game', 'Time', 'Extras'];
 function settings() {   // all groups lie on the same spot and one is visible, so the page keeps its height
   let taps = 0;   // nine on the version turn god mode on, or off again
   if (roll.fast) { roll.fast = false; opts.tempo = roll.tempo; }   // a playback at double speed is no setting
@@ -1051,18 +1059,18 @@ function settings() {   // all groups lie on the same spot and one is visible, s
   const show = id => { $(id).setAttribute('aria-pressed', opts[id]); $(id).textContent = opts[id] ? 'On' : 'Off'; if (id === 'music') player(); };
   const main = !DAILY && !BOOK && !CHALLENGE, ids = ['music', 'sfx', 'messages', 'slow', ...(canBuzz ? ['vibrate'] : []), ...(main ? ['asks'] : [])];
   const group = (k, html) => `<div class="options" data-group="${k}">${html}</div>`, turn = k => { for (const b of $('over').querySelectorAll('[data-do=group]')) b.setAttribute('aria-pressed', b.dataset.id === String(k)); for (const g of $('over').querySelectorAll('[data-group]')) g.classList.toggle('off', g.dataset.group !== String(k)); };
-  screen(`<h2>Settings</h2><div class="amounts four">${GROUPS.map((name, k) => `<button data-do="group" data-id="${k}">${name}</button>`).join('')}</div><div class="groups">
+  screen(`<h2>Settings</h2><div class="amounts tabs">${GROUPS.slice(0, main ? 5 : 4).map((name, k) => `<button data-do="group" data-id="${k}">${name}</button>`).join('')}</div><div class="groups">
     ${group(0, `${row('music', 'Music')}${row('sfx', 'Effects')}${canBuzz ? row('vibrate', 'Vibration', 'On hits and crashes') : ''}`)}
     ${group(1, `<label for="tempo">Speed</label><input id="tempo" type="range" min="25" max="200" step="5" value="${opts.tempo}" aria-label="Speed of the animations"><output class="clock" id="speed" for="tempo">${opts.tempo}%</output><label for="motion">Motion</label><input id="motion" type="range" min="0" max="100" step="10" value="${opts.motion}" aria-label="Motion: shaking, sparks and shock waves"><output class="clock" id="much" for="motion">${opts.motion}%</output>${lookRows()}${row('slow', 'Slow motion', 'When a zip bomb unpacks')}`)}
     ${group(2, `${main ? storyRow() + tiredRow() : ''}${main ? row('asks', 'After a win', 'Ask: Score Maxxing or go on') : ''}${row('messages', 'Messages', 'What a move did, on the board')}`)}
-    ${group(3, `<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><label for="rest">Break</label><input id="rest" type="range" min="5" max="120" step="5" value="${opts.rest}" aria-label="Break: minutes away until the screen time starts over"><output class="clock" id="off" for="rest"></output><span class="wide">A reminder after that much screen time. A break that long starts it over, a shorter one only stops the clock.</span>`)}</div>${main ? `<h3><button class="version" data-do="version">Pwned V${VERSION}</button></h3>
+    ${group(3, `<label for="alarm">Screen time</label><input id="alarm" type="range" min="0" max="120" step="5" value="${opts.alarm}" aria-label="Screen time: minutes without a break until a reminder"><output class="clock" id="after" for="alarm"></output><label for="rest">Break</label><input id="rest" type="range" min="5" max="120" step="5" value="${opts.rest}" aria-label="Break: minutes away until the screen time starts over"><output class="clock" id="off" for="rest"></output><span class="wide">A reminder after that much screen time. A break that long starts it over, a shorter one only stops the clock.</span>`)}${main ? group(4, extraRows()) : ''}</div>${main ? `<h3><button class="version" data-do="version">Pwned V${VERSION}</button></h3>
     <div class="grid three"><button data-do="code">Save code</button>${entry(save.game.log.length || S(), 'reset', 'New game')}<button data-do="news">What's new</button>${entry(install, 'install', 'Install app')}</div>` : ''}<div class="bar"><button data-do="back">Back</button></div>`, {
-    back: title, group: turn, code: saveCode, reset: askReset, news: () => whatsNew(NEWS, settings), story: () => { setStory(+!derive(save.game.log).story); showStory(); },
+    back: title, group: turn, code: saveCode, reset: askReset, news: () => whatsNew(NEWS, settings), story: () => { setRule('story', +!derive(save.game.log).story); showStory(); }, gimmick: id => { setRule(id, +offIn(save.game.log).includes(id)); showExtras(); },
     version: () => { if (++taps === 9) { if (GOD) return goTo(''); store(save); branch(); goTo('god'); } },
     install: () => { install.prompt(); install = null; settings(); },
     flip: id => { opts[id] = !opts[id]; audio.apply(); storeOpts(save); show(id); if (id === 'vibrate') buzz(opts, 30); },
   });
-  turn(0); ids.forEach(show); wireLook(); if (main) { wireTired(); showStory(); }
+  turn(0); ids.forEach(show); wireLook(); if (main) { wireTired(); showStory(); showExtras(); }
   $('tempo').addEventListener('input', e => { roll.tempo = opts.tempo = +e.target.value; $('speed').textContent = `${opts.tempo}%`; if (S()) hud(S()); storeOpts(save); });
   $('motion').addEventListener('input', e => { opts.motion = +e.target.value; $('much').textContent = `${opts.motion}%`; storeOpts(save); });
   const alarm = () => { $('after').textContent = opts.alarm ? `${opts.alarm} min` : 'Off'; $('off').textContent = `${opts.rest} min`; $('rest').disabled = !opts.alarm; };
@@ -1109,7 +1117,7 @@ function levelHelp(s) {
   const hello = isEntry(s.level) && theme(areaOf(s.level)).hello;
   return [...(hello ? [{ text: hello }] : []), ...tour(s), ...(s.raid && s.level !== E.FROM.raid ? [{ text: RAID_TEXT }] : []), ...Object.values(E.NEW).filter(t => s.grid.some(c => c?.t === t)).map(meet), ...(s.grid.some(c => c?.s === 'loop') ? [loopHelp()] : [])];
 }
-const askReset = () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Delete</button></div>`, { back: settings, yes: () => { const game = fresh(); const kept = save.game.log.filter(e => 'story' in e).slice(-1), given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given, ...kept] : kept }; store(save); banner(); next(); } });
+const askReset = () => screen(`<h2>Format C:?</h2><p>You lose your level, cards and points. Your best score and achievements stay.</p>${starts().length > 1 ? `<p><label for="start">Start at level</label> <select id="start">${starts().map(n => `<option>${n}</option>`).join('')}</select></p><p>From a later start you get a typical set of cards, and coins for the workshop.</p>` : ''}<div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Delete</button></div>`, { back: settings, yes: () => { const game = fresh(); const kept = save.game.log.filter((e, i, log) => ['story', ...GIMMICKS].some(k => k in e && i === log.findLastIndex(q => k in q))), given = history(+($('start')?.value || 1), true, game.seed); save.game = { ...game, log: given.length ? [{ start: given.length }, ...given, ...kept] : kept }; store(save); banner(); next(); } });
 function askRestart() {
   const dead = !!KINDS[node(progress())?.kind]?.dead, { k } = position(save.game.seed, save.game.log);
   screen(`<h2>Restart level?</h2><p>A new board. It costs ${dead ? 'no' : 'one'} backup.</p><div class="bar"><button data-do="back">Back</button><button class="quiet" data-do="yes">Restart level ${label(S().level, node(progress()))}</button></div>`, { back: title, yes: () => {

@@ -282,6 +282,7 @@ nav:has(#onward:not([hidden])) > :is(#menu, #help) { visibility: hidden; }   /* 
 #areas { width: 100%; max-width: 440px; display: grid; gap: 12px; }
 .amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .amounts.four { grid-template-columns: repeat(4, 1fr); width: 100%; }
+.amounts.tabs { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
 .groups { width: 100%; display: grid; }   /* all on the same spot, see settings() */
 .groups > * { grid-area: 1 / 1; align-content: start; }
 .groups > .off { visibility: hidden; }

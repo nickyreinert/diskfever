@@ -23,7 +23,7 @@ const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], lat
 // The server is hotter than the levels after it, as the AGI grows there. Mirrored boards are hot anyway.
 // In the world the AGI is complete and every region taken helps, so it is hotter still. After it the heat grows by itself with every ten levels.
 const RANKED = 1.1;   // after the last card pick, with some 45 ranks in the PC: measured with test/human.js against the time when cards ended at rank 3
-const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inWorld(n) ? n === WORLD.last ? 1.75 : isRaid(n) ? 2.05 : 2.1 : inServer(n) ? n === SERVER.last ? 2.9 : isRaid(n) ? 1.7 : isBoss(n) ? 1.4 : isFirst(n) ? 1.5 : 2.1 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.2 : n % 10 ? 1.4 : 1.45;
+const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inWorld(n) ? n === WORLD.last ? 1.75 : isRaid(n) ? 2.05 : 2.1 : inServer(n) ? n === SERVER.last ? 2.9 : isRaid(n) ? 1.7 : isBoss(n) ? 1.4 : isFirst(n) ? n === FROM.dark ? 1.8 : 1.5 : 2.1 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.2 : n % 10 ? 1.4 : 1.45;
 // tilt: from the node on the map, 2 for shortcuts, 1 for overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat.
 const full = n => n > 80 && n <= 100;
 const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
@@ -33,7 +33,7 @@ const long = n => n === FROM.finale ? 1 : 1 + Math.min(n - 1, 8) / 8 * 0.7;   //
 // In late levels one move does a lot, as cards and tiles pile up. So from level 71 on there is more to do, or they are over after a few moves. From 81 to 99 cards and workshop are nearly complete, so they want another 0.6. Bosses and the server last long enough. Measured with test/human.js.
 const more = n => isBoss(n) || inServer(n) ? 0 : Math.max(0, Math.min(n - 70, 30)) / 30 * 0.8 + (full(n) ? 0.6 : 0);
 // Line drags do a lot, so levels with mice want more and run warmer. Measured with test/human.js, with and without drags.
-const mice = n => kinds(n).includes(MOUSE), MORE = 1.35, WARMER = 1.12;
+const mice = n => kinds(n, true).includes(MOUSE), MORE = 1.35, WARMER = 1.12;
 export const inServer = n => n >= SERVER.first && n <= SERVER.last;
 // What each of them is about, instead of a random mix. Levels with something new and the bonus game need no entry.
 const PLAN = { 101: ['trial'], 103: ['hot'], 105: ['mail', 'isdn'], 106: ['lock'], 109: ['bay', 'popup', 'pipe'], 110: ['flip'], 111: ['dark', 'isdn'], 112: ['bay', 'quant'], 113: ['hot', 'lock'], 114: ['dark', 'bay'], 115: ['bay', 'trial'] };
@@ -59,9 +59,9 @@ export function world(n) {   // tiles next to the fans. After the last world eve
   const S = { rng: hash(block(n), 64) };
   return (WORLDS[block(n)]?.tiles || [...FAMILIES.map(f => pick(S, f)), ...(rnd(S) < 0.5 ? [JOKER] : [])]).map(t => n < since(t) ? KIN[t] : t).map(t => t === CHIP && n >= FROM.workshop ? CODE : t).filter(t => t !== undefined);
 }
-export const kinds = n => {   // normal types on the board, never more than six
-  const [a, b, c, d, e] = isBonus(n) ? WORLDS[0].tiles : world(n);
-  return [a, b, c, d, ...(n >= FROM.heat && !isBonus(n) ? [FAN] : []), ...(n >= FROM.tools && !isBonus(n) ? [e] : [])];
+export const kinds = (n, plain) => {   // normal types on the board, never more than six. plain: a level instead of a bonus game
+  const mini = isBonus(n) && !plain, [a, b, c, d, e] = mini ? WORLDS[0].tiles : world(n);
+  return [a, b, c, d, ...(n >= FROM.heat && !mini ? [FAN] : []), ...(n >= FROM.tools && !mini ? [e] : [])];
 };
 const WILD = 0.03;   // share of wildcards among new tiles
 const virusTurn = n => (n - FROM.virus) % 3 === 0;   // scanners only every third level, so never several in a row
@@ -90,13 +90,16 @@ const climb = n => n > 100 ? 1 : 0.5;   // how much of the wave the heat follows
 const gentle = n => GENTLE[Math.min(block(n), GENTLE.length - 1)][+isBoss(n)];
 // Story mode: that share of the heat and of a boss, firewalls with one layer, and none of the HAZARDS. Nothing keeps the player from swapping tiles.
 const STORY = { heat: 0.5, boss: 0.5 };
-export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0, bots = {}, story } = {}, crashes = 0, tired = TIRED) {
+// off: gimmicks the player has turned off, see log.js. The rest of the level stays as it is, and a bonus game becomes a level like those around it.
+export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0, bots = {}, story, off = [] } = {}, crashes = 0, tired = TIRED) {
+  const plain = off.includes('minis');
   const D = { rng: hash(plan, n, 3) };
-  const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n),
+  const S = { level: n, rng: hash(seed, n), next: 1, cards, built, types: kinds(n, plain),
     grid: Array(N).fill(null), floor: Array(N).fill(0), heat: 0, energy: n === FROM.tools ? 9 : 4, moves: 0, used: 0, code: 0, score: 0, goals: [], boss: null, target: 0, unaided: 1,
     heatStep: n < FROM.heat ? 0 : Math.round((HEAT * (mice(n) ? WARMER : 1) * hotter(n) * (n >= SERVER.first ? RANKED : 1) * gentle(n) * (6 + block(n) * 1.9 + block(n) ** 2 * 0.15 + Math.min(0, block(n) - 5) * 0.4 + late(n) * 0.4 + late(n) ** 2 * 0.25 + wave(n) * climb(n) * (1 + block(n) * 0.12)) + heatTilt(n, tilt)) / long(n) ** (isBoss(n) ? 0.75 : 0.5) / (1 + more(n) / 8)) };
   if (story) S.story = 1;
-  if (isPuzzle(n)) {
+  if (off.length) S.off = off;
+  if (isPuzzle(n) && !plain) {
     const r = Math.round((n - FROM.puzzle) / 50), swaps = r ? Math.min(6, 3 + r) : 2;   // r: how many puzzles came before. The first one is a warm-up
     S.dir = 'down'; S.heatStep = 0; S.cards = [];   // cards have no effect here
     S.puzzle = { left: swaps, prev: null };
@@ -104,7 +107,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
     S.goals.push({ k: 'clear', have: 0, need: S.grid.filter(Boolean).length });
     return S;
   }
-  if (MINIS[bonusKind(n)]) {
+  if (MINIS[bonusKind(n)] && !plain) {
     const k = bonusKind(n);
     S.heatStep = 0; S.cards = [];
     S.mini = MINIS[k].make(() => rnd(S), k === 'bonus' ? n === FROM.bonus ? 0 : 2 + Math.floor(n / 40) : Math.round((n - FROM[k]) / 50));   // one step harder each time it comes back. Only the first soldering is tiny
@@ -120,7 +123,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   const dir = { [FROM.side]: 'right', [FROM.depth]: 'back' }[n] || (n < FROM.side || isFirst(n) ? 'down' : n < FROM.depth ? pick(D, ['down', 'right']) : pick(D, ['down', 'up', 'left', 'right', ...(flat ? [] : ['back'])]));
   if (has('flip') && !has('mail')) S.flip = true;   // log files need a tray that stays where it is
   if (has('hot')) S.spark = Math.min(0.08, 0.03 + (n - FROM.hot) / 1000);
-  if (dir === 'back') S.back = S.grid.map(() => newTile(S)); else S.dir = dir;
+  if (dir === 'back') S.back = S.grid.map(() => newTile(S)); else S.dir = dir === 'up' && off.includes('below') ? 'down' : dir;
 
   // Another outline, but not together with a rule that needs particular cells
   if (!['cable', 'mail', 'pipe', 'popup', 'isdn'].some(has) && !S.back) for (const i of holes(n)) S.grid[i] = { id: S.grid[i].id, t: HOLE };
@@ -214,7 +217,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   }
   if (zerodayAt(n) && !isBonus(n)) hide(S, zerodayAt(n));
   aimVirus(S);
-  if (has('dark')) { S.lit = Array(N).fill(-GLOW); shine(S, area(pick(S, moves(S))[0], 2)); }   // one move is in the light from the start
+  if (has('dark') && !off.includes('dark')) { S.lit = Array(N).fill(-GLOW); shine(S, area(pick(S, moves(S))[0], 2)); }   // one move is in the light from the start
   if (S.raid) {   // a match clears both halves, so there is more to do: measured with test/human.js, to last as long as the levels around it
     for (const g of S.goals) if (g.k === 'collect') g.need = Math.round(g.need * MIRRORED.goal);
     if (!story) S.floor = S.floor.map(f => f && 2);

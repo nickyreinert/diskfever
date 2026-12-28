@@ -238,6 +238,7 @@ const LANES = {
   right: LINE.map(a => REV.map(b => a * W + b)), left: LINE.map(a => LINE.map(b => a * W + b)),
 };
 const TURN = { down: 'left', left: 'up', up: 'right', right: 'down' };
+const turned = S => TURN[S.dir] === 'up' && S.off?.includes('below') ? 'right' : TURN[S.dir];
 export const lanes = S => LANES[S.dir] || LANES.down;
 // Cells of a lane that tiles can fall through. Tiles pass terminators and quantum blocks, but pile up on bolted blocks.
 const parts = (S, lane) => lane.reduce((out, i) => { if (S.grid[i]?.t === STONE) out.push([]); else if (![TERM, HOLE, QUBIT].includes(S.grid[i]?.t)) out.at(-1).push(i); return out; }, [[]]);
@@ -528,7 +529,7 @@ function bossTurn(S, turn) {
   const { act } = B.plan, cells = [], acts = B.acts || ['virus', 'lock', 'heat'];
   if (act === 'heat') S.heat += force(S, act);
   else if (act === 'drain') S.energy = Math.max(0, S.energy - force(S, act));
-  else if (act === 'turn') S.dir = TURN[S.dir] || 'left';
+  else if (act === 'turn') S.dir = turned(S) || 'left';
   else if (act === 'popup') { S.popups ||= []; for (let n = force(S, act); n > 0 && S.popups.length < MAX_POPUPS; n--) cells.push(openPopup(S)); }
   else if (act === 'mail') for (let n = Math.min(force(S, act), MAX_LOGS - logs(S).length); n > 0; n--) cells.push(post(S, pick(S, logsFit(S))));
   else for (let n = force(S, act); n > 0; n--) {
@@ -662,7 +663,7 @@ export function perform(S, turn, a, b, own) {   // the swap and everything it se
 export function answer(S, turn) {   // what the boss, scanners, log files, gravity and the hot swap do after a move
   if (won(S)) return;
   if (!change(S, turn)) { bossTurn(S, turn); spread(S, turn); pester(S, turn); }
-  if (S.flip && S.moves % FLIP === 0) { S.dir = TURN[S.dir]; snap(S, turn, { k: 'flip' }); }
+  if (S.flip && S.moves % FLIP === 0) { S.dir = turned(S); snap(S, turn, { k: 'flip' }); }
   if (S.bay !== undefined && S.moves % BAY === 0) hotSwap(S, turn);
 }
 

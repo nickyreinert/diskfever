@@ -63,7 +63,7 @@ const TOUR = {
     { text: 'Few swaps, each must match. Order matters.', point: 'goals' },
     { text: 'Undo is free. Ask me if stuck.', point: 'tools' },
   ],
-  [FROM.puzzle + 1]: [{ text: 'More puzzles: in the menu under Game modes.', point: 'menu' }],
+  [FROM.puzzle + 1]: [{ text: 'More puzzles: in the menu under Game modes.', point: 'menu', of: 'minis' }],
   [FROM.raid]: [{ text: RAID_TEXT }],
   [FROM.depth]: [{ text: 'The next tile waits behind each one.' }],
   [FROM.defrag]: [
@@ -155,10 +155,17 @@ const PARTS = [[], [
   { text: 'The last part: the admin reaches for the plug! Clear both sides, open the vents, and finish this!', look: S => S.pipe.cells },
 ]];
 export const partTour = S => PARTS[phase(S)];
-export const tour = S => missing(S.level, S.story) ? [] : S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).filter(q => !S.story || !q.arcade).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
+export const tour = S => missing(S.level, S) ? [] : S.puzzle?.n ? bookTour(S) : isBonus(S.level) && kindOf(S) !== bonusKind(S.level) ? [] : (TOUR[S.level] || []).filter(q => !(S.story && q.arcade) && !S.off?.includes(q.of)).map(q => ({ ...q, text: q.text.call ? q.text(S) : q.text }));   // older saves can hold another bonus game than this level has now
 
 // Offered once, at the start of a boss fight, to whoever has not picked a mode yet.
 export const STORY = { text: 'Too hot, too many attacks? In story mode the PC heats up half as much, bosses are half as strong, and whatever blocks your tiles is gone: padlocks, scanners, warnings and the like. Arcade mode is the full game. You can switch at any time in the settings.' };
+// Offered once each, at the start of the first level that has it. of: what the player can turn off, see GIMMICKS in log.js.
+const AGAIN = 'Turn it off and you never see it again. You can switch it back on at any time: Menu, Settings, Extras.';
+export const OFFERS = [
+  { of: 'minis', fits: S => !!(S.mini || S.puzzle), text: `Not your kind of game? Mini-games can be replaced by normal levels with the same reward. ${AGAIN}` },
+  { of: 'dark', fits: S => !!S.lit, text: `No fun in the dark? The power can stay on. ${AGAIN}` },
+  { of: 'below', fits: S => S.dir === 'up' || !!S.flip, text: S => `${S.dir === 'up' ? 'Here new tiles come from below' : 'When gravity turns, new tiles come from below, too'}. Not your thing? ${AGAIN}` },
+];
 // The very first 0day is a gift, see secrets.js: Atto says what flickered there and marks it.
 export const GIFT = { text: 'Did you see that flicker? A 0day: a hole that nobody knows yet. The first one is a gift, I mark it for you. Make a match of your own right there. Chain reactions and tools do not count.', look: S => S.zero.cells.filter(i => !S.zero.open.includes(i)) };
 // After it is found.
@@ -250,6 +257,7 @@ export function createGuide(box, view, audio) {
         const go = e.target.closest('button')?.dataset.go;
         if (!go) return;
         if (go === 'next' && !last) return step(n + 1);
+        if (go === 'skip' && extra) return step(steps.length - 1);   // a question has to be seen
         close();
         go === 'extra' ? extra[1]() : done(go === 'next' ? spots : []);
       };
