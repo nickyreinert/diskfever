@@ -1306,7 +1306,7 @@ function flow(code) {   // in the window after a win it stays
   if (!code || !p.built.length || !stage) return;
   const { id, cost } = stage[0], box = document.createElement('div'), to = Math.min(1, p.code / cost);
   box.className = `flow${to === 1 ? ' full' : ''}`;
-  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.max(0, p.code - code) / cost * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
+  box.innerHTML = `${pic(stages[id])}<span>${stage.map(q => q.name).join(' or ')}<b>+${code}</b></span><i class="life"><i style="width:${Math.min(1, Math.max(0, p.code - code) / cost) * 100}%"></i></i>${Array.from({ length: Math.min(12, code) }, (_, k) => `<img class="chip" src="${url(coin)}" alt="" style="--x:${(k * 37 % 80)}vmin;--y:${-15 - k * 23 % 60}vmin;--t:${k * 50}ms">`).join('')}`;
   const stays = !$('won').hidden;
   (stays ? $('won').querySelector('.gain') : $('screen')).append(box);
   setTimeout(() => { box.querySelector('.life i').style.width = `${to * 100}%`; audio.play('tick', { size: 8 }); }, 450);

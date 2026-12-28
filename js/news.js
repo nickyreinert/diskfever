@@ -1,5 +1,6 @@
 // What is new for the player, one line per version, the newest first. Every version needs a line, test/offline.js checks the current one.
 export const NEWS = [
+  ['2.130', 'The admin in level 100 puts up a real fight: more than twice the energy, with a bit less heat per move.'],
   ['2.129', 'A dead end or shortcut you passed by is no longer practice: you play it like any other level, with your rig of today, and then it gets its green check. Every level of a long way has a check and a replay of its own. The check now means won, a clean win is in the details. And levels 81 to 99 last longer: more to collect, a little less heat. The game now says when you have found all 0days of a level: on the board, at its next start and on the map.'],
   ['2.128', 'My rig works in the first levels, too: your cards and tools are there from level 1 on, and where there are no batteries you start with full energy.'],
   ['2.127', 'After a replay there are two ways on: the next level, played the same way, or out of the replays. My rig or back then is picked once, at the start.'],
