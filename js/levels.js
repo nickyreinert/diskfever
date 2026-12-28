@@ -18,12 +18,12 @@ export const picksCard = n => n >= FROM.cards && n < SERVER.first && n % 2 === 0
 export const MAX_SLOTS = 12, slotsAt = wins => Math.min(MAX_SLOTS, 3 + Math.floor(wins / SECTOR));   // for cards
 // Difficulty comes in waves: each block of ten starts easier than the last one ended, then climbs to the boss.
 const WAVE = [0, 1, 1, 2, 1, 2, 0, 3, 4, 3];
-const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => n > 100 || newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. late: from level 51 on, extra heat and stronger bosses to match the workshop
+const block = n => Math.floor((n - 1) / 10), wave = n => WAVE[(n - 1) % 10], late = n => Math.max(0, block(n) - 4), extra = n => inServer(n) ? isFirst(n) || isRaid(n) ? 2 : 3 : n > 100 ? block(n) < 12 ? 2.8 : 1.8 : newTileAt(n) ? 1 : 1 + Math.max(0, block(n) - 7) * 0.2;   // extra: more to do from level 81 to 100, where abilities pile up. After level 100 there is even more to collect, as the AGI runs several times per level: measured with test/human.js, to last about twice as long as before V2.133, and up to level 120 also for a player who runs the AGI whenever it is charged. late: from level 51 on, extra heat and stronger bosses to match the workshop
 // The abilities of the later tiles cool and clear more than the first six, so the PC runs hotter where the player knows many of them.
 // The server is hotter than the levels after it, as the AGI grows there. Mirrored boards are hot anyway.
 // In the world the AGI is complete and every region taken helps, so it is hotter still. After it the heat grows by itself with every ten levels.
 const RANKED = 1.1;   // after the last card pick, with some 45 ranks in the PC: measured with test/human.js against the time when cards ended at rank 3
-const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.55 : inWorld(n) ? n === WORLD.last ? 1.75 : isRaid(n) ? 2.05 : 2.1 : inServer(n) ? n === SERVER.last ? 2.9 : isRaid(n) ? 1.7 : isBoss(n) ? 1.4 : isFirst(n) ? n === FROM.dark ? 1.8 : 1.5 : 2.1 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.2 : n % 10 ? 1.4 : 1.45;
+const hotter = n => n > WORLD.last ? isRaid(n) ? 1.2 : isBoss(n) ? 1.75 : 1.3 : inWorld(n) ? n === WORLD.last ? 1.75 : isRaid(n) ? 1.8 : isBoss(n) ? 2.1 : 1.85 : inServer(n) ? n === SERVER.last ? 2.3 : isRaid(n) ? 1.5 : isBoss(n) ? 1.4 : isFirst(n) ? n === FROM.dark ? 1.55 : 1.25 : 1.7 : n <= 60 || n > 100 || newTileAt(n) ? 1 : n <= 80 ? 1.1 : n === FROM.finale ? 1.2 : n % 10 ? 1.4 : 1.45;
 // tilt: from the node on the map, 2 for shortcuts, 1 for overclocked ones, -1 for easy ones. Levels 81 to 100 are hot already, so there the tilt adds less heat.
 const full = n => n > 80 && n <= 100;
 const heatTilt = (n, tilt) => tilt > 0 ? tilt * (full(n) ? 3 : 2 + block(n) * 0.35) : tilt * (1.8 + block(n) * 0.3);
@@ -153,7 +153,7 @@ export function build(n, seed, cards, built = [], { seed: plan = seed, tilt = 0,
   if (has('pipe')) S.pipe = layPipe(S);
   if (isBoss(n)) {
     const rank = sectorOf(n);
-    const hp = Math.round(long(n) * (mice(n) ? MORE : 1) * (110 + 58 * (rank - 1) + late(n) * 45 + (n === SERVER.last ? 900 : n === WORLD.last ? 1500 : inWorld(n) ? 500 : rank > 10 ? 160 : rank > 8 ? 680 : 0)));
+    const hp = Math.round(long(n) * (mice(n) ? MORE : 1) * (110 + 58 * (rank - 1) + late(n) * 45 + (n === SERVER.last ? 1700 : n === WORLD.last ? 1500 : inWorld(n) ? 500 : rank > 10 ? 160 : rank > 8 ? 680 : 0)));
     // Each boss knows up to three attacks: always the newest one the player has met, the others at random.
     const known = Object.keys(ATTACKS).filter(a => ATTACKS[a] <= n && !(a === 'turn' && S.back)), acts = [known.pop()];
     if (rank > 8) acts.push(...known.splice(known.indexOf('drain'), 1));   // the strongest ones go for the tools
